@@ -1,0 +1,86 @@
+# Configuration & Tuning
+
+Assembly-time directives — *how* the pack is tuned, separate from the mod index ([modlist.md](modlist.md)) and the design intent ([vision.md](vision.md)). Versions and URLs still get confirmed at packwiz time.
+
+## World generation
+
+Rugged, ocean-forward terrain; variety from shape and coherent placement, not biome-stacking. Tune hands-on, lowest-effort first:
+
+1. **`tectonic.json`** — ocean width/depth, island frequency, terrain scale, river behavior. Aim for island-dotted oceans at a *moderate* (not maxed) biome scale, so terrain stays grand but crossable.
+2. **Custom `noise_settings` datapack** — author continentalness/erosion splines for deliberate continents + island-dotted seas. Only if step 1 isn't enough.
+3. **Curated biome parameters via Lithostitched** — hand-pick which biomes generate and place them by climate.
+
+Keep the shipping core to one biome system (Terralith via Lithostitched) + Biolith (rivers). Add-back biome mods only if hand-tuned Terralith feels sparse — each adds an injection system and a season-mapping pass; validate distribution in a test world first.
+
+## Structure density
+
+Goal: settlements are **landmarks you find, not clutter you wade through.** A few-thousand-block sail should reveal **1–2 towns, not 5–10**, leaving pristine coast to claim.
+
+Separate **variety** from **frequency**:
+- **Leave full (variety only):** Towns & Towers, Villages & Pillages, most of Repurposed Structures (variants into existing pools); YUNG's suite (replaces vanilla structures).
+- **Turn down (new spawns):** Tidal Towns, Ribbits, and Repurposed Structures' standalone extras stack *on top of* vanilla villages.
+
+How:
+1. **One structure-density datapack via Lithostitched** (already a dependency) overriding `worldgen/structure_set` spacing for settlement sets — vanilla villages, Tidal Towns, Ribbits, RS settlements — to a "landmark" tier.
+2. **Repurposed Structures config** — thin or disable redundant standalone extras there (its config is thorough).
+3. Leave the variety mods at full so each town you find is unique.
+
+**Starting target:** villages default ~34 spacing / 8 separation → bump settlements to **~48–64 spacing**. Playtest: fly ~3–5k blocks, count settlements, adjust.
+
+Side benefits: fewer structures = less free loot flooding the Spud's Shops economy (Lootr keeps what remains per-player and fair); rarer settlements + big terrain + large oceans = long pristine coastlines to claim via Open Parties and Claims.
+
+## Biomes & seasons
+
+- **Serene Seasons** needs a season-mapping pass for Terralith biomes (and any add-back biome mod's biomes) so seasonal color/temperature read correctly.
+- **Better Days** — disable its day-length override to avoid conflicting with Serene Seasons.
+
+## Performance baseline
+
+Target floor: **GTX 1070 · Skylake quad-core (i5-6600K / i7-6700K) · 16 GB RAM.** Bottleneck is the CPU, not the GPU — push work to the server, keep client native render low.
+
+**Server (Orchard) does the heavy lifting:**
+- **Chunky** pre-generates the world to the border before launch — clients never pay worldgen CPU cost.
+- **Distant Horizons server-side** — distant generation on; the server builds and serves LODs to clients. Pre-genned chunks make this fast.
+- **ServerCore** + low **simulation-distance** (5–6); keep **view-distance** generous enough to feed clients and DH.
+- **Create: Power Loader** chunk-loaders cost server tick, not client FPS — cap loaded chunks modestly.
+
+**Client (1070-class floor):**
+- Allocate **8 GB** RAM (GC sweet spot).
+- **Low vanilla render distance (6–8 chunks)** + **DH** for the far view — short native render, long LOD horizon.
+- Low simulation distance; Sodium defaults; reduced entity distance.
+- **Shaders off by default.** Optional Sildur's Enhanced Default "Medium" @ 1080p ≈ 45–70 fps; toggle off near large Create contraptions.
+
+## Long-distance transport
+
+Ships and rail are the preferred cheap transport: ships need little infrastructure and open the world early; rail costs more to build but makes repeated travel between settlements fast and cheap.
+
+**Elytra stays useful without becoming the default:**
+- Keep Elytra Slot so players can carry and use an elytra for ordinary gliding without sacrificing armor.
+- Use Aileron to disable firework boosting. Fireworks may keep their cosmetic contrails.
+- Disable Aileron's Cloudskipper enchantment; it restores sustained high-speed, long-distance flight.
+- Keep vanilla acquisition — End-gated and uncraftable.
+- Leave elevation- and weather-assisted gliding available. These are situational opportunities, not an always-on replacement for transport infrastructure.
+
+Do not add further elytra restrictions unless playtesting shows that ordinary gliding displaces ships or rail.
+
+**Teleportation is intentionally absent from the initial build:**
+- Do not ship Via Romana; instant road travel duplicates rail's infrastructure role.
+- Do not ship Waystones initially. Test whether ships, rail, and ordinary travel become tedious before adding teleportation.
+- If playtesting demonstrates genuine travel fatigue, reconsider Waystones only as a limited civic or emergency system: disable world generation and player crafting, use curated locations or single-use returns, and avoid a player-built settlement-to-settlement network.
+
+## Engineering (Create)
+
+Create as cozy settlement infrastructure, not a tech grind ([vision.md](vision.md)).
+- **All addons must target Create 6.x** (the 5→6 update broke the addon API), not just 1.21.1 — confirm per addon.
+- **Config nudge:** modestly raise generator output so small water wheels/windmills power a cozy build without large stress arrays.
+
+## Community systems (self-sustaining)
+
+Dissolve the "Mayor" role into systems so the server doesn't depend on one organizer:
+
+- **Seasonal rituals → repeatable, season-scoped FTB Quests** with shared-chest delivery and automatic rewards. The quest book runs the calendar; no one has to host an event.
+- **Season-change announcements** → a small datapack reading the Serene Seasons season broadcasts the prompt and opens the quest (verify Serene Seasons exposes the season to commands/scoreboard). Optionally a Discord bridge or Orchard cron + RCON.
+- **Onboarding built once** → a spawn hub: welcome signs, public waystone + rail station, starter shop, and an FTB Quests/Patchouli intro chapter. Lootr keeps latecomer loot fair.
+- **Standing gathering** → a permanent market square (Spud's Shops) + always-available server quests; no host needed.
+
+For a 5–8 person core, the self-running seasonal quests + the build-once spawn hub carry the load; the announcement layer is optional. Automation covers the recurring chores — it doesn't replace the one-time setup, which the core does together before launch.
