@@ -1,0 +1,3 @@
+# Two-seed smoke file for quick end-to-end validation.
+427052090
+790943230
