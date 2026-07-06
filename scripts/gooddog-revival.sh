@@ -84,8 +84,15 @@ elif ! server_done; then wait_for_server; fi
 
 echo "Summoning a bonded dog to down (tag=${TAG})..."
 rc "forceload add 30 30" >/dev/null
-# Clear any keepsake collars left in this chunk by a prior run (fixed coords).
-rc "kill $COLLAR_ALL" >/dev/null 2>&1 || true
+# Clear keepsake collars left by a prior run and CONFIRM a clean slate before we
+# start: the "collar consumed" check below uses a world-global item selector, so a
+# single stray collar (e.g. when this runs right after another suite in the sweep)
+# would false-fail it. A lone kill can race a just-force-loaded chunk, so poll.
+for _ in $(seq 1 10); do
+    rc "kill $COLLAR_ALL" >/dev/null 2>&1 || true
+    [[ "$(rc "execute if entity $COLLAR run data get entity $COLLAR")" != *"entity data"* ]] && break
+    sleep 0.3
+done
 # Mortal (no Invulnerable) so /kill fires LivingDeathEvent.
 rc "summon minecraft:wolf 30 100 30 {Tags:[\"${TAG}\"],Owner:[I;7,7,7,7],CustomName:'{\"text\":\"Rex\"}',NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Silent:1b}" >/dev/null
 ready=0
