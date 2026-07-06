@@ -31,20 +31,34 @@ blocked, deposit transfers, trade-hook stock decrement, wake reconciliation,
 zombification round-trip, leash assertion (spec §9.2).
 
 Tests build their own content at runtime (`helper.setBlock`, `helper.spawn`), so
-there's one arena template to maintain, not one per scenario. First run fetches
-Minecraft assets over the network; after that it's offline.
+there's one arena template to maintain, not one per scenario.
+
+> **Known environment snag:** `runGameTestServer` depends on moddev's
+> `downloadAssets`, whose NFRT asset fetch hangs on some networks (the IPv6 route
+> to `piston-meta.mojang.com` is dead here and NFRT's HTTP client stalls where
+> `curl -4` succeeds). The GameTests (`HarnessGameTests`, `StandGameTests`,
+> `RoleGameTests`) are written and compile-clean; run `./dev.sh gametest` from a
+> network where that fetch completes. Until then, the RCON smoke below exercises
+> the same chassis on a real server and is the working CI-able integration gate.
 
 ## 3. In-game smoke — RCON against the test server (`scripts/`)
 
 `compose.hearthfolk-test.yml` (port 25900, RCON 25910) runs a NeoForge server
-with only the hearthfolk jar mounted. RCON scripts under `scripts/` drive
-scenarios the GameTest framework can't easily reach — forcing schedules with
-`/time set`, multi-day `/tick` advances, asserting world state via commands —
-and are the automatable half of the §4 acceptance checklists.
+with only the hearthfolk jar mounted — and, unlike the GameTest run, it downloads
+via `maven.neoforged.net`, so it comes up cleanly here.
+
+`scripts/hearthfolk-smoke.sh` drives the shop-stand + role chassis over RCON with
+plain vanilla commands, asserting on world state. It proves the §4.1 bring-up
+directly: hand-place a stand, summon a farmer, the farmer claims the stand. Exit
+0 means every assertion passed.
 
 ```
-./dev.sh deploy      # build jar + (re)start the test server on :25900
+./dev.sh deploy                        # build jar + (re)start the server on :25900
+./scripts/hearthfolk-smoke.sh          # run the smoke assertions (KEEP_UP=1 to leave it up)
 ```
+
+Future RCON scenarios (schedule forcing with `/time set`, multi-day `/tick`
+advances, wake reconciliation) extend this script as the WORK behaviors land.
 
 ## Not automatable — vanilla-client visuals
 

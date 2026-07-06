@@ -439,12 +439,20 @@ gets a stand like everyone else.
 4. **Rain bonus:** catch interval shortens in rain (vanilla fishing logic
    nod); thunder sends them home early (cozy, and free danger-avoidance).
 
-**Bobber risk (spike before building `GoFish`):** vanilla `FishingHook`
-assumes a `Player` owner — spawning one owned by a villager may render wrong
-or crash vanilla clients. Spike it: mixin the owner type, test on an unmodded
-client. If the line renders → real bobber, huge win. If not → v1 ships the
-particle/sound stagecraft above, which reads correctly from any dock-watching
-distance. **Do not block the milestone on the bobber.**
+**Bobber risk — spike done (server half).** Source analysis of
+`FishingHook` (21.1.235) settles the server side: `getPlayerOwner()` hard-casts
+the owner to `Player` and returns null for a villager, and `tick()` discards the
+hook the instant that owner is null — *before* `shouldStopFishing` runs. Vanilla
+also refuses `/summon minecraft:fishing_bobber`, so the hook must be constructed
+in code. A persistent villager-owned bobber therefore needs a minimal mixin (or
+subclass) relaxing `getPlayerOwner`/the tick null-check to accept a mob owner —
+confirming the "mixin the owner type" plan. The **client render is unverified**
+and goes on NEEDS-EYES (known prior art: Create's Deployer hooks fail
+client-side with "null is not a valid owner" → expect an invisible hook + logged
+error, not a crash). If the line renders on a stock client → real bobber, huge
+win. Either way **v1 ships the particle/sound stagecraft above** (§4.2.2 #2),
+which reads from any dock-watching distance. **Do not block the milestone on the
+bobber.**
 
 #### 4.2.3 Seasonal overrides
 
@@ -620,9 +628,10 @@ hearthfolk/
    treasury, traveler trickle, buy-volume cap, tier thresholds. All
    placeholders until the Farmer loop is playable; tune for "self-sufficient
    steady state without players, visible growth with them."
-3. **FishingHook owner spike** (before `GoFish`): mixin non-player owner, test
-   line rendering on a client without the mod. Fallback: particle stagecraft
-   (§4.2.2) — milestone does not block on it.
+3. **FishingHook client render** (§4.2.2): the server-side spike is done — a
+   villager-owned bobber needs an owner-type mixin to survive the tick. Whether
+   the line then renders on a stock client is the open unknown, on NEEDS-EYES.
+   Fallback ships regardless (particle stagecraft) — milestone does not block.
 4. **Dynamic Trees API spike** (before `GroveTrip`): mature-tree detection,
    programmatic felling with drops, sapling placement. Fallback: planter-only
    Forester (§4.3.2).
