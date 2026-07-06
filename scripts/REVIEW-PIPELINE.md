@@ -70,7 +70,12 @@ the filter, `ai_*` fields by `--ai-ingest`); human verdicts stay in
 `live/seed-feedback.json`. The AI never writes `bluemap-queue.txt` — it sets a
 `bluemap` recommendation flag and the human confirms via 🔬.
 
-AI review voice (calibrated 2026-07-06): speak in the pack's lane fantasies,
+AI review voice (calibrated 2026-07-06): DRAMATIC and player-facing. `ai_notes`
+leads the card, so it opens with the world's identity in caps ("THE LONE
+HOMELAND — one island nation, infinite horizons") followed by who it's for.
+`pros` entries start "LOVE IT — <player type>:" and `cons` start "MAY BOUNCE —
+<player type>:" so a skim tells you instantly what kind of world it is and
+which players will love or skip it. Speak in the pack's lane fantasies,
 never generic map-review terms. Judge each map as: can the sail-out/fish/return
 loop fit the 25-min day from the home port · does the expedition slate stay fun
 (varied bearings, destinations not specks, no single compass heading) · does
