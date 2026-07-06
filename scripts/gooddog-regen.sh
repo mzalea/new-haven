@@ -36,8 +36,14 @@ assert() {
     fi
 }
 
-container_running() { docker ps --filter "name=$CONTAINER" --format '{{.Names}}' | grep -qx "$CONTAINER"; }
-server_done() { docker logs "$CONTAINER" 2>&1 | grep -q 'Done ([0-9.]*s)!'; }
+container_running() {
+    local names; names=$(docker ps --filter "name=$CONTAINER" --format '{{.Names}}')
+    grep -qx "$CONTAINER" <<<"$names"
+}
+server_done() {
+    local logs; logs=$(docker logs "$CONTAINER" 2>&1) || true
+    grep -q 'Done ([0-9.]*s)!' <<<"$logs"
+}
 wait_for_server() {
     echo "Waiting for server to report Done..."
     for _ in $(seq 1 60); do server_done && return 0; sleep 5; done

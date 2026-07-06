@@ -22,6 +22,7 @@ COMPOSE_FILE="$REPO_ROOT/compose.gooddog-test.yml"
 TAG="gd_rev_$$"
 DOG="@e[type=minecraft:wolf,tag=${TAG},limit=1]"
 COLLAR="@e[type=minecraft:item,nbt={Item:{id:\"gooddog:keepsake_collar\"}},limit=1]"
+COLLAR_ALL="@e[type=minecraft:item,nbt={Item:{id:\"gooddog:keepsake_collar\"}}]"
 
 pass=0
 fail=0
@@ -52,8 +53,14 @@ assert_absent() {
     fi
 }
 
-container_running() { docker ps --filter "name=$CONTAINER" --format '{{.Names}}' | grep -qx "$CONTAINER"; }
-server_done() { docker logs "$CONTAINER" 2>&1 | grep -q 'Done ([0-9.]*s)!'; }
+container_running() {
+    local names; names=$(docker ps --filter "name=$CONTAINER" --format '{{.Names}}')
+    grep -qx "$CONTAINER" <<<"$names"
+}
+server_done() {
+    local logs; logs=$(docker logs "$CONTAINER" 2>&1) || true
+    grep -q 'Done ([0-9.]*s)!' <<<"$logs"
+}
 wait_for_server() {
     echo "Waiting for server to report Done..."
     for _ in $(seq 1 60); do server_done && return 0; sleep 5; done
@@ -62,7 +69,7 @@ wait_for_server() {
 
 cleanup() {
     rc "kill @e[tag=${TAG}]" >/dev/null 2>&1 || true
-    rc "kill $COLLAR" >/dev/null 2>&1 || true
+    rc "kill $COLLAR_ALL" >/dev/null 2>&1 || true
     rc "kill @e[type=minecraft:wolf,tag=gd_revived_${TAG}]" >/dev/null 2>&1 || true
     rc "forceload remove 30 30" >/dev/null 2>&1 || true
     if [[ "$STARTED_HERE" == "1" && "${KEEP_UP:-0}" != "1" ]]; then
@@ -77,6 +84,8 @@ elif ! server_done; then wait_for_server; fi
 
 echo "Summoning a bonded dog to down (tag=${TAG})..."
 rc "forceload add 30 30" >/dev/null
+# Clear any keepsake collars left in this chunk by a prior run (fixed coords).
+rc "kill $COLLAR_ALL" >/dev/null 2>&1 || true
 # Mortal (no Invulnerable) so /kill fires LivingDeathEvent.
 rc "summon minecraft:wolf 30 100 30 {Tags:[\"${TAG}\"],Owner:[I;7,7,7,7],CustomName:'{\"text\":\"Rex\"}',NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Silent:1b}" >/dev/null
 ready=0
