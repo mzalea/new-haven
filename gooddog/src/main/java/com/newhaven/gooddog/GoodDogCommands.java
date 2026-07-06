@@ -14,7 +14,9 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -27,6 +29,8 @@ public final class GoodDogCommands {
             new SimpleCommandExceptionType(Component.literal("Target is not a tamed wolf"));
     private static final SimpleCommandExceptionType UNKNOWN_SKILL =
             new SimpleCommandExceptionType(Component.literal("Unknown skill"));
+    private static final SimpleCommandExceptionType NOT_A_COLLAR =
+            new SimpleCommandExceptionType(Component.literal("Target is not a keepsake collar item"));
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
@@ -73,7 +77,15 @@ public final class GoodDogCommands {
                                                         getWolf(ctx, "out")))))))
                 .then(Commands.literal("home")
                         .then(Commands.argument("dog", EntityArgument.entity())
-                                .executes(GoodDogCommands::home))));
+                                .executes(GoodDogCommands::home)))
+                .then(Commands.literal("revive")
+                        .then(Commands.argument("collar", EntityArgument.entity())
+                                .executes(GoodDogCommands::revive)))
+                .then(Commands.literal("setcare")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .then(Commands.argument("bond", IntegerArgumentType.integer(0))
+                                        .then(Commands.argument("streak", IntegerArgumentType.integer(0))
+                                                .executes(GoodDogCommands::setCare))))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -88,8 +100,8 @@ public final class GoodDogCommands {
         throw NOT_A_DOG.create();
     }
 
-    private static int info(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        Wolf dog = getDog(ctx);
+    /** The shared human-readable dog summary, used by {@code info} and {@code revive}. */
+    static String infoLine(Wolf dog) {
         DogTraining t = dog.getData(ModAttachments.DOG_TRAINING);
         int nextCost = t.level() < GoodDogConfig.MAX_LEVEL.get()
                 ? GoodDogConfig.xpForLevel(t.level() + 1) : 0;
@@ -98,12 +110,33 @@ public final class GoodDogCommands {
                 t.home().map(p -> p.getX() + "," + p.getY() + "," + p.getZ()).orElse("none"));
         String care = String.format("bond=%d streak=%d craving=%s buckets=%d/%d/%d",
                 t.bond(), t.careStreak(), t.craving(), t.mealXp(), t.activityXp(), t.timeXp());
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "%s — level %d (%d/%d XP), %d point(s), skills: %s | %s | %s",
-                dog.getName().getString(), t.level(), t.xp(), nextCost,
-                t.unspentPoints(),
+        return String.format("%s — level %d (%d/%d XP), %d point(s), skills: %s | %s | %s",
+                dog.getName().getString(), t.level(), t.xp(), nextCost, t.unspentPoints(),
                 t.unlockedSkills().isEmpty() ? "none" : t.unlockedSkills().toString(),
-                roster, care)), false);
+                roster, care);
+    }
+
+    private static int info(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        ctx.getSource().sendSuccess(() -> Component.literal(infoLine(dog)), false);
+        return 1;
+    }
+
+    private static int revive(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        if (!(EntityArgument.getEntity(ctx, "collar") instanceof ItemEntity item)
+                || !item.getItem().has(ModComponents.KEEPSAKE.get())) {
+            throw NOT_A_COLLAR.create();
+        }
+        if (!(ctx.getSource().getLevel() instanceof ServerLevel level)) {
+            return 0;
+        }
+        var revived = Revival.revive(level, item.getItem(), item.position());
+        if (revived.isEmpty()) {
+            throw NOT_A_COLLAR.create();
+        }
+        Wolf dog = revived.get();
+        item.discard();
+        ctx.getSource().sendSuccess(() -> Component.literal("Revived " + infoLine(dog)), true);
         return 1;
     }
 
@@ -198,6 +231,17 @@ public final class GoodDogCommands {
                 t.withProgress(t.xp(), t.level(), t.unspentPoints() + count));
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "Gave " + count + " skill point(s) to " + dog.getName().getString()), true);
+        return 1;
+    }
+
+    private static int setCare(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        int bond = IntegerArgumentType.getInteger(ctx, "bond");
+        int streak = IntegerArgumentType.getInteger(ctx, "streak");
+        DogTraining t = dog.getData(ModAttachments.DOG_TRAINING);
+        dog.setData(ModAttachments.DOG_TRAINING, t.withBond(bond).withCareStreak(streak));
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "Set care on " + dog.getName().getString() + ": bond=" + bond + " streak=" + streak), true);
         return 1;
     }
 

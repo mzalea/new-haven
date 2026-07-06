@@ -54,6 +54,19 @@ cd gooddog && ./dev.sh deploy
 cd .. && ./scripts/gooddog-pack.sh
 ```
 
+### Death → keepsake → revival — `scripts/gooddog-revival.sh`
+
+Phase 3 System 2 (DOG_MOD_SPEC §3.3). Bonds and trains a dog to a partial-level
+state with non-zero positive states, `/kill`s it, and asserts the dropped
+keepsake collar carries the banked identity (level/points/skills) with its XP bar
+and positive states at the shaken baseline; then `/gooddog revive`s the collar
+and asserts the dog comes back reset-but-whole and the collar is consumed.
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-revival.sh
+```
+
 ## 3. Persistence test — survives a real restart
 
 `scripts/gooddog-persistence.sh` covers the DOG_MOD_SPEC.md §8 "attachment

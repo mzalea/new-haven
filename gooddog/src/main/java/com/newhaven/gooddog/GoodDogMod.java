@@ -15,6 +15,7 @@ public final class GoodDogMod {
 
     public GoodDogMod(IEventBus modBus, ModContainer container) {
         ModAttachments.ATTACHMENTS.register(modBus);
+        ModComponents.COMPONENTS.register(modBus);
         ModItems.ITEMS.register(modBus);
         modBus.addListener(GoodDogMod::addCreativeTabItems);
         container.registerConfig(ModConfig.Type.SERVER, GoodDogConfig.SPEC);
@@ -23,6 +24,7 @@ public final class GoodDogMod {
     private static void addCreativeTabItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(ModItems.RETRAINING_BISCUIT.get());
+            event.accept(ModItems.KEEPSAKE_COLLAR.get());
         }
     }
 

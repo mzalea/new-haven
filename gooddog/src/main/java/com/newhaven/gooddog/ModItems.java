@@ -12,5 +12,9 @@ public final class ModItems {
             ITEMS.register("retraining_biscuit",
                     () -> new RetrainingBiscuitItem(new Item.Properties()));
 
+    public static final DeferredItem<Item> KEEPSAKE_COLLAR =
+            ITEMS.register("keepsake_collar",
+                    () -> new KeepsakeCollarItem(new Item.Properties().stacksTo(1)));
+
     private ModItems() {}
 }

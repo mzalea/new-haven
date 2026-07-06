@@ -2,6 +2,10 @@
   "item.gooddog.retraining_biscuit": "Retraining Biscuit",
   "item.gooddog.retraining_biscuit.used": "%s forgot its training.",
 
+  "item.gooddog.keepsake_collar": "Keepsake Collar",
+  "item.gooddog.keepsake_collar.tooltip": "%s, a level %s dog — use to bring them home.",
+  "item.gooddog.keepsake_collar.revived": "%s came home.",
+
   "gui.gooddog.training": "Dog Training",
   "gui.gooddog.training.status": "Level %s   XP %s   Points: %s",
 
