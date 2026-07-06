@@ -103,6 +103,8 @@ TEMPLATE = """<!doctype html>
     <option value="pass">pass</option>
     <option value="p2pass">phase2 pass</option>
     <option value="p2fail">phase2 fail</option>
+    <option value="ai">AI reviewed</option>
+    <option value="noai">p2 pass, no AI yet</option>
   </select>
   <button id="export">Export feedback ⬇</button>
   <button id="copy">Copy keeps</button>
@@ -173,6 +175,11 @@ function visible(it) {
   const v = (fb[it.seed] || {}).verdict || "";
   if (filter === "p2pass" || filter === "p2fail")
     return ((REVIEWS[it.seed] || {}).phase2 || "") === (filter === "p2pass" ? "pass" : "fail");
+  if (filter === "ai") return (REVIEWS[it.seed] || {}).ai_rating != null;
+  if (filter === "noai") {
+    const rv = REVIEWS[it.seed] || {};
+    return rv.phase2 === "pass" && rv.ai_rating == null;
+  }
   return filter === "all" ? true : filter === "unrated" ? !v : v === filter;
 }
 
