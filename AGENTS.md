@@ -1,0 +1,189 @@
+# New Haven Agent Guide
+
+> Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-06: Started Hearthfolk (villager mod, hearthfolk/): build harness (JUnit + headless GameTest), conserved economy core (ledger/treasury/prosperity/DayClock) with property tests, shop-stand block + protected container + VillageRegistry, Farmer role install/claim + TradeWithVillagerEvent hook. RCON smoke (scripts/hearthfolk-smoke.sh) proves the §4.1 bring-up green; GameTest execution is blocked by a moddev/NFRT asset-fetch stall in this sandbox (see hearthfolk/TESTING.md) — tests are written and compile-clean.
+> 2026-07-05: Added edit-log prompt for project-agent workflow changes.
+> 2026-07-06: Added scanner grid output and lightweight Phase 1 seed-map renderer.
+> 2026-07-06: Cleaned up seed workflow docs around ranked scans and `preview-shots/worldgen-phase-1/` maps.
+> 2026-07-06: Added `scripts/hunt-ctl.sh` (start/status/stop/open) — the wrapper REVIEW-PIPELINE.md documented but was missing; status/stop also manage a hand-started run.
+> 2026-07-06: Logged seed-cycler BlueMap handoff from `889055962461284` to hunch seed `-2136452624894823129`.
+> 2026-07-06: Tightened sea/table catalog classifiers for fish, edible seafood, and non-food false positives; regenerated catch/ingredient catalogs.
+> 2026-07-06: Opened workstream Lane 11 Survival Pressure for SURVIVAL_SPEC.md.
+> 2026-07-06: Expanded SURVIVAL_SPEC.md into a merge-ready survival-pressure mod container.
+> 2026-07-06: Added LANES.md to map lane containers, workspaces, merge targets, and cross-lane contracts.
+> 2026-07-06: Codified Lane 02 fish-pool gating and role-based fish roster curation.
+> 2026-07-05: Wrapped seed cycler in a `systemd --user` unit (`systemd/seed-cycler.service`); dropped `sudo` from `seed-cycler.sh` (michael is in the docker group) and made it skip seeds that already have results, so the unit resumes cleanly after restart/reboot.
+
+Project-specific instructions for agents working in this repo.
+
+New Haven is a cozy ocean-to-plate Minecraft pack: fish the seas, explore the deep, sail real ships, cook what you catch and grow, all on a seasonal clock. Preserve that shape.
+
+## Start Here
+
+For any non-trivial task, read these first:
+
+1. `README.md` — quick repo map
+2. `vision.md` — north star and tiebreakers
+3. `workstreams.md` — active launch lanes and status board
+4. `LANES.md` — lane/container map for overlapping agent work
+5. `modlist.md` — current planning index, not a lock file
+6. `config.md` — tuning directives
+7. `quests.md` — quest and onboarding shape
+
+Use `ports.md` when a task touches porting or deferred mods.
+
+## Working Mode
+
+- Treat `workstreams.md` as the operating board.
+- If the user casually names a lane or topic, infer the lane from `workstreams.md` and use that lane's section as the working context.
+- Do not require the user to paste the lane template. The template below is for agents to apply automatically.
+- Work one lane at a time unless a cross-lane decision blocks you.
+- Nothing in `modlist.md` is locked until its workstream says **Locked**.
+- Prefer keep / cut / defer decisions over vague commentary.
+- Cull before you cram. This is not a kitchen-sink pack.
+- NeoForge 1.21.1 is locked.
+- Create is cozy settlement infrastructure, not a tech-grind destination.
+- Seasons guide, they do not hard-gate.
+- The sea is the heart. Fishing should remain useful year-round.
+
+## Casual Prompt Handling
+
+When the user says something like:
+
+- "let's work on fishing"
+- "I have an idea for the cooking stuff"
+- "can we config the Create lane"
+- "spin off a side thing like the seed cycler"
+- "what should we change for multiplayer"
+
+Do this automatically:
+
+1. Map the topic to the closest lane in `workstreams.md`.
+2. Read that lane plus the standard starting docs.
+3. State the inferred lane briefly.
+4. Help shape the idea into keep / cut / defer, config changes, tests, or a side project.
+5. If the idea becomes a new tool, scanner, port, datapack, or experiment, propose a small side-track with clear inputs, outputs, and safety boundaries before editing runtime paths.
+
+Default lane mapping:
+
+| User says | Use lane |
+|-----------|----------|
+| fishing, ocean, boats, diving, scuba, monuments, Alex's Caves | 02 Fishing & Oceans |
+| cooking, farming, seasons, food, winter, crops | 03 Cooking & Seasons |
+| Create, trains, mills, automation, power, chunk loaders | 04 Create Infrastructure |
+| villages, structures, dungeons, loot, caves | 05 Structures & Loot |
+| claims, teams, shops, voice, economy, rules | 06 Multiplayer Economy |
+| building, decor, atmosphere, sound, visuals, spawn palette | 07 Building Atmosphere |
+| quests, onboarding, intro, server goals | 08 Quests Onboarding |
+| client, performance, shaders, DH, settings, maps, JEI | 09 Client Performance |
+| server, packwiz, launch, backups, compose, install | 10 Server Packaging |
+| seed, worldgen, BlueMap, pregen, spawn region | 01 Worldgen & Seed |
+
+If the topic spans lanes, name the primary lane and list the secondary lane as a dependency. Do not broaden the work unless needed.
+
+## Lane-Focused Chat Pattern
+
+When opening or continuing a focused chat, apply this shape internally. The user does not need to paste it.
+
+```text
+We are working on New Haven lane <number/name> from workstreams.md.
+
+Read:
+- workstreams.md
+- vision.md
+- modlist.md
+- config.md
+- quests.md
+- ports.md if relevant
+
+Focus only on this lane unless another lane blocks a decision.
+
+Goal:
+Resolve this lane toward launch. Nothing is locked until we explicitly lock it.
+
+Output:
+1. Current read of the lane.
+2. Keep / cut / defer recommendations.
+3. Config changes needed.
+4. Dedicated-server risks.
+5. Client risks.
+6. Smoke-test checklist.
+7. Quest/onboarding notes.
+8. Questions for me, only if needed.
+```
+
+If edits are requested, update only the relevant lane section in `workstreams.md` unless the user explicitly asks for broader changes.
+
+## Side-Track Pattern
+
+Sometimes a lane needs a small side project: a seed cycler, datapack, config experiment, port check, script, or smoke-test harness.
+
+Before building a side-track, define it briefly:
+
+```text
+Side-track: <name>
+Lane: <primary lane>
+Purpose: <what decision this resolves>
+Inputs: <files/mods/configs it reads>
+Outputs: <files/results it writes>
+Safety: <paths not to touch, runtime jobs to avoid>
+Done when: <small acceptance test>
+```
+
+Prefer side-tracks that answer one launch decision. Do not create a general framework unless the user explicitly asks.
+
+## Workstream Updates
+
+When updating `workstreams.md`:
+
+- Keep it flat; do not split lanes into separate files unless asked.
+- Preserve the repeated lane headings: `Scope`, `Questions`, `Decisions`, `Config Needed`, `Smoke Test`, `Quest Notes`, `Notes`.
+- Update the Status Board when a lane status changes.
+- Update `Current Focus` only when the user changes focus or the active lane is closed/blocked.
+- Use the status words already defined in `workstreams.md`.
+
+## Safety Around Active Runtime Paths
+
+Do not move, rename, or restructure active runtime/worldgen paths unless the user explicitly says the running jobs are stopped and asks for it.
+
+Treat these as sensitive:
+
+- `scripts/`
+- `compose.seed-test.yml`
+- `compose.still-life-seed-test.yml`
+- `scanner/`
+- `scanner/build/libs/newhaven-scanner-1.0.0.jar`
+- `seed-test/`
+- `server/datapacks/zz_new_haven_still_life_tuning/`
+- `server/data/`
+- `server/view_data/`
+- `server/still_life_view_data/`
+- `preview-shots/`
+
+Read them when needed, but do not reorganize them mid-pipeline.
+
+## Repo Hygiene
+
+- Do not edit `.env` files. Flag needed changes for the human.
+- Do not commit runtime data, secrets, server worlds, caches, logs, or generated BlueMap output.
+- Keep docs and planning changes small and easy to review.
+- Prefer editing existing docs over creating new structure.
+- If a task is docs/planning only, do not touch compose files, scripts, server data, scanner output, or runtime folders.
+
+## Output Style For Reviews
+
+For lane reviews, return concise tables when useful:
+
+```text
+Mod / Keep-Cut-Defer / Reason / Config Needed / Risk / Test
+```
+
+Always separate:
+
+- launch blockers
+- nice-to-have polish
+- post-launch/deferred ideas
+
+## Launch Bias
+
+Prefer launch-safe over perfect. If a mod, port, or config pass threatens the launch window, recommend **Deferred** unless it is core to the ocean-to-plate loop.
