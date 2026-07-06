@@ -1,0 +1,50 @@
+# Still Life terrain-preview world — throwaway, for comparing an alternate
+# grounded worldgen stack against the current Tectonic/Terralith preview.
+#
+# Isolated from the real server and from compose.view.yml: its own data dir
+# (./still_life_view_data), own world, same local preview ports.
+services:
+  minecraft-still-life-view:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven-still-life-view
+    restart: "no"
+    stdin_open: true
+    tty: true
+    ports:
+      - "25566:25565"
+      - "25576:25575"
+      - "8101:8100"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+      MEMORY: "6G"
+
+      SEED: "${SEED:-}"
+      DIFFICULTY: peaceful
+      GAMEMODE: spectator
+      ONLINE_MODE: "false"
+      SPAWN_PROTECTION: "0"
+
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "4"
+      MAX_TICK_TIME: "-1"
+
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD:-password}"
+
+      MODRINTH_ALLOWED_VERSION_TYPE: beta
+
+      # Alternate worldgen stack. Still Life explicitly should not be combined
+      # with Terralith/Tectonic/Terratonic. Lithosphere is required by Still Life.
+      MODRINTH_PROJECTS: |
+        datapack:still-life
+        datapack:lithosphere
+        noisium
+        bluemap
+        chunky
+
+    volumes:
+      - ./still_life_view_data:/data

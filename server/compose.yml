@@ -1,0 +1,169 @@
+services:
+  minecraft:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    ports:
+      - "25565:25565"
+      - "25575:25575"
+      - "8100:8100"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+
+      # Memory — 8 GB sweet spot; raise on Orchard if headroom allows
+      MEMORY: "8G"
+      JVM_XX_OPTS: >-
+        -XX:+UnlockExperimentalVMOptions
+        -XX:+UseG1GC
+        -XX:G1HeapRegionSize=8M
+        -XX:MaxGCPauseMillis=200
+        -XX:G1NewSizePercent=20
+        -XX:G1ReservePercent=20
+        -XX:InitiatingHeapOccupancyPercent=15
+
+      # World
+      DIFFICULTY: normal
+      GAMEMODE: survival
+      SPAWN_PROTECTION: "16"
+      MAX_PLAYERS: "20"
+      MOTD: "New Haven"
+      ONLINE_MODE: "true"
+
+      # Performance — simulation low, view generous for DH LOD clients
+      SIMULATION_DISTANCE: "6"
+      VIEW_DISTANCE: "12"
+      MAX_TICK_TIME: "60000"
+
+      # RCON — set RCON_PASSWORD in .env
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+
+      # Allow beta releases — several mods (DH, Open Parties, Steam 'n' Rails) ship beta-only
+      MODRINTH_ALLOWED_VERSION_TYPE: beta
+
+      # FTB mods — CurseForge-only, pulled via direct CDN URL
+      MODS: |
+        https://mediafilez.forgecdn.net/files/8253/474/ftb-quests-neoforge-2101.1.27.jar
+        https://mediafilez.forgecdn.net/files/8226/923/ftb-library-neoforge-2101.1.32.jar
+        https://mediafilez.forgecdn.net/files/7878/281/ftb-teams-neoforge-2101.1.10.jar
+
+      # Mods — auto-downloaded from Modrinth on startup
+      # itzg picks the correct NeoForge 1.21.1 build for each slug.
+      # Client-only mods (Sodium, Iris, animations, audio, minimap, JEI, etc.) are excluded.
+      # FTB Quests + FTB Teams: CurseForge-only — drop JARs manually into data/mods/.
+      MODRINTH_PROJECTS: |
+        architectury-api
+        moonlight
+        geckolib
+        terrablender
+        balm
+        collective
+        glitchcore
+        cristel-lib
+        cobweb
+        curios
+        caelus
+        resourceful-lib
+        dragonlib
+        supermartijn642s-core-lib
+        supermartijn642s-config-lib
+        extralib
+        create-dragons-plus
+        bluemap
+        aquaculture
+        stardew-fishing
+        citadel
+        yungs-better-ocean-monuments
+        yungs-api
+        upgrade-aquatic
+        blueprint
+        oceans-delight
+        small-ships
+        farmers-delight
+        cooking-for-blockheads
+        lets-do-beachparty
+        lets-do-meadow
+        lets-do-vinery
+        lets-do-hearth-timber
+        tectonic
+        terralith
+        lithostitched
+        biolith
+        climate-rivers
+        puzzles-lib
+        dynamictrees
+        dynamictreesplus
+        dynamic-trees-terralith
+        distanthorizons
+        serene-seasons
+        realistic-bees
+        betterdays
+        no-night-skip
+        yungs-better-dungeons
+        yungs-better-mineshafts
+        yungs-better-strongholds
+        yungs-better-witch-huts
+        yungs-better-jungle-temples
+        tidal-towns
+        towns-and-towers
+        villages-and-pillages
+        ribbits
+        repurposed-structures-forge
+        spelunkery
+        friends-and-foes-forge
+        chunky
+        servercore
+        ferrite-core
+        modernfix
+        noisium
+        clumps
+        create
+        kotlin-for-forge
+        slice-and-dice
+        create-steam-n-rails-1.21.1
+        copycats
+        create-deco
+        create-central-kitchen
+        create-railways-navigator
+        create-connected
+        create-power-loader
+        interiors
+        open-parties-and-claims
+        spuds-shops
+        aileron
+        harvest-with-ease
+        universal-bone-meal
+        jump-over-fences
+        universal-sawmill
+        sophisticated-backpacks
+        sophisticated-core
+        storagedrawers
+        carry-on
+        azmine
+        elytra-slot
+        comforts
+        easy-magic
+        lootr
+        plasmo-voice
+        supplementaries
+        fairy-lights-neoforge
+        dusty-decorations
+        sooty-chimneys
+        diagonal-walls
+        diagonal-windows
+        macaws-paintings
+        macaws-lights-and-lamps
+        labels
+        trash-cans
+        critters-and-companions
+        camerapture
+        modelfix
+
+    volumes:
+      - ./data:/data
