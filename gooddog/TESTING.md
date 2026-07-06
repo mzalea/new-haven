@@ -57,10 +57,28 @@ prerequisite exists to test against.
 The Gradle daemon is on (`gradle.properties`) so repeat builds are sub-second
 instead of paying a cold JVM start each time.
 
+## Manual client checks
+
+The training screen and item use can't go through RCON — join the test server
+(`localhost:25800`, offline mode) with a NeoForge 1.21.1 client and verify:
+
+- Sneak + right-click your own tamed dog with an empty hand opens the training
+  screen; plain right-click still sits/stands it (no flicker).
+- The screen shows three branch columns; only affordable, prereq-met, unowned
+  nodes are clickable. Clicking one spends a point and the screen refreshes
+  from the server (owned node gets a ✔, points drop).
+- A second player can't open or spend on someone else's dog.
+- Crafting cookie + bone + gold ingot yields a Retraining Biscuit; feeding it to
+  your dog clears its skills and refunds points (server validates via the same
+  `SkillTree` path `/gooddog reset` exercises).
+
+The server-side logic behind all of these is covered by `gooddog-smoke.sh`
+(unlock rules, reset) and the dedicated-server boot (payload registration is
+dist-safe); the manual pass only confirms the client rendering and input.
+
 ## Not yet automated
 
 From DOG_MOD_SPEC.md §8, still manual (need a graphical client or save/reload):
-attachment persistence across restart, multi-client XP/GUI sync, second player
-locked out of another's dog, and vanilla-behaviour regressions (sit, follow,
-breeding, collar dye, wolf armor). Automate these as the phases that introduce
-them land.
+attachment persistence across restart, multi-client XP/GUI sync, and
+vanilla-behaviour regressions (sit, follow, breeding, collar dye, wolf armor).
+Automate these as the phases that introduce them land.

@@ -1,4 +1,15 @@
 {
   "item.gooddog.retraining_biscuit": "Retraining Biscuit",
-  "item.gooddog.retraining_biscuit.used": "%s forgot its training."
+  "item.gooddog.retraining_biscuit.used": "%s forgot its training.",
+
+  "gui.gooddog.training": "Dog Training",
+  "gui.gooddog.training.status": "Level %s   XP %s   Points: %s",
+
+  "branch.gooddog.homestead": "Homestead",
+  "branch.gooddog.wilds": "Wilds",
+  "branch.gooddog.guardian": "Guardian",
+
+  "skill.gooddog.crop_warden": "Crop Warden",
+  "skill.gooddog.shepherd": "Shepherd",
+  "skill.gooddog.thick_fur": "Thick Fur"
 }
