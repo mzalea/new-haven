@@ -23,10 +23,10 @@ import subprocess
 import sys
 
 BASE = os.path.expanduser(
-    "~/checkouts/feat/climate-tuner/preview-shots/worldgen-phase-1/finalists/climate-424")
+    "./preview-shots/worldgen-phase-1/finalists/climate-424")
 BOARD = os.path.join(BASE, "curator-board.jsonl")
 FINALISTS = os.path.expanduser(
-    "~/checkouts/feat/climate-tuner/preview-shots/worldgen-phase-1/finalists")
+    "./preview-shots/worldgen-phase-1/finalists")
 OUT_HTML = os.path.join(FINALISTS, "distinct-109.html")
 ATLAS_DIR = os.path.join(FINALISTS, "atlas")
 ATLAS_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "curator-atlas.py")

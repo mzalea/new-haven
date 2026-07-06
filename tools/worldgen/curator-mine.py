@@ -29,7 +29,7 @@ import os
 import sys
 
 DEFAULT_BASE = os.path.expanduser(
-    "~/checkouts/feat/climate-tuner/preview-shots/worldgen-phase-1/finalists/climate-424")
+    "./preview-shots/worldgen-phase-1/finalists/climate-424")
 HEART_RADIUS = 3500
 SECTORS = 4
 

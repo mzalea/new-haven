@@ -20,7 +20,7 @@ import sys
 import tempfile
 
 OUT = os.path.expanduser(
-    "~/checkouts/feat/climate-tuner/preview-shots/worldgen-phase-1/finalists/climate-424")
+    "./preview-shots/worldgen-phase-1/finalists/climate-424")
 PROBES = os.path.join(OUT, "opt-probes.json")
 MAX_QUEUE = 12
 
