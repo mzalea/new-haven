@@ -67,6 +67,19 @@ the filter, `ai_*` fields by `--ai-ingest`); human verdicts stay in
 `live/seed-feedback.json`. The AI never writes `bluemap-queue.txt` — it sets a
 `bluemap` recommendation flag and the human confirms via 🔬.
 
+AI review voice (calibrated 2026-07-06): speak in the pack's lane fantasies,
+never generic map-review terms. Judge each map as: can the sail-out/fish/return
+loop fit the 25-min day from the home port · does the expedition slate stay fun
+(varied bearings, destinations not specks, no single compass heading) · does
+the home box hold a real market-square harbor town (lanes 06-08) · is there
+rail country for lane 04 · do monuments/deep catch sit in the day-loop range ·
+does the world END in ocean or just get cut. "Shipping lanes" and similar
+non-New-Haven framings are off-voice. Climate cons must note retunability:
+temperature noise (`zz_new_haven_still_life_tuning` overrides
+`minecraft:worldgen/noise/temperature.json`) is independent of the lithosphere
+terrain noises, so climate bands can be retuned PACK-WIDE without moving any
+land — geometry flaws are forever, temp-band flaws are dials.
+
 BlueMap finalist checklist (climate feel is decided HERE, not from flat tiles):
 1. each major voyage island has a distinct biome identity but sits in its
    neighbors' climate band (kindred, not random);
