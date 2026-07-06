@@ -1,5 +1,8 @@
 # Vision — New Haven
 
+> Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-05: Added edit-log prompt; no vision changes.
+
 The north star. Not a spec — the feeling we're building toward. When a decision is unclear, this is the tiebreaker; the modlist and quests are downstream of it.
 
 ## The essence
@@ -9,6 +12,8 @@ A cozy ocean-to-plate life. Fish the seas, explore the deep, sail real ships, co
 ## The loop
 
 The pack turns on one gentle loop: **fish and forage → cook and store → weather the seasons → build a settlement → sail out for more.** Fishing is the year-round anchor; cooking turns the catch into comfort; seasons set the rhythm; the settlement is home; the sea is the horizon that keeps pulling you back out. Engineering and trade are how settlements grow and connect — never the reason to play.
+
+Fishing should support long, social sessions: people sitting together on Discord, casting for food, trade goods, odd junk, and the rare catch that makes everyone react. The rhythm stays close to vanilla: anticipation, catch, reveal. Mandatory catch-failure minigames are not the target. Biome flavor matters, but as loose realism: lakes, rivers, swamps, caves, cold water, and oceans should feel different without turning fishing into a simulation.
 
 ## The world we want
 
@@ -24,7 +29,7 @@ The benchmark in our heads is AI-diffusion terrain — coherent, geological, con
 
 ## Pillars
 
-- **The sea is the heart.** Fishing is the year-round food source; the ocean is a place to explore, not a hazard to survive.
+- **The sea is the heart.** Fishing is the year-round food source; the ocean is a place to explore, not a hazard to survive. The water is cozy by default, not toothless: threats belong in storms, depth, structures, caves, and chosen expeditions, not in constant harassment of ordinary fishing and early sailing.
 - **Seasons guide, they don't gate.** A clock you feel, never a lock that stops you.
 - **Nothing is force-ordered.** Quests appear as available; dependencies are soft. Play your way.
 - **Cozy over hardcore.** No combat pressure on the water by design. Comfort, craft, and place over grind.

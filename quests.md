@@ -1,5 +1,8 @@
 # Quests
 
+> Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-05: Removed stale fishing-minigame and Neptune quest wording; aligned fishing quests with relaxed catch and treasure direction.
+
 Four chapters plus server-wide collaborative quests. All chapters are open to all players from the start — no role assignments. Season tags are narrative cues in flavor text only; FTB Quests can't gate on season state, so the game never locks you out.
 
 ## Fishing
@@ -10,9 +13,9 @@ Four chapters plus server-wide collaborative quests. All chapters are open to al
 - Spring Run *(soft: spring)*
 - Passive Provider
 - Crate Hauler
-- Neptune's Favor
+- Rare Catch
 
-Gear up → learn the minigame → branch into passive/treasure as you like.
+Gear up → fish at a relaxed pace → branch into food, useful treasure, and collection as you like.
 
 ## Ocean
 
@@ -24,7 +27,7 @@ Gear up → learn the minigame → branch into passive/treasure as you like.
 - Naval Cargo
 - The Deep Catalog
 
-Breathe → explore monuments and caves → ships open the "go further" branch. Ships are not gated behind monuments — sail day one if you want.
+Breathe → explore monuments and caves → ships open the "go further" branch. Ships are not gated behind monuments — sail day one if you want. Naval Cargo is a provisioning and return-to-port beat for a small working vessel; it is not a naval-combat quest and not the whole ship fantasy.
 
 ## Cooking & Growing
 

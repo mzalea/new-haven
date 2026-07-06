@@ -1,5 +1,8 @@
 # Ports
 
+> Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-05: Added edit-log prompt; no port status changes.
+
 Mods that need porting or are worth revisiting. Check upstream before attempting — an official build may already be in progress.
 
 ## Active
