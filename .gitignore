@@ -1,0 +1,17 @@
+seed-test/
+scanner/build/
+scanner/.gradle/
+gooddog-test/
+gooddog/build/
+gooddog/.gradle/
+gooddog/run/
+gooddog/runs/
+hearthfolk-test/
+hearthfolk/build/
+hearthfolk/.gradle/
+hearthfolk/run/
+hearthfolk/runs/
+scripts/__pycache__/
+*.pyc
+*.part
+.env

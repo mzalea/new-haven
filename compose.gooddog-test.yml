@@ -1,0 +1,47 @@
+# Good Dog test server — throwaway NeoForge instance with ONLY the gooddog jar,
+# for exercising Phase 1+ skills against a clean vanilla baseline (full-pack
+# compat smoke tests use server/compose.yml instead). World state lives in
+# gooddog-test/ (git-ignored); delete the dir for a fresh world.
+#
+#   docker compose -f compose.gooddog-test.yml up -d
+#   docker compose -f compose.gooddog-test.yml exec minecraft-gooddog-test rcon-cli
+#
+# OFFLINE mode so a dev client can join without auth. Set OPS to your MC name
+# to get /gooddog access: OPS=YourName docker compose -f compose.gooddog-test.yml up -d
+services:
+  minecraft-gooddog-test:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven-gooddog-test
+    restart: "no"
+    stdin_open: true
+    tty: true
+    ports:
+      # 257xx is taken by the seed-scan slots; gooddog tests live in 258xx.
+      - "${MC_PORT:-25800}:25565"
+      - "${RCON_HOST_PORT:-25810}:25575"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+      MEMORY: "3G"
+
+      DIFFICULTY: easy
+      GAMEMODE: survival
+      ONLINE_MODE: "false"
+      SPAWN_PROTECTION: "0"
+      ALLOW_FLIGHT: "TRUE"
+      OPS: "${OPS:-}"
+      MOTD: "Good Dog test"
+
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+      MAX_TICK_TIME: "-1"
+
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD:-password}"
+
+    volumes:
+      - ./gooddog-test:/data
+      - ./gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro

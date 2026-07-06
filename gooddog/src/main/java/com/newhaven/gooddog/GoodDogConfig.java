@@ -1,0 +1,66 @@
+package com.newhaven.gooddog;
+
+import java.util.List;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+public final class GoodDogConfig {
+    public static final ModConfigSpec SPEC;
+
+    public static final ModConfigSpec.IntValue DOG_KILL_XP;
+    public static final ModConfigSpec.IntValue OWNER_KILL_XP;
+    public static final ModConfigSpec.IntValue OWNER_KILL_RADIUS;
+    public static final ModConfigSpec.IntValue FEED_XP;
+    public static final ModConfigSpec.IntValue FEED_COOLDOWN_SECONDS;
+
+    public static final ModConfigSpec.IntValue MAX_LEVEL;
+    public static final ModConfigSpec.IntValue XP_CURVE_BASE;
+    public static final ModConfigSpec.IntValue XP_CURVE_STEP;
+
+    public static final ModConfigSpec.IntValue CROP_WARDEN_RADIUS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> CROP_WARDEN_MOBS;
+
+    static {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+
+        b.push("xp");
+        DOG_KILL_XP = b.comment("Dog XP for a hostile mob the dog kills itself.")
+                .defineInRange("dogKillXp", 8, 0, 1000);
+        OWNER_KILL_XP = b.comment("Dog XP when the owner kills a hostile mob near the dog.")
+                .defineInRange("ownerKillXp", 3, 0, 1000);
+        OWNER_KILL_RADIUS = b.comment("How close (blocks) the dog must be to the owner's kill to learn from it.")
+                .defineInRange("ownerKillRadius", 16, 1, 64);
+        FEED_XP = b.comment("Dog XP when the owner feeds the dog cooked meat.")
+                .defineInRange("feedXp", 5, 0, 1000);
+        FEED_COOLDOWN_SECONDS = b.comment("Cooldown (seconds) between feeding XP grants per dog.")
+                .defineInRange("feedCooldownSeconds", 300, 0, 86400);
+        b.pop();
+
+        b.push("levels");
+        MAX_LEVEL = b.comment("Maximum dog level.")
+                .defineInRange("maxLevel", 15, 1, 100);
+        XP_CURVE_BASE = b.comment("XP needed for level 1. Level n costs base + step * (n - 1).")
+                .defineInRange("xpCurveBase", 25, 1, 10000);
+        XP_CURVE_STEP = b.comment("Extra XP each level adds to the next level's cost.")
+                .defineInRange("xpCurveStep", 15, 0, 10000);
+        b.pop();
+
+        b.push("skills");
+        CROP_WARDEN_RADIUS = b.comment("Crop Warden: radius (blocks) the dog watches for crop pests.")
+                .defineInRange("cropWardenRadius", 16, 4, 48);
+        CROP_WARDEN_MOBS = b.comment("Crop Warden: entity ids the dog scares away from farmland.")
+                .defineListAllowEmpty("cropWardenMobs",
+                        List.of("minecraft:rabbit", "minecraft:fox"),
+                        () -> "minecraft:rabbit",
+                        o -> o instanceof String s && s.contains(":"));
+        b.pop();
+
+        SPEC = b.build();
+    }
+
+    /** XP required to go from level {@code n - 1} to level {@code n}. */
+    public static int xpForLevel(int n) {
+        return LevelCurve.xpForLevel(n, XP_CURVE_BASE.get(), XP_CURVE_STEP.get());
+    }
+
+    private GoodDogConfig() {}
+}
