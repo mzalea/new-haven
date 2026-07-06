@@ -5,6 +5,7 @@
 > 2026-07-06: Locked the boat travel-pace decision (long voyages viable, ocean preferred over Nether for discovery) and added the post-launch player check-in as SEA_SPEC §11 open question 8.
 > 2026-07-06: Expanded RECIPE_BOOK.md from a high-level contract into a planning/balance worksheet with food filters, value bands, launch staple/signature matrices, recipe-data review workflow, and hunger/day-length/server-pressure balance questions.
 > 2026-07-06: Started Hearthfolk (villager mod, hearthfolk/): build harness (JUnit + headless GameTest), conserved economy core (ledger/treasury/prosperity/DayClock) with property tests, shop-stand block + protected container + VillageRegistry, Farmer role install/claim + TradeWithVillagerEvent hook. RCON smoke (scripts/hearthfolk-smoke.sh) proves the §4.1 bring-up green; GameTest execution is blocked by a moddev/NFRT asset-fetch stall in this sandbox (see hearthfolk/TESTING.md) — tests are written and compile-clean.
+> 2026-07-06: Made `wt` the concrete lane-isolation tool with `lane-<nn>-<slug>` branch naming and tmux windows named after lane branches.
 > 2026-07-06: Added Ship Integration section — worktree per lane session, close-out at session end, catalog-refresh before recipe/balance work, decision-propagation rule, cockpit checks before touching managed jobs.
 > 2026-07-05: Added edit-log prompt for project-agent workflow changes.
 > 2026-07-06: Added scanner grid output and lightweight Phase 1 seed-map renderer.
@@ -61,11 +62,15 @@ This repo runs inside the ship's workflow (`~/.ship/agents.md`). Discover skills
 live with `ls ~/.ship/skills` — do not trust hardcoded lists, including this one.
 How the stable skills map onto New Haven:
 
-- **Lane session start → `worktree` skill.** Each lane chat gets its own
-  worktree/branch. Do not continue the old shared-worktree habit; that
-  convention (interleaved commits, reconcile at the dump) is retired for new
-  sessions. Exception: if a session must touch the live seed-hunt paths, stay
-  in the main tree and respect the safety list below.
+- **Lane session start → `worktree` skill, via `wt`.** Each lane chat gets its
+  own worktree/branch: `wt lane-<nn>-<slug>` (e.g. `wt lane-02-fishing`)
+  creates `~/worktrees/lane-<nn>-<slug>` and opens a tmux pane there; work in
+  that tree, and `wt-rm` it when the lane lands. Name the tmux window after
+  the lane branch so the tmux layout reads as the lane map. Do not continue
+  the old shared-worktree habit; that convention (interleaved commits,
+  reconcile at the dump) is retired for new sessions. Exception: if a session
+  must touch the live seed-hunt paths, stay in the main tree and respect the
+  safety list below.
 - **Lane session end → `close-out` skill.** Land commits, add the
   `workstreams.md` changelog line, harvest to `~/workflow-exports/`. A lane
   session that ends without a close-out is the root cause of doc drift here.
