@@ -1,7 +1,11 @@
 # New Haven Agent Guide
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-06: Decided Small Ships recipe lead-swap (rope/string, no lead gate on first ship) and cannon handling (keep, terrain destruction off, optional Sea-of-Thieves fun pending a real use).
+> 2026-07-06: Locked the boat travel-pace decision (long voyages viable, ocean preferred over Nether for discovery) and added the post-launch player check-in as SEA_SPEC §11 open question 8.
+> 2026-07-06: Expanded RECIPE_BOOK.md from a high-level contract into a planning/balance worksheet with food filters, value bands, launch staple/signature matrices, recipe-data review workflow, and hunger/day-length/server-pressure balance questions.
 > 2026-07-06: Started Hearthfolk (villager mod, hearthfolk/): build harness (JUnit + headless GameTest), conserved economy core (ledger/treasury/prosperity/DayClock) with property tests, shop-stand block + protected container + VillageRegistry, Farmer role install/claim + TradeWithVillagerEvent hook. RCON smoke (scripts/hearthfolk-smoke.sh) proves the §4.1 bring-up green; GameTest execution is blocked by a moddev/NFRT asset-fetch stall in this sandbox (see hearthfolk/TESTING.md) — tests are written and compile-clean.
+> 2026-07-06: Added Ship Integration section — worktree per lane session, close-out at session end, catalog-refresh before recipe/balance work, decision-propagation rule, cockpit checks before touching managed jobs.
 > 2026-07-05: Added edit-log prompt for project-agent workflow changes.
 > 2026-07-06: Added scanner grid output and lightweight Phase 1 seed-map renderer.
 > 2026-07-06: Cleaned up seed workflow docs around ranked scans and `preview-shots/worldgen-phase-1/` maps.
@@ -12,6 +16,11 @@
 > 2026-07-06: Expanded SURVIVAL_SPEC.md into a merge-ready survival-pressure mod container.
 > 2026-07-06: Added LANES.md to map lane containers, workspaces, merge targets, and cross-lane contracts.
 > 2026-07-06: Codified Lane 02 fish-pool gating and role-based fish roster curation.
+> 2026-07-06: Codified Lane 02 ship role as livable cargo hauling, with cannons/naval combat out of launch core.
+> 2026-07-06: Broadened Lane 02 ship role from cargo focus to livable sea vessels across travel, fishing, social voyages, modest hauling, and exploration.
+> 2026-07-06: Set boat travel pace direction: long sea voyages should stay viable and preferred over Nether portals for first-discovery ocean routes.
+> 2026-07-06: Added RARE_INGREDIENTS.md as the Lane 02/03 fish-to-recipe contract and final recipe-book integration checklist.
+> 2026-07-06: Promoted the recipe contract to RECIPE_BOOK.md so all cooking, farming, fish, vineyard, and related integrations have one shared artifact.
 > 2026-07-05: Wrapped seed cycler in a `systemd --user` unit (`systemd/seed-cycler.service`); dropped `sudo` from `seed-cycler.sh` (michael is in the docker group) and made it skip seeds that already have results, so the unit resumes cleanly after restart/reboot.
 
 Project-specific instructions for agents working in this repo.
@@ -45,6 +54,31 @@ Use `ports.md` when a task touches porting or deferred mods.
 - Create is cozy settlement infrastructure, not a tech-grind destination.
 - Seasons guide, they do not hard-gate.
 - The sea is the heart. Fishing should remain useful year-round.
+
+## Ship Integration
+
+This repo runs inside the ship's workflow (`~/.ship/agents.md`). Discover skills
+live with `ls ~/.ship/skills` — do not trust hardcoded lists, including this one.
+How the stable skills map onto New Haven:
+
+- **Lane session start → `worktree` skill.** Each lane chat gets its own
+  worktree/branch. Do not continue the old shared-worktree habit; that
+  convention (interleaved commits, reconcile at the dump) is retired for new
+  sessions. Exception: if a session must touch the live seed-hunt paths, stay
+  in the main tree and respect the safety list below.
+- **Lane session end → `close-out` skill.** Land commits, add the
+  `workstreams.md` changelog line, harvest to `~/workflow-exports/`. A lane
+  session that ends without a close-out is the root cause of doc drift here.
+- **Before recipe/balance/food work → `catalog-refresh` skill.** RECIPE_BOOK
+  planning against stale `table/`/`sea/` catalogs is wasted work; refresh
+  whenever the mod set has churned since the catalogs were generated.
+- **Before touching managed jobs → `ship-cockpit doctor`.** The seed cycler and
+  friends are `systemd --user` units declared in `~/.ship/cockpit.toml`; check
+  live status there, never assume from docs.
+- **When a lane records a decision → propagate it.** Grep the repo for the old
+  wording, fix every hit (`modlist.md`, `config.md`, the lane specs,
+  `workstreams.md`), re-grep to verify zero. Name exact settings
+  (`speedMethod = MINUTES`), never paraphrases.
 
 ## Casual Prompt Handling
 
