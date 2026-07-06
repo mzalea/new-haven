@@ -7,13 +7,16 @@ that scales with patronage rather than obligation. Downstream of
 [vision.md](vision.md); when a call is unclear, the vision is the tiebreaker.
 Touches lane 05 (Structures & Loot) and lane 06 (Multiplayer Economy).
 
-**Status:** loose idea. Nothing in build; the section below is a design sketch to
-pressure-test the chassis, not a commitment. Build order and roles subject to change.
+**Status:** in development (`hearthfolk/`). Economy core (registry/ledger), the
+shop-stand block, and the Farmer role (install, one-shot claim, trade hook) are
+built; GameTests are blocked by the NFRT asset stall, so the RCON smoke test is
+the working gate. Later sections remain design, not commitment.
 
 **Pack fit (things this mod must respect):**
-- **Vanilla day length.** Better Days ships with its day-length override *disabled*
-  (config.md), so schedules run on vanilla ticks — the `DayClock` worry below is
-  low-risk, not a blocker.
+- **Stretched day length.** Better Days ships a 25-min day / 10-min night
+  (`speedMethod = MINUTES`, SURVIVAL_SPEC §5.1), so schedules do **not** run on
+  vanilla ticks — the `DayClock` helper (§3.7) is load-bearing, not just insurance:
+  all schedule bands must route through it.
 - **Stands are the player economy.** Player-run stands (v2, §3.3/§6) are the
   pack's player-to-player trade layer — no third-party shop mod. Villager
   offers stay vanilla-`MerchantOffers`-based.
@@ -275,11 +278,11 @@ custom breeding code.
 - `SeasonHelper.getSeasonState(level)` read once per village per wake/day-roll,
   cached. Roles consume via `SeasonOverride { scheduleSwap?, yieldMult,
   behaviorSwaps[] }`.
-- **Day length:** Better Days' day-length override is disabled in this pack
-  (config.md), so schedules run on vanilla ticks. Still route all schedule
-  constants through one `DayClock` helper mapping "dawn/morning/dusk/night" to
-  ticks — cheap insurance if that config ever changes, and it keeps the bands in
-  one place.
+- **Day length:** the pack ships Better Days at 25-min day / 10-min night
+  (SURVIVAL_SPEC §5.1), so schedules do not run on vanilla ticks. Route all
+  schedule constants through one `DayClock` helper mapping
+  "dawn/morning/dusk/night" to ticks — required for correct bands under the
+  stretched day, and it keeps the bands in one place if the config changes.
 
 ### 3.8 Day Trips (safe expeditions)
 

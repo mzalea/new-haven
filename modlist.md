@@ -1,5 +1,9 @@
 # Mod List — New Haven (MC 1.21.1 / NeoForge)
 
+> Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-05: Added edit-log prompt; fishing direction remains pending lane 02 resolution.
+> 2026-07-06: Synced lane decisions — Aquaculture locked as base engine, Stardew Fishing cut, lane 02/11 candidate tables added, Scuba Gear + Dark Waters moved to Deferred, Better Days 25/10 day length, Hearthfolk added under Multiplayer.
+
 Loader locked: **NeoForge 1.21.1** throughout. Confirm exact versions + download URLs before packwiz assembly.
 
 ## Shipping
@@ -7,17 +11,32 @@ Loader locked: **NeoForge 1.21.1** throughout. Confirm exact versions + download
 ### Fishing
 | Mod | Version | Notes |
 |-----|---------|-------|
-| Aquaculture 2 | 2.7.17 | Latest build pinned to 1.21.1. **Config/KubeJS:** remove fish fillet step — fish cook directly. |
-| Stardew Fishing | v3.2 | Fishing minigame; works with Aquaculture 2 |
+| Aquaculture 2 | 2.7.17 | **Base engine, ultra-customized** (SEA_SPEC §3.5): tackle system + species roster kept; loot-box reveal replaced by our catch matrix (SEA_SPEC §4). **Config/KubeJS:** remove fish fillet step — fish cook directly; tone down Neptunium gear so fishing never mints best-in-slot. |
+
+**Lane 02 candidates** (clutch ring — each does one job Aquaculture can't; SEA_SPEC §3.5):
+| Mod | Gate | Notes |
+|-----|------|-------|
+| Fishing Real | feel-test | Living, visible fish in the water; must enrich water, not imply empty lakes are unfishable |
+| Fish of Thieves | verify 1.21.1 NeoForge build | Collectible fish variants for the catalog/show-off fantasy |
+| Aquaculture Delight | candidate | Bridges Aquaculture fish → Farmer's Delight cooking; may be replaced by tags/KubeJS (RECIPE_BOOK.md) |
+| Unusual Fish Mod | feel-test | Biome-appropriate variety and vibe |
+
+**Fishing direction:** vanilla-feeling catch rhythm, biome-believable fish/junk/treasure, useful rare crates, optional visible bite anticipation if feasible, no mandatory catch-failure minigame. Inspired by Aquaculture's rare chest excitement, Pescatore's fish-shadow anticipation, Reel Fishing's biome tables and hook categories, Angling's aquarium/breeding fantasy, Tactical Fishing's bucket-catching idea, Let Fish Love's roe/breeding loop, and LocalizedFishingTables' biome-specific loot. Inspiration is not a launch commitment.
+
+**Launch reward target:** replace overpowered Neptune-style gear with rare rewards that still feel worth chasing: bait/lures, pearls, relic shards, map leads, trade goods, cooking inputs, decor/trophies, and possibly diving-adjacent utility. Rare should mean useful and memorable, not best-in-slot armor.
+
+**Post-launch fishing collection ideas:** bucket catching, living trophy displays, fish breeding, roe, aquariums, fish traders, and deeper regional collections.
 
 ### Ocean
 | Mod | Version | Notes |
 |-----|---------|-------|
-| Alex's Caves (Unofficial Port) | — | req. Citadel |
+| Alex's Caves (Unofficial Port) | — | req. Citadel. **Hard boot gate:** must generate + boot clean on the dedicated server or it's cut (SEA_SPEC §9). |
 | YUNG's Better Ocean Monuments | 4.1.2 | req. YUNG's API |
 | Upgrade Aquatic | 7.0.1 | req. Blueprint |
 | Ocean's Delight | 1.0.4 | Farmer's Delight ocean addon |
 | Small Ships | 2.0.0-b2.0 | ARR — use OK, no redistribution |
+
+Ocean threats should be opt-in or situational: storms, depth, monuments, caves, and expeditions. Normal dock fishing and early sailing should remain safe enough for social downtime.
 
 ### Cooking
 | Mod | Version | Notes |
@@ -67,7 +86,7 @@ Puzzles Lib (already in pack) is also required by Climate Rivers.
 |-----|---------|-------|
 | Serene Seasons | 10.1.0.3 | Four seasons; farming pauses in winter. Terralith biomes need a season-mapping pass. |
 | Realistic Bees | latest | Bees seek flowers, build wild hives, go hostile when attacked |
-| Better Days | 3.3.5.0 | Longer days; disable day-length override to avoid Serene Seasons conflict |
+| Better Days | 3.3.5.0 | Day-length lever: `speedMethod = MINUTES`, 25-min day / 10-min night, both sides (SURVIVAL_SPEC §5.1). Never use its `SEASON` speed mode — that's the override that conflicts with Serene Seasons. |
 | No Night Skip | latest | Sleep advances time normally; full HP by dawn |
 
 ### Structures
@@ -95,7 +114,7 @@ Settlement density is tuned down so towns read as landmarks, not clutter — see
 | Mod | Version | Notes |
 |-----|---------|-------|
 | Repurposed Structures | latest | More structure variants per biome; use `repurposed-structures-forge` on Modrinth |
-| Let's Do Structures | latest | Structures from the Let's Do team |
+| Let's Do Structures | latest | Structures from the Let's Do team — kept for aesthetic fit with the pack's Let's Do set. If its structure sets spawn additively (not as variants into existing pools), they get landmark-tier spacing in the density pass (config.md). |
 | Spelunkery | latest | Cave tools — lanterns, rope, depth mechanics; pairs with Alex's Caves |
 | Friends & Foes | latest | Mob vote losers: Copper Golem, Tuff Golem, Glare, Crab, Illusioner |
 
@@ -189,7 +208,7 @@ Settlement density is tuned down so towns read as landmarks, not clutter — see
 **Combat & Death:**
 | Mod | Version | Notes |
 |-----|---------|-------|
-| Universal Graves | latest | Grave drops on death; critical when drowning at sea |
+| GraveStone (henkelmax) or Corail Tombstone | latest | Grave drops on death; critical when drowning at sea. Replaces Universal Graves, which is Fabric-only with no NeoForge 1.21.1 build (SURVIVAL_SPEC §5.4) |
 | Vein Mining | latest | Vein mine enchantment for ores |
 | Elytra Slot | latest | Elytra slot separate from chest armor; retained because Aileron limits propulsion instead of availability |
 
@@ -255,7 +274,7 @@ Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: D
 |-----|---------|-------|
 | FTB Teams | latest | Team formation and shared quest progress |
 | Open Parties and Claims | latest | Land claiming; integrates with Xaero's map |
-| Spud's Shops | latest | Player-owned shop blocks; trade layer between roles |
+| Hearthfolk | custom — in development | Server-driven villager economy + player-run shop stands; the pack's player-to-player trade layer (no third-party shop mod). Spec: [VILLAGE_MOD_IDEA.md](VILLAGE_MOD_IDEA.md); code in `hearthfolk/`. |
 
 ### Quests
 | Mod | Version | Notes |
@@ -263,11 +282,23 @@ Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: D
 | FTB Quests | 2101.1.27 | Quest framework |
 | ExtraQuests | latest | Extra task & reward types for FTB Quests |
 
-## Planned
+## Deferred (post-launch)
 
 | Mod | Notes |
 |-----|-------|
-| Scuba Gear | Porting to 1.21.1 NeoForge. Enchanted version replaces Neptune's Armor in Upgrade Aquatic loot via datapack. See ports.md. |
+| Scuba Gear | Deferred — not launch-blocking; conduit/vanilla breathing bridges at launch (SEA_SPEC §6). When the 1.21.1 NeoForge port lands, it slots into the Neptune loot-swap datapack as the deep-dive reward. See ports.md. |
+| Dark Waters | Deferred storm-threat idea; revisit only once proven not to make the sea hostile (SEA_SPEC §2). |
+
+## Candidates (Lane 11 Survival Pressure)
+
+Keep-testing set from SURVIVAL_SPEC §3/§5; nothing ships until it passes the container's cozy/loop/server gates.
+
+| Mod | State | Notes |
+|-----|-------|-------|
+| Natural Charcoal | candidate | Wildfire-to-charcoal loop; only with safe fire settings + Dynamic Trees checks |
+| Gliders / Hang Glider / Paragliders | candidate | Blocks on Lane 04 travel hierarchy; Paragliders' bundled stamina wheel would undo the no-stamina decision (SURVIVAL_SPEC §5.3) |
+| Sweety's Archaeology | candidate | Discovery flavor; validate loot pressure with Lane 05 |
+| Epic Fight | curated experiment | Opt-in fight mode for nights/caves/structures only; both-sided heavy overhaul — cut if it changes everyday cozy play (SURVIVAL_SPEC §5.5) |
 
 ## Optional
 
@@ -282,6 +313,7 @@ Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: D
 
 ---
 
+> **Cut — design:** Stardew Fishing (mandatory catch-failure minigame contradicts the vanilla-rhythm pillar; SEA_SPEC §9). Stamina mods (no-stamina decision, SURVIVAL_SPEC §5.3).
 > **Do not add — transport overlap:** Via Romana. Its instant road travel duplicates rail's infrastructure role.
 > **Fabric-only — cannot ship:** Continuity, Presence Footsteps, Effective, Visuality, Beautify: Refabricated.
 > **Outdated/archived — cannot ship:** Let's Do: Brewery (archived at 1.20.1), Construction Wand (Forge-only, tops at 1.20.2), Hearth & Home (stuck at 1.20.1 — use Let's Do: Hearth & Timber instead).

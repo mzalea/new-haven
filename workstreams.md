@@ -1,0 +1,802 @@
+# Workstreams
+
+> Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-05: Marked Worldgen & Seed as background-running and moved active focus to Fishing & Oceans.
+> 2026-07-06: Updated Worldgen & Seed to use lightweight Phase 1 map previews before BlueMap finalists.
+> 2026-07-06: Hunt live (4 warm slots + watcher + gallery on :8109); added scripts/hunt-ctl.sh control wrapper. 2 seeds kept so far; review is the bottleneck.
+> 2026-07-06: Lane 03 Cooking & Seasons — resolved winter as harsh (frost-kill, no greenhouse), kept Vinery, set default season length, adopted last-day-of-winter launch timing; moved Hearth & Timber to Lane 07.
+> 2026-07-06: Lane 02 Fishing & Oceans — captured the sea dynamic in SEA_SPEC.md (five layers + a generative biome-by-biome catch matrix); resolved minigame cut, ships day-one, Neptune swap, Scuba deferred (conduit bridge).
+> 2026-07-06: Lane 02 — leaning-locked base engine to ultra-customized Aquaculture + a clutch ring (§3.5); added the rod/tackle-as-expression system (§5.3) and the inventory catch-sink doctrine (§5.4) to SEA_SPEC.
+> 2026-07-06: Lane 02 — set up the `sea/` workspace (mirrors `table/`): water-mod jars + a basic item catalog (5 mods, 579 entries) via `sea/scripts/scrape_items.py`. First finding: the best-in-slot "Neptune" set is Aquaculture Neptunium, not an Upgrade Aquatic item — verify before authoring the loot swap.
+> 2026-07-06: Lane 03 Cooking & Seasons — captured the food economy in TABLE_SPEC.md (three tiers + a generative signature-dish effect map + demand engine); resolved the cook as an emergent role, signature buff-food as a core pillar, and the harsh-winter/launch-timing/season config. Lane section slimmed to an operating summary pointing at the spec.
+> 2026-07-06: Opened Lane 11 Survival Pressure for SURVIVAL_SPEC.md ideas: stamina, respawn, regrowth/charcoal, muskets, gliders, enchanting/archeology, and combat feel.
+> 2026-07-06: Added LANES.md lane/container index and moved current focus to Lane 11 Survival Pressure.
+> 2026-07-06: Reframed Epic Fight in Lane 11 as a curated opt-in fight-mode experiment with strict cozy guardrails.
+> 2026-07-06: Clarified Dynamic Trees as Lane 11's living-world foundation; Natural Regrowth is only a narrow complement if it plays cleanly with the DT stack.
+> 2026-07-06: Added day length / Better Days as a Lane 11 survival pacing lever while Lane 03 keeps season-compatibility ownership.
+> 2026-07-06: Added RECIPE_BOOK.md as the shared recipe assembly point: fish roles, farming gates, vineyards/drinks, staple meals, chef-special gates, and final recipe-book integrations.
+> 2026-07-06: Doc-sync pass — Better Days references updated to the decided 25/10 day (SURVIVAL_SPEC §5.1) in Lane 03; Let's Do Structures added to Lane 05 scope; modlist.md synced with lane 02/03/06/11 decisions.
+
+Loose launch lanes. Nothing is locked until its lane says **Locked**. `modlist.md` remains the planning index; this file is the operating board.
+
+Use this to hand work to agents without losing the pack's shape. Read top-down for the whole state, then drill into the active lane.
+
+## Status Board
+
+| Lane | Status | Current Question | Next Output |
+|------|--------|------------------|-------------|
+| 01 Worldgen & Seed | Testing | final seed / spawn region | Phase 1 map review + BlueMap finalists |
+| 02 Fishing & Oceans | Planning | Aquaculture loot-injection surface | author biome catch matrix (SEA_SPEC.md) |
+| 03 Cooking & Seasons | Planning | signature-food surface + season-mapping | author effect map + demand engine (TABLE_SPEC.md) |
+| 04 Create Infrastructure | Planning | Create 6 addon stability | dedicated-server smoke test |
+| 05 Structures & Loot | Planning | density + loot pressure | spacing config pass |
+| 06 Multiplayer Economy | Planning | claims / shops defaults | config + rules pass |
+| 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split |
+| 08 Quests Onboarding | Planning | launch MVP quest book | first-session flow |
+| 09 Client Performance | Planning | required vs optional client mods | settings profile |
+| 10 Server Packaging | Planning | reproducible install | pack + launch checklist |
+| 11 Survival Pressure | Planning | launch-safe preparedness set | resolve first keep/defer/cut pass from SURVIVAL_SPEC.md |
+
+## Current Focus
+
+Active lane: **11 Survival Pressure**
+
+01 Worldgen & Seed is running as a multi-day side process. Do not move active scanner, compose, overlay, cache, or seed-test paths while that process is in flight.
+
+Do not switch lanes unless the active lane is blocked, a decision is needed from another lane, or launch order changes.
+
+## Next Three Moves
+
+1. Resolve Survival Pressure into keep / cut / defer and identify the small test set.
+2. Return to Fishing & Oceans for the Aquaculture loot-injection surface and catch matrix.
+3. Return to Worldgen & Seed for BlueMap approval, spawn choice, and pregen plan when the side process finishes.
+
+## Status Words
+
+Planning: deciding what belongs.
+
+Testing: trying mods/config in-game.
+
+Blocked: needs port, version, crash fix, or decision.
+
+Ready: good enough for launch.
+
+Locked: do not change unless something breaks.
+
+Deferred: post-launch or optional.
+
+Cut: intentionally removed.
+
+## 01 Worldgen & Seed
+
+Status: Testing
+
+Goal: Pick the world the server will actually live in: coherent terrain, big oceans, sparse islands, and a home-port spawn chosen on purpose.
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| Terrain stack | Testing | Still Life / Lithosphere path in flight as a multi-day side process |
+| Tuning overlay | Testing | Active pipeline owns current edits |
+| Seed hunt | Testing | 4 warm slots live over `seeds-hunt.txt` (3000 seeds); drive with `scripts/hunt-ctl.sh` |
+| Phase 1 maps | Testing | live gallery at http://localhost:8109; 40k-wide geo tiles into `preview-shots/worldgen-phase-1/live/` |
+| Seed review | Testing | 2 kept so far (`-334218630934036477`, `618816946189`); review queue is the bottleneck, not scanning |
+| BlueMap finalists | Planned | promote keepers with 🔬 (→ `seed-test/bluemap-queue.txt`); queue empty so far |
+| Spawn / home port | Planned | chosen after seed, not assumed at origin |
+| Pregen plan | Planned | Chunky radius and world border |
+
+### Questions
+
+- Which seed wins by map, not just score?
+- Where is the home-port spawn?
+- What radius is pregenned before launch?
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Origin is not spawn | Accepted | Spawn is placed post-seed on a good coast |
+| Region-quality filter | Accepted | Matches the design better than origin-only filtering |
+| Final seed | Open | Waiting for validation and map review |
+
+### Config Needed
+
+- Keep the final worldgen overlay frozen before creating the real world.
+- Record seed, spawn coordinates, world border, and pregen radius.
+
+### Smoke Test
+
+- Review low-detail Phase 1 maps.
+- Confirm oceans, continents, and islands by eye before BlueMap.
+- Preview finalists in BlueMap.
+- Confirm spawn is a good home-port region.
+- Confirm pregen completes without worldgen crashes.
+
+### Quest Notes
+
+- Spawn should support first-session fishing, cooking, sailing, and market orientation.
+
+### Notes
+
+- Do not move active scanner, compose, overlay, cache, or `seed-test/` paths while jobs are running.
+- Treat this lane as background-running until the seed process produces reviewable Phase 1 maps.
+
+## 02 Fishing & Oceans
+
+Status: Planning
+
+Goal: The day-one sea loop: fish, sail, dive, return with food and stories.
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| Aquaculture 2 | Base engine | Ultra-customized: catch matrix (§4), tackle system (§5.3), direct-cook; loot-box reveal replaced |
+| Rod/tackle system | Planned | Loadout-as-expression — hook builds map to reward tiers (SEA_SPEC.md §5.3) |
+| Fish of Thieves | Candidate | Collectible variants for catalog/show-off — verify 1.21.1 NeoForge build first |
+| Aquaculture Delight | Candidate | Clutch: bridges Aquaculture fish → Farmer's Delight cooking |
+| Stardew Fishing | Cut | Contradicts the vanilla-rhythm pillar; no mandatory minigame |
+| Ocean's Delight | Planned | food bridge |
+| Upgrade Aquatic | Planned | ocean content; Neptune's Armor removed from its loot (SEA_SPEC.md §5.1) |
+| Unusual Fish Mod | Candidate | Feel-test only; biome-appropriate variety and vibe |
+| Fishing Real | Candidate | Feel-test only; entities should enrich water, not imply empty lakes |
+| Small Ships | Planned | Day-one sailing — cheap early recipe |
+| YUNG's Better Ocean Monuments | Planned | structure pass; coordinate spacing with lane 05 |
+| Alex's Caves | Planned | Hard boot gate — unofficial port must generate + boot clean or it's cut |
+| Scuba Gear | Deferred | Post-launch upgrade; conduit/vanilla breathing bridges at launch |
+| Dark Waters | Deferred | Storm-threat idea; revisit only once proven not to make the sea hostile |
+
+### Questions
+
+- Does Aquaculture 2.7.17 expose its catch tables to datapack loot injection, or is a KubeJS wrapper needed? (Gates the §4 matrix.)
+- How does a Terralith biome resolve to a `(WaterClass, ClimateBand)` cell — tags or an explicit map?
+- Does Alex's Caves clear its boot gate on the dedicated server?
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Scuba Gear launch status | Deferred | Not launch-blocking; conduit/vanilla breathing bridges (SEA_SPEC.md §6) |
+| Neptune's Armor handling | Swapped out | Loot datapack removes it → curated crates; Neptunium gear toned down (SEA_SPEC.md §5.1) |
+| Ship availability | Day one | Cheap early Small Ships recipe |
+| Fishing minigame | Cut | Contradicts vanilla-rhythm pillar |
+| Rare-reward direction | Tiered, no best-in-slot | Useful + memorable + social crates (SEA_SPEC.md §5) |
+| Base engine | Aquaculture, ultra-customized | Only it gives tackle + species roster; loot overridden by our layer (SEA_SPEC.md §3.5) |
+| Rod/tackle system | In | Horizontal loadout expression, not a power ladder (SEA_SPEC.md §5.3) |
+| Fish-pool gating | Biome/open-water only | Straightforward matrix: no custom real-lake detector unless puddle fishing becomes a real exploit |
+| Fish roster curation | Role-based | 33 species stay, but weights/recipes separate staples, regional fish, chef fish, trophy specials, and weird fish |
+| Ship role | Livable sea vessel | Boats make ocean distance useful: travel, deck fishing, social trips, modest cargo, exploration, and home-port rhythm; cannons are not launch-core |
+| Boat travel pace | Locked | 5k-10k sea trips should feel like adventures people choose over Nether portals for discovery routes; open question — after real server time, ask players whether sea pace feels right (SEA_SPEC.md §11) |
+| Ship recipe leads | Swap to rope | Default recipes need 4 leads for a first cog — accidental slime/trader gate; override sail + ship recipes to Farmer's Delight rope or string at assembly |
+| Cannons | Keep, defanged | `shipGeneralCannonDestruction = 0`; optional Sea-of-Thieves-style fun, needs a real use or two (sea threats, naval games/events) to stay — never progression or ordinary-sea harassment |
+
+### Config Needed
+
+Full detail in [SEA_SPEC.md](SEA_SPEC.md). Summary:
+
+- Fish cook directly (drop fillet step); tone down Neptunium gear.
+- Biome-by-biome catch matrix: junk/treasure/crate tables per `WaterClass × ClimateBand` cell; fix fish outliers (no plains-lake pufferfish/squid).
+- Fish pools require plausible water-class biomes plus open-water checks; irrelevant puddles should mostly produce junk/algae/tiny catches, not full regional fish.
+- Recipes should use broad fish tags for staples, with named rare fish reserved for chef specials, quest asks, and market-board demand.
+- Small Ships recipe should be first-session reachable; favor sleep/storage/deck utility and sea-life texture over weapons or combat gates.
+- Small Ships recipe override: replace lead costs in sail + ship recipes with Farmer's Delight rope or string (datapack/KubeJS at assembly).
+- Small Ships cannon config: `shipGeneralCannonDestruction = 0`; keep cannon/cannon-ball recipes craftable, sanity-check damage against players/builds in the boot smoke.
+- Small Ships speed target should support comfortable 5k-10k voyages: vanilla-plus, likely low/mid 30s km/h for ordinary ships and mid/high 30s km/h for the fastest long-voyage vessel after playtest.
+- Neptune's Armor loot swap → curated crates.
+- Scoped ocean threats (depth/monument/cave/night only); shallows stay safe.
+- Conduit-as-bridge underwater progression wired into the ocean quest chapter.
+
+### Smoke Test
+
+- New player can fish within 5 minutes.
+- Fish can become useful food without weird extra steps.
+- Player can craft/use a ship early.
+- Ocean trip produces something worth bringing home.
+- Dedicated server boots with all ocean mods.
+
+### Quest Notes
+
+- First Cast
+- Reel It In
+- Set Sail
+- Naval Cargo
+- The Deep Catalog
+
+### Notes
+
+- Design direction lives in [SEA_SPEC.md](SEA_SPEC.md) (five layers + generative catch matrix). This lane section is the operating summary.
+- Lane workspace: [sea/](sea/) — water-mod jars + scraped item catalog (`sea/catalog/`), mirrors the cooking lane's `table/`.
+- The sea is the heart; ocean content should invite, not punish.
+- Fishing v1 direction: vanilla-feeling catch rhythm, visible anticipation if feasible, biome-correct catches, useful rare jackpot crates, and no mandatory minigame.
+- Fish roster direction: keep the current 33 species, but curate by role. Common staples stay stackable and broadly recipe-tagged; regional fish sell biome identity; named rare fish like tuna, halibut, arapaima, tambaqui, piranha, red grouper, lionfish, jellyfish, and shrooma variants become save-worthy chef specials.
+- Ship direction: boats are small livable sea vessels, not naval-combat platforms. They should support fishing trips, island hopping, social voyages, modest hauling, and reasons to return to port.
+- Boat pace direction: long sea adventures are good. Tune speeds so the ocean remains the preferred first-discovery route for coastal/island content instead of players defaulting to Nether portals for every long trip.
+- Fishing Real entities are a feel-test candidate; visible fish should enrich water, not imply empty-looking lakes are unfishable.
+- Threats are welcome by weather, depth, structures, caves, and expeditions; ordinary fishing and early sailing stay cozy by default.
+- Post-launch collection direction: bucket catching, fish breeding, roe, aquariums, and living trophy displays.
+- Inspiration to borrow, not necessarily port: Aquaculture's jackpot chests, Pescatore's fish shadows, Reel Fishing's biome tables/hooks, LocalizedFishingTables' regional loot, Angling's aquarium/breeding fantasy, Tactical Fishing's bucket-catching, Let Fish Love's roe loop, and Dark Waters' storm-event threat.
+
+## 03 Cooking & Seasons
+
+Status: Planning
+
+Goal: Cooking turns the catch into comfort — and the cook into someone the server relies on. Seasons set rhythm, never a lock (winter is the one deliberate exception).
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| Farmer's Delight | Planned | core cooking framework; Hearty tier + feast-table (TABLE_SPEC §3, §4.3) |
+| Cooking for Blockheads | Planned | kitchen UX; the convenience that lets a cook supply the server |
+| Ocean's Delight | Planned | sea-to-plate bridge (shared with Lane 02) |
+| Let's Do: Beach Party | Planned | coastal foods and drinks (Work Brew, Sailor's Mess inputs) |
+| Let's Do: Meadow | Planned | seasonal foraging foods (Forager's Board) |
+| Let's Do: Vinery | Keep | wine as feast/prestige good; enters the season + duplicate passes |
+| Signature food layer | Planned | authored buff-dish datapack — effect map + demand engine (TABLE_SPEC §4–§5) |
+| Serene Seasons | Planned | season clock; runs winter hard on purpose |
+| Better Days | Decided | 25-min day / 10-min night (`MINUTES` mode, SURVIVAL_SPEC §5.1); never its `SEASON` mode — that's the Serene Seasons conflict |
+| No Night Skip | Planned | sleep advances time normally |
+
+### Questions
+
+- Does the Serene Seasons config kill out-of-season crops natively, or does frost-kill need a small datapack? (TABLE_SPEC §11.1)
+- What's the clean 1.21.1 surface for attaching effects to modded foods (food component vs KubeJS)? (§11.2 — gates the signature layer)
+- Which duplicate foods should be hidden, without collapsing the raw→cooked value gap? (§11.6)
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Signature buff-food economy | Decided | Core cook-role pillar: food *does something*; top dishes gated on rare/seasonal ingredients so exotic catches get a buyer (TABLE_SPEC §4–§5). |
+| The cook is an emergent role | Decided | Specialization falls out of the food economy — nobody is appointed; the food-side of "dissolve the Mayor into systems." |
+| Winter is harsh: crops frost-kill, no greenhouse | Decided | Winter drives players back to the sea and is the demand engine for the cook. Frost-kill if cleanly configurable, hard pause as the launch-safe floor. |
+| Winter fairness via launch timing | Decided | Launch on the last day of winter → a full farming year before the first winter, so frost-kill lands taught and telegraphed, not as a blindside. |
+| Season length | Decided | Serene Seasons default sub-season duration (~24-day seasons, ~72 MC days to first winter). Generous runway; shorten after playtest. |
+| Let's Do: Vinery | Keep | Coastal-vineyard flavor; wine is a feast/prestige good; joins season + duplicate passes. |
+| Better Days season interaction | Decided | Ship the Lane 11 25/10 day (`MINUTES` mode); keep the `SEASON` speed mode off — that override is the Serene Seasons conflict (config.md, SURVIVAL_SPEC §5.1). |
+| Recipe cleanup level | Open | Keep JEI readable; the duplicate-food pass sets scope and must protect the raw→cooked value gap. |
+
+### Config Needed
+
+Full detail in [TABLE_SPEC.md](TABLE_SPEC.md) (§6, §8). Summary:
+
+- Signature-food datapack: buff-dish effect components + rare/seasonal-ingredient recipes (§4–§5); align the exotic gate with SEA_SPEC's rare cells via [RECIPE_BOOK.md](RECIPE_BOOK.md).
+- Serene Seasons crop severity: frost-kill (or hard pause as floor) + disable the Greenhouse Glass bypass; frost-kill datapack if no native toggle.
+- Serene Seasons season-mapping pass for Terralith biomes (cross-refs Lane 01; finalize once the biome set is stable).
+- Starting season = last day of winter at world creation (Lane 10 step — after Chunky pregen, before the whitelist).
+- Keep default season length; Better Days at 25/10 `MINUTES` with `SEASON` mode off; `progressSeasonWhileOffline = false`.
+- Duplicate-food / JEI pass (FD + Let's Do incl. Vinery) that preserves the raw→cooked gap.
+
+### Smoke Test
+
+- Player can grow, cook, and store food in a normal first session, hand-cooking only (no Create).
+- Cooking for Blockheads kitchen forms and serves recipes on a dedicated server.
+- Fish → cooked meal works with no fillet/extra step (validates Lane 02 config).
+- A signature dish grants its effect on eat, on the dedicated server; at least one is gated on a rare Aquaculture catch (validates the demand engine).
+- Advance to winter: out-of-season crops frost-kill (or hard pause), no greenhouse bypass, and fishing still yields food.
+- World starts on the last day of winter; spring arrives within the first day or two.
+- Better Days day length is active while Serene Seasons still cycles (no override conflict).
+- JEI is readable, and no raw ingredient rivals a cooked meal's value.
+- Season state is queryable via command/scoreboard (for seasonal dishes + the announcement datapack).
+
+### Quest Notes
+
+- Break Ground → The Cooking Pot → Sea to Plate.
+- Autumn Stores — the "prepare for winter" teacher; fires before the first winter.
+- Winter Table — completable on fish + stored food alone; never requires out-of-season farming.
+- Feast Spread → the Harvest Feast server quest (needs the whole supply chain at once).
+
+### Notes
+
+- Design direction lives in [TABLE_SPEC.md](TABLE_SPEC.md) (three tiers + signature-dish effect map + demand engine + season config). This section is the operating summary.
+- The cook is the second heart to the sea's first: the signature buff-food economy gives cooking purpose beyond hunger, and winter is what makes the cook in-demand.
+- Winter runs hard on purpose, only vision-safe because the sea is always-open food — this HARDENS the Lane 02 requirement that winter fishing stays productive. If Lane 02 can't guarantee that, soften winter to a pause.
+- Cross-lane flags: Lane 02 — [RECIPE_BOOK.md](RECIPE_BOOK.md) is the shared recipe contract between the catch matrix, farming gates, and final dish book; Lane 06 — Hearthfolk stands are how the cook advertises demand; Lane 08 — seasonal quest arc + Harvest Feast; Lane 10 — set starting season after Chunky pregen, before the whitelist. Flags, not edits (world isn't built; Lane 01 still hunting the seed).
+- Let's Do: Hearth & Timber is decor, not food — tracked under Lane 07 Building Atmosphere, dropped from this lane's scope.
+
+## 04 Create Infrastructure
+
+Status: Planning
+
+Goal: Create serves the settlement. It is not the destination.
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| Create | Planned | Create 6.x baseline |
+| Slice & Dice | Planned | Farmer's Delight automation |
+| Steam 'n' Rails | Planned | verify stability before questing |
+| Copycats+ | Planned | biggest vibe win for hidden machinery |
+| Create Deco | Planned | harbor / industrial decor |
+| Bells & Whistles | Planned | station and rail detail |
+| Create: Interiors | Planned | matching furniture |
+| Central Kitchen | Planned | cooking automation |
+| Railways Navigator | Planned | train schedules |
+| Connected | Planned | contraption QoL |
+| Power Loader | Planned | cap chunk-loading modestly |
+
+### Questions
+
+- Which addons truly support Create 6.x on NeoForge 1.21.1?
+- Is Steam 'n' Rails stable enough for launch quests?
+- Are chunk loaders allowed, capped, or admin-gated?
+- Do small mills have enough stress for cozy builds?
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Create addon list | Open | Needs version/stability pass |
+| Power Loader policy | Open | Server tick risk |
+| Generator-output nudge | Open | Small mills should suffice |
+
+### Config Needed
+
+- Create stress / generator pass.
+- Chunk-loader limits.
+- Dedicated-server addon compatibility pass.
+
+### Smoke Test
+
+- Dedicated server boots with Create stack.
+- Small waterwheel/windmill powers a useful starter build.
+- Farmer's Delight automation works.
+- A simple train route works between two points.
+- Chunk loader behavior is understood before players use it.
+
+### Quest Notes
+
+- First Wheel
+- Slice & Dice
+- Laying Track
+- The Network
+
+### Notes
+
+- Do not add energy/oil/weapon tech drift.
+
+## 05 Structures & Loot
+
+Status: Planning
+
+Goal: Settlements are landmarks you find, not clutter you wade through.
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| Tidal Towns | Planned | ocean villages, tune down |
+| Towns and Towers | Planned | variety, already near target |
+| Villages & Pillages | Planned | village variants |
+| Ribbits | Planned | swamp settlements, tune down |
+| Repurposed Structures | Planned | variety / standalone extras pass |
+| Let's Do Structures | Planned | kept for Let's Do aesthetic fit (matches Vinery/Meadow/Beach Party palette); audit whether its sets are additive spawns → landmark-tier spacing per config.md |
+| YUNG's suite | Planned | dungeon/structure replacements |
+| Spelunkery | Planned | cave tools and depth feel |
+| Friends & Foes | Planned | ambient/world content |
+| Lootr | Planned | multiplayer loot fairness |
+
+### Questions
+
+- Which structures are off-vibe?
+- Are towns rare enough to matter?
+- Does loot flood the shop economy?
+- Are hostile structures too loud for the pack?
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Structure density target | Open | Needs 3-5k flyaround |
+| Repurposed Structures extras | Open | Thin or disable redundant standalone extras |
+| Loot pressure | Open | Protect trade/shop loop |
+
+### Config Needed
+
+- Tidal Towns spacing pass.
+- Ribbits spacing pass.
+- Vanilla village spacing pass if retained.
+- Repurposed Structures config pass.
+
+### Smoke Test
+
+- Fly or sail 3-5k blocks and count settlements.
+- A few-thousand-block sail finds 1-2 towns, not 5-10.
+- Lootr works in shared structures.
+- Loot does not trivialize fishing, cooking, or shops.
+
+### Quest Notes
+
+- Monument Diver
+- Into the Caves
+- The Deep Charter
+
+### Notes
+
+- Variety is good; frequency is the danger.
+
+## 06 Multiplayer Economy
+
+Status: Planning
+
+Goal: Neighbors, not rivals. Systems carry the server so no one has to be mayor.
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| FTB Teams | Planned | teams and shared quest progress |
+| Open Parties and Claims | Planned | land claiming |
+| Player shops | Planned | Hearthfolk player-run stands (VILLAGE_MOD_IDEA.md, v2) |
+| Plasmo Voice | Planned | proximity voice |
+| Lootr | Planned | per-player loot |
+| Spawn protection | Planned | protect shared hub |
+| Market square | Planned | standing gathering place |
+
+### Questions
+
+- What are the default claim limits?
+- Are shops available day one?
+- Is voice required, optional, or just included?
+- What needs to be protected at spawn?
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Claim limits | Open | Small server, avoid sprawl/grief |
+| Shop access | Open | Day-one trade vs progression |
+| Voice policy | Open | Multiplayer convenience |
+
+### Config Needed
+
+- Claims defaults.
+- Teams behavior.
+- Shop permissions.
+- Spawn protection.
+
+### Smoke Test
+
+- Two players can team, claim, trade, and loot separately.
+- Claims show correctly on map integration.
+- Shop blocks work without admin help.
+- Voice works or fails gracefully.
+
+### Quest Notes
+
+- The Harvest Feast
+- Iron Horse
+- Market / shop intro if needed
+
+### Notes
+
+- The server should not depend on one organizer.
+
+## 07 Building Atmosphere
+
+Status: Planning
+
+Goal: Atmosphere counts as content. Keep the palette coastal, warm, and lived-in.
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| Supplementaries | Planned | ropes, lanterns, shelves, functional decor |
+| Fairy Lights | Planned | string lights, bunting, garlands |
+| Dusty Decorations | Planned | port/market blocks |
+| Sooty Chimneys | Planned | chimney blocks |
+| Macaw's Lights & Lamps | Planned | street and wall lamps |
+| Macaw's Paintings | Planned | vanilla-style paintings |
+| Diagonal Walls / Windows | Planned | shape language |
+| Storage Labels / Trash Cans | Planned | utility decor |
+| AmbientSounds / Sound Physics / Cool Rain | Planned | audio atmosphere |
+| Animations / particles / camera / critters | Planned | client/world feel pass |
+
+### Questions
+
+- Which decor is duplicate filler?
+- Does the palette support harbors, kitchens, markets, and homes?
+- Which atmosphere mods are client-only and optional?
+- Do any visual mods hurt modest clients?
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Decor cuts | Open | Cull before you cram |
+| Spawn palette | Open | Needs home-port style direction |
+| Client-only split | Open | Pack assembly needs clear sides |
+
+### Config Needed
+
+- Client/server split.
+- Any noisy particles, titles, or sound settings.
+- Spawn palette notes.
+
+### Smoke Test
+
+- Build a small harbor, kitchen, market stall, and home.
+- Confirm no obvious duplicate decor bloat.
+- Confirm atmosphere mods do not hurt baseline client performance.
+
+### Quest Notes
+
+- Optional photo / map / settlement keepsake prompts.
+
+### Notes
+
+- The world should look right without shaders.
+
+## 08 Quests Onboarding
+
+Status: Planning
+
+Goal: Nothing is force-ordered. Quests suggest paths and shared milestones.
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| FTB Quests | Planned | core quest framework |
+| ExtraQuests | Planned | extra task/reward types |
+| Intro chapter | Planned | first-session orientation |
+| Fishing chapter | Planned | year-round anchor |
+| Ocean chapter | Planned | sail and dive branch |
+| Cooking chapter | Planned | seasonal food loop |
+| Engineering chapter | Planned | Create as infrastructure |
+| Server quests | Planned | shared milestones |
+| Spawn signs / welcome flow | Planned | built-once onboarding |
+
+### Questions
+
+- What is the smallest useful launch quest book?
+- Which rewards are helpful without warping progression?
+- Which seasonal prompts can be automated later?
+- How much onboarding should be signs vs quests?
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Launch quest MVP | Open | Must be useful, not exhaustive |
+| Reward philosophy | Open | Avoid forcing progression |
+| Seasonal automation | Open | Nice to have after core launch |
+
+### Config Needed
+
+- FTB Quests files.
+- Team/shared progress behavior.
+- Reward tables if used.
+
+### Smoke Test
+
+- New player understands New Haven in 10 minutes.
+- Quest book points outward without assigning roles.
+- At least one shared server goal exists at launch.
+- Quest progression works with teams.
+
+### Quest Notes
+
+- Use `quests.md` as chapter outline.
+- Keep season tags as flavor unless automation is proven.
+
+### Notes
+
+- Quests are guidance, not gates.
+
+## 09 Client Performance
+
+Status: Planning
+
+Goal: The server does the heavy lifting; clients render and enjoy.
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| Sodium | Planned | required baseline |
+| Iris | Planned | shaders default off |
+| Distant Horizons | Planned | true-horizon scale |
+| ImmediatelyFast | Planned | client render speedup |
+| Entity Culling | Planned | skip off-screen entities |
+| FerriteCore / ModernFix / Noisium / Clumps | Planned | performance stack |
+| JEI / AppleSkin / Jade | Planned | basic UX |
+| Xaero maps | Planned | navigation |
+| Shader pack | Optional | lowkey, default off |
+
+### Questions
+
+- What is required vs optional client-side?
+- Is Distant Horizons mandatory or recommended?
+- What settings are the 1070-class baseline?
+- Which client-only atmosphere mods survive the performance pass?
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Required client profile | Open | Pack assembly needs clear sides |
+| Recommended settings | Open | Must be written for modest hardware |
+| Shader policy | Accepted | Optional, default off |
+
+### Config Needed
+
+- Client/server side split.
+- Recommended render distance, simulation distance, DH settings.
+- Optional shader note.
+
+### Smoke Test
+
+- Client pack launches reliably.
+- GTX 1070-class baseline is playable.
+- Low vanilla render distance plus DH gives the intended horizon.
+- Shaders can be ignored entirely.
+
+### Quest Notes
+
+- None unless onboarding includes settings guidance.
+
+### Notes
+
+- Performance is accessibility, not polish.
+
+## 10 Server Packaging
+
+Status: Planning
+
+Goal: Make the launch reproducible. Keep secrets and runtime data out of git.
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| Server mod list | Planned | exact versions and sides |
+| Client pack | Planned | packwiz or final distribution path |
+| Docker compose | Planned | production server setup |
+| `.env` handling | Planned | never commit secrets |
+| RCON | Planned | admin and automation |
+| Chunky pregen | Planned | move worldgen cost off clients |
+| Backups | Planned | before launch and cadence after |
+| Whitelist / launch checklist | Planned | opening plan |
+
+### Questions
+
+- How do players install the client pack?
+- What is the backup cadence?
+- What world border and pregen radius ship?
+- What must never be committed?
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Pack distribution | Open | Packwiz assembly currently not started |
+| Backup cadence | Open | Needs launch ops plan |
+| World border / pregen radius | Open | Depends on final seed and server capacity |
+
+### Config Needed
+
+- Exact mod versions and URLs.
+- Server/client split.
+- `.gitignore` and secret hygiene pass.
+- Backup and pregen scripts or runbook.
+
+### Smoke Test
+
+- Fresh setup can reproduce the server.
+- Fresh client install can join.
+- Dedicated server boots without manual jar surprises.
+- World is pregenned and backed up before players join.
+
+### Quest Notes
+
+- Launch checklist should mention first-session onboarding and server goals.
+
+### Notes
+
+- Runtime data and secrets do not belong in the repo.
+
+## 11 Survival Pressure
+
+Status: Planning
+
+Goal: Add just enough danger, friction, and consequence to make food, shelter, travel, and preparation matter without turning New Haven into a hardcore combat pack.
+
+### Scope
+
+| Item | State | Notes |
+|------|-------|-------|
+| Day length / Better Days | Decided | 25-min day / 10-min night, both sides; Serene Seasons verified compatible (SURVIVAL_SPEC §5.1) |
+| Night pressure | Decided | Vanilla Normal, no spawn changes at launch; scope-not-density escalation path (SURVIVAL_SPEC §5.2) |
+| Food / stamina | Decided | No stamina mod; AppleSkin + Farmer's Delight effects are the system (SURVIVAL_SPEC §5.3) |
+| Death recovery | Decided | Grave mod + Xaero death waypoint; Universal Graves is Fabric-only, replace with GraveStone or Corail Tombstone (SURVIVAL_SPEC §5.4) |
+| Better Respawn | Shelved | Would delete the sail-back; reopen only on the mid-ocean boatless slog |
+| Natural Charcoal | Candidate | Verified for 1.21.1; wildfire-to-charcoal loop if fire risk stays controlled |
+| Gliders | Candidate | Three verified 1.21.1 options; blocks on Lane 04 travel hierarchy; Paragliders' bundled stamina wheel is a watch item |
+| Sweety's Archaeology | Candidate | Verified for 1.21.1; validate loot pressure with Lane 05 |
+| Epic Fight | Curated experiment | Both-sided heavy overhaul — every client installs it even if opt-in; cut if it changes everyday cozy play |
+| YUNG's PvE structures | Existing | Already covered in Lane 05; coordinate any danger/loot changes there |
+
+Cut (no NeoForge 1.21.1 path): Stamina mods, Natural Regrowth, Ancient
+Manuscripts, 3D Muskets — details in SURVIVAL_SPEC §3.
+
+### Questions
+
+- How much harshness is welcome before the pack stops feeling cozy?
+- Is combat feel a small night-time spice, or a lane drift that should be cut?
+- Do the decided postures survive playtests? Revisit triggers are defined per
+  decision in SURVIVAL_SPEC §5.
+
+### Decisions
+
+| Decision | State | Reason |
+|----------|-------|--------|
+| Survival pressure lane | Spike done | Keep/cut/defer pass complete; decisions in SURVIVAL_SPEC §5, briefs in notes/survival/ |
+| Day-length role | Decided | Better Days 25/10; voyages fit a day, night pressure every ~35 real min, Serene Seasons unaffected |
+| Night pressure | Decided | Levers the pack already has; measure before tuning, then scope not density |
+| Food value | Decided | Visible saturation + meal effects, no stamina meter; meals buy time and resilience |
+| Death recovery | Decided | Grave mod + waypoint is the loop; grave mod needs the NeoForge swap |
+| Combat escalation | Curated experiment | Epic Fight testable only as opt-in fight mode for nights/caves/structures, not the default pack feel |
+| Glider role | Open | Needs comparison against Aileron, ships, rail, and elytra policy |
+
+### Config Needed
+
+- Better Days: `speedMethod = MINUTES`, day 25 / night 10, `SEASON` mode off;
+  Serene Seasons `progressSeasonWhileOffline = false`.
+- Grave mod (GraveStone or Corail Tombstone): owner-only protection, long or no
+  expiry with drop-on-expiry, float-to-surface over water.
+- AppleSkin server sync enabled; Farmer's Delight effect durations per SURVIVAL_SPEC §5.3.
+- Fire spread and charcoal drops if Natural Charcoal is retained.
+- Glider speed/range/acquisition settings if retained; no sustained fast travel that displaces ships/rail.
+- Epic Fight fight-mode behavior, server/client compatibility, mob/player damage, and control feel if tested.
+
+### Smoke Test
+
+Concrete per-decision tests live in the notes/survival/ briefs; pack-level pass:
+
+- A new player can fish, cook, build, and sail casually with no meter stopping them.
+- Food feels more valuable, but starvation/healing does not become a chore loop.
+- Day length supports fishing/building/sailing sessions without making nights irrelevant.
+- Death at sea remains recoverable without becoming consequence-free.
+- A normal night is tense enough to respect, not so punishing that players avoid outdoor settlement life.
+- Epic Fight, if tested, behaves like a chosen combat stance and does not change ordinary fishing/building/sailing feel.
+- Fire/regrowth behavior does not destroy player builds or uncontrolled forests.
+- Dedicated server boots with any retained survival/combat mods.
+
+### Quest Notes
+
+- Keep survival quests optional and tutorial-shaped: first meal, warm shelter, first grave recovery, first safe night.
+- Do not gate the fishing, cooking, sailing, or settlement loops behind combat mastery.
+- If archaeology/enchanting survives, surface it as discovery flavor rather than mandatory progression.
+
+### Notes
+
+- Working spec: [SURVIVAL_SPEC.md](SURVIVAL_SPEC.md).
+- This lane is a pressure valve for harder ideas. Default to cut/defer if an idea fights the cozy ocean-to-plate core.
+- Cross-lane flags: Lane 03 for food/healing value; Lane 04/Config for travel hierarchy; Lane 05 for PvE structure danger and loot; Lane 08 for optional survival onboarding; Lane 10 for server/client compatibility.
+
+## Agent Handoff Template
+
+```text
+You own the <lane> workstream for New Haven.
+
+Goal:
+Finalize this lane for launch without breaking the cozy ocean-to-plate vision.
+
+Inputs:
+Read vision.md, modlist.md, config.md, quests.md, and workstreams.md.
+
+Constraints:
+NeoForge 1.21.1. Nothing is locked until we explicitly lock it. Cull before you cram. Prefer launch-safe over perfect.
+
+Output:
+1. Keep / cut / defer decisions.
+2. Config changes needed.
+3. Dedicated-server risks.
+4. Client risks.
+5. Smoke-test checklist.
+6. Quest or onboarding notes.
+```

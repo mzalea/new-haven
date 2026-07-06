@@ -1,5 +1,9 @@
 # Configuration & Tuning
 
+> Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-05: Added edit-log prompt; no config directive changes.
+> 2026-07-06: Updated Better Days directive to the decided 25/10 day length (SURVIVAL_SPEC §5.1); clarified the Serene Seasons conflict is the SEASON speed mode, not day length itself.
+
 Assembly-time directives — *how* the pack is tuned, separate from the mod index ([modlist.md](modlist.md)) and the design intent ([vision.md](vision.md)). Versions and URLs still get confirmed at packwiz time.
 
 ## World generation
@@ -27,12 +31,12 @@ How:
 
 **Starting target:** villages default ~34 spacing / 8 separation → bump settlements to **~48–64 spacing**. Playtest: fly ~3–5k blocks, count settlements, adjust.
 
-Side benefits: fewer structures = less free loot flooding the Spud's Shops economy (Lootr keeps what remains per-player and fair); rarer settlements + big terrain + large oceans = long pristine coastlines to claim via Open Parties and Claims.
+Side benefits: fewer structures = less free loot flooding the player-stand economy ([Hearthfolk](VILLAGE_MOD_IDEA.md); Lootr keeps what remains per-player and fair); rarer settlements + big terrain + large oceans = long pristine coastlines to claim via Open Parties and Claims.
 
 ## Biomes & seasons
 
 - **Serene Seasons** needs a season-mapping pass for Terralith biomes (and any add-back biome mod's biomes) so seasonal color/temperature read correctly.
-- **Better Days** — disable its day-length override to avoid conflicting with Serene Seasons.
+- **Better Days** — `speedMethod = MINUTES`, day 25 / night 10 real minutes, shipped on server **and** clients (SURVIVAL_SPEC §5.1). Never use its `SEASON` speed mode — that latitude/day-length override is what conflicts with Serene Seasons. Serene Seasons advances by world dayTime delta, so stretched days count correctly; set `progressSeasonWhileOffline = false`.
 
 ## Performance baseline
 
@@ -53,6 +57,18 @@ Target floor: **GTX 1070 · Skylake quad-core (i5-6600K / i7-6700K) · 16 GB RAM
 ## Long-distance transport
 
 Ships and rail are the preferred cheap transport: ships need little infrastructure and open the world early; rail costs more to build but makes repeated travel between settlements fast and cheap.
+
+**Sea travel should stay genuinely viable at long range.** Boats are allowed to be
+fast enough that a 5k-10k block voyage feels like a planned adventure, not a chore.
+They should remain the preferred way to discover coasts, islands, monuments,
+shipwrecks, and ocean towns because the trip itself is the content. Nether travel can
+exist as a later logistics shortcut for established routes, but it should not become
+the default answer for first discovery or ocean-facing play.
+
+**Small Ships speed target:** keep everyday ships around vanilla-plus speed, but let
+the fastest long-voyage vessel sit in the mid/high 30s km/h if playtesting feels good.
+Avoid pushing ships so fast that islands blur past or Distant Horizons becomes the
+only thing that matters; the target is comfortable voyage pacing, not instant travel.
 
 **Elytra stays useful without becoming the default:**
 - Keep Elytra Slot so players can carry and use an elytra for ordinary gliding without sacrificing armor.
@@ -81,6 +97,6 @@ Dissolve the "Mayor" role into systems so the server doesn't depend on one organ
 - **Seasonal rituals → repeatable, season-scoped FTB Quests** with shared-chest delivery and automatic rewards. The quest book runs the calendar; no one has to host an event.
 - **Season-change announcements** → a small datapack reading the Serene Seasons season broadcasts the prompt and opens the quest (verify Serene Seasons exposes the season to commands/scoreboard). Optionally a Discord bridge or Orchard cron + RCON.
 - **Onboarding built once** → a spawn hub: welcome signs, public waystone + rail station, starter shop, and an FTB Quests/Patchouli intro chapter. Lootr keeps latecomer loot fair.
-- **Standing gathering** → a permanent market square (Spud's Shops) + always-available server quests; no host needed.
+- **Standing gathering** → a permanent market square (Hearthfolk player stands, [VILLAGE_MOD_IDEA.md](VILLAGE_MOD_IDEA.md)) + always-available server quests; no host needed.
 
 For a 5–8 person core, the self-running seasonal quests + the build-once spawn hub carry the load; the announcement layer is optional. Automation covers the recurring chores — it doesn't replace the one-time setup, which the core does together before launch.
