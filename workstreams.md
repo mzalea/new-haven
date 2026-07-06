@@ -16,6 +16,7 @@
 > 2026-07-06: Added day length / Better Days as a Lane 11 survival pacing lever while Lane 03 keeps season-compatibility ownership.
 > 2026-07-06: Added RECIPE_BOOK.md as the shared recipe assembly point: fish roles, farming gates, vineyards/drinks, staple meals, chef-special gates, and final recipe-book integrations.
 > 2026-07-06: Doc-sync pass — Better Days references updated to the decided 25/10 day (SURVIVAL_SPEC §5.1) in Lane 03; Let's Do Structures added to Lane 05 scope; modlist.md synced with lane 02/03/06/11 decisions.
+> 2026-07-06: Lane 01 — rebuilt Phase 1 seed scoring to border-scale (playable 15k ring, voyage-band islands, natural border); reranked the live gallery in place and raised the keeper bar to 88.
 
 Loose launch lanes. Nothing is locked until its lane says **Locked**. `modlist.md` remains the planning index; this file is the operating board.
 
@@ -82,6 +83,7 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 | Seed hunt | Testing | 4 warm slots live over `seeds-hunt.txt` (3000 seeds); drive with `scripts/hunt-ctl.sh` |
 | Phase 1 maps | Testing | live gallery at http://localhost:8109; 40k-wide geo tiles into `preview-shots/worldgen-phase-1/live/` |
 | Seed review | Testing | 2 kept so far (`-334218630934036477`, `618816946189`); review queue is the bottleneck, not scanning |
+| Phase 1 scoring | Testing | Border-scale v2 (ring=15k): connected ring sea, 2k-10k voyage-band islands, natural border, deep band, continental coasts (scripts/REVIEW-PIPELINE.md). Queue re-ranked in place; tiles carry v1/v2 scorer labels; overnight run at keeper bar 85 |
 | BlueMap finalists | Planned | promote keepers with 🔬 (→ `seed-test/bluemap-queue.txt`); queue empty so far |
 | Spawn / home port | Planned | chosen after seed, not assumed at origin |
 | Pregen plan | Planned | Chunky radius and world border |
