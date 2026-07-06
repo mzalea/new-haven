@@ -84,6 +84,14 @@ def make_handler(folder, feedback_path, queue_path, keepers_dir):
                 return self._json(200, fb)
             if self.path.rstrip("/") == "/api/tiles":
                 return self._json(200, list_tiles(folder))
+            if self.path.rstrip("/") == "/api/reviews":
+                # Machine-written by phase2-filter.py; read-only here.
+                rv_path = os.path.join(folder, "seed-reviews.json")
+                try:
+                    rv = json.loads(open(rv_path).read()) if os.path.exists(rv_path) else {}
+                except ValueError:
+                    rv = {}
+                return self._json(200, rv)
             return super().do_GET()
 
         def do_POST(self):

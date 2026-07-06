@@ -67,6 +67,14 @@ TEMPLATE = """<!doctype html>
   .meta .seed { font-family: ui-monospace, monospace; opacity: .85; user-select: all; }
   .meta .ver { margin-left: auto; font-size: 11px; padding: 1px 7px; border-radius: 9px;
            background: #2b313b; border: 1px solid #3a4250; opacity: .8; }
+  .meta .p2 { font-size: 11px; padding: 1px 7px; border-radius: 9px; border: 1px solid; white-space: nowrap; }
+  .meta .p2-pass { color: #3ecf6a; border-color: #2a6e43; background: #17301f; }
+  .meta .p2-fail { color: #d0736a; border-color: #6e332c; background: #2c1a17; }
+  .ai { margin: 0 10px 8px; padding: 7px 9px; background: #0f1216; border: 1px solid #2b313b;
+           border-radius: 6px; font-size: 12.5px; }
+  .ai .rating { font-weight: 700; color: #6ea8fe; margin-right: 6px; }
+  .ai .pros { color: #9fd8ae; margin-top: 3px; }
+  .ai .cons { color: #d8a49f; margin-top: 2px; }
   .verdicts { display: flex; gap: 6px; padding: 0 10px 8px; }
   .verdicts button { flex: 1; border: 1px solid #3a4250; background: #232833; color: #e6e6e6;
            border-radius: 6px; padding: 6px 0; cursor: pointer; }
@@ -93,6 +101,8 @@ TEMPLATE = """<!doctype html>
     <option value="keep">keep</option>
     <option value="maybe">maybe</option>
     <option value="pass">pass</option>
+    <option value="p2pass">phase2 pass</option>
+    <option value="p2fail">phase2 fail</option>
   </select>
   <button id="export">Export feedback ⬇</button>
   <button id="copy">Copy keeps</button>
@@ -102,16 +112,33 @@ TEMPLATE = """<!doctype html>
 <div id="lightbox"><img id="lightbox-img" alt=""></div>
 <script>
 const ITEMS = /*__ITEMS__*/[];
+const REVIEWS = /*__REVIEWS__*/{};
 const KEY = "newhaven-seed-feedback";
 const fb = JSON.parse(localStorage.getItem(KEY) || "{}");
 const save = () => localStorage.setItem(KEY, JSON.stringify(fb));
 const grid = document.getElementById("grid");
 let focus = 0;
 
+function p2Chip(rv) {
+  if (!rv || !rv.phase2) return "";
+  return rv.phase2 === "pass"
+    ? `<span class="p2 p2-pass">P2 ✓</span>`
+    : `<span class="p2 p2-fail" title="failed gates">P2 ✗ ${(rv.failed_gates || []).join(",")}</span>`;
+}
+
+function aiBlock(rv) {
+  if (!rv || rv.ai_rating == null) return "";
+  const pros = (rv.pros || []).map(p => `+ ${p}`).join(" · ");
+  const cons = (rv.cons || []).map(c => `− ${c}`).join(" · ");
+  return `<div class="ai"><span class="rating">AI ${rv.ai_rating}</span>${rv.bluemap ? "🔬 rec" : ""}
+    ${pros ? `<div class="pros">${pros}</div>` : ""}${cons ? `<div class="cons">${cons}</div>` : ""}</div>`;
+}
+
 function cardEl(it) {
   const v = (fb[it.seed] || {}).verdict || "";
   const notes = (fb[it.seed] || {}).notes || "";
   const bm = (fb[it.seed] || {}).bluemap;
+  const rv = REVIEWS[it.seed];
   const card = document.createElement("div");
   card.className = "card" + (v ? " " + v : "");
   card.dataset.seed = it.seed;
@@ -120,8 +147,10 @@ function cardEl(it) {
     <div class="meta">
       <span class="score">${it.score == null ? "—" : it.score}</span>
       <span class="seed">${it.seed}</span>
+      ${p2Chip(rv)}
       <span class="ver">${it.ver || "v1"}</span>
     </div>
+    ${aiBlock(rv)}
     <div class="verdicts">
       <button data-v="keep"  class="${v==='keep'?'on-keep':''}">keep</button>
       <button data-v="maybe" class="${v==='maybe'?'on-maybe':''}">maybe</button>
@@ -142,6 +171,8 @@ function cardEl(it) {
 function visible(it) {
   const filter = document.getElementById("filter").value;
   const v = (fb[it.seed] || {}).verdict || "";
+  if (filter === "p2pass" || filter === "p2fail")
+    return ((REVIEWS[it.seed] || {}).phase2 || "") === (filter === "p2pass" ? "pass" : "fail");
   return filter === "all" ? true : filter === "unrated" ? !v : v === filter;
 }
 
@@ -168,6 +199,20 @@ function pollTiles() {
     ITEMS.sort((a, b) => (a.score == null) - (b.score == null) || (b.score || 0) - (a.score || 0) || (String(a.seed) < String(b.seed) ? -1 : 1));
     fresh.filter(visible).forEach(it => grid.appendChild(cardEl(it)));
     updateCounts();
+  }).catch(() => {});
+}
+
+// Pick up phase-2 gate results / AI ratings written while the page is open.
+// Only re-render when the reviews actually changed (notes live in fb, so a
+// re-render never loses typed text).
+function pollReviews() {
+  fetch("/api/reviews").then(r => r.ok ? r.json() : null).then(rv => {
+    if (!rv) return;
+    const cur = JSON.stringify(REVIEWS), next = JSON.stringify(rv);
+    if (cur === next) return;
+    for (const k of Object.keys(REVIEWS)) delete REVIEWS[k];
+    Object.assign(REVIEWS, rv);
+    render();
   }).catch(() => {});
 }
 
@@ -245,6 +290,7 @@ if (SERVER) {
     Object.assign(fb, srv); save(); render();
   }).catch(() => render());
   setInterval(pollTiles, 20000);   // auto-refresh new tiles every 20s
+  setInterval(pollReviews, 20000);
 } else {
   render();
 }
@@ -262,7 +308,15 @@ def main():
     folder = args.folder
     folder.mkdir(parents=True, exist_ok=True)
     items = collect(folder)
-    html = TEMPLATE.replace("/*__ITEMS__*/[]", json.dumps(items))
+    reviews = {}
+    rv_path = folder / "seed-reviews.json"
+    if rv_path.exists():
+        try:
+            reviews = json.loads(rv_path.read_text())
+        except ValueError:
+            pass
+    html = (TEMPLATE.replace("/*__ITEMS__*/[]", json.dumps(items))
+                    .replace("/*__REVIEWS__*/{}", json.dumps(reviews)))
     (folder / "index.html").write_text(html)
     print(f"{folder / 'index.html'}  ({len(items)} seeds)")
 

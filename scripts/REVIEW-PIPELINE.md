@@ -31,6 +31,49 @@ shouldn't be trusted at face value, then `--rerank` — existing tiles keep
 their original version label so you can always tell which generation of the
 filter put a map in front of you.
 
+## Phase 2 — vision gates + AI review (`scripts/phase2-filter.py`)
+
+Phase 1 scores raw geography; phase 2 makes the VISION's requirements hard
+gates over the already-rendered keepers in `live/`, then stores per-seed AI
+ratings with pros/cons. Run it on demand (it is not part of the streaming
+watcher) and **rerun it after any `--rerank`**.
+
+```bash
+python3 scripts/phase2-filter.py                 # gate all live tiles → seed-reviews.json + gallery chips
+python3 scripts/phase2-filter.py --ai-manifest   # shortlist (seed, tile, metrics) for the AI batch review
+python3 scripts/phase2-filter.py --ai-ingest F   # merge AI rating fragments back in
+```
+
+Hard gates (`p2v1`, thresholds tuned on the 437-keeper 2026-07-06 snapshot;
+constants at the top of the script): sea reaches the 5k home box · harbor_frac
+≥ 0.02 · deep_frac ≥ 0.10 · natural_border ≥ 0.55 · 5–14 voyage islands ·
+warm-ocean share > 0 · spawn biome not always-winter/desert · biome variety ≥ 3.
+
+**Cold water is advisory, not a gate**: top-10 `top_biomes` truncation hides
+small shares (both early human keeps show 0 cold despite passing everything
+else), and it is the check most exposed to a temperature-noise retune. Cold and
+arctic shares are recorded per seed; the AI pass ranks cold-capable seeds up.
+Climate gates test CAPACITY (shares/spread) for the final biome list — the
+still_life:* identities are a scaffold; the seeded climate field is what
+persists across a biome-set swap.
+
+Gate results never hide a tile: fails stay in the gallery with a red
+`P2 ✗ gate,gate` chip (green `P2 ✓` for passes), and the filter dropdown gains
+`phase2 pass` / `phase2 fail`. AI ratings render as an `AI <score>` block with
+pros/cons on the card and refresh via `GET /api/reviews` on the 20s poll.
+
+Data ownership: `live/seed-reviews.json` is machine-written (gate metrics by
+the filter, `ai_*` fields by `--ai-ingest`); human verdicts stay in
+`live/seed-feedback.json`. The AI never writes `bluemap-queue.txt` — it sets a
+`bluemap` recommendation flag and the human confirms via 🔬.
+
+BlueMap finalist checklist (climate feel is decided HERE, not from flat tiles):
+1. each major voyage island has a distinct biome identity but sits in its
+   neighbors' climate band (kindred, not random);
+2. biome patches near the home region are large enough to build a whole
+   settlement inside one biome;
+3. any 5k sail crosses gradual temperature transitions, not stripes.
+
 ## Start / stop / status
 
 ```bash
