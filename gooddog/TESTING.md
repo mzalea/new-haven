@@ -37,10 +37,23 @@ cd .. && ./scripts/gooddog-smoke.sh
 
 It spawns its own uniquely-tagged tamed wolf (plus an untamed one for the
 "not a tamed wolf" path), checks level-up math, XP carry-over, point grants,
-unlock rules (success / duplicate / unknown skill), and that training data
-serializes onto the entity, then kills its wolves on exit. Exit 0 means every
-assertion passed. Prereq-chain checks land in Phase 2 when a skill with a
-prerequisite exists to test against.
+the full unlock-rule matrix (success / duplicate / unknown / missing-prereq /
+no-points / ordered A1→A2 chain), reset, and the Thick Fur attribute effect,
+then kills its wolves on exit. Exit 0 means every assertion passed.
+
+## 3. Persistence test — survives a real restart
+
+`scripts/gooddog-persistence.sh` covers the DOG_MOD_SPEC.md §8 "attachment
+persists across a full restart" item: it trains a dog, `save-all flush`es,
+`docker restart`s the whole server, and confirms level/XP/points/skills came
+back — plus that Thick Fur's (unsaved, transient) attribute modifier was
+re-applied on entity load. It restarts the server (~30-60s), so it's separate
+from the fast loop; run it before committing a phase.
+
+```
+cd gooddog && ./dev.sh deploy      # ensure the server is up on the new jar
+cd .. && ./scripts/gooddog-persistence.sh
+```
 
 ## The inner loop
 
@@ -78,7 +91,6 @@ dist-safe); the manual pass only confirms the client rendering and input.
 
 ## Not yet automated
 
-From DOG_MOD_SPEC.md §8, still manual (need a graphical client or save/reload):
-attachment persistence across restart, multi-client XP/GUI sync, and
-vanilla-behaviour regressions (sit, follow, breeding, collar dye, wolf armor).
-Automate these as the phases that introduce them land.
+From DOG_MOD_SPEC.md §8, still manual (need a graphical client): multi-client
+XP/GUI sync and vanilla-behaviour regressions (sit, follow, breeding, collar
+dye, wolf armor). Automate these as the phases that introduce them land.
