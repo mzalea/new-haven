@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# dev.sh — the Hearthfolk inner loop in one command.
+#
+#   ./dev.sh test      fast pure-logic unit tests (warm daemon, ~sub-second)
+#   ./dev.sh gametest  headless GameTest server — the §9.2 integration gate
+#   ./dev.sh build     compile + unit tests + assemble the mod jar
+#   ./dev.sh deploy    build, then restart the throwaway test server on the new jar
+#   ./dev.sh logs      follow the test server log
+#   ./dev.sh rcon      open an rcon console into the test server
+#
+# The test server is compose.hearthfolk-test.yml (port 25900) which bind-mounts
+# build/libs/hearthfolk-0.1.0.jar, so `deploy` just needs a rebuild + restart.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+ROOT="$(cd .. && pwd)"
+COMPOSE="$ROOT/compose.hearthfolk-test.yml"
+SERVICE="minecraft-hearthfolk-test"
+
+case "${1:-test}" in
+  test)
+    exec ./gradlew test --console=plain
+    ;;
+  gametest)
+    # Runs every @GameTest in the hearthfolk namespace on a headless server and
+    # exits non-zero on any failure. Needs network the first time (asset fetch).
+    exec ./gradlew runGameTestServer --console=plain
+    ;;
+  build)
+    exec ./gradlew build --console=plain
+    ;;
+  deploy)
+    ./gradlew build --console=plain
+    echo "[dev] restarting test server on the fresh jar..."
+    docker compose -f "$COMPOSE" up -d --force-recreate
+    echo "[dev] up on :25900 — './dev.sh logs' to watch it load."
+    ;;
+  logs)
+    exec docker compose -f "$COMPOSE" logs -f "$SERVICE"
+    ;;
+  rcon)
+    exec docker compose -f "$COMPOSE" exec "$SERVICE" rcon-cli
+    ;;
+  *)
+    echo "usage: dev.sh {test|gametest|build|deploy|logs|rcon}" >&2
+    exit 2
+    ;;
+esac
