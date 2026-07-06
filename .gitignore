@@ -16,3 +16,4 @@ scripts/__pycache__/
 *.part
 .env
 .claude/settings.local.json
+preview-shots/worldgen-phase-1/live/
