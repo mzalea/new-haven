@@ -82,8 +82,10 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 | Tuning overlay | Testing | Active pipeline owns current edits |
 | Seed hunt | Testing | 4 warm slots live over `seeds-hunt.txt` (3000 seeds); drive with `scripts/hunt-ctl.sh` |
 | Phase 1 maps | Testing | live gallery at http://localhost:8109; 40k-wide geo tiles into `preview-shots/worldgen-phase-1/live/` |
-| Seed review | Testing | 2 kept so far (`-334218630934036477`, `618816946189`); review queue is the bottleneck, not scanning |
+| Seed review | Testing | Phase-2 flow replaced hand-rating (keep/maybe/pass retired); legacy keeps (`-334218630934036477`, `618816946189`) both pass the gates |
 | Phase 1 scoring | Testing | Border-scale v2 (ring=15k): connected ring sea, 2k-10k voyage-band islands, natural border, deep band, continental coasts (scripts/REVIEW-PIPELINE.md). Queue re-ranked in place; tiles carry v1/v2 scorer labels; overnight run at keeper bar 85 |
+| Phase 2 gates + AI review | Testing | `scripts/phase2-filter.py` (p2v1): 8 vision gates over 437 keepers → 95-seed shortlist in `live/seed-reviews.json`; 30/95 AI-reviewed (geometry-only rating + 🌡⭐ climate star + dramatic player-facing text); top: `-5763804564142481` (90), `36355286185` (88), `89` (82); 65 to go |
+| Taste tuning | Planned | `scripts/tune-taste.py`: gallery notes (`+`/`-`/🔬) → `--calibrate` (claude -p → notes/seed-taste.md) and `--fit` (taste_score ranking); 0 signed labels so far — needs a browse session |
 | BlueMap finalists | Planned | promote keepers with 🔬 (→ `seed-test/bluemap-queue.txt`); queue empty so far |
 | Spawn / home port | Planned | chosen after seed, not assumed at origin |
 | Pregen plan | Planned | Chunky radius and world border |
@@ -123,7 +125,7 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 
 - Do not move active scanner, compose, overlay, cache, or `seed-test/` paths while jobs are running.
 - Treat this lane as background-running until the seed process produces reviewable Phase 1 maps.
-- Resume (2026-07-06): hunt running over `scripts/seeds-hunt-remaining.txt` (v2 scoring, watcher at KEEPER_MIN=85); check with `scripts/hunt-ctl.sh status`, review at http://localhost:8109, stop with `scripts/hunt-ctl.sh stop`. At 500 unrated tiles the scanner pauses by design — rating tiles resumes it. If scoring criteria change again: bump `SCORER_VERSION` in `scripts/filter-seeds.py`, run `--rerank`. Hunt-best so far: seed `-5763804564142481` (score 98). BlueMap render worker still unbuilt (🔬 only queues).
+- Resume (2026-07-06, phase-2 session): hunt is STOPPED (1806/3000 scanned; resume with `scripts/hunt-ctl.sh start` — backpressure now drains via `phase2-filter.py` runs, since `queue-depth.py` counts phase2-gated tiles as reviewed). Gallery at http://localhost:8109 (start with `python3 scripts/gallery-server.py` if down); default view = 95-seed phase-2 shortlist, AI-best-first, dramatic reviews on 30. Next: (1) human browse + `+`/`-` notes and 🔬 marks, (2) `tune-taste.py --calibrate` once ~5 notes exist, (3) AI-review the remaining 65 (`phase2-filter.py --ai-manifest`; gallery filter "p2 pass, no AI yet"), (4) BlueMap the 🔬 queue — render worker still unbuilt. If phase-1 criteria change: bump `SCORER_VERSION`, `--rerank`, then rerun `phase2-filter.py`. Board leader: `-5763804564142481` (p1 98 / AI 90 / 🌡⭐). Runbook: scripts/REVIEW-PIPELINE.md §Phase 2.
 
 ## 02 Fishing & Oceans
 
