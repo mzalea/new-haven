@@ -1,6 +1,7 @@
 # New Haven Agent Guide
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-06: Consolidated the floating multi-lane WIP into themed commits on feat/gooddog-phase-1 (docs, specs, seed tooling, scanner, catalogs, server config, phase-2 preview renders); ignored `.claude/settings.local.json`; per-lane isolation now starts forward via `wt`, not retroactively.
 > 2026-07-06: Rebuilt Phase 1 seed scoring to border-scale v2 (playable 15k ring, 2k-10k voyage-band islands, natural border, deep band, continental coasts) per SEA_SPEC/SURVIVAL_SPEC pacing; added `--rerank` + v1/v2 tile version labels to the gallery; fixed hunt-ctl gallery process match; restarted the hunt on the remaining 2717 seeds (keeper bar 85 overnight).
 > 2026-07-06: Decided Small Ships recipe lead-swap (rope/string, no lead gate on first ship) and cannon handling (keep, terrain destruction off, optional Sea-of-Thieves fun pending a real use).
 > 2026-07-06: Locked the boat travel-pace decision (long voyages viable, ocean preferred over Nether for discovery) and added the post-launch player check-in as SEA_SPEC §11 open question 8.
