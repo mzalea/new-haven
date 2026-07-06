@@ -45,6 +45,15 @@ public record DogTraining(int xp, int level, int unspentPoints,
         return new DogTraining(xp, level, unspentPoints - pointsSpent, skills, cooldowns);
     }
 
+    /**
+     * Refund every skill point (one per level earned) and forget all unlocked
+     * skills, keeping XP/level and cooldowns. Backs the Retraining Biscuit and
+     * {@code /gooddog reset}.
+     */
+    public DogTraining reset() {
+        return new DogTraining(xp, level, level, Set.of(), cooldowns);
+    }
+
     public DogTraining withCooldown(String key, long expiresAtGameTime) {
         Map<String, Long> map = new HashMap<>(cooldowns);
         map.put(key, expiresAtGameTime);

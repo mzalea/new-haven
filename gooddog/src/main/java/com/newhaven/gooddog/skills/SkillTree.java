@@ -64,5 +64,12 @@ public final class SkillTree {
         return result;
     }
 
+    /** Refund points, forget skills, and re-sync AI goals. Server side only. */
+    public static void reset(Wolf dog) {
+        DogTraining t = dog.getData(ModAttachments.DOG_TRAINING);
+        dog.setData(ModAttachments.DOG_TRAINING, t.reset());
+        SkillGoalManager.sync(dog);
+    }
+
     private SkillTree() {}
 }

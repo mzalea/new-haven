@@ -184,6 +184,12 @@ assert_contains "prereq chain unlocks in order (A1 then A2)" \
        rc "gooddog unlock $FRESH gooddog:shepherd")" \
     "Unlocked gooddog:shepherd"
 
+# reset (Retraining Biscuit's logic) forgets skills and refunds points to the
+# level baseline. The primary dog is level 2 owning crop_warden here.
+assert_contains "reset clears skills and refunds points to the level baseline" \
+    "$(rc "gooddog reset $DOG" >/dev/null; rc "gooddog info $DOG")" \
+    "level 2 (5/55 XP), 2 point(s), skills: none"
+
 # --- report ----------------------------------------------------------------
 echo
 echo "Results: $pass passed, $fail failed."

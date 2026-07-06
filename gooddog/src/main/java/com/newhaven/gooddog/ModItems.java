@@ -1,0 +1,16 @@
+package com.newhaven.gooddog;
+
+import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModItems {
+    public static final DeferredRegister.Items ITEMS =
+            DeferredRegister.createItems(GoodDogMod.MOD_ID);
+
+    public static final DeferredItem<Item> RETRAINING_BISCUIT =
+            ITEMS.register("retraining_biscuit",
+                    () -> new RetrainingBiscuitItem(new Item.Properties()));
+
+    private ModItems() {}
+}

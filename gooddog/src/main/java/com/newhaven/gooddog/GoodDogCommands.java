@@ -50,7 +50,10 @@ public final class GoodDogCommands {
                                 .then(Commands.argument("skill", ResourceLocationArgument.id())
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
                                                 Skills.all().stream().map(Skill::id), builder))
-                                        .executes(GoodDogCommands::unlock)))));
+                                        .executes(GoodDogCommands::unlock))))
+                .then(Commands.literal("reset")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::reset))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -90,6 +93,14 @@ public final class GoodDogCommands {
                 t.withProgress(t.xp(), t.level(), t.unspentPoints() + count));
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "Gave " + count + " skill point(s) to " + dog.getName().getString()), true);
+        return 1;
+    }
+
+    private static int reset(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        SkillTree.reset(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "Reset training on " + dog.getName().getString()), true);
         return 1;
     }
 

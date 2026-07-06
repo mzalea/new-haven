@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:cookie" },
+    { "item": "minecraft:bone" },
+    { "item": "minecraft:gold_ingot" }
+  ],
+  "result": {
+    "id": "gooddog:retraining_biscuit",
+    "count": 1
+  }
+}
