@@ -123,6 +123,7 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 
 - Do not move active scanner, compose, overlay, cache, or `seed-test/` paths while jobs are running.
 - Treat this lane as background-running until the seed process produces reviewable Phase 1 maps.
+- Resume (2026-07-06): hunt running over `scripts/seeds-hunt-remaining.txt` (v2 scoring, watcher at KEEPER_MIN=85); check with `scripts/hunt-ctl.sh status`, review at http://localhost:8109, stop with `scripts/hunt-ctl.sh stop`. At 500 unrated tiles the scanner pauses by design — rating tiles resumes it. If scoring criteria change again: bump `SCORER_VERSION` in `scripts/filter-seeds.py`, run `--rerank`. Hunt-best so far: seed `-5763804564142481` (score 98). BlueMap render worker still unbuilt (🔬 only queues).
 
 ## 02 Fishing & Oceans
 
