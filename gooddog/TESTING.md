@@ -41,6 +41,19 @@ the full unlock-rule matrix (success / duplicate / unknown / missing-prereq /
 no-points / ordered A1→A2 chain), reset, and the Thick Fur attribute effect,
 then kills its wolves on exit. Exit 0 means every assertion passed.
 
+### Pack roster — `scripts/gooddog-pack.sh`
+
+Phase 3 System 1 (DOG_MOD_SPEC §6). Summons four dogs under one owner UUID so
+the default party cap of 3 can be hit, then drives `/gooddog bond|unbond|call|
+home|earn` over RCON: the bond act (tame ≠ bond), cap enforcement, the
+send-one-home swap keeping training intact, and the party-only XP gate (a home
+or unbonded dog earns nothing). Same throwaway server as the smoke test.
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-pack.sh
+```
+
 ## 3. Persistence test — survives a real restart
 
 `scripts/gooddog-persistence.sh` covers the DOG_MOD_SPEC.md §8 "attachment

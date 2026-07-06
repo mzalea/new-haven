@@ -53,11 +53,36 @@ public final class GoodDogCommands {
                                         .executes(GoodDogCommands::unlock))))
                 .then(Commands.literal("reset")
                         .then(Commands.argument("dog", EntityArgument.entity())
-                                .executes(GoodDogCommands::reset))));
+                                .executes(GoodDogCommands::reset)))
+                .then(Commands.literal("earn")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                        .executes(GoodDogCommands::earn))))
+                .then(Commands.literal("bond")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::bond)))
+                .then(Commands.literal("unbond")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::unbond)))
+                .then(Commands.literal("call")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(ctx -> call(ctx, null))
+                                .then(Commands.literal("swap")
+                                        .then(Commands.argument("out", EntityArgument.entity())
+                                                .executes(ctx -> call(ctx,
+                                                        getWolf(ctx, "out")))))))
+                .then(Commands.literal("home")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::home))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        if (EntityArgument.getEntity(ctx, "dog") instanceof Wolf wolf && wolf.isTame()) {
+        return getWolf(ctx, "dog");
+    }
+
+    private static Wolf getWolf(CommandContext<CommandSourceStack> ctx, String arg)
+            throws CommandSyntaxException {
+        if (EntityArgument.getEntity(ctx, arg) instanceof Wolf wolf && wolf.isTame()) {
             return wolf;
         }
         throw NOT_A_DOG.create();
@@ -68,12 +93,92 @@ public final class GoodDogCommands {
         DogTraining t = dog.getData(ModAttachments.DOG_TRAINING);
         int nextCost = t.level() < GoodDogConfig.MAX_LEVEL.get()
                 ? GoodDogConfig.xpForLevel(t.level() + 1) : 0;
+        String roster = String.format("bonded=%b party=%b home=%s",
+                t.bonded(), t.inParty(),
+                t.home().map(p -> p.getX() + "," + p.getY() + "," + p.getZ()).orElse("none"));
+        String care = String.format("bond=%d streak=%d craving=%s buckets=%d/%d/%d",
+                t.bond(), t.careStreak(), t.craving(), t.mealXp(), t.activityXp(), t.timeXp());
         ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "%s — level %d (%d/%d XP), %d point(s), skills: %s",
+                "%s — level %d (%d/%d XP), %d point(s), skills: %s | %s | %s",
                 dog.getName().getString(), t.level(), t.xp(), nextCost,
                 t.unspentPoints(),
-                t.unlockedSkills().isEmpty() ? "none" : t.unlockedSkills().toString())), false);
+                t.unlockedSkills().isEmpty() ? "none" : t.unlockedSkills().toString(),
+                roster, care)), false);
         return 1;
+    }
+
+    private static int earn(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        int amount = IntegerArgumentType.getInteger(ctx, "amount");
+        boolean earned = DogXp.earn(dog, amount);
+        ctx.getSource().sendSuccess(() -> Component.literal(earned
+                ? "Dog earned " + amount + " XP from activity"
+                : "Dog earned nothing (not a party dog)"), true);
+        return earned ? 1 : 0;
+    }
+
+    private static int bond(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        PackRoster.Result r = PackRoster.bond(dog);
+        boolean party = dog.getData(ModAttachments.DOG_TRAINING).inParty();
+        switch (r) {
+            case BONDED_OK -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    "Bonded " + dog.getName().getString()
+                            + (party ? " and added to the party" : " (party full — staying home)")), true);
+            case ALREADY_BONDED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already bonded"));
+            default -> { }
+        }
+        return r == PackRoster.Result.BONDED_OK ? 1 : 0;
+    }
+
+    private static int unbond(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        PackRoster.Result r = PackRoster.unbond(dog);
+        switch (r) {
+            case UNBONDED_OK -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    "Unbonded " + dog.getName().getString() + " (training kept)"), true);
+            case NOT_BONDED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is not bonded"));
+            default -> { }
+        }
+        return r == PackRoster.Result.UNBONDED_OK ? 1 : 0;
+    }
+
+    private static int call(CommandContext<CommandSourceStack> ctx, Wolf swapOut)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        PackRoster.Result r = PackRoster.callToParty(dog, swapOut);
+        switch (r) {
+            case JOINED_PARTY -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " joined the party"), true);
+            case SWAPPED_IN -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " swapped into the party"), true);
+            case ALREADY_IN_PARTY -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already in the party"));
+            case PARTY_FULL -> ctx.getSource().sendFailure(Component.literal(
+                    "Party is full (" + PackRoster.partyCount(dog) + "/"
+                            + GoodDogConfig.PARTY_CAP.get() + ") — send one home first"));
+            case NOT_BONDED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is not bonded — bond it first"));
+            default -> { }
+        }
+        return r == PackRoster.Result.JOINED_PARTY || r == PackRoster.Result.SWAPPED_IN ? 1 : 0;
+    }
+
+    private static int home(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        PackRoster.Result r = PackRoster.sendHome(dog);
+        switch (r) {
+            case SENT_HOME -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " went home"), true);
+            case ALREADY_HOME -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already home"));
+            case NOT_BONDED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is not bonded"));
+            default -> { }
+        }
+        return r == PackRoster.Result.SENT_HOME ? 1 : 0;
     }
 
     private static int addXp(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

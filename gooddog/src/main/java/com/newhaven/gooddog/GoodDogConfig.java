@@ -16,6 +16,8 @@ public final class GoodDogConfig {
     public static final ModConfigSpec.IntValue XP_CURVE_BASE;
     public static final ModConfigSpec.IntValue XP_CURVE_STEP;
 
+    public static final ModConfigSpec.IntValue PARTY_CAP;
+
     public static final ModConfigSpec.IntValue CROP_WARDEN_RADIUS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> CROP_WARDEN_MOBS;
 
@@ -42,6 +44,11 @@ public final class GoodDogConfig {
                 .defineInRange("xpCurveBase", 25, 1, 10000);
         XP_CURVE_STEP = b.comment("Extra XP each level adds to the next level's cost.")
                 .defineInRange("xpCurveStep", 15, 0, 10000);
+        b.pop();
+
+        b.push("pack");
+        PARTY_CAP = b.comment("How many bonded dogs can travel in your party at once. The rest stay home (unlimited).")
+                .defineInRange("partyCap", 3, 1, 20);
         b.pop();
 
         b.push("skills");

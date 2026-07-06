@@ -67,7 +67,7 @@ public class TrainingScreen extends Screen {
 
         // Reconstruct the training state so unlock rules render identically to
         // the server's; cooldowns are irrelevant to the tree so pass an empty map.
-        DogTraining snapshot = new DogTraining(xp, level, points, Set.copyOf(owned), Map.of());
+        DogTraining snapshot = DogTraining.view(xp, level, points, Set.copyOf(owned));
 
         for (int c = 0; c < branches.length; c++) {
             int x = startX + c * COL_WIDTH;

@@ -34,13 +34,13 @@ public final class XpEvents {
         }
         Entity killer = event.getSource().getEntity();
         if (killer instanceof Wolf dog && dog.isTame()) {
-            DogXp.addXp(dog, GoodDogConfig.DOG_KILL_XP.get());
+            DogXp.earn(dog, GoodDogConfig.DOG_KILL_XP.get());
         } else if (killer instanceof Player player) {
             int radius = GoodDogConfig.OWNER_KILL_RADIUS.get();
             for (Wolf dog : player.level().getEntitiesOfClass(Wolf.class,
                     player.getBoundingBox().inflate(radius),
                     w -> w.isTame() && w.isOwnedBy(player))) {
-                DogXp.addXp(dog, GoodDogConfig.OWNER_KILL_XP.get());
+                DogXp.earn(dog, GoodDogConfig.OWNER_KILL_XP.get());
             }
         }
     }
@@ -61,7 +61,7 @@ public final class XpEvents {
         }
         long expires = now + GoodDogConfig.FEED_COOLDOWN_SECONDS.get() * 20L;
         dog.setData(ModAttachments.DOG_TRAINING, t.withCooldown(FEED_COOLDOWN, expires));
-        DogXp.addXp(dog, GoodDogConfig.FEED_XP.get());
+        DogXp.earn(dog, GoodDogConfig.FEED_XP.get());
     }
 
     @SubscribeEvent
