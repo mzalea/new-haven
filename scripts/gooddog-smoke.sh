@@ -190,6 +190,15 @@ assert_contains "reset clears skills and refunds points to the level baseline" \
     "$(rc "gooddog reset $DOG" >/dev/null; rc "gooddog info $DOG")" \
     "level 2 (5/55 XP), 2 point(s), skills: none"
 
+# Thick Fur (C1) is an attribute effect, not an AI goal: unlocking it must raise
+# the dog's max health by 4. The dog has 2 points and no skills after the reset.
+health_before=$(rc "attribute $DOG minecraft:generic.max_health get" | grep -oE '[0-9]+\.[0-9]+' | head -1)
+rc "gooddog unlock $DOG gooddog:thick_fur" >/dev/null
+health_after=$(rc "attribute $DOG minecraft:generic.max_health get" | grep -oE '[0-9]+\.[0-9]+' | head -1)
+health_delta=$(awk "BEGIN { printf \"%.0f\", ${health_after:-0} - ${health_before:-0} }")
+assert_contains "Thick Fur raises max health by 4 (attribute effect applies)" \
+    "delta=${health_delta}" "delta=4"
+
 # --- report ----------------------------------------------------------------
 echo
 echo "Results: $pass passed, $fail failed."
