@@ -1,0 +1,441 @@
+# The Sea — Fishing & Ocean design spec (v0.1)
+
+The customization layer for New Haven's core dynamic: the ocean-to-plate sea loop.
+Not a mod — a **config + datapack + KubeJS layer authored on top of stock mods**
+(Aquaculture 2, Upgrade Aquatic, Ocean's Delight, Small Ships, YUNG's Better Ocean
+Monuments, Alex's Caves). Downstream of [vision.md](vision.md); when a call is
+unclear, the vision is the tiebreaker. Owns lane 02 (Fishing & Oceans); touches
+lane 03 (Cooking), 05 (Structures & Loot), 08 (Quests).
+
+**Status:** design direction, greenlit. **Base engine leaning locked: Aquaculture 2,
+ultra-customized** by this layer, ringed by specialist "clutch" mods that each do the
+one job Aquaculture can't (§3.5). No datapack authored yet. The biome-by-biome catch
+matrix (§4) and the tackle system (§5.3) are the two main authoring jobs; the matrix
+is deliberately generative so it can be filled in bulk.
+
+**Pack fit (hard constraints this layer respects):**
+- **The sea is cozy by default.** Ordinary dock fishing and early sailing are always
+  safe. Threat is opt-in and lives only in depth, monuments, caves, storms, and
+  chosen night expeditions ([vision.md](vision.md)).
+- **Vanilla-feeling rhythm.** Anticipation → catch → reveal. No mandatory
+  catch-failure minigame. The *contents* carry the drama, not the input.
+- **Rare = useful + memorable + social, never best-in-slot.** Neptune-style armor
+  dominance comes out; the jackpot crate stays.
+- **NeoForge 1.21.1, server-authoritative.** All loot/spawn/recipe logic is
+  server-side datapack + KubeJS; clients just render.
+
+---
+
+## 1. Design pillars
+
+1. **Place is the content.** Every body of water reads different — a plains lake, a
+   fjord, a mangrove, a cave pool, and a deep ocean should never feel interchangeable.
+   Loose realism, not simulation (the vision's words).
+2. **The catch points outward.** Fishing produces food *and* map leads, relics, and
+   trade goods, so casting and sailing become one loop instead of two hobbies.
+3. **One danger dial.** Safety is the default; danger is a place you choose to go.
+   Nothing this layer adds may make ordinary fishing or early sailing hostile.
+4. **Author the grammar, not the nouns.** Mods supply species, ships, monuments, and
+   caves. We author *where things bite, how rare, how they pay, and how safe* — the
+   thin layer where the intention lives.
+5. **Built to age.** The launch loop is complete on its own; the collection tail
+   (buckets, breeding, roe, aquariums, trophies) is parked, named, and post-launch.
+
+## 2. Non-goals (v1)
+
+- No custom fishing mod, no minigame, no bespoke bite-timing mechanic.
+- No rewrite of Aquaculture's fish species — we curate its biome tags, not replace them.
+- No Scuba Gear dependency at launch (deferred; vanilla breathing bridges — §5).
+- No storm/threat weather system at launch (Dark Waters deferred until proven cozy).
+- No new client-facing blocks or UI in this layer.
+
+---
+
+## 3. The five layers
+
+The sea dynamic is *why you go to the water*, in five layers. Each is mostly mods
+with a thin authored layer on top.
+
+| Layer | What it is | Mods | What we author |
+|-------|-----------|------|----------------|
+| **1. The cast** | Vanilla-close rhythm; unhurried; junk is flavor, never punishment | Aquaculture, (feel-test) Fishing Real | catch-rate config, junk curation |
+| **2. The catch** | Regional loot — every water reads different (§4) | Aquaculture biome tags | junk/treasure/crate tables per zone; fish-outlier fixes |
+| **3. The reward** | Tiered payouts; rare crate is the "everyone reacts" moment (§5) | Aquaculture crates, UA loot | reward tiers, crate contents, Neptune swap |
+| **4. The place** | Ships day one; monuments & caves as chosen destinations (§6) | Small Ships, YUNG's Monuments, Alex's Caves | ship recipe check, conduit-as-bridge progression |
+| **5. The contract** | Cozy by default; threat scoped to depth/structure/night (§7) | vanilla, grave mod (SURVIVAL_SPEC §5.4) | scoped spawn rules; keep shallows safe |
+
+### 3.5 The base engine + the clutch ring
+
+**Decided:** Aquaculture 2 is the base engine, **ultra-customized** by this layer
+(loot overridden by §4, tackle curated by §5.3, fish tagged for cooking, Neptunium
+toned down). We keep Aquaculture for what only it provides — the **tackle system**
+(hook/bait/rod loadouts, §5.3), the **species roster** for the collection catalog, and
+direct-cook fish. Its loot-box reveal is *replaced*, not used.
+
+Around that core, a tight ring of **clutch mods, each doing one job Aquaculture can't**
+— not a kitchen sink:
+
+| Clutch mod | The one job | State |
+|-----------|-------------|-------|
+| Fishing Real | living, visible fish in the water (immersion the loot engine lacks) | feel-test |
+| Fish of Thieves | collectible fish *variants* for show-off + catalog | **verify 1.21.1 NeoForge build** |
+| Aquaculture Delight | bridges Aquaculture fish → Farmer's Delight cooking | candidate |
+| Ocean's Delight | sea-to-plate cooking bridge | in |
+| Upgrade Aquatic | ocean biome/mob content | in (Neptune loot swapped) |
+| Small Ships · YUNG's Monuments · Alex's Caves | the place (§6) | in (Alex's boot-gated) |
+
+Idea donors (mined, **not** dependencies): Fishing Expansion (fished-only utility
+enchants, cozy buff-fish — reimplemented in datapack; its boss/armor stay out).
+
+---
+
+## 4. The catch matrix (the authoring centerpiece)
+
+**Model.** Every fishable water resolves to a **catch profile** = `WaterClass ×
+ClimateBand × Modifiers`. On each catch the profile rolls four independent tables:
+**Food · Junk · Treasure · Crate**. This is a generative matrix, not 100 hand-written
+biome rows — every biome maps to a `(WaterClass, ClimateBand)` cell plus modifiers,
+so the full per-biome coverage is a fill exercise over a small grid.
+
+**Division of labor (important — keeps the job small):**
+- **Food fish:** ride Aquaculture's existing biome assignment; we only **fix
+  outliers** (no plains-lake pufferfish/squid). Small curation pass.
+- **Junk / Treasure / Crate:** authored from scratch per cell via loot-table
+  injection — this is the new content and the bulk of the matrix.
+
+**Fish-pool gate.** Keep the implementation straightforward: biome/water-class decides
+the fish pool, and the vanilla-style open-water check discourages puddle fishing. Do
+not build a custom "real lake" water-volume detector unless playtesting proves puddle
+fishing is exploitable. Irrelevant water should still feel alive, but it rolls mostly
+junk, algae, tiny/common catches, or low-value food rather than full regional species.
+
+**Roster doctrine.** The current catalog has 33 fish species. Keep the roster, but do
+not make every species equally common or equally recipe-critical. Species are curated
+into roles so variety happens without turning the inventory into homework:
+
+| Role | Purpose | Inventory rule |
+|------|---------|----------------|
+| Common staples | Everyday food and bulk cooking | Tag recipes broadly (`freshwater_fish`, `ocean_fish`, `white_fish`, etc.) |
+| Regional fish | Make rivers, lakes, wetlands, reefs, and oceans feel different | Weighted by biome; useful but not mandatory |
+| Chef fish | Named ingredients for dishes worth planning around | Save-worthy, not spammed |
+| Trophy/special fish | Rare catches that make the table/shop react | Named gates for strong buffs, high value, or quest asks |
+| Weird fish | Collection, odd recipes, biome flavor | Low volume; avoid staple spam |
+
+**Chef-special candidates.** The shared recipe handoff lives in
+[RECIPE_BOOK.md](RECIPE_BOOK.md): tuna, Atlantic/Pacific halibut, arapaima,
+tambaqui, piranha, red grouper, lionfish, jellyfish, and the shrooma variants are
+candidate named gates. Common staples should usually feed broad recipe tags instead of
+named gates.
+
+### 4.1 WaterClass (9)
+
+| Class | Where | Feel |
+|-------|-------|------|
+| `coast` | shallow ocean by land, beaches, docks | everyday, social, safe |
+| `open_ocean` | ocean away from land | bigger species, map leads |
+| `deep` | deep ocean variants, monument vicinity | rare species, relics, opt-in danger |
+| `reef` | warm ocean, coral | colorful, tropical curios |
+| `river` | flowing fresh water | freshwater staples, driftwood |
+| `wetland` | swamp, mangrove, marsh, bog | murky catches, odd junk, curios |
+| `lake` | inland still fresh | calm, homey, low drama |
+| `cave` | dripstone/lush water, Alex's Caves, deep dark | pale/blind fish, cave relics, eerie |
+| `exotic` | Terralith mystical waters (amethyst, mirage, etc.) | rare flavor, keepsake bias |
+
+### 4.2 ClimateBand (5)
+
+`frozen · cold · temperate · warm · tropical`, derived from biome temperature.
+**Serene Seasons shifts the band seasonally as flavor** (a temperate lake reads
+`cold` in winter) — nudges the tables, never gates fishing.
+
+### 4.3 Modifiers
+
+| Modifier | Effect | Danger? |
+|----------|--------|---------|
+| `season` | spring run (food ↑), winter slow (rarer, cozier) | no |
+| `weather:rain` | shorter catch interval (vanilla nod) | no |
+| `weather:storm` | treasure/crate ↑ | **yes — opt-in** |
+| `depth/dark` | rarer, eerie treasure bias | situational |
+| `structure_near` | monument/shipwreck/Alex's landmark → crate & relic ↑ | destination |
+| `night_event` | Tide Watch bump (see below) | chosen expedition |
+| `tackle` | equipped hook/bait shifts the four tables toward a chosen build (§5.3) | no |
+
+### 4.4 Table categories
+
+Each cell defines four weighted pools:
+
+- **Food** — species that end up on a plate (Aquaculture-assigned; outliers fixed).
+- **Junk** — characterful, never annoying: driftwood, an old boot, a soggy map corner,
+  a barnacled bottle, tangled kelp. Flavor that sells the place.
+- **Treasure** — the outward hook: **map leads**, pearls, relic shards, trade goods,
+  cooking inputs, decor. Uncommon.
+- **Crate** — the jackpot roll. A fished-up crate item that opens a **curated bundle**
+  (§5). Rare; boosted by `structure_near`, `storm`, and `night_event`.
+
+### 4.5 Representative filled cells (pattern reference)
+
+Full matrix is generated from these patterns. Examples:
+
+**`coast · temperate` (the day-one default):**
+- Food: cod, bass, herring, everyday Aquaculture coastal fish.
+- Junk: driftwood, old boot, tangled kelp, barnacled bottle.
+- Treasure: small trade goods, bait, the occasional nearby-shipwreck map lead.
+- Crate: low chance; the friendly dockside jackpot.
+
+**`lake · temperate` (calm, homey):**
+- Food: freshwater staples — perch, bluegill, trout, carp.
+- Junk: driftwood, lily pad, waterlogged stick, clay lump.
+- Treasure: cooking inputs, minor trade goods; low treasure weight.
+- Crate: very low; the lake is comfort, not a jackpot spot.
+
+**`wetland · warm` (murky character):**
+- Food: catfish, gar, tambaqui-type; frogs/odd bycatch as flavor.
+- Junk: murky bottle, rotten reed, mud clump, algae.
+- Treasure: swamp curios, dye-ish oddments, herbalist inputs.
+- Crate: low-moderate; the "what did I just pull up" spot.
+
+**`cave · cold` (eerie, a reason to fish underground):**
+- Food: pale/blind cave fish, subterranean Aquaculture/cave species.
+- Junk: bone, cave debris, dripstone shard, damp rag.
+- Treasure: cave relics, glow oddments, deep map leads.
+- Crate: moderate; caves reward the strange trip.
+
+**`deep · any` + `structure_near` (the expedition payoff):**
+- Food: deep species, prized fish.
+- Junk: minimal.
+- Treasure: relics, pearls, monument/Alex's landmark map leads.
+- Crate: **highest** base weight — the deep is where the big hauls live, and it's
+  opt-in danger by the contract (§7).
+
+> **Fill task:** populate the full `WaterClass × ClimateBand` grid (with per-cell
+> junk/treasure/crate pools and outlier fish fixes) from these patterns. This is the
+> bulk-authorable matrix and the reason the biome-by-biome ambition is tractable.
+
+---
+
+## 5. The reward economy
+
+Rare = **useful + memorable + social**, never best-in-slot. Every catch feeds a
+different pillar of the pack.
+
+| Tier | Contents | Feeds |
+|------|----------|-------|
+| Food | edible fish | ocean-to-plate, year-round anchor |
+| Trade goods | sellable oddments | shop / Hearthfolk economy |
+| Utility | bait, lures, (later) buckets | the fishing loop itself |
+| Treasure | map leads, pearls, relic shards, decor | **exploration** — points you outward |
+| **Crate (jackpot)** | curated bundle, the reveal moment | the social "everyone reacts" beat |
+| Keepsake | trophies, commemorative decor | the "world accumulates memory" pillar |
+
+### 5.1 The Neptune resolution (decided)
+
+- **Remove** Neptune's Armor from Upgrade Aquatic + ocean-monument loot via a loot
+  datapack.
+- **Replace** the chase with curated crates from the tiers above — the same "rare
+  chest" excitement, without a best-in-slot armor set warping progression.
+- When Scuba Gear ports (§6), it slots into the **same loot-swap datapack** as the
+  aspirational deep-diving reward. Until then the crates carry the rare payoff.
+- **Aquaculture Neptunium** gear is toned down in config so fishing doesn't mint
+  best-in-slot tools either.
+
+### 5.2 Crate contents
+
+A fished-up crate opens a weighted, curated bundle drawn from Utility / Treasure /
+Keepsake, biased by the cell that dropped it (a `deep + structure_near` crate leans
+relics + map leads; a `coast` crate leans bait + trade goods + decor). No armor.
+
+### 5.3 The rod — tackle as expression
+
+Aquaculture's rod/hook/bait system is a knob we'd otherwise waste. Used well it turns
+fishing from "a loot table you stand next to" into **a loadout you build** — the
+craft-of-fishing layer. Progression is **horizontal (which loadout), not vertical
+(bigger number)**: your build declares what kind of fisher you are tonight.
+
+**Rod tiers = convenience, not luck.** Iron → Gold → Diamond → Neptunium buy
+durability + the hook/bait slots, never better loot. The **plain rod stays fully
+viable** — tackle is optimization and flavor, never an entry fee. Neptunium rod is a
+toned-down cozy capstone.
+
+**Hooks = playstyle builds, mapped onto the reward tiers (§5).** Curate Aquaculture's
+hook roster (audit exact list at assembly) so each hook biases the catch toward one
+tier — this is the `tackle` modifier in §4.3:
+
+| Build | Hook biases toward | Serves |
+|-------|--------------------|--------|
+| Provisioner | multi-catch / food volume | feeding the settlement, Harvest Feast |
+| Treasure-hunter | treasure & crate, less food | the jackpot/casino loop |
+| Collector | rare-species / variant odds | catalog completion, show-off |
+| Tidy | junk reduction / quality | inventory sanity (catch-sink doctrine) |
+| Deep/Heavy | bottom & deep species | monument/cave expeditions |
+
+**Bait = effort + cross-lane economy.** Bait is the "put in effort for better odds"
+lever, and it ties fishing to other lanes: worms from tilling (farming), scraps from
+cooking, guts from fish. Cooking/farming feed fishing feed cooking. Bait is also a
+Utility crate-reward, where rare lures live.
+
+**Lures/hooks are the home for "game-changing utility rewards."** Game-changing is
+allowed on the **capability/prestige** axes, never combat (§5). A legendary lure that
+guarantees a catalog-new species, a prestige rod skin, a rare hook that fishes an
+unusual place — jaw-dropping *and* not best-in-slot. The rod is where "rare =
+game-changing but not overpowered" actually lives.
+
+**Tackle box = inventory relief.** Hooks and bait live in the tackle box, off the main
+bar — reinforcing the catch-sink doctrine (§5.4).
+
+**Guardrails:** vanilla rod always viable (no must-have hook); audit the roster to cut
+combat/off-theme hooks (mob-pulling, lava gimmicks) and tone the grindy endgame tiers;
+rod tiers stay convenience, never luck.
+
+### 5.4 Inventory & the catch sink
+
+Variety happens at the moment of the catch, then leaves your bag. Two-part doctrine so
+generous catches never clog inventory:
+
+1. **Log it, don't hoard it.** Collection is a persistent **catalog/dex** that logs a
+   species the first time it's caught; the *Full Catalog* server quest reads the dex,
+   not physical fish. Roaming fills your catalog, not your inventory.
+2. **Every catch has a fast way out.** The ocean-to-plate loop is the sink, widened:
+   **cook** (tag-based recipes — every fish tagged `#fish` so species is flavor not a
+   sorting chore), **preserve** (dry/smoke for winter), **sell** (stands), **store**
+   (labeled drawers), **haul** (filtered backpack/creel), **void** (junk → Trash Cans).
+
+A bulging fish bag means you've been fishing all over — that's the loop working (sail
+out → come home to cook and store). Lean into it *gently*: generous catches that pull
+you home, never punished — good early storage, wide sinks, catalog-not-hoard.
+
+---
+
+## 6. The place — progression & traversal
+
+- **Ships day one (decided).** Small Ships with a cheap, early recipe. Sailing is not
+  gated behind monuments — the ocean is the map from the first session.
+- **Ships are livable sea vessels, not war machines.** The ship fantasy is a small
+  working place: sleep, store, fish from deck, carry trip supplies, haul goods when the
+  voyage calls for it, and make a long coastline feel reachable. Favor deck utility,
+  lanterns, barrels, maps, bedrolls, and modest storage over weapons. Cargo hauling is
+  one use case; the broader role is giving players a believable reason to live with the
+  sea instead of treating boats as disposable taxis.
+- **Long voyages are desirable (locked).** Tune Small Ships so a 5k-10k block sea route is a
+  satisfying adventure, not a punishment. Boats should be fast enough that players pick
+  the ocean for discovery, island hopping, monuments, shipwrecks, and coastal towns
+  instead of defaulting to Nether portals for every long shot. The target is
+  vanilla-plus comfort: long enough to feel like travel, short enough that people say
+  "let's sail there".
+- **First ship must not be lead-gated (decided).** Small Ships' default recipes cost
+  4 leads for a first cog (sail needs 2, the hull 2 more), which accidentally gates
+  day-one sailing behind slime or wandering-trader luck. At assembly, override the
+  sail/ship recipes to use rope or string instead — Farmer's Delight rope is the
+  natural fit, plain string the fallback. Wood and wool stay as the real cost.
+- **Cannons: keep, defanged (decided).** Terrain destruction off
+  (`shipGeneralCannonDestruction = 0`); with that, cannons stay in as optional fun
+  rather than being stripped. The players enjoyed Sea of Thieves, and a working deck
+  gun scratches that itch. To earn a permanent spot they need a use or two — shooting
+  sea threats on expeditions, naval games/target events, festival volleys — otherwise
+  they're flavor. Still no ship-PvP loop, no required naval combat progression, and no
+  ordinary-sea harassment; they must never become the point of the lane.
+- **Destinations, not hazards.** YUNG's monuments and Alex's Caves are places you
+  *choose* to go; the commute across open water stays safe.
+- **Underwater traversal without Scuba (decided).** Vanilla breathing bridges the
+  gap: turtle shell / Respiration / water-breathing potions, with the **conduit as
+  the aspirational mid-game unlock** tied to the *Heart of the Sea* quest. This turns
+  the Scuba gap into intended progression rather than a hole.
+- **Scuba Gear = post-launch upgrade.** When the port lands it becomes the deep-dive
+  reward via the §5.1 loot swap.
+
+## 7. The cozy/threat contract
+
+One rule the whole dynamic hangs on: **ordinary dock fishing and early sailing are
+always safe.** Threat is authored *in* only where the player opts:
+
+- `deep`, `structure_near`, `cave` cells may spawn scoped hostiles.
+- `weather:storm` and `night_event` raise stakes **and** rewards together.
+- Shallow / `coast` / `lake` / `river` cells never spawn fishing-hostile mobs from
+  this layer.
+- The grave mod (GraveStone or Corail Tombstone; Universal Graves has no NeoForge
+  build — SURVIVAL_SPEC §5.4) keeps even the risky nights non-punishing (no
+  corpse-run at sea).
+- Dark Waters storms stay deferred until proven not to make the sea hostile.
+
+**Tide Watch** is one expression of the `night_event` modifier — an opt-in coastal
+night where crate rates spike and a tend/defend beat runs (vanilla turtle-egg
+defense is the seed). It is *a* use of this contract, not the point of the lane;
+speccing it in detail is deferred.
+
+---
+
+## 8. What we author vs. what mods supply
+
+| Authored (this layer) | Mechanism | Supplied by mods |
+|-----------------------|-----------|------------------|
+| Regional junk/treasure/crate tables (§4) | loot datapack | fish species, catch mechanic |
+| Fish-outlier fixes | Aquaculture config / tags | biome fish assignment |
+| Fish cook direct (no fillet) | KubeJS / config | cooking (FD, Ocean's Delight) |
+| Neptunium tone-down + Neptune swap (§5.1) | config + loot datapack | UA loot, Aquaculture gear |
+| Reward tiers + crate contents (§5) | loot datapack | crate item |
+| Hook roster curation + tackle-as-modifier (§5.3) | config / KubeJS | rod/hook/bait system |
+| Bait recipes tying to farming/cooking (§5.3) | recipe datapack | bait items |
+| Tag-based cooking (`#fish`) + catalog/dex (§5.4) | tags + datapack/KubeJS | fish items, cooking |
+| Scoped ocean threats (§7) | spawn datapack / KubeJS | mob entities |
+| Conduit-as-bridge progression (§6) | quest wiring | vanilla conduit, breathing |
+| Quest reward vocabulary (§9) | FTB Quests | quest framework |
+
+## 9. Resolved lane-02 decisions
+
+| Decision | Resolution |
+|----------|-----------|
+| Fishing minigame (Stardew Fishing) | **Cut** — contradicts the vanilla-rhythm pillar |
+| Ship availability | **Day one** — cheap early Small Ships recipe |
+| Ship role | **Livable sea vessel** — travel, fishing, social trips, modest cargo, and exploration; weapons are not a launch pillar |
+| Neptune's Armor | **Swapped out** via loot datapack → curated crates |
+| Scuba Gear | **Deferred** — conduit/vanilla breathing bridges at launch |
+| Rare-reward direction | Tiered, useful+memorable, no best-in-slot (§5) |
+| Base engine | **Aquaculture 2, ultra-customized** + a clutch ring (§3.5) — leaning locked |
+| Rod/tackle system | **In** — loadout-as-expression, horizontal not vertical (§5.3) |
+
+Feel-test (not launch blockers): **Fishing Real** (living water — must enrich, not
+imply empty lakes), **Unusual Fish** (variety/vibe), **Fish of Thieves** (collectible
+variants — verify a real 1.21.1 NeoForge build first). **Alex's Caves** is a hard boot
+gate — unofficial port; must generate and boot clean on the dedicated server or it's
+cut.
+
+## 10. Quest wiring (lane 08 handoff)
+
+- Fishing chapter (First Cast → Rare Catch): **Crate Hauler / Rare Catch point at the
+  §5 crate rewards** — never at removed Neptune gear. Keep quest text in lockstep with
+  the loot datapack.
+- Ocean chapter: re-anchor **Gear Down / Heart of the Sea** on the vanilla-breathing →
+  conduit path (§6). **Set Sail stays ungated.**
+- Server quests (*Full Catalog*, *Deep Charter*) depend on the mod set + fish tables
+  locking — don't finalize their task lists until Alex's Caves clears its gate.
+
+## 11. Open questions & spikes
+
+1. **Aquaculture loot-injection surface:** does Aquaculture 2.7.17 expose its catch
+   tables to datapack loot injection cleanly, or do junk/treasure/crate rolls need a
+   KubeJS event wrapper? (Spike before authoring §4.)
+2. **Biome → cell mapping:** how to resolve a Terralith biome to `(WaterClass,
+   ClimateBand)` — biome tags vs. an explicit mapping table. Determines how the matrix
+   is applied.
+3. **Serene Seasons band shift:** confirm SS exposes current season to
+   datapack/predicate context for the seasonal table nudge (§4.2).
+4. **Crate item mechanic:** reuse Aquaculture's crate/lockbox item, or author a custom
+   right-click loot-bag item? (Affects §5.2.)
+5. **Scoped spawns without harassment:** validate that `deep`/`structure_near` spawn
+   rules never leak hostiles into adjacent shallow water (§7).
+6. **Tackle as a loot modifier:** can Aquaculture's equipped hook/bait be read at catch
+   time to bias our loot roll (§4.3 `tackle`), or does that need a KubeJS wrapper too?
+7. **Fish of Thieves 1.21.1:** confirm a shippable NeoForge build exists — its variant
+   collection is the linchpin for the catalog/show-off fantasy.
+8. **Boat pace check-in:** after the server has real playtime, ask players whether sea
+   voyages feel like chosen adventures or chores — are people still picking the ocean
+   over Nether portals for long discovery runs? Adjust the km/h targets (§6, config.md)
+   from that answer; the lock is on the direction, not the exact numbers.
+9. **Cannons keep-or-cut:** with terrain destruction off (§6), do defanged cannons
+   actually get used and enjoyed (sea threats, naval games, festival volleys), or do
+   they just sit there? Sea of Thieves nostalgia says keep; playtest decides. If they
+   find no use, drop the recipes post-launch rather than pre-emptively.
+
+## 12. Post-launch tail (parked)
+
+Buckets (Tactical Fishing idea), fish breeding + roe (Let Fish Love), aquariums /
+living trophies (Better Fishtanks), fish traders, deeper regional collections. The
+catch → breed → showcase loop. Named so the dynamic ages; not launch scope.
