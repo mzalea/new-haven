@@ -1,0 +1,23 @@
+package com.newhaven.hearthfolk.economy;
+
+/**
+ * A cached snapshot of the village's actual world state that drives daily yields
+ * (spec §3.5, "Environment capacity — scarcity is real"). Re-run on village wake
+ * and weekly, never per-tick. Poor terrain → genuinely poor village.
+ *
+ * <p>v1 (Farmer) uses {@code producerCapacity} = hydrated farmland blocks within
+ * the village radius. Fisher/Forester feed their own capacity into the same
+ * field; the ledger doesn't care what produced the number.
+ *
+ * @param producerCapacity surveyed capacity units (Farmer: hydrated farmland)
+ * @param workers          producer villagers of the lead role
+ * @param population       total villagers consuming from stores
+ */
+public record EnvironmentSurvey(int producerCapacity, int workers, int population) {
+
+    public EnvironmentSurvey {
+        if (producerCapacity < 0 || workers < 0 || population < 0) {
+            throw new IllegalArgumentException("survey values must be non-negative");
+        }
+    }
+}
