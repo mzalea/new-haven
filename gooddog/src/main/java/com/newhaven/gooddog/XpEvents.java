@@ -60,7 +60,8 @@ public final class XpEvents {
             return;
         }
         long expires = now + GoodDogConfig.FEED_COOLDOWN_SECONDS.get() * 20L;
-        dog.setData(ModAttachments.DOG_TRAINING, t.withCooldown(FEED_COOLDOWN, expires));
+        dog.setData(ModAttachments.DOG_TRAINING,
+                t.withCooldown(FEED_COOLDOWN, expires).withLastFedTime(now));
         DogXp.earn(dog, GoodDogConfig.FEED_XP.get());
     }
 

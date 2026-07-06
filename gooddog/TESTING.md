@@ -67,6 +67,18 @@ cd gooddog && ./dev.sh deploy
 cd .. && ./scripts/gooddog-revival.sh
 ```
 
+### Neglect → regen scaling — `scripts/gooddog-regen.sh`
+
+Phase 3 System 3 (DOG_MOD_SPEC §3.3). Bonds two dogs, sets one well-tended
+(full bond) and one run-down (no bond), wounds both to the same health, lets the
+server tick ~20s, and asserts the cared-for dog heals while the neglected one
+doesn't. The pure heal-rate math is also unit-tested in `DogRegenTest`.
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-regen.sh
+```
+
 ## 3. Persistence test — survives a real restart
 
 `scripts/gooddog-persistence.sh` covers the DOG_MOD_SPEC.md §8 "attachment

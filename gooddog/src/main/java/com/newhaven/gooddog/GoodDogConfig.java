@@ -18,6 +18,11 @@ public final class GoodDogConfig {
 
     public static final ModConfigSpec.IntValue PARTY_CAP;
 
+    public static final ModConfigSpec.IntValue BOND_MAX;
+    public static final ModConfigSpec.IntValue REGEN_INTERVAL_TICKS;
+    public static final ModConfigSpec.DoubleValue REGEN_MAX_HEAL;
+    public static final ModConfigSpec.IntValue REGEN_FED_WINDOW_TICKS;
+
     public static final ModConfigSpec.IntValue CROP_WARDEN_RADIUS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> CROP_WARDEN_MOBS;
 
@@ -49,6 +54,17 @@ public final class GoodDogConfig {
         b.push("pack");
         PARTY_CAP = b.comment("How many bonded dogs can travel in your party at once. The rest stay home (unlimited).")
                 .defineInRange("partyCap", 3, 1, 20);
+        b.pop();
+
+        b.push("care");
+        BOND_MAX = b.comment("Maximum bond meter value.")
+                .defineInRange("bondMax", 100, 1, 100000);
+        REGEN_INTERVAL_TICKS = b.comment("How often (ticks) a bonded dog's care-scaled regen fires.")
+                .defineInRange("regenIntervalTicks", 40, 1, 12000);
+        REGEN_MAX_HEAL = b.comment("Health (HP) a fully-cared-for dog heals per regen interval; a run-down dog heals a fraction of this, or nothing.")
+                .defineInRange("regenMaxHeal", 1.0, 0.0, 1024.0);
+        REGEN_FED_WINDOW_TICKS = b.comment("A dog fed within this many ticks counts as recently fed for regen.")
+                .defineInRange("regenFedWindowTicks", 6000, 0, 1728000);
         b.pop();
 
         b.push("skills");
