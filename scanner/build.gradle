@@ -1,0 +1,39 @@
+// Compiles the scanner mod against the JARs the itzg container already downloaded
+// into server/data/libraries — no NeoGradle/ModDevGradle, no remapping needed
+// (NeoForge 1.21 runs Mojang mappings at runtime, which is what these JARs use).
+plugins {
+    id 'java'
+}
+
+group = 'com.newhaven'
+version = '1.0.0'
+
+java {
+    // System JDK is 25 (Fedora 44 has no JDK 21 package); target the server's Java 21.
+    sourceCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+def libs = file('../server/data/libraries')
+
+dependencies {
+    compileOnly files(
+        "${libs}/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar",
+        "${libs}/net/neoforged/neoforge/21.1.235/neoforge-21.1.235-universal.jar",
+        "${libs}/net/neoforged/fancymodloader/loader/4.0.42/loader-4.0.42.jar",
+        "${libs}/net/neoforged/bus/8.0.5/bus-8.0.5.jar",
+        "${libs}/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar",
+    )
+    // Mojang support libs (datafixerupper, brigadier, etc.) referenced from MC signatures.
+    compileOnly fileTree(dir: "${libs}/com/mojang", include: '**/*.jar')
+    compileOnly fileTree(dir: "${libs}/it/unimi", include: '**/*.jar')
+    compileOnly fileTree(dir: "${libs}/org/slf4j", include: '**/*.jar')
+}
+
+jar {
+    archiveBaseName = 'newhaven-scanner'
+}
