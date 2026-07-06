@@ -132,7 +132,7 @@ function aiBlock(rv) {
   if (!rv || rv.ai_rating == null) return "";
   const pros = (rv.pros || []).map(p => `+ ${p}`).join(" · ");
   const cons = (rv.cons || []).map(c => `− ${c}`).join(" · ");
-  return `<div class="ai"><span class="rating">AI ${rv.ai_rating}</span>${rv.bluemap ? "🔬 rec" : ""}
+  return `<div class="ai"><span class="rating">AI ${rv.ai_rating}</span>${rv.climate_star ? `<span title="climate ladder works as-generated — no temp retune needed">🌡⭐</span> ` : ""}${rv.bluemap ? "🔬 rec" : ""}
     ${pros ? `<div class="pros">${pros}</div>` : ""}${cons ? `<div class="cons">${cons}</div>` : ""}</div>`;
 }
 

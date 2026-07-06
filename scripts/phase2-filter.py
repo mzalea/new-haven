@@ -269,7 +269,7 @@ def ai_ingest(path):
     Only ai_* / pros / cons / bluemap keys are accepted; phase2 gate fields
     stay machine-owned by run_filter().
     """
-    allowed = {"ai_rating", "pros", "cons", "ai_notes", "bluemap"}
+    allowed = {"ai_rating", "pros", "cons", "ai_notes", "bluemap", "climate_star"}
     with open(path) as f:
         frags = json.load(f)
     reviews = load_reviews()

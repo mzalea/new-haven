@@ -74,11 +74,19 @@ loop fit the 25-min day from the home port · does the expedition slate stay fun
 the home box hold a real market-square harbor town (lanes 06-08) · is there
 rail country for lane 04 · do monuments/deep catch sit in the day-loop range ·
 does the world END in ocean or just get cut. "Shipping lanes" and similar
-non-New-Haven framings are off-voice. Climate cons must note retunability:
+non-New-Haven framings are off-voice.
+
+Base rating is GEOMETRY ONLY (/100): sea shape & daily loop 35 · expedition
+slate 30 · border justification 20 · hazards 15. Anything retunable is
+NON-BLOCKING and never in the base score. Climate is the big retunable:
 temperature noise (`zz_new_haven_still_life_tuning` overrides
 `minecraft:worldgen/noise/temperature.json`) is independent of the lithosphere
 terrain noises, so climate bands can be retuned PACK-WIDE without moving any
-land — geometry flaws are forever, temp-band flaws are dials.
+land — geometry flaws are forever, temp-band flaws are dials. Instead of
+scoring it, award the 🌡⭐ climate star (`climate_star` field, mirrors the ⭐
+gold-star pattern): as-generated warm share ≥ 10 AND cold share ≥ 5 — the full
+fishing ladder incl. ice fishing works with no retune. Arctic presence is
+worth a note, not a number.
 
 BlueMap finalist checklist (climate feel is decided HERE, not from flat tiles):
 1. each major voyage island has a distinct biome identity but sits in its
