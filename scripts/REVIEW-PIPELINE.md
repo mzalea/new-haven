@@ -57,10 +57,13 @@ Climate gates test CAPACITY (shares/spread) for the final biome list — the
 still_life:* identities are a scaffold; the seeded climate field is what
 persists across a biome-set swap.
 
-Gate results never hide a tile: fails stay in the gallery with a red
-`P2 ✗ gate,gate` chip (green `P2 ✓` for passes), and the filter dropdown gains
-`phase2 pass` / `phase2 fail`. AI ratings render as an `AI <score>` block with
-pros/cons on the card and refresh via `GET /api/reviews` on the 20s poll.
+Gate results never hide a tile — they drive the filter dropdown (default view
+is `phase2 pass`; `phase2 fail` and `show: all` still list everything, and
+per-seed gate detail lives in `seed-reviews.json`). Cards lead with the AI
+rating + description (notes, pros/cons) and sort AI-best-first; 🌡⭐ = climate
+works as-generated, 🔬 = AI recommends BlueMap. Ratings land on the page at
+the gallery regen `--ai-ingest` already runs (reload to see them);
+`GET /api/reviews` exists for curl/scripting.
 
 Data ownership: `live/seed-reviews.json` is machine-written (gate metrics by
 the filter, `ai_*` fields by `--ai-ingest`); human verdicts stay in

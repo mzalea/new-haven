@@ -65,14 +65,10 @@ TEMPLATE = """<!doctype html>
   .meta { padding: 8px 10px; display: flex; align-items: baseline; gap: 10px; }
   .meta .score { font-weight: 700; color: #6ea8fe; }
   .meta .seed { font-family: ui-monospace, monospace; opacity: .85; user-select: all; }
-  .meta .ver { margin-left: auto; font-size: 11px; padding: 1px 7px; border-radius: 9px;
-           background: #2b313b; border: 1px solid #3a4250; opacity: .8; }
-  .meta .p2 { font-size: 11px; padding: 1px 7px; border-radius: 9px; border: 1px solid; white-space: nowrap; }
-  .meta .p2-pass { color: #3ecf6a; border-color: #2a6e43; background: #17301f; }
-  .meta .p2-fail { color: #d0736a; border-color: #6e332c; background: #2c1a17; }
+  .meta .airating { font-weight: 800; font-size: 16px; color: #e6c341; }
   .ai { margin: 0 10px 8px; padding: 7px 9px; background: #0f1216; border: 1px solid #2b313b;
            border-radius: 6px; font-size: 12.5px; }
-  .ai .rating { font-weight: 700; color: #6ea8fe; margin-right: 6px; }
+  .ai .notes { color: #e6e6e6; margin-bottom: 4px; }
   .ai .pros { color: #9fd8ae; margin-top: 3px; }
   .ai .cons { color: #d8a49f; margin-top: 2px; }
   .verdicts { display: flex; gap: 6px; padding: 0 10px 8px; }
@@ -96,12 +92,12 @@ TEMPLATE = """<!doctype html>
   <h1>New Haven · Phase 1 seed review</h1>
   <div class="counts" id="counts"></div>
   <select id="filter">
+    <option value="p2pass" selected>phase2 pass</option>
     <option value="all">show: all</option>
     <option value="unrated">unrated</option>
     <option value="keep">keep</option>
     <option value="maybe">maybe</option>
     <option value="pass">pass</option>
-    <option value="p2pass">phase2 pass</option>
     <option value="p2fail">phase2 fail</option>
     <option value="ai">AI reviewed</option>
     <option value="noai">p2 pass, no AI yet</option>
@@ -121,19 +117,20 @@ const save = () => localStorage.setItem(KEY, JSON.stringify(fb));
 const grid = document.getElementById("grid");
 let focus = 0;
 
-function p2Chip(rv) {
-  if (!rv || !rv.phase2) return "";
-  return rv.phase2 === "pass"
-    ? `<span class="p2 p2-pass">P2 ✓</span>`
-    : `<span class="p2 p2-fail" title="failed gates">P2 ✗ ${(rv.failed_gates || []).join(",")}</span>`;
-}
-
 function aiBlock(rv) {
   if (!rv || rv.ai_rating == null) return "";
   const pros = (rv.pros || []).map(p => `+ ${p}`).join(" · ");
   const cons = (rv.cons || []).map(c => `− ${c}`).join(" · ");
-  return `<div class="ai"><span class="rating">AI ${rv.ai_rating}</span>${rv.climate_star ? `<span title="climate ladder works as-generated — no temp retune needed">🌡⭐</span> ` : ""}${rv.bluemap ? "🔬 rec" : ""}
+  return `<div class="ai">${rv.ai_notes ? `<div class="notes">${rv.ai_notes}</div>` : ""}
     ${pros ? `<div class="pros">${pros}</div>` : ""}${cons ? `<div class="cons">${cons}</div>` : ""}</div>`;
+}
+
+// AI-rated first (best rating), then phase-1 score.
+function order(a, b) {
+  const ra = (REVIEWS[a.seed] || {}).ai_rating, rb = (REVIEWS[b.seed] || {}).ai_rating;
+  return (ra == null) - (rb == null) || (rb || 0) - (ra || 0)
+    || (a.score == null) - (b.score == null) || (b.score || 0) - (a.score || 0)
+    || (String(a.seed) < String(b.seed) ? -1 : 1);
 }
 
 function cardEl(it) {
@@ -147,10 +144,11 @@ function cardEl(it) {
   card.innerHTML = `
     <img src="${it.file}" loading="lazy" alt="${it.seed}">
     <div class="meta">
-      <span class="score">${it.score == null ? "—" : it.score}</span>
+      ${rv && rv.ai_rating != null ? `<span class="airating">AI ${rv.ai_rating}</span>` : ""}
+      ${rv && rv.climate_star ? `<span title="climate works as-generated — no temp retune">🌡⭐</span>` : ""}
+      ${rv && rv.bluemap ? `<span title="AI recommends BlueMap">🔬</span>` : ""}
+      <span class="score" title="phase-1 geometry score">${it.score == null ? "—" : it.score}</span>
       <span class="seed">${it.seed}</span>
-      ${p2Chip(rv)}
-      <span class="ver">${it.ver || "v1"}</span>
     </div>
     ${aiBlock(rv)}
     <div class="verdicts">
@@ -184,6 +182,7 @@ function visible(it) {
 }
 
 function render() {
+  ITEMS.sort(order);
   grid.innerHTML = "";
   ITEMS.filter(visible).forEach((it, i) => {
     const card = cardEl(it);
@@ -203,23 +202,9 @@ function pollTiles() {
     const fresh = list.filter(it => !have.has(String(it.seed)));
     if (!fresh.length) return;
     fresh.forEach(it => ITEMS.push(it));
-    ITEMS.sort((a, b) => (a.score == null) - (b.score == null) || (b.score || 0) - (a.score || 0) || (String(a.seed) < String(b.seed) ? -1 : 1));
+    ITEMS.sort(order);
     fresh.filter(visible).forEach(it => grid.appendChild(cardEl(it)));
     updateCounts();
-  }).catch(() => {});
-}
-
-// Pick up phase-2 gate results / AI ratings written while the page is open.
-// Only re-render when the reviews actually changed (notes live in fb, so a
-// re-render never loses typed text).
-function pollReviews() {
-  fetch("/api/reviews").then(r => r.ok ? r.json() : null).then(rv => {
-    if (!rv) return;
-    const cur = JSON.stringify(REVIEWS), next = JSON.stringify(rv);
-    if (cur === next) return;
-    for (const k of Object.keys(REVIEWS)) delete REVIEWS[k];
-    Object.assign(REVIEWS, rv);
-    render();
   }).catch(() => {});
 }
 
@@ -297,7 +282,6 @@ if (SERVER) {
     Object.assign(fb, srv); save(); render();
   }).catch(() => render());
   setInterval(pollTiles, 20000);   // auto-refresh new tiles every 20s
-  setInterval(pollReviews, 20000);
 } else {
   render();
 }
