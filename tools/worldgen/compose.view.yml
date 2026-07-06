@@ -1,0 +1,65 @@
+# Terrain-preview world — throwaway, for eyeballing worldgen in BlueMap.
+#
+# Fully isolated from the real server: its own data dir (./view_data), its own mod
+# cache, its own world. Loads ONLY the worldgen stack (Tectonic + Terralith +
+# Terratonic datapack + Biolith/Climate Rivers/TerraBlender) plus BlueMap + Chunky —
+# structures/Create/etc. don't affect terrain or biomes, so they're skipped for speed.
+#
+# The tuned config/tectonic.json is copied in by ./view-seed.sh before start, so this
+# previews the REAL settings. Renders live at http://localhost:8101.
+#
+# Usage: ./view-seed.sh [SEED]   (do not run alongside the main server)
+services:
+  minecraft-view:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven-view
+    restart: "no"
+    stdin_open: true
+    tty: true
+    ports:
+      - "25566:25565"   # game  (offset from main so both can coexist if needed)
+      - "25576:25575"   # rcon
+      - "8101:8100"     # bluemap web
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+      MEMORY: "6G"
+
+      SEED: "${SEED:-}"
+      DIFFICULTY: peaceful
+      GAMEMODE: spectator
+      ONLINE_MODE: "false"
+      SPAWN_PROTECTION: "0"
+
+      # No players expected — keep it light; Chunky does the terrain generation.
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "4"
+      MAX_TICK_TIME: "-1"
+
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD:-password}"
+
+      MODRINTH_ALLOWED_VERSION_TYPE: beta
+
+      # Worldgen stack only. `terratonic` is a datapack — the `datapack:` prefix
+      # makes itzg install it into the world's datapacks folder. Keep this list in
+      # sync with the worldgen mods in compose.yml so the preview matches the real world.
+      MODRINTH_PROJECTS: |
+        tectonic
+        terralith
+        datapack:terratonic
+        lithostitched
+        biolith
+        climate-rivers
+        terrablender
+        puzzles-lib
+        noisium
+        biome-replacer
+        bluemap
+        chunky
+
+    volumes:
+      - ./view_data:/data
