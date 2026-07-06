@@ -87,6 +87,9 @@ fi
 
 echo "Summoning four owned dogs (tag prefix=${TAG})..."
 rc "forceload add 0 0" >/dev/null
+# Clear any dogs left in this chunk under our owner UUID by an interrupted run,
+# so a stale party doesn't inflate the cap count.
+rc "kill @e[type=minecraft:wolf,nbt={Owner:[I;9,9,9,9]}]" >/dev/null 2>&1 || true
 for n in 1 2 3 4; do
     rc "summon minecraft:wolf $n 100 0 {Tags:[\"${TAG}_$n\"],${OWNER},NoAI:1b,NoGravity:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b}" >/dev/null
 done

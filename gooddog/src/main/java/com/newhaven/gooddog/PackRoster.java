@@ -69,9 +69,12 @@ public final class PackRoster {
             return Result.ALREADY_BONDED;
         }
         boolean room = hasRoom(dog);
+        // Start the craving clock at bond time so a freshly bonded dog opens
+        // wanting a meal with a full timer, not an instantly-stale craving.
         DogTraining next = t.withBonded(true)
                 .withInParty(room)
-                .withHome(Optional.of(dog.blockPosition()));
+                .withHome(Optional.of(dog.blockPosition()))
+                .withCraving(DogTraining.CRAVING_MEAL, dog.level().getGameTime());
         dog.setData(ModAttachments.DOG_TRAINING, next);
         return Result.BONDED_OK;
     }

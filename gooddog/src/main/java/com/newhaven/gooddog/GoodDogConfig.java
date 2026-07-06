@@ -22,6 +22,13 @@ public final class GoodDogConfig {
     public static final ModConfigSpec.IntValue REGEN_INTERVAL_TICKS;
     public static final ModConfigSpec.DoubleValue REGEN_MAX_HEAL;
     public static final ModConfigSpec.IntValue REGEN_FED_WINDOW_TICKS;
+    public static final ModConfigSpec.IntValue MEAL_DAILY_CAP;
+    public static final ModConfigSpec.IntValue ACTIVITY_DAILY_CAP;
+    public static final ModConfigSpec.IntValue CRAVING_ROTATE_TICKS;
+    public static final ModConfigSpec.IntValue BOND_PER_EARN;
+    public static final ModConfigSpec.IntValue BOND_PER_CRAVING;
+    public static final ModConfigSpec.IntValue TIME_TICK_INTERVAL;
+    public static final ModConfigSpec.IntValue TIME_TICK_XP;
 
     public static final ModConfigSpec.IntValue CROP_WARDEN_RADIUS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> CROP_WARDEN_MOBS;
@@ -65,6 +72,20 @@ public final class GoodDogConfig {
                 .defineInRange("regenMaxHeal", 1.0, 0.0, 1024.0);
         REGEN_FED_WINDOW_TICKS = b.comment("A dog fed within this many ticks counts as recently fed for regen.")
                 .defineInRange("regenFedWindowTicks", 6000, 0, 1728000);
+        MEAL_DAILY_CAP = b.comment("Max XP the meal bucket can gain per day (0 = uncapped). Stops feed-spam.")
+                .defineInRange("mealDailyCap", 120, 0, 100000);
+        ACTIVITY_DAILY_CAP = b.comment("Max XP the activity bucket can gain per day (0 = uncapped).")
+                .defineInRange("activityDailyCap", 120, 0, 100000);
+        CRAVING_ROTATE_TICKS = b.comment("A craving left unmet this long rotates on its own.")
+                .defineInRange("cravingRotateTicks", 6000, 0, 1728000);
+        BOND_PER_EARN = b.comment("Bond gained whenever a dog earns from any care source.")
+                .defineInRange("bondPerEarn", 1, 0, 100000);
+        BOND_PER_CRAVING = b.comment("Extra bond gained when the earn satisfies the dog's current craving.")
+                .defineInRange("bondPerCraving", 5, 0, 100000);
+        TIME_TICK_INTERVAL = b.comment("How often (ticks) a party dog with an online owner earns companion-time XP.")
+                .defineInRange("timeTickInterval", 200, 1, 1728000);
+        TIME_TICK_XP = b.comment("Companion-time XP granted per time tick to a party dog at your side.")
+                .defineInRange("timeTickXp", 1, 0, 1000);
         b.pop();
 
         b.push("skills");

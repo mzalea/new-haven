@@ -67,6 +67,20 @@ cd gooddog && ./dev.sh deploy
 cd .. && ./scripts/gooddog-revival.sh
 ```
 
+### XP blend + care loop — `scripts/gooddog-care.sh`
+
+Phase 3 System 4 (DOG_MOD_SPEC §3.1–3.2). Drives `/gooddog bucket <dog>
+<meal|activity|time> <amount>` to assert per-bucket accrual, the daily cap,
+the balanced-diet (Liebig) level gate (feed-spam stalls; rounding out the
+neglected buckets finally levels), craving rotation on satisfy with the bond
+bonus, and the forgiving day-over-day streak. Pure math is unit-tested in
+`CareMathTest`.
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-care.sh
+```
+
 ### Neglect → regen scaling — `scripts/gooddog-regen.sh`
 
 Phase 3 System 3 (DOG_MOD_SPEC §3.3). Bonds two dogs, sets one well-tended

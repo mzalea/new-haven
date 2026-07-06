@@ -1,6 +1,7 @@
 package com.newhaven.gooddog;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -31,6 +32,8 @@ public final class GoodDogCommands {
             new SimpleCommandExceptionType(Component.literal("Unknown skill"));
     private static final SimpleCommandExceptionType NOT_A_COLLAR =
             new SimpleCommandExceptionType(Component.literal("Target is not a keepsake collar item"));
+    private static final SimpleCommandExceptionType UNKNOWN_SOURCE =
+            new SimpleCommandExceptionType(Component.literal("Source must be meal, activity, or time"));
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
@@ -85,7 +88,14 @@ public final class GoodDogCommands {
                         .then(Commands.argument("dog", EntityArgument.entity())
                                 .then(Commands.argument("bond", IntegerArgumentType.integer(0))
                                         .then(Commands.argument("streak", IntegerArgumentType.integer(0))
-                                                .executes(GoodDogCommands::setCare))))));
+                                                .executes(GoodDogCommands::setCare)))))
+                .then(Commands.literal("bucket")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .then(Commands.argument("source", StringArgumentType.word())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                                new String[]{"meal", "activity", "time"}, b))
+                                        .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                                .executes(GoodDogCommands::bucket))))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -231,6 +241,32 @@ public final class GoodDogCommands {
                 t.withProgress(t.xp(), t.level(), t.unspentPoints() + count));
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "Gave " + count + " skill point(s) to " + dog.getName().getString()), true);
+        return 1;
+    }
+
+    private static int bucket(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        String sourceName = StringArgumentType.getString(ctx, "source");
+        CareMath.Source source;
+        try {
+            source = CareMath.Source.valueOf(sourceName.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw UNKNOWN_SOURCE.create();
+        }
+        int amount = IntegerArgumentType.getInteger(ctx, "amount");
+        DogCare.EarnResult r = DogCare.earn(dog, source, amount);
+        if (!r.eligible()) {
+            ctx.getSource().sendFailure(Component.literal(
+                    "Dog earned nothing (not a party dog)"));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s earned %d %s XP%s%s%s — bond=%d craving=%s",
+                dog.getName().getString(), r.applied(), sourceName,
+                r.capped() ? " (capped at daily limit)" : "",
+                r.leveled() ? " [LEVEL UP]" : "",
+                r.cravingSatisfied() ? " [craving satisfied!]" : "",
+                r.bond(), r.craving())), true);
         return 1;
     }
 

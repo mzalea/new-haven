@@ -48,7 +48,7 @@ public final class DogXp {
         }
     }
 
-    private static void celebrate(Wolf dog) {
+    static void celebrate(Wolf dog) {
         ServerLevel level = (ServerLevel) dog.level();
         level.playSound(null, dog.getX(), dog.getY(), dog.getZ(),
                 SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 0.7f, 1.6f);

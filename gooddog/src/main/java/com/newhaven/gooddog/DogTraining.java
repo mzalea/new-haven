@@ -44,7 +44,7 @@ public record DogTraining(int xp, int level, int unspentPoints,
             false, false, Optional.empty(),
             0, 0, 0L,
             0, 0, 0,
-            0L, Map.of(),
+            -1L, Map.of(),
             CRAVING_MEAL, 0L);
 
     /** The three XP buckets, grouped so the top-level codec stays under DFU's 16-field cap. */
@@ -83,7 +83,7 @@ public record DogTraining(int xp, int level, int unspentPoints,
             Codec.LONG.optionalFieldOf("last_fed_time", 0L).forGetter(DogTraining::lastFedTime),
             Buckets.CODEC.optionalFieldOf("buckets", Buckets.ZERO)
                     .forGetter(t -> new Buckets(t.mealXp, t.activityXp, t.timeXp)),
-            Codec.LONG.optionalFieldOf("day_epoch", 0L).forGetter(DogTraining::dayEpoch),
+            Codec.LONG.optionalFieldOf("day_epoch", -1L).forGetter(DogTraining::dayEpoch),
             Codec.unboundedMap(Codec.STRING, Codec.INT)
                     .optionalFieldOf("daily_counts", Map.of()).forGetter(DogTraining::dailyCounts),
             Craving.CODEC.optionalFieldOf("craving", Craving.DEFAULT)
