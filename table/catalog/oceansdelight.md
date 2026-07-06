@@ -1,0 +1,31 @@
+# oceansdelight — item catalog
+
+Source jar: `oceansdelight-neoforge-1.0.4-1.21.1.jar`  ·  25 entries
+
+| kind | id | name |
+|------|----|------|
+| item | `oceansdelight:baked_tentacle_on_a_stick` | Baked Tentacle on a Stick |
+| item | `oceansdelight:bowl_of_guardian_soup` | Bowl of Guardian Soup |
+| item | `oceansdelight:braised_sea_pickle` | Braised Sea Pickle |
+| item | `oceansdelight:cabbage_wrapped_elder_guardian` | Cabbage Wrapped Elder Guardian |
+| item | `oceansdelight:cooked_elder_guardian_slice` | Cooked Slice of Elder Guardian |
+| item | `oceansdelight:cooked_guardian_tail` | Cooked Guardian Tail |
+| item | `oceansdelight:cooked_stuffed_cod` | Cooked Stuffed Cod |
+| item | `oceansdelight:cooked_stuffed_squid` | Cooked Stuffed Squid |
+| item | `oceansdelight:cut_tentacles` | Cut Tentacles |
+| item | `oceansdelight:elder_guardian_roll` | Roll of Elder Guardian |
+| item | `oceansdelight:elder_guardian_slab` | Slab of Elder Guardian |
+| item | `oceansdelight:elder_guardian_slice` | Slice of Elder Guardian |
+| item | `oceansdelight:fugu_roll` | Fugu Roll |
+| item | `oceansdelight:fugu_slice` | Fugu Slice |
+| item | `oceansdelight:guardian` | Guardian |
+| block | `oceansdelight:guardian_soup` | Guardian Soup |
+| item | `oceansdelight:guardian_tail` | Guardian Tail |
+| item | `oceansdelight:honey_fried_kelp` | Honey Fried Kelp |
+| item | `oceansdelight:kelp_encrusted_cod` | Kelp Encrusted Cod |
+| item | `oceansdelight:seagrass_salad` | Seagrass Salad |
+| item | `oceansdelight:squid_rings` | Squid Rings |
+| item | `oceansdelight:stuffed_cod` | Stuffed Cod |
+| item | `oceansdelight:stuffed_squid` | Stuffed Squid |
+| item | `oceansdelight:tentacle_on_a_stick` | Tentacle on a Stick |
+| item | `oceansdelight:tentacles` | Tentacles |

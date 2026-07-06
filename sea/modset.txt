@@ -1,0 +1,23 @@
+# Lane 02 mod allowlist — name substrings matched against server/data/mods/*.jar.
+# Version-agnostic (match "Aquaculture", not the full versioned filename), so a
+# mod update doesn't break the sync. Edit this when mods come or go, then run:
+#   sea/scripts/sync_mods.sh
+#
+# Lines starting with # are comments. One substring per line.
+
+# --- base engine + ocean content ---
+Aquaculture
+upgrade_aquatic
+oceansdelight
+smallships
+YungsBetterOceanMonuments
+
+# --- shared with lane 03 (the bridge; do not cut from under the cooking lane) ---
+# Aquaculture + oceansdelight above are ALSO in table/modset.txt — intended overlap.
+# Each lane mirrors its own copy of the jar; that's the shared seam, not a conflict.
+
+# --- candidates (uncomment when pulled into the pack) ---
+# alexscaves          # hard boot gate (needs citadel); currently only citadel is in the pack
+# fishofthieves       # collectible fish variants — verify a real 1.21.1 NeoForge build first
+# aquaculturedelight  # bridges Aquaculture fish -> Farmer's Delight (shared with lane 03)
+# unusualfish         # feel-test only; biome-appropriate variety

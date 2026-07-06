@@ -1,0 +1,25 @@
+# Lane 03 mod allowlist — name substrings matched against server/data/mods/*.jar.
+# Version-agnostic (match "FarmersDelight", not the full versioned filename), so a
+# mod update doesn't break the sync. Edit this when mods come or go, then run:
+#   table/scripts/sync_mods.sh
+#
+# Lines starting with # are comments. One substring per line.
+
+# --- core cooking ---
+FarmersDelight
+oceansdelight
+cookingforblockheads
+
+# --- Let's Do family (foods, drinks, decor) ---
+letsdo-beachparty
+letsdo-meadow
+letsdo-vinery
+letsdo-hearth_and_timber
+
+# --- ingredient sources / seasons ---
+Aquaculture
+SereneSeasons
+betterdays
+
+# --- candidates (uncomment when pulled into the pack) ---
+# aquaculturedelight   # bridges Aquaculture fish -> Farmer's Delight (lane 02 §)
