@@ -54,6 +54,21 @@ cd gooddog && ./dev.sh deploy
 cd .. && ./scripts/gooddog-pack.sh
 ```
 
+### Composure bands — `scripts/gooddog-composure.sh`
+
+Phase 3 System 5 (DOG_MOD_SPEC §4). Uses `/gooddog setlevel` + `/gooddog
+composure` to assert the cumulative band goal-set (Manners→Heel→Sense→Poise→
+Bonded) attaches and detaches at the level boundaries 1/4/7/10/13, and that only
+bonded dogs earn composure. Bands are inert markers (`canUse=false`) at priority
+20, so they can't fight vanilla follow/sit. The pure level→band map is
+unit-tested in `ComposureBandTest`; `gooddog-persistence.sh` proves the band
+re-attaches across a real restart (same `SkillGoalManager.sync()` path).
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-composure.sh
+```
+
 ### Death → keepsake → revival — `scripts/gooddog-revival.sh`
 
 Phase 3 System 2 (DOG_MOD_SPEC §3.3). Bonds and trains a dog to a partial-level

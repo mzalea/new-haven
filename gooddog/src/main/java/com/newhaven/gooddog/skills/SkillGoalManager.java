@@ -35,6 +35,11 @@ public final class SkillGoalManager {
 
     public static final int CROP_WARDEN_PRIORITY = 7;
 
+    // Composure bands attach here — far below vanilla's slots 1–10 and inert
+    // (canUse=false) in Phase 3, so the level-gated framework can never fight
+    // vanilla follow/sit or cause sit-flicker while behaviours are tuned.
+    public static final int COMPOSURE_PRIORITY = 20;
+
     // Thick Fur (C1): +4 max health, +2 armor. Values hardcoded per DOG_MOD_SPEC
     // §4; config exposure is deferred to Phase 4.
     private static final ResourceLocation THICK_FUR_HEALTH = GoodDogMod.rl("thick_fur_health");
@@ -65,6 +70,24 @@ public final class SkillGoalManager {
         setModifier(dog, Attributes.ARMOR, THICK_FUR_ARMOR, 2.0, thickFur);
         // Clamp current health in case a max-health bonus was just removed.
         dog.setHealth(dog.getHealth());
+
+        // Composure (§4): attach the cumulative band goal-set for this level. Only
+        // bonded, trained dogs earn composure; a plain tamed wolf stays vanilla.
+        if (tame && t.bonded()) {
+            for (ComposureBand band : ComposureBand.bandsFor(t.level())) {
+                dog.goalSelector.addGoal(COMPOSURE_PRIORITY, new ComposureGoal(band));
+            }
+        }
+    }
+
+    /** The composure bands currently attached to a dog, in ascending order. */
+    public static List<ComposureBand> attachedBands(Wolf dog) {
+        return dog.goalSelector.getAvailableGoals().stream()
+                .map(WrappedGoal::getGoal)
+                .filter(g -> g instanceof ComposureGoal)
+                .map(g -> ((ComposureGoal) g).band())
+                .sorted()
+                .toList();
     }
 
     private static void setModifier(Wolf dog, Holder<Attribute> attribute,

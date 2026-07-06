@@ -1,5 +1,6 @@
 package com.newhaven.gooddog;
 
+import com.newhaven.gooddog.skills.SkillGoalManager;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -45,6 +46,9 @@ public final class DogXp {
         dog.setData(ModAttachments.DOG_TRAINING, t.withProgress(r.xp(), r.level(), r.unspentPoints()));
         if (r.leveled()) {
             celebrate(dog);
+            // Composure bands are level-gated; re-sync so the right band goal-set
+            // attaches the instant a dog levels, whatever path added the XP.
+            SkillGoalManager.sync(dog);
         }
     }
 

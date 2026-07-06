@@ -5,9 +5,12 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.newhaven.gooddog.skills.ComposureBand;
 import com.newhaven.gooddog.skills.Skill;
+import com.newhaven.gooddog.skills.SkillGoalManager;
 import com.newhaven.gooddog.skills.SkillTree;
 import com.newhaven.gooddog.skills.Skills;
+import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -95,7 +98,14 @@ public final class GoodDogCommands {
                                         .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
                                                 new String[]{"meal", "activity", "time"}, b))
                                         .then(Commands.argument("amount", IntegerArgumentType.integer(1))
-                                                .executes(GoodDogCommands::bucket))))));
+                                                .executes(GoodDogCommands::bucket)))))
+                .then(Commands.literal("setlevel")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .then(Commands.argument("level", IntegerArgumentType.integer(0))
+                                        .executes(GoodDogCommands::setLevel))))
+                .then(Commands.literal("composure")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::composure))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -267,6 +277,31 @@ public final class GoodDogCommands {
                 r.leveled() ? " [LEVEL UP]" : "",
                 r.cravingSatisfied() ? " [craving satisfied!]" : "",
                 r.bond(), r.craving())), true);
+        return 1;
+    }
+
+    private static int setLevel(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        int level = Math.min(IntegerArgumentType.getInteger(ctx, "level"),
+                GoodDogConfig.MAX_LEVEL.get());
+        DogTraining t = dog.getData(ModAttachments.DOG_TRAINING);
+        // Set the level directly (fresh XP bar, one point per level) and re-sync so
+        // the level-gated composure band-set attaches immediately.
+        dog.setData(ModAttachments.DOG_TRAINING, t.withProgress(0, level, level));
+        SkillGoalManager.sync(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "Set " + dog.getName().getString() + " to level " + level), true);
+        return 1;
+    }
+
+    private static int composure(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        int level = dog.getData(ModAttachments.DOG_TRAINING).level();
+        ComposureBand band = ComposureBand.forLevel(level);
+        List<ComposureBand> attached = SkillGoalManager.attachedBands(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s — composure band %s (level %d), goals attached: %s",
+                dog.getName().getString(), band, level, attached)), false);
         return 1;
     }
 

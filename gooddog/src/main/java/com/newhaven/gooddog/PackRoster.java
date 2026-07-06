@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import com.newhaven.gooddog.skills.SkillGoalManager;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import java.util.Optional;
@@ -76,6 +77,7 @@ public final class PackRoster {
                 .withHome(Optional.of(dog.blockPosition()))
                 .withCraving(DogTraining.CRAVING_MEAL, dog.level().getGameTime());
         dog.setData(ModAttachments.DOG_TRAINING, next);
+        SkillGoalManager.sync(dog); // attach composure now that it's a trained dog
         return Result.BONDED_OK;
     }
 
@@ -86,6 +88,7 @@ public final class PackRoster {
             return Result.NOT_BONDED;
         }
         dog.setData(ModAttachments.DOG_TRAINING, t.withBonded(false).withInParty(false));
+        SkillGoalManager.sync(dog); // strip composure — it's a plain tamed wolf again
         return Result.UNBONDED_OK;
     }
 

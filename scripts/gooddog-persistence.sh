@@ -79,11 +79,15 @@ rc "forceload add 0 0" >/dev/null
 rc "summon minecraft:wolf 0 100 0 {Tags:[\"${TAG}\"],Owner:[I;1,2,3,4],NoAI:1b,NoGravity:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b}" >/dev/null
 await_dog
 
+rc "gooddog bond $DOG" >/dev/null               # trained dog -> earns composure
 rc "gooddog addxp $DOG 120" >/dev/null          # 25+40+55 -> level 3, 3 points
 rc "gooddog unlock $DOG gooddog:crop_warden" >/dev/null
 rc "gooddog unlock $DOG gooddog:thick_fur" >/dev/null
 
 before_info="$(rc "gooddog info $DOG")"
+before_composure="$(rc "gooddog composure $DOG")"
+assert_contains "sanity: level-3 bonded dog has Manners composure before restart" \
+    "$before_composure" "goals attached: [MANNERS]"
 health_before="$(rc "attribute $DOG minecraft:generic.max_health get" | grep -oE '[0-9]+\.[0-9]+' | head -1)"
 echo "  before: $before_info"
 assert_contains "sanity: trained state is set before restart" "$before_info" "level 3 (0/70 XP), 1 point(s)"
@@ -115,6 +119,11 @@ assert_contains "unlocked skill C1 survived the restart" "$after_info" "gooddog:
 delta="$(awk "BEGIN { printf \"%.0f\", ${health_after:-0} - ${health_before:-0} }")"
 assert_contains "Thick Fur effect re-applied on load (max health unchanged)" \
     "delta=${delta}" "delta=0"
+
+# Composure bands ride the same SkillGoalManager.sync() re-apply path as skills,
+# so the level-gated goal-set must be back after the restart.
+assert_contains "composure band re-attached on load" \
+    "$(rc "gooddog composure $DOG")" "band MANNERS (level 3), goals attached: [MANNERS]"
 
 echo
 echo "Results: $pass passed, $fail failed."
