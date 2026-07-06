@@ -5,7 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.newhaven.gooddog.skills.Skill;
-import com.newhaven.gooddog.skills.SkillGoalManager;
+import com.newhaven.gooddog.skills.SkillTree;
 import com.newhaven.gooddog.skills.Skills;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -100,26 +100,26 @@ public final class GoodDogCommands {
         if (skill == null) {
             throw UNKNOWN_SKILL.create();
         }
+        // Shared with the Phase 2 training-screen payload, so both enforce the
+        // same rules; the command just phrases the result for chat.
         DogTraining t = dog.getData(ModAttachments.DOG_TRAINING);
-        if (t.hasSkill(id)) {
-            ctx.getSource().sendFailure(Component.literal("Skill already unlocked"));
-            return 0;
+        SkillTree.UnlockResult result = SkillTree.tryUnlock(dog, id);
+        switch (result) {
+            case OK -> {
+                ctx.getSource().sendSuccess(() -> Component.literal(
+                        "Unlocked " + id + " on " + dog.getName().getString()), true);
+                return 1;
+            }
+            case ALREADY_OWNED ->
+                    ctx.getSource().sendFailure(Component.literal("Skill already unlocked"));
+            case MISSING_PREREQ ->
+                    ctx.getSource().sendFailure(Component.literal("Missing prerequisite: " + skill.prereq()));
+            case NOT_ENOUGH_POINTS ->
+                    ctx.getSource().sendFailure(Component.literal(
+                            "Needs " + skill.cost() + " point(s), has " + t.unspentPoints()));
+            case UNKNOWN_SKILL -> throw UNKNOWN_SKILL.create();
         }
-        // Debug command enforces the same rules the Phase 2 GUI will.
-        if (skill.prereq() != null && !t.hasSkill(skill.prereq())) {
-            ctx.getSource().sendFailure(Component.literal("Missing prerequisite: " + skill.prereq()));
-            return 0;
-        }
-        if (t.unspentPoints() < skill.cost()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "Needs " + skill.cost() + " point(s), has " + t.unspentPoints()));
-            return 0;
-        }
-        dog.setData(ModAttachments.DOG_TRAINING, t.withSkill(id, skill.cost()));
-        SkillGoalManager.sync(dog);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "Unlocked " + id + " on " + dog.getName().getString()), true);
-        return 1;
+        return 0;
     }
 
     private GoodDogCommands() {}

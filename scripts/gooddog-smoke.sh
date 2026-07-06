@@ -24,8 +24,10 @@ COMPOSE_FILE="$REPO_ROOT/compose.gooddog-test.yml"
 # Unique per run so concurrent/re-run invocations never collide on entities.
 TAG="gd_smoke_$$"
 WILD_TAG="gd_wild_$$"
+FRESH_TAG="gd_fresh_$$"
 DOG="@e[type=minecraft:wolf,tag=${TAG},limit=1]"
 WILD="@e[type=minecraft:wolf,tag=${WILD_TAG},limit=1]"
+FRESH="@e[type=minecraft:wolf,tag=${FRESH_TAG},limit=1]"
 
 pass=0
 fail=0
@@ -78,6 +80,7 @@ wait_for_server() {
 cleanup() {
     rc "kill @e[tag=${TAG}]" >/dev/null 2>&1 || true
     rc "kill @e[tag=${WILD_TAG}]" >/dev/null 2>&1 || true
+    rc "kill @e[tag=${FRESH_TAG}]" >/dev/null 2>&1 || true
     rc "forceload remove 0 0" >/dev/null 2>&1 || true
     if [[ "$STARTED_HERE" == "1" && "${KEEP_UP:-0}" != "1" ]]; then
         docker compose -f "$COMPOSE_FILE" stop >/dev/null 2>&1 || true
@@ -103,6 +106,8 @@ rc "forceload add 0 0" >/dev/null
 # exercise both the happy path and the "not a tamed wolf" rejection.
 rc "summon minecraft:wolf 0 100 0 {Tags:[\"${TAG}\"],Owner:[I;1,2,3,4],NoAI:1b,NoGravity:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b}" >/dev/null
 rc "summon minecraft:wolf 0 100 2 {Tags:[\"${WILD_TAG}\"],NoAI:1b,NoGravity:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b}" >/dev/null
+# A second tamed dog with a known-clean slate for the unlock-rule matrix.
+rc "summon minecraft:wolf 0 100 4 {Tags:[\"${FRESH_TAG}\"],Owner:[I;1,2,3,4],NoAI:1b,NoGravity:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b}" >/dev/null
 
 # Newly force-loaded entities take a tick to become query-able; poll for it.
 ready=0
@@ -160,6 +165,24 @@ assert_contains "an untamed wolf is not a dog" \
 # that in-world save/load relies on. Confirm the state we set is serialized.
 assert_contains "training data serializes onto the entity (persistence write path)" \
     "$(rc "data get entity $DOG")" "gooddog:training"
+
+# --- unlock-rule matrix (fresh dog, shared SkillTree validator) -------------
+# A2 Shepherd requires A1 Crop Warden; the fresh dog has neither skill nor points.
+assert_contains "unlock without the prerequisite is rejected" \
+    "$(rc "gooddog unlock $FRESH gooddog:shepherd")" "Missing prerequisite"
+
+assert_contains "unlock with no points is rejected" \
+    "$(rc "gooddog unlock $FRESH gooddog:thick_fur")" "Needs 1 point(s), has 0"
+
+assert_contains "an independent node unlocks once points exist" \
+    "$(rc "gooddog give-point $FRESH 1" >/dev/null; rc "gooddog unlock $FRESH gooddog:thick_fur")" \
+    "Unlocked gooddog:thick_fur"
+
+assert_contains "prereq chain unlocks in order (A1 then A2)" \
+    "$(rc "gooddog give-point $FRESH 2" >/dev/null; \
+       rc "gooddog unlock $FRESH gooddog:crop_warden" >/dev/null; \
+       rc "gooddog unlock $FRESH gooddog:shepherd")" \
+    "Unlocked gooddog:shepherd"
 
 # --- report ----------------------------------------------------------------
 echo
