@@ -1,5 +1,8 @@
 package com.newhaven.hearthfolk;
 
+import com.newhaven.hearthfolk.shop.HearthfolkBlockEntities;
+import com.newhaven.hearthfolk.shop.HearthfolkBlocks;
+import com.newhaven.hearthfolk.shop.HearthfolkItems;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -17,6 +20,9 @@ public final class HearthfolkMod {
 
     public HearthfolkMod(IEventBus modBus, ModContainer container) {
         HearthfolkAttachments.ATTACHMENTS.register(modBus);
+        HearthfolkBlocks.BLOCKS.register(modBus);
+        HearthfolkItems.ITEMS.register(modBus);
+        HearthfolkBlockEntities.BLOCK_ENTITIES.register(modBus);
     }
 
     public static ResourceLocation rl(String path) {
