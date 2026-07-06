@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Print how many UN-reviewed tiles sit in the live gallery.
 
-The scanner's backpressure gates on this: rated tiles (keep/maybe/pass) stay
-visible but no longer occupy a review slot, so rating frees the queue even though
-nothing is deleted. Usage: queue-depth.py [live_dir]
+The scanner's backpressure gates on this. A tile counts as reviewed once the
+phase-2 filter has gated it (an entry in seed-reviews.json) or a human verdict
+exists in seed-feedback.json (legacy). Running scripts/phase2-filter.py after a
+scan burst is what drains the queue now. Usage: queue-depth.py [live_dir]
 """
 import glob
 import json
@@ -12,14 +13,21 @@ import re
 import sys
 
 live = sys.argv[1] if len(sys.argv) > 1 else "preview-shots/worldgen-phase-1/live"
-fb_path = os.path.join(live, "seed-feedback.json")
-fb = {}
-if os.path.exists(fb_path):
-    try:
-        fb = json.load(open(fb_path))
-    except (ValueError, OSError):
-        fb = {}
+
+
+def load(path):
+    if os.path.exists(path):
+        try:
+            return json.load(open(path))
+        except (ValueError, OSError):
+            pass
+    return {}
+
+
+fb = load(os.path.join(live, "seed-feedback.json"))
+reviews = load(os.path.join(live, "seed-reviews.json"))
 rated = {s for s, e in fb.items() if isinstance(e, dict) and e.get("verdict")}
+rated |= {s for s, e in reviews.items() if isinstance(e, dict) and e.get("phase2")}
 
 unrated = 0
 for p in glob.glob(os.path.join(live, "*.png")):

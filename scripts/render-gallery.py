@@ -3,13 +3,13 @@
 Phase 1 preview PNGs.
 
 Filenames may be score-prefixed (`s071_<seed>.png`, best-first) or plain
-(`<seed>.png`). Open the resulting index.html in a browser: page through the
-maps, tag each keep / maybe / pass, jot notes, and export the verdicts to JSON.
-Feedback lives in the browser's localStorage (keyed by seed) so it survives
-reloads and regenerations; Export writes it to a file you can drop in the repo.
+(`<seed>.png`). Cards lead with the phase-2 AI review (rating, world identity,
+LOVE IT / MAY BOUNCE) and sort AI-best-first; the human decisions are notes
+and the 🔬 BlueMap queue — keep/maybe/pass verdicts are retired (phase-2
+gating + AI review replaced them; see queue-depth.py for backpressure).
 
 Re-run this whenever the folder changes (the keeper watcher calls it per new
-seed) — verdicts already entered are preserved because they key off the seed.
+seed) — notes and marks are preserved because they key off the seed.
 """
 
 import argparse
@@ -58,9 +58,6 @@ TEMPLATE = """<!doctype html>
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; padding: 16px; }
   .card { background: #1b1f26; border: 2px solid #2b313b; border-radius: 10px; overflow: hidden; scroll-margin-top: 70px; }
   .card.focus { outline: 2px solid #6ea8fe; }
-  .card.keep { border-color: #3ecf6a; }
-  .card.maybe { border-color: #e6c341; }
-  .card.pass { border-color: #d0473c; opacity: .55; }
   .card img { width: 100%; display: block; background: #0d0f12; cursor: zoom-in; }
   .meta { padding: 8px 10px; display: flex; align-items: baseline; gap: 10px; }
   .meta .score { font-weight: 700; color: #6ea8fe; }
@@ -71,14 +68,10 @@ TEMPLATE = """<!doctype html>
   .ai .notes { color: #e6e6e6; margin-bottom: 4px; }
   .ai .pros { color: #9fd8ae; margin-top: 3px; }
   .ai .cons { color: #d8a49f; margin-top: 2px; }
-  .verdicts { display: flex; gap: 6px; padding: 0 10px 8px; }
-  .verdicts button { flex: 1; border: 1px solid #3a4250; background: #232833; color: #e6e6e6;
-           border-radius: 6px; padding: 6px 0; cursor: pointer; }
-  .verdicts button.on-keep  { background: #1f7a3f; border-color: #3ecf6a; }
-  .verdicts button.on-maybe { background: #7a6a1f; border-color: #e6c341; }
-  .verdicts button.on-pass  { background: #7a2a24; border-color: #d0473c; }
-  .verdicts button.bm { flex: 0 0 40px; }
-  .verdicts button.bm.on-bm { background: #234a6e; border-color: #6ea8fe; }
+  .actions { display: flex; gap: 6px; padding: 0 10px 8px; }
+  .actions button.bm { flex: 0 0 auto; padding: 6px 12px; border: 1px solid #3a4250; background: #232833;
+           color: #e6e6e6; border-radius: 6px; cursor: pointer; }
+  .actions button.bm.on-bm { background: #234a6e; border-color: #6ea8fe; }
   .card textarea { width: calc(100% - 20px); margin: 0 10px 10px; background: #0f1216; color: #e6e6e6;
            border: 1px solid #2b313b; border-radius: 6px; padding: 6px; resize: vertical; min-height: 34px; font: inherit; }
   #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.9); display: none; align-items: center;
@@ -94,17 +87,12 @@ TEMPLATE = """<!doctype html>
   <select id="filter">
     <option value="p2pass" selected>phase2 pass</option>
     <option value="all">show: all</option>
-    <option value="unrated">unrated</option>
-    <option value="keep">keep</option>
-    <option value="maybe">maybe</option>
-    <option value="pass">pass</option>
     <option value="p2fail">phase2 fail</option>
     <option value="ai">AI reviewed</option>
     <option value="noai">p2 pass, no AI yet</option>
   </select>
   <button id="export">Export feedback ⬇</button>
-  <button id="copy">Copy keeps</button>
-  <span class="hint">keys: j/k move · 1 keep · 2 maybe · 3 pass · enter zoom</span>
+  <span class="hint">keys: j/k move · b bluemap · enter zoom</span>
 </header>
 <div class="grid" id="grid"></div>
 <div id="lightbox"><img id="lightbox-img" alt=""></div>
@@ -134,12 +122,11 @@ function order(a, b) {
 }
 
 function cardEl(it) {
-  const v = (fb[it.seed] || {}).verdict || "";
   const notes = (fb[it.seed] || {}).notes || "";
   const bm = (fb[it.seed] || {}).bluemap;
   const rv = REVIEWS[it.seed];
   const card = document.createElement("div");
-  card.className = "card" + (v ? " " + v : "");
+  card.className = "card";
   card.dataset.seed = it.seed;
   card.innerHTML = `
     <img src="${it.file}" loading="lazy" alt="${it.seed}">
@@ -151,16 +138,11 @@ function cardEl(it) {
       <span class="seed">${it.seed}</span>
     </div>
     ${aiBlock(rv)}
-    <div class="verdicts">
-      <button data-v="keep"  class="${v==='keep'?'on-keep':''}">keep</button>
-      <button data-v="maybe" class="${v==='maybe'?'on-maybe':''}">maybe</button>
-      <button data-v="pass"  class="${v==='pass'?'on-pass':''}">pass</button>
-      <button data-bm="1" class="bm ${bm?'on-bm':''}" title="queue BlueMap render">🔬</button>
+    <div class="actions">
+      <button data-bm="1" class="bm ${bm?'on-bm':''}" title="queue BlueMap render">🔬 bluemap</button>
     </div>
     <textarea placeholder="notes…">${notes}</textarea>`;
   card.querySelector("img").onclick = () => zoom(it.file);
-  card.querySelectorAll(".verdicts button[data-v]").forEach(b =>
-    b.onclick = () => { setVerdict(it.seed, b.dataset.v); });
   card.querySelector("[data-bm]").onclick = () => toggleBluemap(it.seed);
   card.querySelector("textarea").oninput = e => {
     fb[it.seed] = Object.assign({}, fb[it.seed], { notes: e.target.value }); save(); postFeedback(it.seed); updateCounts();
@@ -170,7 +152,6 @@ function cardEl(it) {
 
 function visible(it) {
   const filter = document.getElementById("filter").value;
-  const v = (fb[it.seed] || {}).verdict || "";
   if (filter === "p2pass" || filter === "p2fail")
     return ((REVIEWS[it.seed] || {}).phase2 || "") === (filter === "p2pass" ? "pass" : "fail");
   if (filter === "ai") return (REVIEWS[it.seed] || {}).ai_rating != null;
@@ -178,7 +159,7 @@ function visible(it) {
     const rv = REVIEWS[it.seed] || {};
     return rv.phase2 === "pass" && rv.ai_rating == null;
   }
-  return filter === "all" ? true : filter === "unrated" ? !v : v === filter;
+  return true;
 }
 
 function render() {
@@ -214,13 +195,7 @@ function postFeedback(seed) {
   if (!SERVER) return;
   const e = fb[seed] || {};
   fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ seed, verdict: e.verdict || "", notes: e.notes || "", ts: e.ts }) }).catch(() => {});
-}
-
-function setVerdict(seed, v) {
-  const cur = (fb[seed] || {}).verdict;
-  fb[seed] = Object.assign({}, fb[seed], { verdict: cur === v ? "" : v, ts: Date.now() });
-  save(); postFeedback(seed); render();
+    body: JSON.stringify({ seed, notes: e.notes || "", ts: e.ts }) }).catch(() => {});
 }
 
 function toggleBluemap(seed) {
@@ -231,12 +206,16 @@ function toggleBluemap(seed) {
 }
 
 function updateCounts() {
-  const c = { keep: 0, maybe: 0, pass: 0 };
-  ITEMS.forEach(it => { const v = (fb[it.seed] || {}).verdict; if (c[v] != null) c[v]++; });
+  let shortlist = 0, ai = 0, bm = 0;
+  ITEMS.forEach(it => {
+    const rv = REVIEWS[it.seed] || {};
+    if (rv.phase2 === "pass") shortlist++;
+    if (rv.ai_rating != null) ai++;
+    if ((fb[it.seed] || {}).bluemap) bm++;
+  });
   document.getElementById("counts").innerHTML =
-    `<span>${ITEMS.length} seeds</span><span style="color:#3ecf6a">keep ${c.keep}</span>` +
-    `<span style="color:#e6c341">maybe ${c.maybe}</span><span style="color:#d0473c">pass ${c.pass}</span>` +
-    `<span>unrated ${ITEMS.length - c.keep - c.maybe - c.pass}</span>`;
+    `<span>${ITEMS.length} seeds</span><span style="color:#3ecf6a">shortlist ${shortlist}</span>` +
+    `<span style="color:#e6c341">AI ${ai}</span><span style="color:#6ea8fe">🔬 ${bm}</span>`;
 }
 
 function zoom(file) {
@@ -252,22 +231,14 @@ document.getElementById("export").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "seed-feedback.json"; a.click();
 };
-document.getElementById("copy").onclick = () => {
-  const keeps = ITEMS.filter(it => (fb[it.seed] || {}).verdict === "keep").map(it => it.seed);
-  navigator.clipboard.writeText(keeps.join("\\n"));
-  document.getElementById("copy").textContent = `Copied ${keeps.length}`;
-  setTimeout(() => document.getElementById("copy").textContent = "Copy keeps", 1200);
-};
-
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "TEXTAREA") return;
   const cards = [...grid.children];
   if (!cards.length) return;
   if (e.key === "j") { focus = Math.min(focus + 1, cards.length - 1); }
   else if (e.key === "k") { focus = Math.max(focus - 1, 0); }
-  else if (["1","2","3"].includes(e.key)) {
-    const v = { "1": "keep", "2": "maybe", "3": "pass" }[e.key];
-    setVerdict(cards[focus].dataset.seed, v); return;
+  else if (e.key === "b") {
+    toggleBluemap(cards[focus].dataset.seed); return;
   } else if (e.key === "Enter") {
     const img = cards[focus].querySelector("img"); if (img) zoom(img.getAttribute("src")); return;
   } else return;

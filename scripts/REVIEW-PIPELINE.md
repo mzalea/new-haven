@@ -122,13 +122,18 @@ uses `SLOTS` to know how many slot containers to down.
 Open **http://localhost:8109/** — NOT the `file://` page. (On `file://` feedback saves
 only to that browser's local storage and won't persist; the server writes it to disk.)
 
-- **keep / maybe / pass** (or keys `1` / `2` / `3`) — tags the tile; it STAYS visible.
-- **notes** textarea, **🔬** queues the seed for BlueMap, click map or `Enter` to zoom.
-- `j` / `k` move between cards. New tiles auto-append every 20s.
-- Best-first by score. Reload (F5) to re-sort.
+Review IS the phase-2 + AI flow now — keep/maybe/pass verdicts are retired
+(legacy verdicts in seed-feedback.json still count as reviewed for
+backpressure). The human decisions left are notes and the 🔬 BlueMap queue.
 
-Feedback → `preview-shots/worldgen-phase-1/live/seed-feedback.json`
-Kept tiles also copied to `preview-shots/worldgen-phase-1/keepers/`
+- **🔬** (or key `b`) queues the seed for BlueMap; **notes** textarea per card.
+- `j` / `k` move between cards, click map or `Enter` to zoom.
+- AI-best-first sort; default filter is the phase-2 shortlist. New tiles
+  auto-append every 20s.
+- Scanner backpressure drains when `phase2-filter.py` gates new tiles
+  (see `queue-depth.py`), not by hand-rating.
+
+Notes → `preview-shots/worldgen-phase-1/live/seed-feedback.json`
 BlueMap marks → `seed-test/bluemap-queue.txt`
 
 ## Config (env overrides for hunt-ctl start)
