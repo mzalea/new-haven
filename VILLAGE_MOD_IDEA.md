@@ -1,25 +1,30 @@
 # Spec — New Haven Villagers (working name: Hearthfolk)
 
-Server-driven NeoForge 1.21.1 mod (custom — not yet in [modlist.md](modlist.md)),
-with a thin client component for the shop-stand block (see Law 6).
+Server-driven NeoForge 1.21.1 mod (custom — not yet in [modlist.md](modlist.md)).
+**v1 is fully server-side — no client component** (see Law 6); the shop-stand
+block is parked on the deferred **Farmer's Market** branch (§6).
 Villagers with real daily work, visible stock, seasonal rhythm, and usefulness
 that scales with patronage rather than obligation. Downstream of
 [vision.md](vision.md); when a call is unclear, the vision is the tiebreaker.
 Touches lane 05 (Structures & Loot) and lane 06 (Multiplayer Economy).
 
-**Status:** in development (`hearthfolk/`). Economy core (registry/ledger), the
-shop-stand block, and the Farmer role (install, one-shot claim, trade hook) are
-built; GameTests are blocked by the NFRT asset stall, so the RCON smoke test is
-the working gate. Later sections remain design, not commitment.
+**Status:** in development (`hearthfolk/`). Economy core (registry/ledger) and
+the Farmer role (install, trade hook) are built; the shop-stand block is built
+but parked for the Farmer's Market branch (§6) — **v1 players trade with the
+villager directly**, vanilla trading screen backed by real stock. GameTests are
+blocked by the NFRT asset stall, so the RCON smoke test is the working gate.
+Later sections remain design, not commitment.
 
 **Pack fit (things this mod must respect):**
 - **Stretched day length.** Better Days ships a 25-min day / 10-min night
   (`speedMethod = MINUTES`, SURVIVAL_SPEC §5.1), so schedules do **not** run on
   vanilla ticks — the `DayClock` helper (§3.7) is load-bearing, not just insurance:
   all schedule bands must route through it.
-- **Stands are the player economy.** Player-run stands (v2, §3.3/§6) are the
-  pack's player-to-player trade layer — no third-party shop mod. Villager
-  offers stay vanilla-`MerchantOffers`-based.
+- **Villagers are the shops (v1).** Players buy from the villager's vanilla
+  trading screen, backed by real village stock — RuneScape-shop simple. Stands
+  (physical shopfronts + the player-to-player trade layer) are the Farmer's
+  Market branch (§6); no third-party shop mod either way. Villager offers stay
+  vanilla-`MerchantOffers`-based.
 - **Structure-mod villages already curated.** Tidal Towns, Towns & Towers,
   Villages & Pillages, Ribbits, and Repurposed Structures settlements exist and are
   density-tuned down via Lithostitched (config.md). The mod must work in all of them
@@ -40,16 +45,16 @@ These are hard rules. A feature that violates one gets cut or restructured.
    visible: walking, sitting, placing, particles. Away from players, the same
    economy resolves abstractly (§3.5–3.6) — lower fidelity, identical numbers.
    Simulation no one could witness is waste; arithmetic is free.
-4. **No death spirals.** Nothing breaks from a loop failing. Empty stand =
+4. **No death spirals.** Nothing breaks from a loop failing. Empty stores =
    thinner stock, never village decline. Nothing decays.
 5. **Convenient, never free.** The village makes tedious things convenient. It
    never beats player effort at valuable things. Prosperity plateaus by design.
-6. **Server-driven, thin client.** A client component is allowed (the pack
-   controls its clients), but it is content-registration only: the shop-stand
-   block, its model, nothing behavioral. All logic, tuning, economy math, and
-   behaviors live server-side so the mod updates frequently **without forcing
-   client updates**. Anything not needing a registered block/item stays
-   vanilla-visible (poses, particles, anims) as before.
+6. **Server-driven, server-only (v1).** All logic, tuning, economy math, and
+   behaviors live server-side; v1 registers **no client content at all**, so
+   the mod updates without touching clients. Everything visible rides vanilla
+   (poses, particles, anims, the vanilla trading screen). The one planned
+   exception — the shop-stand block, content-registration only — arrives with
+   the Farmer's Market branch (§6).
 7. **Tick budget is architecture.** Villages hibernate without a player audience.
    Custom AI runs only near players. Perf floor per config.md: GTX 1070 · Skylake
    quad-core (i5-6600K/i7-6700K) · 16 GB, with Create + Distant Horizons already
@@ -80,7 +85,7 @@ These are hard rules. A feature that violates one gets cut or restructured.
 └──────────────┬──────────────────────────────────────┘
                │ reads / writes
 ┌──────────────┴──────────────────────────────────────┐
-│ World state: shop stands (BlockEntity), crops,      │
+│ World state: village stores (registry), crops,      │
 │   POIs, gossip (vanilla GossipContainer),           │
 │   per-villager AttachmentType (stats, claims)       │
 └─────────────────────────────────────────────────────┘
@@ -113,7 +118,9 @@ and documented in `MIXINS.md`.
 - Fields: `UUID id`, `BlockPos center`, `int radius`, `int treasury`,
   `LedgerState ledger`, `Map<BlockPos, ShopClaim> claims`,
   `List<KnownSite> groveMemory`, `long lastSimulatedDay`.
-- `ShopClaim { BlockPos stand, UUID owner, ResourceLocation role }`.
+- Village stores (§3.3) live here too: per-item stock the offers read.
+- `ShopClaim { BlockPos stand, UUID owner, ResourceLocation role }` — built,
+  parked for the Farmer's Market branch (§6); unused in v1.
 - Villages merge if clusters overlap; split is out of scope (accept weirdness).
 
 ### 3.2 Role chassis — `VillageRole`
@@ -129,7 +136,7 @@ record VillageRole(
     Schedule schedule,                      // custom Schedule, Better Days aware
     List<BehaviorEntry> workBehaviors,      // installed into WORK activity
     List<NeedEntry> needs,                  // villager-to-villager trade (v2+)
-    StockTable stockTable,                  // what the shop stand accumulates
+    StockTable stockTable,                  // what the village stores accumulate
     Map<Season, SeasonOverride> seasons     // Serene Seasons hooks
 )
 ```
@@ -140,60 +147,50 @@ record VillageRole(
   lacks the `hearthfolk:installed` attachment flag (or role version bumped),
   install activities/memories/sensors and set flag + version.
 
-### 3.3 Stock: two containers (villager inventory + shop stand)
+### 3.3 Stock: personal inventory + village stores
 
-The old "one claimed barrel" model conflated two things a shop actually needs to
-keep separate, and it's opaque — it fights the **visible stock** promise (Law 3,
-header). Split it:
+Two buckets, both server-side data — **no shop block in v1**:
 
 - **Personal inventory ("what they need").** The villager's own `SimpleContainer`.
   Holds food they'll consume, a seed/sapling reserve, tools. Consumption and
   reserves (§3.5) draw from here — this is the "keep enough to live" bucket that
   stops a poor village from selling itself into starvation.
-- **Shop stand ("what's for sale").** A claimed world block/surface holding the
-  **net surplus** (§3.5). Surplus is carried over and deposited here; player
-  trades pull from here; it is the physical shopfront. The ledger's
-  consumption-vs-surplus split (§3.5) becomes visible instead of buried in a barrel.
+- **Village stores ("what's for sale").** Per-village stock held in
+  `VillageRegistry`, holding the **net surplus** (§3.5). Workers deposit into it;
+  player trades pull from it. It has no world block in v1 — the **trading screen
+  is the shopfront** (§3.4): offers are rebuilt from stores, so the
+  consumption-vs-surplus split is visible exactly where players already look.
+- **Deposit theater:** pathfind to the job site, work anim, transfer surplus
+  from personal inventory (keeping the reserve), credit the stores. Same visible
+  beat as a stand deposit, minus the block.
+- **Nothing to rob.** Stores are registry data — goods move only through trades.
+  This deletes the theft-detection problem outright; no protected container
+  needed in v1.
 
-**The stand is a mod-shipped block** (the one client-component exception, Law 6):
-a market-stand block with displayed wares. Keep the block itself dumb and
-version-stable — registration, model, rendering of contents — so every mechanic
-below can change server-side without a client update.
-
-- **Not stealable.** A claimed stand is a protected container: non-owners cannot
-  extract contents. Interacting shows the wares; goods move only through trades.
-  This deletes the theft-detection problem — no gossip hooks needed for it.
-- **Same chassis powers player-run stands (v2, §6).** A player claims a stand,
-  stocks it, sets prices; villagers (and other players) can buy from it. The
-  villager-facing and player-facing stand share storage, claim, and offer code.
-- **Placement: deferred.** No auto-placement or claim-search design yet. Bring-up
-  plan: hand-place one stand at world spawn and point the test villager at it;
-  claiming/placement rules (per-villager vs. shared market, search radius) come
-  after the Farmer loop is playable.
-- Claim stored in `VillageRegistry` + villager attachment. Null-check chunk
-  loaded (`ServerLevel#isLoaded`) on every access.
-- Deposit: pathfind to stand, place anim + contents update, transfer surplus
-  from personal inventory (keeping the reserve).
-- Stand destroyed/removed (`BlockEvent.BreakEvent`, **or Carry On pickup with no
-  break event**): treat a claimed stand going missing the same way — drop contents,
-  clear claim, `MAJOR_NEGATIVE` gossip if a player did it, re-claim next day. No
-  error state (rule 4).
+**Shop stand: parked on the Farmer's Market branch (§6).** The built stand
+chassis (mod-shipped block, protected BE — theft impossible, claim model
+(`ShopClaim` + villager attachment), break/Carry-On handling, and the
+player-run-stand plan) is parked, not deleted: when that branch lands, village
+stores get a physical display and players get their own stands, sharing storage,
+claim, and offer code. **Nothing in v1 may depend on a stand existing.**
 
 ### 3.4 Shop offers (player-facing)
 
-- Villager `MerchantOffers` are rebuilt from **actual shop-stand contents** on
-  interact (cheap, lazy — no tick cost): each qualifying stack becomes an offer
-  priced by the role's `StockTable` formula.
+- Villager `MerchantOffers` are rebuilt from **actual village stores** on
+  interact (cheap, lazy — no tick cost): each in-stock item becomes an offer
+  priced by the role's `StockTable` formula, with **remaining uses = current
+  stock** — items visibly sell out and restock as villagers work.
+  RuneScape-shop simple, rendered entirely in the vanilla trading screen.
 - Base price × scarcity multiplier (low stock = pricier) × vanilla gossip
   discount (free — do not reimplement) × prosperity modifier.
 - On trade completion, NeoForge's `TradeWithVillagerEvent` (server-bus, fired
   from `AbstractVillager#notifyTrade` after `increaseUses`/`rewardTradeXp`) is
   the hook — no `notifyTrade` mixin needed. It carries the completed
   `MerchantOffer` and the villager; the handler removes the sold result from the
-  stand and bumps village prosperity. Vanilla trade XP flows as normal.
-- **One economy, two storefronts:** villager offers stay vanilla-
-  `MerchantOffers`; player-run stands (v2, §3.3) are the player-to-player
-  layer, sharing the same stand chassis.
+  stores and bumps village prosperity. Vanilla trade XP flows as normal.
+- **One economy:** villager offers stay vanilla-`MerchantOffers`; player-run
+  stands (Farmer's Market branch, §6) become the player-to-player layer later,
+  reading the same stores.
 - Kill the reroll meta later (Scholar); not touched in v1.
 
 ### 3.5 Economy — ledger, treasury, prosperity
@@ -206,7 +203,7 @@ in closed form. Honest input/output either way.
 - **Production:** each producer role contributes its capacity-derived
   `dailyYield` (see Environment capacity below).
 - **Consumption:** each villager consumes food units/day from village stores.
-- **Net surplus** → shop stands (§3.3), capped by stock depth. **Full stock halts
+- **Net surplus** → village stores (§3.3), capped by stock depth. **Full stock halts
   production** — the honest cap, performed as visible leisure days when
   watched. Unvisited villages settle into a truthful steady state: self-
   feeding, fully stocked, neither growing nor decaying.
@@ -234,7 +231,7 @@ convert to food at an unfavorable rate. Struggling villages don't starve —
 they stay broke: income drains into subsistence, so they never cross
 flourishing thresholds. Worst case is a permanent hamlet scraping by — safe,
 honest, visibly constrained. If even the treasury is dry, unmet consumption
-is cosmetic only (thin stands, no growth, no breeding) — never dead
+is cosmetic only (thin stock, no growth, no breeding) — never dead
 villagers, never decay (rule 4).
 
 **Treasury** (replaces the bare prosperity int; per-village emerald account):
@@ -247,7 +244,7 @@ villagers, never decay (rule 4).
   no internal money supply to model.
 
 **Prosperity = treasury milestones spent visibly.** Crossing thresholds
-converts emeralds into infrastructure: deeper stand stock, price-ceiling
+converts emeralds into infrastructure: deeper store stock, price-ceiling
 relief, later Keeper stall/lantern micro-templates, Scholar book quality.
 Tiers (placeholder): Hamlet / Village 100 / Town 300 / Haven 600. Gains taper
 at the top — plateau by design (rule 5).
@@ -266,7 +263,7 @@ custom breeding code.
   ledger entries as visible work (theater fidelity). Without an audience, the
   ledger (§3.5) resolves per elapsed day in closed form (abstract fidelity) —
   same production, consumption, caps, and treasury math. On wake, world state
-  (stand contents, food distribution) is set to what the ledger says, and
+  (stores, food distribution) is set to what the ledger says, and
   `lastSimulatedDay` advances.
 - The numbers are identical at both fidelities — that is the honesty
   guarantee. Only the tick cost differs.
@@ -321,9 +318,9 @@ no exceptions.
 
 - v1 uses **vanilla gossip only** (`GossipContainer`): trades already generate
   `TRADING` gossip; discounts already apply; spreading between villagers is
-  free. We add negative hits for stand breaking (3.3; theft is impossible —
-  stands are protected). No custom
-  per-villager relationship system in v1.
+  free. Nothing custom to add in v1 — stores can't be robbed (§3.3), so there's
+  no theft/vandalism to punish; stand-breaking gossip returns with the Farmer's
+  Market branch. No custom per-villager relationship system in v1.
 
 ---
 
@@ -360,17 +357,16 @@ other roles are downhill.
    site, finds harvestable crops (`CropBlock#isMaxAge`) and empty farmland;
    writes `NEAREST_HARVESTABLE` / `NEAREST_PLANTABLE` memories. Vanilla farmer
    already has harvest logic (`HarvestFarmland`) — **reuse/extend it** rather
-   than rewriting; our layer adds the stand deposit, seasonal gating, and
+   than rewriting; our layer adds the stores deposit, seasonal gating, and
    yield accounting on top.
 2. **`TendCrops`** — walk-target the memory, harvest into villager inventory
    (vanilla behavior largely covers this; verify replant works for carrots/
    potatoes/beetroot, extend if not), swing arm.
-3. **`DepositToShop`** — inventory ≥ threshold or schedule slot ends → path to
-   claimed stand, transfer sellables (keep seed reserve), place anim.
-4. **`ClaimShopStand`** — one-shot on role install; claims the designated stand
-   (bring-up: the hand-placed spawn stand; search/placement rules deferred per
-   §3.3). If none, role runs without a shop (vanilla trades only) and retries
-   daily. **No stand is never an error state** (rule 4).
+3. **`DepositToStores`** — inventory ≥ threshold or schedule slot ends → path
+   to the job site, work anim, transfer sellables to village stores (keep seed
+   reserve).
+4. ~~`ClaimShopStand`~~ — built, but parked with the stand on the Farmer's
+   Market branch (§6); v1 has no claim step.
 
 #### 4.1.3 Seasonal overrides
 
@@ -387,22 +383,23 @@ built around, so keep it.
 
 #### 4.1.4 Prosperity reads
 
-- Stock depth: Hamlet 3 stacks max on the stand → Haven 9 stacks.
+- Stock depth: Hamlet 3 stacks max in stores → Haven 9 stacks.
 - Price: Town+ shaves the scarcity multiplier's ceiling.
 
 #### 4.1.5 Acceptance checklist (Farmer done =)
 
-- [ ] Client running the pack sees farmer tend, walk, deposit; stand wares
-      update visibly.
-- [ ] Stand fills over days near a player; fast-forwards correctly after absence.
-- [ ] Trades pull from real stand stock; wares visibly drain when bought out.
-- [ ] Non-owner cannot extract from the stand.
+- [ ] Client running the pack sees farmer tend, walk, deposit; trading-screen
+      stock updates visibly.
+- [ ] Stores fill over days near a player; fast-forward correctly after absence.
+- [ ] Trades pull from real store stock; offers visibly run out when bought out.
+- [ ] Store stock is reachable only through trades — nothing to rob.
 - [ ] Winter: fields idle, farmer indoors near fire, stored stock still sold.
 - [ ] Village with zero player presence for an hour: profiler shows ~vanilla-only
       villager cost.
 - [ ] Works in a Tidal Towns / Towns and Towers village untouched.
-- [ ] Farmer death: claim released; another farmer adopts the stand within a day.
-- [ ] Zombified + cured farmer: role reinstalls, claim intact.
+- [ ] Farmer death: production drops out of the ledger cleanly; another farmer
+      picks up the work with no orphaned state.
+- [ ] Zombified + cured farmer: role reinstalls cleanly.
 
 ---
 
@@ -421,9 +418,9 @@ the stagecraft has to read from a distance.
 | Buys (villager) | — (producer) |
 | Schedule | Dawn: walk to fishing spot → morning–afternoon: fish (sit, cast, reel cycle) → late afternoon: deposit catch → dusk: vanilla MEET → night: REST |
 
-**POI barrel is not the shop.** With the stand resolved as its own block
-(§3.3), the fisherman's barrel POI stays a plain job-site marker and the Fisher
-gets a stand like everyone else.
+**POI barrel is not the shop.** The barrel stays a plain job-site marker; the
+Fisher sells through the trading screen from village stores like everyone else
+(§3.3–3.4).
 
 #### 4.2.2 Behaviors
 
@@ -438,7 +435,7 @@ gets a stand like everyone else.
    While fishing: splash/bubble particles + vanilla fishing ambience at a bob
    point over the water, periodic "catch" moment (splash burst, arm swing,
    item-toward-villager pickup flourish), roll loot table into inventory.
-3. **`DepositCatch`** — as Farmer's `DepositToShop`, into the Fisher's stand.
+3. **`DepositCatch`** — as Farmer's `DepositToStores`.
 4. **Rain bonus:** catch interval shortens in rain (vanilla fishing logic
    nod); thunder sends them home early (cozy, and free danger-avoidance).
 
@@ -471,7 +468,7 @@ bobber.**
       swing, water particles, catch moments, deposit.
 - [ ] Fisher in a Tidal Towns village picks the structure's actual dock.
 - [ ] Seat entity never leaks (despawn on abort/panic/death/chunk-unload).
-- [ ] POI barrel stays a plain job-site marker; catch lands on the stand.
+- [ ] POI barrel stays a plain job-site marker; catch lands in village stores.
 - [ ] Thunderstorm sends Fisher home; no fishing at night.
 - [ ] Fast-forward credits plausible catch after player absence.
 
@@ -501,7 +498,7 @@ at the village edge.
    (drops collected to inventory), immediately plant a sapling at the stump,
    record site freshness, go home. One tree per trip — restraint is the
    aesthetic, and it keeps yield in "convenient, never free" territory.
-3. **`DepositToShop`** — shared with Farmer.
+3. **`DepositToStores`** — shared with Farmer.
 4. **Grove scouting** — during trips, mature DT trees passed en route get
    recorded to grove memory (§3.8). No dedicated scan pass in v1.
 
@@ -539,8 +536,8 @@ Roster subject to change; cuts (Weaponsmith, Armorer, Leatherworker→Rancher)
 are directional.
 
 **Coverage goal:** every vanilla profession the pack leaves enabled eventually
-gets at least a *simple* Hearthfolk role — a schedule, a stand, and one visible
-behavior is enough; not every role needs Fisher-grade stagecraft. Professions
+gets at least a *simple* Hearthfolk role — a schedule, a stock table, and one
+visible behavior is enough; not every role needs Fisher-grade stagecraft. Professions
 without their own role must be absorbed by one that exists (smith cuts →
 Tinker, Leatherworker → Rancher) or disabled in the pack.
 
@@ -565,11 +562,19 @@ Each gets its own §4-style section when promoted from draft.
 - **Cut:** guards/mercenaries, miner, villager bounty boards, inter-village
   caravan economy, commissioned player construction, custom client UI, custom
   lumberjack (Sawmill's carpenter + DT own that space; Forester plants instead).
-- **Deferred:** villager-to-villager trade (v2, arrives with Cook; flows
-  through shop stands), player-run stands (v2 — same stand chassis: player
-  claims, stocks, prices; villagers and players buy from it), villagers buying
-  from player stands (with v2 needs lists), Scholar commissions (v3),
-  datapack-driven roles, per-villager social bonds, names.
+- **Deferred — Farmer's Market branch (the stand update):** the shop-stand
+  block as the villages' physical shopfront (chassis already built: protected
+  BE, `ShopClaim`, break/Carry-On handling), stand placement & claiming rules,
+  player-run stands (player claims, stocks, prices; villagers and players buy
+  from it), villagers buying from player stands (with v2 needs lists),
+  stand-breaking gossip. This branch is the pack's player-to-player trade
+  layer when it lands — and the point where the mod grows its thin client
+  component (Law 6).
+- **Deferred (other):** villager-to-villager trade (v2, arrives with Cook),
+  Scholar commissions (v3), datapack-driven roles, per-villager social bonds,
+  names, village arrival title cards (rare named villages announcing
+  themselves in the Traveler's Titles visual language — flavor, post-launch;
+  pairs with HavenGen rarity, §6b).
 
 ## 6b. Companion project: HavenGen (separate mod — scope fence)
 
@@ -609,13 +614,13 @@ hearthfolk/
                                         #   activities, schedules, attachments
   village/  VillageRegistry, Village, ShopClaim, Prosperity, DayClock
   role/     VillageRole, RoleRegistry, RoleInstaller (join-event hook)
-  role/farmer/  FarmerRole, TendCrops, DepositToShop, ClaimShopStand,
-                LocateFarmlandSensor
+  role/farmer/  FarmerRole, TendCrops, DepositToStores, LocateFarmlandSensor
+                (ClaimShopStand parked for Farmer's Market)
   role/fisher/  FisherRole, LocateFishingSpot, GoFish, SeatManager
   role/forester/ ForesterRole, PlantSaplingRounds, GroveTrip
   trip/     DayTrip, Breadcrumbs, GroveMemory, StuckFailsafe   # §3.8
-  shop/     StandBlock+BE (the thin client-facing piece), StandAccess,
-            OfferBuilder, TradeHooks
+  shop/     OfferBuilder, TradeHooks
+            (StandBlock+BE, StandAccess parked for Farmer's Market)
   season/   SeasonBridge (Serene Seasons soft-dep)
   compat/   BetterDaysClock, DynamicTreesBridge (soft-dep)
   mixin/    (minimal; documented in MIXINS.md)
@@ -623,10 +628,8 @@ hearthfolk/
 
 ## 8. Open questions & spikes
 
-1. **Stand placement & claiming rules (§3.3):** per-villager vs. shared village
-   market, claim-search radius, how player-run stands get placed. Deferred
-   until the Farmer loop is playable; bring-up uses one hand-placed stand at
-   spawn.
+1. **Stand placement & claiming rules:** moved wholesale to the Farmer's
+   Market branch (§6) — not a v1 question.
 2. **Ledger balance numbers** — daily yields, consumption per villager, seed
    treasury, traveler trickle, buy-volume cap, tier thresholds. All
    placeholders until the Farmer loop is playable; tune for "self-sufficient
@@ -664,12 +667,12 @@ as property tests** (seeded/randomized operation sequences):
 ### 9.2 Integration — GameTests (headless server, CI gate)
 
 Vanilla GameTest framework on NeoForge (`runGameTestServer`): micro-village
-structure templates (bed + job site + stand + fields), spawn villager,
-install role, tick, assert world state. Covers: stand claim / adoption on
-death / claim exclusivity, non-owner extraction blocked, deposit transfers,
-trade-hook stock decrement, hibernation wake reconciliation (leave, advance
-days, return, stand contents == ledger's answer), zombification round-trip,
-leash assertion.
+structure templates (bed + job site + fields), spawn villager,
+install role, tick, assert world state. Covers: deposit transfers to stores,
+offer rebuild == store stock, trade-hook stock decrement, hibernation wake
+reconciliation (leave, advance days, return, stores == ledger's answer),
+zombification round-trip, leash assertion. (Stand claim/protection tests park
+with the Farmer's Market branch.)
 
 **Flake control (design commitments, not just test tactics):**
 - Behaviors are thin shells over pure decision functions
@@ -680,7 +683,7 @@ leash assertion.
 ### 9.3 Manual — acceptance checklists + profiling (per milestone)
 
 The irreducible ~15–20%: unmodded vanilla-client rendering (sitting pose,
-bobber spike, stand wares rendering), "does it look natural" (breadcrumb replay,
+bobber spike), "does it look natural" (breadcrumb replay,
 fireside idle), and real performance (spark on a staging server under
 Create + DH load, target quad-core). The §4 acceptance checklists are this
 layer's test plan. By construction, failures here are cosmetic: the stuck
