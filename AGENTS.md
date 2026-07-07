@@ -1,6 +1,7 @@
 # New Haven Agent Guide
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-06: Added Good Dog vision-depth spike to DOG_MOD_SPEC.md: Doggy-Talents reference player, named-dog identity preservation, useful working-dog jobs, and New Haven-bounded talent fantasy.
 > 2026-07-06: Added Phase 2 seed review (`scripts/phase2-filter.py`): vision-derived hard gates over live keepers (harbor/deep/border/islands/warm-water/spawn-climate/variety; cold water advisory due to top-10 truncation) writing machine-owned `live/seed-reviews.json`, P2 chips + AI rating blocks + `/api/reviews` in the gallery, and an AI batch-review manifest/ingest loop. See REVIEW-PIPELINE.md §Phase 2.
 > 2026-07-06: Updated wt description: it now opens a named tmux window per lane (ship refit), not a split pane.
 > 2026-07-06: Consolidated the floating multi-lane WIP into themed commits on feat/gooddog-phase-1 (docs, specs, seed tooling, scanner, catalogs, server config, phase-2 preview renders); ignored `.claude/settings.local.json`; per-lane isolation now starts forward via `wt`, not retroactively.

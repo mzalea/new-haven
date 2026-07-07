@@ -43,6 +43,49 @@ vanilla menace and becomes the well-trained dog you raised.
   v0.3 rework; behaviors only.
 - No commands beyond a couple of admin/debug ones.
 
+### 2.1 Reference-player spike — useful dogs, not deleted dogs
+
+The clearest comparison point is a player who knows Doggy Talents, named three
+dogs something stupid, liked feeling like a boss with them, and was genuinely sad
+when bugs or Minecraft pathfinding deleted one. Good Dog should speak to that
+player directly:
+
+- **The names matter.** If a player has Assface, Shitface, and Fuckface, the joke
+  is the point and the attachment is real. The mod must preserve name + identity
+  through death, restart, chunk unload, ownership transfer, and party/home swaps.
+- **The dogs must be useful.** Doggy Talents worked because dogs did visible jobs.
+  Good Dog cannot be only sentiment and safety; a trained dog needs to do things
+  a player notices in normal play.
+- **Usefulness should fit New Haven.** The target is not a private murder squad or
+  free resource engine. The target is working-dog usefulness: farm dog, dock dog,
+  search dog, guard dog, trail dog.
+- **Power can feel strong without being broken.** A capstone can save a trip,
+  recover a mistake, move a flock, warn before danger, or get a dog home. It
+  should not mine, duplicate loot, erase combat risk, or replace another player's
+  role.
+- **The sadness case is non-negotiable.** A bonded dog can be downed, shaken, or
+  sent home. It should not be accidentally gone forever because a wolf drowned,
+  unloaded, teleported badly, or died in a cave.
+- **Insurance is free; jobs cost points.** Doggy Talents spends six-plus talents
+  on keeping the dog alive (Quick Healer, Pillow Paw, Fire Drill, Shock Absorber,
+  Swimmer Dog…). Here survivability — including water competence; this is an
+  ocean pack — is baseline for every bonded dog. Talent points only ever buy work.
+
+Playtest validation (2026-07-06, direct feedback from that player about the
+previous server's DTN dogs): *"Honestly I loved the dog mod, except when I lost
+them"* — plus an unprompted proposal to cap the pack at three, and a defense of
+maxed dogs: *"we had to work our butts off to level them up… you couldn't max out
+each class, you had [to] pick and chose what direction you took the dog in."*
+That independently confirms the sadness case, the §6 party cap, and the §5
+specialization engine, and adds one nuance the spec must honor: **earned power is
+allowed to feel a little OP.** If the grind is real, the payoff must be
+brag-worthy — don't over-nerf the capstones.
+
+Plain-language pitch: Good Dog is for the player who liked Doggy Talents because
+their dogs were funny, useful companions. It starts smaller, but it is designed so
+the dog remains *their dog* and the useful jobs point at this server's farm,
+harbor, travel, and settlement loops.
+
 ---
 
 ## 3. Core loop
@@ -188,39 +231,97 @@ guaranteed for every player — you can't misallocate your way into a janky dog.
 
 On top of composure, points buy earned behaviors. **Three lines, three nodes
 each**, linear within a line (earlier node unlocks the next). Every talent is a
-job you watch the dog do; the ★capstones are the show-off moments.
+job you watch the dog do; the ★capstones are the show-off moments. Capstones
+honor the earned-power contract (§2.1): training is consumptive and slow, so each
+★ must pass the *"would you brag about it in Discord"* test — dramatic on
+command, never economy-breaking.
+
+### 5.0 Working-dog fantasy
+
+The talents should read like practical working dogs, not abstract RPG perks.
+Strong reference shapes:
+
+| Fantasy | New Haven version | Useful because |
+|---|---|---|
+| Clarkson's Farm sheepdog | Herds livestock, keeps a flock clustered, helps get animals through gates | Farming and animal handling become less annoying without becoming automated |
+| Dock dog | Fetches dropped catches/items on shore, deck, or shallow water | Fishing trips and boat work feel smoother; no new loot is created |
+| Search / police dog | Alerts toward threats, missing collars, graves, dropped items, or named dogs | Useful in caves, forests, storms, and post-death recovery |
+| Guard dog | Intercepts one threat, warns before ambush, protects a camp edge | Helps players survive without turning the dog into the main combatant |
+| Trail dog | Recalls, returns home, or helps orient the player toward home/boat/bed | Solves the common “where did my dog go?” and “how do I get back?” problems |
+
+Keep every talent testable against this sentence: **the dog helps you do a New
+Haven activity you were already doing.** If a talent creates resources by itself,
+plays the game without the player, or only exists as combat DPS, cut or defer it.
+
+The three-dog fantasy should be real but bounded. A player can bring a small pack
+where one dog is the farm/shepherd dog, one is the guard/search dog, and one is
+the dock/travel dog. That should feel great. It should not let three dogs solve
+the whole server.
 
 ### Line W — WORKING (green) · the job dog
 
 | # | Node | Cost | Effect |
 |---|---|---|---|
 | W1 | **Fetch** | 1 | You throw an item, or your fishing catch/a dropped item lands in reach — the dog retrieves it and brings it to your feet. Recovers what's *already yours*; no new loot. |
-| W2 | **Herd** | 1 | Actually drives stray cows/sheep/pigs/chickens back toward your pen and keeps the flock clustered while you're near. A job you watch, not a buff. |
-| W3 | **★Drover** | 3 | On command (whistle/menu): drives your whole nearby flock into a pen, *or* fetches your last death-drops across a gap. The screenshot moment. |
+| W2 | **Herd** | 2 | Actually drives stray cows/sheep/pigs/chickens back toward your pen and keeps the flock clustered while you're near. Works fence gates along the way — opens, passes the flock through, usually remembers to close them. A job you watch, not a buff. |
+| W3 | **★Drover** | 4 | On command (whistle/menu): drives your whole nearby flock into a pen, *or* fetches your last death-drops across a gap. The screenshot moment. |
 
 ### Line G — GUARD (red) · the watch dog
 
 | # | Node | Cost | Effect |
 |---|---|---|---|
-| G1 | **Alert** | 1 | Barks and faces a threat *before* it reaches you (hostile in the dark, phantom overhead). Early warning — a tell, not combat. |
-| G2 | **Escort** | 1 | Positions between you and danger; when you drop below half health, taunts what's targeting you for a few seconds (brief Resistance on the dog). |
-| G3 | **★Night Watch** | 3 | Stands guard while you sleep — patrols a short radius and wakes/warns you before something reaches camp. Grounded, but genuinely changes how you play a night. |
+| G1 | **Alert** | 1 | Barks and faces a threat *before* it reaches you — the creeper sneaking up is the flagship case; also hostiles in the dark, phantom overhead. Early warning — a tell, not combat. |
+| G2 | **Escort** | 2 | Positions between you and danger; when you drop below half health, taunts what's targeting you for a few seconds (brief Resistance on the dog). |
+| G3 | **★Night Watch** | 4 | Stands guard while you sleep — patrols a short radius and wakes/warns you before something reaches camp. Grounded, but genuinely changes how you play a night. |
 
 ### Line C — COMPANION (blue) · the bonded friend
 
 | # | Node | Cost | Effect |
 |---|---|---|---|
 | C1 | **Recall** | 1 | Whistle it to your side from short range — never lose it around a corner or in a cave mouth. |
-| C2 | **Pack Carry** | 1 | The dog wears a small satchel (a few slots); sneak-use opens it. Grounded saddlebags — an extra couple of pockets on a walk. |
-| C3 | **★Bonded Whistle** | 3 | Whistle it to your side from anywhere in the dimension (and summon it up from home). The "never lose your dog again" fantasy, capped so it's a bond, not a taxi. |
+| C2 | **Pack Carry** | 2 | The dog wears a small satchel (a few slots); sneak-use opens it. Grounded saddlebags — an extra couple of pockets on a walk. |
+| C3 | **★Bonded Whistle** | 4 | Whistle it to your side from anywhere in the dimension (and summon it up from home). The "never lose your dog again" fantasy, capped so it's a bond, not a taxi. |
 
 **Point math (the specialization engine).** Leveling grants ~1 point per level →
-about **14 points** in a full life. A whole line costs 5 (1+1+3). Maxing all
-three = 15, just out of reach, and the capstones' prereqs mean a dog can hold **at
-most two ★capstones** — usually one. So every trained dog specializes: yours is a
-*drover-guard*, your kid's is a *bonded fisher*, and they play differently. The
+about **14 points** in a full life. Node costs are **1 / 2 / 4** within a line
+(a full line = 7; all three = 21, far out of reach). Three real builds fall out,
+and each is a genuine RPG-style choice:
+
+- **Single-purpose master** — one full line (7) + utility dabbling across the
+  others with the remainder. The specialist with hobbies.
+- **Dual-purpose dog** (the real K9 term) — two full lines, exactly 14, nothing
+  else. Two ★capstones costs every last point; it feels elite because it is.
+- **Jack of all trades** — all six lower nodes (9) + one ★capstone (4). Genuinely
+  useful everywhere, master of nothing but its one show-off trick.
+
+Three capstones is arithmetically impossible, so every dog is defined by what it
+*gave up* — and the party of three (§6), not one superdog, is how a household
+"collects them all". The
 **Retraining Biscuit** (already built: cookie + bone + gold ingot) refunds points,
-so choices are meaningful but never punishing.
+so choices are meaningful but never punishing. One curve rule from playtest
+feedback (§2.1): a dog can *finish* its chosen line within a season of normal
+play — the cap limits breadth, it never puts your chosen direction out of reach.
+
+### 5.5 The handler layer — rituals, not talents
+
+The long-term pull (the fishing-shaped part) doesn't live in the talent tree; it
+lives in a thin layer of handler rituals on top. None of these cost points, add
+required UI, or need explaining to a kid:
+
+- **Praise (Phase 5).** Crouch-pet within a few seconds of a finished job → happy
+  animation + a small capped composure trickle. Finishing work with your dog
+  becomes a ritual (the theHunter: CotW bloodhound loop — petting is both
+  nurturing and mechanically smart).
+- **Reveal amplifier.** A dog at your side reacts to a catch or find *before* the
+  reveal — tail-wag intensity telegraphs the tier. Pure theater: amplifies the
+  sea lane's "everyone reacts" moment, creates no loot.
+- **Quirks & record.** A long-lived dog's training screen accrues small logged
+  memories ("survived the reef storm", "found 41 graves"). Feeds the vision's
+  world-accumulates-memory pillar; zero balance impact.
+- **Trials & titles (post-launch, quests-lane hook).** Community events on a
+  built course — sheepdog trial, dock-dog retrieve, scent trial — award titles
+  worn in the dog's name ("CH. Assface, Herding Trial '26"). Mostly datapack +
+  a course build; the server's dog-trainer player is the natural judge.
 
 ---
 
