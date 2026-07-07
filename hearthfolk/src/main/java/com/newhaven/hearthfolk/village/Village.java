@@ -5,6 +5,7 @@ import com.newhaven.hearthfolk.economy.Ledger;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.economy.VillageEconomy;
+import com.newhaven.hearthfolk.role.StockTable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -17,9 +18,14 @@ import net.minecraft.nbt.Tag;
 
 /**
  * One village record (spec §3.1): a center, a radius, its conserved
- * {@link VillageEconomy}, and the stand claims within it. Mutable holder owned
- * by {@link VillageRegistry}; the economy itself is swapped immutably so the
- * ledger stays the single source of truth (§3.5).
+ * {@link VillageEconomy}, and the per-item {@link VillageStores} the trading
+ * screen sells from (§3.3). Mutable holder owned by {@link VillageRegistry};
+ * the economy itself is swapped immutably so the ledger stays the single source
+ * of truth (§3.5). Invariant: {@code stores().total() == economy().foodStock()}
+ * — the per-item stores are the concrete reading of the ledger's aggregate.
+ *
+ * <p>Stand claims are carried but unused in v1 — they wake up with the Farmer's
+ * Market branch (§6).
  */
 public final class Village {
 
@@ -27,6 +33,7 @@ public final class Village {
     private BlockPos center;
     private int radius;
     private VillageEconomy economy;
+    private final VillageStores stores = new VillageStores();
     private final Map<BlockPos, ShopClaim> claims = new HashMap<>();
 
     public Village(UUID id, BlockPos center, int radius, VillageEconomy economy) {
@@ -52,6 +59,10 @@ public final class Village {
         return economy;
     }
 
+    public VillageStores stores() {
+        return stores;
+    }
+
     public void setEconomy(VillageEconomy economy) {
         this.economy = economy;
     }
@@ -63,7 +74,7 @@ public final class Village {
         return (long) dx * dx + (long) dz * dz <= (long) radius * radius;
     }
 
-    // --- claims ----------------------------------------------------------
+    // --- claims (parked for the Farmer's Market branch, §6) ----------------
 
     public ShopClaim registerClaim(BlockPos stand, UUID owner, net.minecraft.resources.ResourceLocation role) {
         ShopClaim claim = new ShopClaim(stand, owner, role);
@@ -99,17 +110,56 @@ public final class Village {
         radius = Math.min(96, Math.max(radius, dist + 16));
     }
 
-    // --- economy ---------------------------------------------------------
+    // --- economy + stores --------------------------------------------------
 
     /**
      * Advance the ledger to {@code targetDay} in closed form (§3.6 wake
-     * reconciliation). No-op if already current or ahead.
+     * reconciliation), then settle the per-item stores to match. No-op if
+     * already current or ahead.
      */
-    public void reconcileTo(long targetDay, EnvironmentSurvey survey, Season season, LedgerConfig config) {
+    public void reconcileTo(long targetDay, EnvironmentSurvey survey, Season season,
+                            LedgerConfig config, StockTable table) {
         long behind = targetDay - economy.lastSimulatedDay();
         if (behind > 0) {
             economy = Ledger.resolveDays(economy, survey, season, config, (int) Math.min(behind, Integer.MAX_VALUE));
+            settleStores(table);
         }
+    }
+
+    /**
+     * Make the per-item stores agree with the ledger's aggregate food stock:
+     * surplus is distributed into items by the role's table, deficit is drained
+     * deepest-pile-first. Conservation: after this, {@code stores.total() ==
+     * economy.foodStock()} exactly.
+     */
+    public void settleStores(StockTable table) {
+        int delta = economy.foodStock() - stores.total();
+        if (delta > 0) {
+            stores.distribute(delta, table);
+        } else if (delta < 0) {
+            stores.drain(-delta);
+        }
+    }
+
+    /**
+     * A worker (or debug command) deposits concrete items into the stores; the
+     * ledger's aggregate moves with it so the two never drift.
+     */
+    public void depositToStores(String itemId, int count) {
+        stores.add(itemId, count);
+        economy = economy.withDeposit(count);
+    }
+
+    /**
+     * A completed player trade (§3.4): pull the sold items from the stores and
+     * credit the emeralds paid to the treasury. Returns the count actually
+     * removed (less than asked if stock ran low — offers self-correct on the
+     * next rebuild, Law 4).
+     */
+    public int applyTrade(String itemId, int count, int emeraldsPaid) {
+        int removed = stores.remove(itemId, count);
+        economy = economy.withTrade(removed, emeraldsPaid);
+        return removed;
     }
 
     // --- persistence -----------------------------------------------------
@@ -122,6 +172,11 @@ public final class Village {
         tag.putInt("treasury", economy.treasury());
         tag.putInt("food", economy.foodStock());
         tag.putLong("lastDay", economy.lastSimulatedDay());
+        CompoundTag storesTag = new CompoundTag();
+        for (Map.Entry<String, Integer> e : stores.view().entrySet()) {
+            storesTag.putInt(e.getKey(), e.getValue());
+        }
+        tag.put("stores", storesTag);
         ListTag claimList = new ListTag();
         for (ShopClaim claim : claims.values()) {
             claimList.add(claim.save());
@@ -136,6 +191,13 @@ public final class Village {
                 BlockPos.of(tag.getLong("center")),
                 tag.getInt("radius"),
                 new VillageEconomy(tag.getInt("treasury"), tag.getInt("food"), tag.getLong("lastDay")));
+        CompoundTag storesTag = tag.getCompound("stores");
+        for (String itemId : storesTag.getAllKeys()) {
+            int count = storesTag.getInt(itemId);
+            if (count > 0) {
+                village.stores.add(itemId, count);
+            }
+        }
         ListTag claimList = tag.getList("claims", Tag.TAG_COMPOUND);
         for (int i = 0; i < claimList.size(); i++) {
             ShopClaim claim = ShopClaim.load(claimList.getCompound(i));

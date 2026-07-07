@@ -7,7 +7,7 @@ package com.newhaven.hearthfolk.economy;
  * directly.
  *
  * @param treasury        emerald account, never negative
- * @param foodStock       food units currently on the village's stands
+ * @param foodStock       food units currently in the village stores
  * @param lastSimulatedDay day index the ledger has resolved through
  */
 public record VillageEconomy(int treasury, int foodStock, long lastSimulatedDay) {
@@ -30,8 +30,17 @@ public record VillageEconomy(int treasury, int foodStock, long lastSimulatedDay)
     }
 
     /**
+     * A worker deposit (or debug stocking): food units enter the village
+     * stores. The per-item breakdown lives in {@code VillageStores}; this keeps
+     * the conserved aggregate moving with it.
+     */
+    public VillageEconomy withDeposit(int foodAdded) {
+        return new VillageEconomy(treasury, foodStock + Math.max(0, foodAdded), lastSimulatedDay);
+    }
+
+    /**
      * A completed player purchase: emeralds enter the treasury, sold food leaves
-     * the stand. This is the effect of the trade-completion hook (§3.4), the one
+     * the stores. This is the effect of the trade-completion hook (§3.4), the one
      * external income source. Emeralds are only ever created here or by the
      * traveler trickle — never printed by the village itself.
      */
