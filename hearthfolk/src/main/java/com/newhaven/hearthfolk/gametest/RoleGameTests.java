@@ -3,8 +3,7 @@ package com.newhaven.hearthfolk.gametest;
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.role.RoleInstaller;
-import com.newhaven.hearthfolk.shop.HearthfolkBlocks;
-import com.newhaven.hearthfolk.shop.ShopStandBlockEntity;
+import com.newhaven.hearthfolk.shop.VillageShop;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
 import net.minecraft.core.BlockPos;
@@ -14,16 +13,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 
 /**
- * Role install, one-shot claim, and the trade-completion hook end to end
- * (§4.1.2, §9.2). The trade test fires a real {@code notifyTrade}, so it
- * exercises the exact NeoForge event path the §8.1 spike resolved.
+ * Role install, village discovery, offers-from-stores, and the trade-completion
+ * hook end to end (§3.3/§3.4, §9.2). The trade test fires a real
+ * {@code notifyTrade}, so it exercises the exact NeoForge event path the §8.1
+ * spike resolved. All deterministic — no pathfinding or scheduling.
  */
 @GameTestHolder(HearthfolkMod.MOD_ID)
 public class RoleGameTests {
@@ -44,6 +43,11 @@ public class RoleGameTests {
         helper.assertTrue(farmerState.role().isPresent(), "farmer got no role installed");
         helper.assertTrue(farmerState.isInstalled(RoleInstaller.FARMER, RoleInstaller.FARMER_VERSION),
                 "farmer role flag/version not set");
+        // Lazy village discovery (§3.1): installing the role brings a village
+        // record — stores + ledger — to life around the villager.
+        helper.assertTrue(VillageRegistry.get(level)
+                        .findContaining(farmer.blockPosition()).isPresent(),
+                "no village registered around the installed farmer");
 
         Villager librarian = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(6, 1, 4));
         librarian.setVillagerData(librarian.getVillagerData().setProfession(VillagerProfession.LIBRARIAN));
@@ -54,53 +58,53 @@ public class RoleGameTests {
     }
 
     @GameTest(template = "arena")
-    public void farmerClaimsNearbyStandOnInstall(GameTestHelper helper) {
+    public void offersRebuildFromStoresWithUsesEqualToStock(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos standRel = new BlockPos(3, 1, 3);
-        helper.setBlock(standRel, HearthfolkBlocks.SHOP_STAND.get());
-
-        Villager farmer = farmer(helper, 3, 1, 5);
+        Villager farmer = farmer(helper, 3, 1, 3);
         RoleInstaller.install(level, farmer);
+        Village village = VillageRegistry.get(level)
+                .findContaining(farmer.blockPosition()).orElseThrow();
 
-        if (!(helper.getBlockEntity(standRel) instanceof ShopStandBlockEntity stand)) {
-            helper.fail("no stand block entity");
-            return;
-        }
-        helper.assertTrue(stand.isOwner(farmer.getUUID()), "farmer did not claim the nearby stand");
-        helper.assertTrue(farmer.getData(HearthfolkAttachments.ROLE_STATE).hasClaim(),
-                "villager attachment has no claim");
-        helper.assertTrue(VillageRegistry.get(level).findContaining(helper.absolutePos(standRel)).isPresent(),
-                "no village registered around the claimed stand");
+        // Empty stores → bare stall: zero offers, never an error (Law 4).
+        VillageShop.refreshOffers(level, farmer);
+        helper.assertTrue(farmer.getOffers().isEmpty(), "empty stores produced offers");
+
+        // Stock 20 wheat: batch 4 → one offer with 5 uses (uses = stock, §3.4).
+        village.depositToStores("minecraft:wheat", 20);
+        VillageShop.refreshOffers(level, farmer);
+        MerchantOffers offers = farmer.getOffers();
+        helper.assertValueEqual(offers.size(), 1, "offer count from one stocked item");
+        MerchantOffer offer = offers.get(0);
+        helper.assertTrue(offer.getResult().is(Items.WHEAT), "offer sells the stocked item");
+        helper.assertValueEqual(offer.getResult().getCount(), 4, "batch size per trade");
+        helper.assertValueEqual(offer.getMaxUses(), 5, "remaining uses = current stock / batch");
+        helper.assertTrue(offer.getCostA().is(Items.EMERALD), "offers are priced in emeralds");
         helper.succeed();
     }
 
     @GameTest(template = "arena")
-    public void completedTradeDrainsStandAndCreditsTreasury(GameTestHelper helper) {
+    public void completedTradeDecrementsStoresAndCreditsTreasury(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos standRel = new BlockPos(3, 1, 3);
-        helper.setBlock(standRel, HearthfolkBlocks.SHOP_STAND.get());
-        if (!(helper.getBlockEntity(standRel) instanceof ShopStandBlockEntity stand)) {
-            helper.fail("no stand block entity");
-            return;
-        }
-        stand.deposit(new ItemStack(Items.WHEAT, 20));
-
-        Villager farmer = farmer(helper, 3, 1, 5);
+        Villager farmer = farmer(helper, 3, 1, 3);
         RoleInstaller.install(level, farmer);
+        Village village = VillageRegistry.get(level)
+                .findContaining(farmer.blockPosition()).orElseThrow();
 
-        BlockPos standAbs = helper.absolutePos(standRel);
-        Village village = VillageRegistry.get(level).findContaining(standAbs).orElseThrow();
+        village.depositToStores("minecraft:wheat", 20);
+        VillageShop.refreshOffers(level, farmer);
+        MerchantOffer offer = farmer.getOffers().get(0);
         int treasuryBefore = village.economy().treasury();
+        int price = offer.getCostA().getCount();
 
-        // Fire a real completed trade: 2 emeralds for 5 wheat.
+        // Fire a real completed trade through the vanilla/NeoForge path.
         farmer.setTradingPlayer(helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL));
-        MerchantOffer offer = new MerchantOffer(
-                new ItemCost(Items.EMERALD, 2), new ItemStack(Items.WHEAT, 5), 16, 2, 0.0f);
         farmer.notifyTrade(offer);
 
-        helper.assertValueEqual(stand.countOf(new ItemStack(Items.WHEAT)), 15,
-                "stand wheat after sale");
-        helper.assertValueEqual(village.economy().treasury(), treasuryBefore + 2,
+        helper.assertValueEqual(village.stores().count("minecraft:wheat"), 16,
+                "stores wheat after selling one 4-batch");
+        helper.assertValueEqual(village.economy().foodStock(), 16,
+                "ledger aggregate moved with the stores");
+        helper.assertValueEqual(village.economy().treasury(), treasuryBefore + price,
                 "treasury credited with the emeralds paid");
         helper.succeed();
     }
