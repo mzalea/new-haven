@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 #
-# Hearthfolk in-game smoke test.
+# Hearthfolk in-game smoke test — the stores model (spec §3.3/§3.4).
 #
-# Boots (or reuses) the throwaway NeoForge test server and drives the shop-stand
-# + role chassis over RCON with plain vanilla commands, asserting on world state.
-# This is the integration layer that the headless GameTests also cover, run here
-# against a *real* server so it works even where the moddev GameTest asset
-# download is blocked. It proves the §4.1 bring-up acceptance directly:
-# hand-place a stand, spawn a farmer, the farmer claims the stand.
+# Boots (or reuses) the throwaway NeoForge test server and drives the village
+# stores + offers + trade loop over RCON, asserting on command output. This is
+# the integration layer that the headless GameTests also cover, run here against
+# a *real* server so it works even where the moddev GameTest asset download is
+# blocked. RCON cannot open a trading screen, so the /hearthfolk debug commands
+# are the window: they exercise the same OfferBuilder/TradeHooks code paths a
+# player does (the forced trade goes through the real notifyTrade →
+# TradeWithVillagerEvent chain).
+#
+# Loop proven: summon farmer → village + stores exist → ledger simulation
+# stocks the stores → offers rebuild from stock (uses = stock/batch) → a
+# completed trade decrements stores and credits the treasury.
 #
 # Usage:
 #   hearthfolk/scripts/hearthfolk-smoke.sh           # reuse a running server, else start it
@@ -23,15 +29,29 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 COMPOSE_FILE="$REPO_ROOT/compose.hearthfolk-test.yml"
 
 # A flat, forceloaded test plot up in the air so terrain never interferes.
-PX=8; PY=100; PZ=8              # platform corner / stand sits at PY+1
-STAND="$PX $((PY + 1)) $PZ"
+# Random location each run: villages persist in SavedData (merge radius 96),
+# so a fresh plot guarantees a fresh village even against a reused world.
+PX=$(( (RANDOM % 100) * 512 + 1024 )); PY=100; PZ=$(( (RANDOM % 100) * 512 + 1024 ))
 FARMER_X=$PX; FARMER_Y=$((PY + 1)); FARMER_Z=$((PZ + 2))
 TAG_FARMER="hf_smoke_farmer"
+SEL="@e[tag=$TAG_FARMER,limit=1]"
+# Village-scoped commands run positioned at the farmer (the village center).
+AT_PLOT="execute positioned $FARMER_X $FARMER_Y $FARMER_Z run"
 
 pass=0
 fail=0
 
-rc() { docker exec "$CONTAINER" rcon-cli "$@" 2>/dev/null | tr -d '\r' | sed 's/\x1b\[[0-9;]*m//g'; }
+# One retry on empty output: rcon-cli can transiently return nothing (e.g.
+# during an autosave) and an empty string would fail every substring assert.
+rc() {
+    local out
+    out="$(docker exec "$CONTAINER" rcon-cli "$@" 2>/dev/null | tr -d '\r' | sed 's/\x1b\[[0-9;]*m//g')"
+    if [[ -z "$out" ]]; then
+        sleep 1
+        out="$(docker exec "$CONTAINER" rcon-cli "$@" 2>/dev/null | tr -d '\r' | sed 's/\x1b\[[0-9;]*m//g')"
+    fi
+    printf '%s' "$out"
+}
 
 assert_contains() {
     local label="$1" actual="$2" expected="$3"
@@ -41,18 +61,6 @@ assert_contains() {
         printf '  \033[31mFAIL\033[0m %s\n' "$label"
         printf '       expected substring: %s\n' "$expected"
         printf '       actual:             %s\n' "$actual"
-        fail=$((fail + 1))
-    fi
-}
-
-assert_not_contains() {
-    local label="$1" actual="$2" unexpected="$3"
-    if [[ "$actual" != *"$unexpected"* ]]; then
-        printf '  \033[32mPASS\033[0m %s\n' "$label"; pass=$((pass + 1))
-    else
-        printf '  \033[31mFAIL\033[0m %s\n' "$label"
-        printf '       did not want substring: %s\n' "$unexpected"
-        printf '       actual:                 %s\n' "$actual"
         fail=$((fail + 1))
     fi
 }
@@ -90,36 +98,54 @@ rc "fill $((PX-2)) $((PY+1)) $((PZ-2)) $((PX+2)) $((PY+3)) $((PZ+2)) minecraft:a
 # --- assertions ------------------------------------------------------------
 echo "Running assertions..."
 
-# 1. The mod-shipped block registers and places.
-assert_contains "shop_stand block places (registration works)" \
-    "$(rc "setblock $STAND hearthfolk:shop_stand")" "Changed the block"
-
-# 2. A fresh stand has a block entity but no owner yet.
-stand_fresh="$(rc "data get block $STAND")"
-assert_contains "stand has a hearthfolk block entity" "$stand_fresh" "hearthfolk:shop_stand"
-assert_not_contains "fresh stand is unclaimed (no owner)" "$stand_fresh" "owner"
-
-# 3. Summon a farmer next to the stand; on join the role installs and it claims.
+# 1. Summon a farmer: on join the role installs and a village record (stores +
+#    ledger, spec §3.1/§3.3) is discovered around it.
 rc "summon minecraft:villager $FARMER_X $FARMER_Y $FARMER_Z {Tags:[\"$TAG_FARMER\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:1b,Silent:1b,VillagerData:{type:\"minecraft:plains\",profession:\"minecraft:farmer\",level:1}}" >/dev/null
 
-# Give the join event a couple of ticks to run the installer + claim.
-claimed=""
-for _ in $(seq 1 20); do
-    claimed="$(rc "data get block $STAND")"
-    [[ "$claimed" == *"owner"* ]] && break
+village=""
+for _ in $(seq 1 40); do
+    village="$(rc "$AT_PLOT hearthfolk stores")"
+    [[ "$village" == *"tier="* ]] && break
     sleep 0.5
 done
+assert_contains "farmer spawn discovers a village (role install, §3.1)" \
+    "$village" "tier=HAMLET"
+assert_contains "fresh village stores are empty" "$village" "total=0: (empty)"
 
-assert_contains "farmer claims the nearby stand on spawn (§4.1 bring-up)" \
-    "$claimed" "owner"
+# 2. The ledger stocks the stores: 5 spring days at the debug survey
+#    (production 32/day − consumption 4/day = +28/day → 140, Hamlet cap 192),
+#    distributed per the Farmer stock table (weights 4:3:3:2:1).
+sim="$(rc "$AT_PLOT hearthfolk simulate 5")"
+assert_contains "5 simulated days produce a surplus into stores (§3.5)" \
+    "$sim" "stores total=140"
+stores="$(rc "$AT_PLOT hearthfolk stores")"
+assert_contains "surplus distributed into wheat by the stock table" \
+    "$stores" "minecraft:wheat=43"
+assert_contains "surplus distributed into carrots by the stock table" \
+    "$stores" "minecraft:carrot=32"
 
-# 4. Re-reading is stable (claim persisted on the BE).
-assert_contains "claim is stored on the stand block entity" \
-    "$(rc "data get block $STAND")" "owner"
+# 3. Offers rebuild from actual stock: wheat 43 / batch 4 = 10 uses.
+offers="$(rc "$AT_PLOT hearthfolk offers $SEL")"
+assert_contains "offers rebuild from stores (one per stocked item, §3.4)" \
+    "$offers" "offers rebuilt: 5"
+assert_contains "wheat offer has remaining uses = stock/batch" \
+    "$offers" "4x minecraft:wheat for 1 emerald(s), uses 10"
+
+# 4. A completed trade (real notifyTrade → TradeWithVillagerEvent) decrements
+#    the stores and credits the treasury (seed 16 + trickle 5 + 1 emerald paid).
+trade="$(rc "$AT_PLOT hearthfolk trade $SEL 0")"
+assert_contains "forced trade sells one wheat batch from the stores" \
+    "$trade" "stores minecraft:wheat=39"
+assert_contains "treasury credited with the emeralds paid (§3.5)" \
+    "$trade" "treasury=22"
+
+# 5. The next offer rebuild reflects the sale: 39 wheat / batch 4 = 9 uses.
+offers2="$(rc "$AT_PLOT hearthfolk offers $SEL")"
+assert_contains "offers visibly shrink after the sale (items sell out, §3.4)" \
+    "$offers2" "4x minecraft:wheat for 1 emerald(s), uses 9"
 
 # --- teardown --------------------------------------------------------------
 rc "kill @e[tag=$TAG_FARMER]" >/dev/null || true
-rc "setblock $STAND minecraft:air" >/dev/null || true
 rc "forceload remove $PX $PZ" >/dev/null || true
 if [[ "${KEEP_UP:-0}" != "1" ]] && [[ "${STARTED_HERE:-0}" == "1" ]]; then
     docker compose -f "$COMPOSE_FILE" stop
