@@ -1,6 +1,7 @@
 # New Haven Agent Guide
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-06: Hearthfolk — promoted a treasury-funded Farmer buy list (wheat/carrots/potatoes/beetroot) into v1 as the early-game emerald faucet (VILLAGE_MOD_IDEA.md §3.4/§4.1.1); buy volume capped by treasury, bought goods become resellable store stock.
 > 2026-07-06: Hearthfolk pivot — v1 trades happen on the villager (vanilla trading screen backed by village stores, remaining-uses = stock); the shop-stand block and all claim/placement rules parked on the deferred Farmer's Market branch (VILLAGE_MOD_IDEA.md §3.3/§3.4/§6). v1 is now fully server-side.
 > 2026-07-06: Added Phase 2 seed review (`scripts/phase2-filter.py`): vision-derived hard gates over live keepers (harbor/deep/border/islands/warm-water/spawn-climate/variety; cold water advisory due to top-10 truncation) writing machine-owned `live/seed-reviews.json`, P2 chips + AI rating blocks + `/api/reviews` in the gallery, and an AI batch-review manifest/ingest loop. See REVIEW-PIPELINE.md §Phase 2.
 > 2026-07-06: Updated wt description: it now opens a named tmux window per lane (ship refit), not a split pane.

@@ -188,6 +188,11 @@ claim, and offer code. **Nothing in v1 may depend on a stand existing.**
   the hook — no `notifyTrade` mixin needed. It carries the completed
   `MerchantOffer` and the villager; the handler removes the sold result from the
   stores and bumps village prosperity. Vanilla trade XP flows as normal.
+- **Buy-offers ride the same rebuild:** a role's buy list (v1: Farmer §4.1.1)
+  becomes items-for-emeralds offers in the same interact-time pass, remaining
+  uses capped by what the treasury can fund today (§3.5 daily volume cap).
+  Sold-to-village goods land in the stores as real resellable stock. This is
+  the early-game emerald faucet.
 - **One economy:** villager offers stay vanilla-`MerchantOffers`; player-run
   stands (Farmer's Market branch, §6) become the player-to-player layer later,
   reading the same stores.
@@ -348,7 +353,7 @@ other roles are downhill.
 |---|---|
 | Vanilla profession | `minecraft:farmer` (composter POI, untouched) |
 | Sells | Wheat, carrots, potatoes, beetroot, bread; seeds. Autumn glut = discount tier. |
-| Buys (villager) | — (producer; needs list empty in v1) |
+| Buys (from players) | Wheat, carrots, potatoes, beetroot at modest treasury-funded prices — **the early-game emerald faucet** (promoted into v1, 2026-07-06). Daily volume cap + treasury funding per §3.5: the village can never pay out more than players put in plus seed/trickle. Bought goods credit the village stores (they're real stock, resold). |
 | Schedule | Dawn: tend fields → midday: deposit + idle at composter → afternoon: tend → dusk: vanilla MEET → night: vanilla REST |
 
 #### 4.1.2 Behaviors (WORK activity additions)
@@ -400,6 +405,9 @@ built around, so keep it.
 - [ ] Farmer death: production drops out of the ledger cleanly; another farmer
       picks up the work with no orphaned state.
 - [ ] Zombified + cured farmer: role reinstalls cleanly.
+- [ ] Farmer buys player crops for emeralds; daily buy volume stops exactly
+      where the treasury cap says (never pays out more than it holds); bought
+      crops appear in stores and are resellable.
 
 ---
 
