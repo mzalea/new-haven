@@ -68,13 +68,15 @@ assert_contains() {
 container_running() {
     docker ps --filter "name=$CONTAINER" --format '{{.Names}}' | grep -qx "$CONTAINER"
 }
+# RCON answering = server fully booted. (Scanning `docker logs` for the boot
+# "Done" line breaks once log rotation drops it.)
 server_done() {
-    docker logs "$CONTAINER" 2>&1 | grep -q 'Done ([0-9.]*s)!'
+    docker exec "$CONTAINER" rcon-cli list >/dev/null 2>&1
 }
 wait_for_server() {
-    echo "Waiting for server to report Done..."
+    echo "Waiting for server to answer on RCON..."
     for _ in $(seq 1 60); do server_done && return 0; sleep 5; done
-    echo "ERROR: server never reached 'Done'." >&2
+    echo "ERROR: server never came up on RCON." >&2
     docker logs --tail 30 "$CONTAINER" >&2; exit 1
 }
 
@@ -111,6 +113,19 @@ done
 assert_contains "farmer spawn discovers a village (role install, §3.1)" \
     "$village" "tier=HAMLET"
 assert_contains "fresh village stores are empty" "$village" "total=0: (empty)"
+
+# The join event fires before the force-loaded chunk's entity storage finishes
+# loading, so @e selectors can lag behind the summon — wait until the farmer is
+# actually selectable before the entity-scoped assertions.
+selectable=""
+for _ in $(seq 1 40); do
+    selectable="$(rc "execute if entity $SEL")"
+    [[ "$selectable" == *"passed"* ]] && break
+    sleep 0.5
+done
+if [[ "$selectable" != *"passed"* ]]; then
+    echo "ERROR: summoned farmer never became selectable." >&2
+fi
 
 # 2. The ledger stocks the stores: 5 spring days at the debug survey
 #    (production 32/day − consumption 4/day = +28/day → 140, Hamlet cap 192),
