@@ -52,7 +52,7 @@ docker compose -f compose.hearthfolk-test.yml exec minecraft-hearthfolk-test rco
 
 ## Vanilla-client tests (Law 6 checks)
 
-Anything the spec claims "reads on a vanilla client" (bobber spike, stand
-rendering, sitting pose) must be verified by joining the test server above
+Anything the spec claims "reads on a vanilla client" (the store-backed trading
+screen, bobber spike, sitting pose) must be verified by joining the test server above
 with a **stock unmodded client** — the dev `runClient` proves nothing there,
 because it has the mod (and its registrations) loaded.
