@@ -71,11 +71,12 @@ Test layers: unit (`dev.sh test`) + seven RCON scripts. Last full sweep:
   DOWN → committed locally, not pushed.
 
 ## Next up (resume here)
-Phase 4 — **talent lines**: implement the W/G/C nodes + three ★capstones, the
-actives row, whistle item, cooldowns, per-talent sounds/particles, collar tint.
-The v0.2 proving nodes (Crop Warden/Shepherd/Thick Fur) get reworked into the
-§5 lines then. Also (Phase 3.5 / feel pass) give the composure bands real
-behaviour now that the framework is proven.
+Phase 4 — **the careers slate** (spec §5 careers model, locked 2026-07-07):
+career plumbing (~10-pt curve, 1pt cross-line commands, one career/dog),
+bark/posture framework, then G → Lead → C → W lines + ritual layer/Pack Howl.
+Brief: `gooddog/PHASE4-BRIEF.md`. The v0.2 proving nodes (Crop Warden/Shepherd/
+Thick Fur) get retired in step 1. Also (Phase 3.5 / feel pass) give the
+composure bands real behaviour now that the framework is proven.
 
 ## Resume commands
 ```
