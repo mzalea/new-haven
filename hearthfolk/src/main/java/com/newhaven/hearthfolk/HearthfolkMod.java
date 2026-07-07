@@ -1,5 +1,6 @@
 package com.newhaven.hearthfolk;
 
+import com.newhaven.hearthfolk.shop.FarmersMarket;
 import com.newhaven.hearthfolk.shop.HearthfolkBlockEntities;
 import com.newhaven.hearthfolk.shop.HearthfolkBlocks;
 import com.newhaven.hearthfolk.shop.HearthfolkItems;
@@ -9,10 +10,10 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 
 /**
- * Entry point. Per Law 6 the client half is content-registration only; all
- * behavior, economy math, and role logic live server-side. Registration of the
- * mod's content (attachments, the shop stand block/BE, memories) is wired here
- * onto the mod bus.
+ * Entry point. v1 is fully server-side (Law 6): the only registered content is
+ * the data attachment; all behavior, economy math, and offer logic ride vanilla.
+ * The shop-stand block/item/BE registrations are parked behind
+ * {@link FarmersMarket#ENABLED} for the Farmer's Market branch (spec §6).
  */
 @Mod(HearthfolkMod.MOD_ID)
 public final class HearthfolkMod {
@@ -20,9 +21,11 @@ public final class HearthfolkMod {
 
     public HearthfolkMod(IEventBus modBus, ModContainer container) {
         HearthfolkAttachments.ATTACHMENTS.register(modBus);
-        HearthfolkBlocks.BLOCKS.register(modBus);
-        HearthfolkItems.ITEMS.register(modBus);
-        HearthfolkBlockEntities.BLOCK_ENTITIES.register(modBus);
+        if (FarmersMarket.ENABLED) {
+            HearthfolkBlocks.BLOCKS.register(modBus);
+            HearthfolkItems.ITEMS.register(modBus);
+            HearthfolkBlockEntities.BLOCK_ENTITIES.register(modBus);
+        }
     }
 
     public static ResourceLocation rl(String path) {

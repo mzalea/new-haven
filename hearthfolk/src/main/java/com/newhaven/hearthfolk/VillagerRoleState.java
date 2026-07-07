@@ -11,11 +11,12 @@ import net.minecraft.resources.ResourceLocation;
  * Villager (server-authoritative; survives save/load and applies to villagers
  * that existed before the mod was installed).
  *
- * <p>This is the {@code hearthfolk:installed} flag from spec §3.2 plus the
- * villager's shop-stand claim (§3.3). {@code role} present means the role
- * chassis has been layered onto the brain at {@code roleVersion}; a bump in the
- * role's version triggers a reinstall on next join. {@code claimedStand} is the
- * world position of the stand this villager deposits to and sells from.
+ * <p>This is the {@code hearthfolk:installed} flag from spec §3.2. {@code role}
+ * present means the role chassis has been layered onto the brain at
+ * {@code roleVersion}; a bump in the role's version triggers a reinstall on
+ * next join. {@code claimedStand} belongs to the parked shop-stand chassis
+ * (Farmer's Market branch, spec §6) — carried for forward compatibility, never
+ * set in v1.
  */
 public record VillagerRoleState(Optional<ResourceLocation> role,
                                 int roleVersion,
