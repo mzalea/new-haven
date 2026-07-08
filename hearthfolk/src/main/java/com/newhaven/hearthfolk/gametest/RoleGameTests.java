@@ -170,4 +170,96 @@ public class RoleGameTests {
         helper.assertValueEqual(FarmWork.carriedSellables(farmer), 0, "sellables left after a deposit");
         helper.succeed();
     }
+
+    @GameTest(template = "arena")
+    public void farmerDeathLeavesStoresIntactAndAReplacementPicksUp(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Villager farmer = farmer(helper, 3, 1, 3);
+        RoleInstaller.install(level, farmer);
+        Village village = VillageRegistry.get(level)
+                .findContaining(farmer.blockPosition()).orElseThrow();
+        village.depositToStores("minecraft:wheat", 20);
+
+        int treasuryBefore = village.economy().treasury();
+        int foodBefore = village.economy().foodStock();
+        int villageCount = VillageRegistry.get(level).count();
+
+        // The farmer dies. Its surplus is already banked in the stores (nothing
+        // to rob, nothing orphaned, §3.3) — the village record is untouched.
+        farmer.discard();
+        helper.assertValueEqual(village.stores().count("minecraft:wheat"), 20,
+                "stores lost stock when the farmer died");
+        helper.assertValueEqual(village.economy().treasury(), treasuryBefore, "treasury moved on death");
+        helper.assertValueEqual(village.economy().foodStock(), foodBefore, "ledger moved on death");
+
+        // A replacement farmer joins the *same* village and takes over the work
+        // — no orphaned state, no duplicate village (§4.1.5).
+        Villager replacement = farmer(helper, 5, 1, 5);
+        RoleInstaller.install(level, replacement);
+        helper.assertTrue(replacement.getData(HearthfolkAttachments.ROLE_STATE).role().isPresent(),
+                "replacement farmer got no role");
+        helper.assertValueEqual(VillageRegistry.get(level).count(), villageCount,
+                "a replacement farmer spawned a duplicate village");
+        helper.assertTrue(VillageRegistry.get(level)
+                        .findContaining(replacement.blockPosition()).orElseThrow().id().equals(village.id()),
+                "replacement joined a different village than the dead farmer's");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void curedFarmerReinstallsRoleIntoTheSameVillage(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Villager farmer = farmer(helper, 3, 1, 3);
+        RoleInstaller.install(level, farmer);
+        Village village = VillageRegistry.get(level)
+                .findContaining(farmer.blockPosition()).orElseThrow();
+        int villageCount = VillageRegistry.get(level).count();
+
+        // Zombification drops the per-entity attachment; on cure the villager
+        // rejoins the world with default state. Model that, then run the join
+        // hook (RoleInstaller.install) — the role must reinstall cleanly into the
+        // existing village, not spawn a fresh one (§4.1.5 zombify round-trip).
+        farmer.setData(HearthfolkAttachments.ROLE_STATE,
+                com.newhaven.hearthfolk.VillagerRoleState.DEFAULT);
+        helper.assertTrue(farmer.getData(HearthfolkAttachments.ROLE_STATE).role().isEmpty(),
+                "cleared role state did not take");
+
+        RoleInstaller.install(level, farmer);
+        helper.assertTrue(farmer.getData(HearthfolkAttachments.ROLE_STATE)
+                        .isInstalled(RoleInstaller.FARMER, RoleInstaller.FARMER_VERSION),
+                "role did not reinstall on the cured farmer");
+        helper.assertValueEqual(VillageRegistry.get(level).count(), villageCount,
+                "cure created a duplicate village");
+        helper.assertTrue(VillageRegistry.get(level)
+                        .findContaining(farmer.blockPosition()).orElseThrow().id().equals(village.id()),
+                "cured farmer bound to a different village");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void wakeReconciliationFastForwardsAndSettlesStores(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Villager farmer = farmer(helper, 3, 1, 3);
+        RoleInstaller.install(level, farmer);
+        Village village = VillageRegistry.get(level)
+                .findContaining(farmer.blockPosition()).orElseThrow();
+
+        // A village left unvisited resolves its days in closed form on wake
+        // (§3.6). Fast-forward five days against the debug survey and assert the
+        // per-item stores settle to exactly the ledger's aggregate — the
+        // conservation invariant the whole reconciliation rests on.
+        long start = village.economy().lastSimulatedDay();
+        village.reconcileTo(start + 5,
+                new com.newhaven.hearthfolk.economy.EnvironmentSurvey(64, 1, 1),
+                com.newhaven.hearthfolk.economy.Season.SPRING,
+                com.newhaven.hearthfolk.economy.LedgerConfig.DEFAULT,
+                com.newhaven.hearthfolk.role.farmer.FarmerStock.TABLE);
+
+        helper.assertValueEqual((int) (village.economy().lastSimulatedDay() - start), 5,
+                "wake did not advance the ledger by the elapsed days");
+        helper.assertValueEqual(village.stores().total(), village.economy().foodStock(),
+                "stores did not settle to the ledger aggregate on wake");
+        helper.assertTrue(village.economy().foodStock() > 0, "five fed days produced no surplus");
+        helper.succeed();
+    }
 }

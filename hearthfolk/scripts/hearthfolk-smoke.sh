@@ -197,6 +197,29 @@ after_work="$(rc "$AT_PLOT hearthfolk stores")"
 assert_contains "deposited crops join the village stores (§3.3)" \
     "$after_work" "minecraft:wheat=63"
 
+# 9. Farmer death → a replacement picks up with no orphaned state (§4.1.5). The
+#    village record persists in SavedData independent of any villager; a new
+#    farmer joining the same plot discovers the *same* village and its stores.
+rc "kill $SEL" >/dev/null
+rc "summon minecraft:villager $FARMER_X $FARMER_Y $FARMER_Z {Tags:[\"$TAG_FARMER\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:1b,Silent:1b,VillagerData:{type:\"minecraft:plains\",profession:\"minecraft:farmer\",level:1}}" >/dev/null
+replaced=""
+for _ in $(seq 1 40); do
+    replaced="$(rc "$AT_PLOT hearthfolk stores")"
+    [[ "$replaced" == *"tier="* ]] && break
+    sleep 0.5
+done
+assert_contains "the village and its stores survive the farmer's death (§4.1.5)" \
+    "$replaced" "minecraft:wheat=63"
+# The replacement must be a real role villager: its offers rebuild from the
+# inherited stores (63 wheat / batch 4 = 15 uses).
+for _ in $(seq 1 40); do
+    [[ "$(rc "execute if entity $SEL")" == *"passed"* ]] && break
+    sleep 0.5
+done
+reoffers="$(rc "$AT_PLOT hearthfolk offers $SEL")"
+assert_contains "the replacement farmer sells from the inherited stores (§4.1.5)" \
+    "$reoffers" "sells 4x minecraft:wheat for 1 emerald(s), uses 15"
+
 # --- teardown --------------------------------------------------------------
 rc "time set 6000" >/dev/null || true
 rc "kill @e[tag=$TAG_FARMER]" >/dev/null || true

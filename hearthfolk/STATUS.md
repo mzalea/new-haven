@@ -65,31 +65,45 @@ for the Farmer's Market branch (spec §6).
   invariants (incl. `withBuy` food-in/emeralds-out clamp), `VillageStores` item
   conservation under random op sequences, `OfferBuilder` never-oversell + price
   monotonicity + buy-payout-never-exceeds-budget, FarmPlan, DayClock.
-- **Verified live** — `scripts/hearthfolk-smoke.sh` (RCON) **19/19**: summon
+- **§4.1 acceptance — automated** (`gametest/RoleGameTests`) — the checks that
+  stand on the current architecture: farmer death leaves the stores intact and a
+  replacement joins the same village (no orphaned state, §4.1.5); a cured
+  (zombify round-trip) farmer reinstalls its role into the same village, no
+  duplicate; wake reconciliation fast-forwards the ledger and settles
+  `stores.total() == foodStock`. Compile-clean; the death→replacement path is
+  also in the RCON smoke.
+- **Verified live** — `scripts/hearthfolk-smoke.sh` (RCON) **21/21**: summon
   farmer → village + empty stores discovered → 5 simulated ledger days stock
   the stores per the stock table → sell+buy offers rebuild (uses = stock/batch;
   buy uses capped by min(treasury, daily cap)) → forced sell decrements stores +
   credits treasury → forced buy stocks crops + debits treasury → buy budget
   shrinks by the spend → a farmer carrying a harvest at a work band deposits it
-  into the stores (WORK beat).
+  into the stores (WORK beat) → farmer death, replacement inherits the village +
+  stores and sells from them.
 - **Parked (in-tree, compiling, gated off)** — `ShopStandBlock` + BE,
   `ShopClaim`/`StandClaims`, stand GameTests (self-skip while parked), stand
   assets moved to `parked/farmers-market/` so the jar ships no client files.
 
 ## Next up (resume here)
 
-**Fire the overnight brief:** [notes/hearthfolk-overnight.md](../notes/hearthfolk-overnight.md)
-— its precondition (stores refactor green: JUnit + rewritten RCON smoke) is met.
-Items 1 (buy-offers) and 2 (WORK deposit beat) have landed; the queue continues:
+The overnight brief's queue (buy-offers → WORK deposit beat → §4.1 acceptance
+automation) has landed. What remains needs the human, a real client, or an
+unbuilt subsystem:
 
-2b. **WORK theater — visual beats** — the walk/tend/fireside pathfinding that
+1. **WORK theater — visual beats** — the walk/tend/fireside pathfinding that
    makes the deposit beat *look* natural currently rides vanilla farmer AI.
    Needs the real-client morning pass to judge whether that reads, and to decide
-   whether a `TendCrops`/`SeekHeat` layer is worth adding on top (out of scope
-   overnight per the brief).
-3. **Finish §4.1 acceptance** — winter idle, fast-forward wake reconciliation,
-   farmer-death ledger cleanup, zombify round-trip, Tidal Towns compat,
-   hibernation profiler check.
+   whether a `TendCrops`/`SeekHeat` layer is worth adding on top.
+2. **Live on-wake reconcile trigger + real environment survey** — the ledger
+   fast-forward math is proven (`simulate`, `LedgerTest`, the wake GameTest), but
+   the *live* trigger that reconciles a village when a player re-enters the
+   bubble is deliberately **not** wired to fake numbers: it's blocked on the real
+   §3.5 environment survey (hydrated-farmland scan), still unbuilt. That survey
+   is the next real Farmer subsystem — it also unblocks live seasonal yields.
+3. **Acceptance needing a client / structure mods / profiler** — farmer visibly
+   tends/walks/deposits; winter fields idle + fireside (needs Serene Seasons);
+   ~vanilla-only cost with no players (profiler); works in a Tidal Towns / Towns
+   and Towers village.
 4. **Then** Fisher (§4.2, incl. the bobber mixin experiment) → Forester (§4.3),
    sequencing per [notes/hearthfolk-roles.md](../notes/hearthfolk-roles.md).
 
@@ -97,11 +111,15 @@ Items 1 (buy-offers) and 2 (WORK deposit beat) have landed; the queue continues:
 
 - **GameTest execution blocked here** — `runGameTestServer` hangs on moddev/NFRT
   asset fetch (dead IPv6 route to piston-meta; NFRT stalls where `curl -4`
-  works). Tests are written + compile-clean; run `./dev.sh gametest` where that
-  fetch completes. RCON smoke is the working gate meanwhile.
-- **`/hearthfolk simulate` uses a fixed debug survey** (capacity 64 / 1 worker /
-  1 mouth) — the real environment survey (§3.5 hydrated-farmland scan) isn't
-  built yet; it lands with WORK theater/acceptance.
+  works). Tests are written + compile-clean (incl. the four new §4.1 acceptance
+  GameTests); run `./dev.sh gametest` where that fetch completes. RCON smoke is
+  the working gate meanwhile.
+- **Real environment survey (§3.5) is the next Farmer subsystem** — `simulate`
+  uses a fixed debug survey (capacity 64 / 1 worker / 1 mouth); the real
+  hydrated-farmland scan isn't built. It's the blocker on wiring the **live
+  on-wake reconcile trigger** with honest numbers (the `TheaterDriver` runs the
+  deposit beat but deliberately does *not* reconcile, to avoid baking fake survey
+  numbers into gameplay) and on live seasonal yields.
 - **DayClock is load-bearing** — pack runs a stretched Better Days day
   (25m/10m, §3.7). `DayClock` works in dayTime (0–24000) space so bands are
   unaffected, but all schedule constants must keep routing through it.
