@@ -27,7 +27,10 @@ public final class DogRegenTicker {
         if (!t.bonded() || dog.getHealth() >= dog.getMaxHealth()) {
             return;
         }
-        long ticksSinceFed = dog.level().getGameTime() - t.lastFedTime();
+        // lastFedTime 0 means never fed — without this a young world (game time
+        // still inside the fed window) treats every never-fed dog as just-fed.
+        long ticksSinceFed = t.lastFedTime() <= 0
+                ? -1 : dog.level().getGameTime() - t.lastFedTime();
         double heal = DogRegen.healPerInterval(
                 t.bond(), GoodDogConfig.BOND_MAX.get(),
                 ticksSinceFed, GoodDogConfig.REGEN_FED_WINDOW_TICKS.get(),
