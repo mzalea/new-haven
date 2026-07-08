@@ -7,6 +7,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.newhaven.gooddog.patrol.HoldManager;
 import com.newhaven.gooddog.patrol.InterceptSystem;
+import com.newhaven.gooddog.trail.Lead;
 import com.newhaven.gooddog.signals.DogSignal;
 import com.newhaven.gooddog.signals.DogSignals;
 import com.newhaven.gooddog.skills.ComposureBand;
@@ -20,12 +21,15 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -138,7 +142,15 @@ public final class GoodDogCommands {
                 .then(Commands.literal("intercept")
                         .then(Commands.argument("dog", EntityArgument.entity())
                                 .then(Commands.argument("target", EntityArgument.entity())
-                                        .executes(GoodDogCommands::intercept)))));
+                                        .executes(GoodDogCommands::intercept))))
+                .then(Commands.literal("lead")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::leadStatus)
+                                .then(Commands.literal("stop")
+                                        .executes(GoodDogCommands::leadStop))
+                                .then(Commands.argument("follower", EntityArgument.entity())
+                                        .then(Commands.argument("to", Vec3Argument.vec3())
+                                                .executes(GoodDogCommands::leadStart))))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -537,6 +549,47 @@ public final class GoodDogCommands {
                     Component.literal("Dog is sitting (passive) — it won't engage"));
         }
         return r == InterceptSystem.Result.INTERCEPTED ? 1 : 0;
+    }
+
+    /** Shared Lead behavior (§5): debug start on the same path Courier/Lead Home use. */
+    private static int leadStart(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (!(EntityArgument.getEntity(ctx, "follower") instanceof LivingEntity follower)) {
+            throw NOT_A_MOB.create();
+        }
+        Vec3 to = Vec3Argument.getVec3(ctx, "to");
+        Lead.start(dog, follower, to, "debug");
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s leads %s to (%d, %d, %d)", dog.getName().getString(),
+                follower.getName().getString(), (int) to.x, (int) to.y, (int) to.z)), true);
+        return 1;
+    }
+
+    private static int leadStatus(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Lead.Guide guide = Lead.guiding(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(guide == null
+                ? dog.getName().getString() + " — not leading"
+                : String.format("%s — leading %s to (%d, %d, %d), %s",
+                        dog.getName().getString(), guide.follower().getName().getString(),
+                        (int) guide.destination().x, (int) guide.destination().y,
+                        (int) guide.destination().z,
+                        guide.waiting() ? "waiting for them" : "trotting ahead")), false);
+        return guide != null ? 1 : 0;
+    }
+
+    private static int leadStop(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (Lead.stop(dog, "stopped by command")) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " stopped leading"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not leading anyone"));
+        return 0;
     }
 
     private GoodDogCommands() {}

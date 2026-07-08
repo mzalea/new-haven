@@ -30,6 +30,10 @@ public final class SkillGoalManager {
     /** Slot for career-line job goals (see priority note above). */
     public static final int JOB_PRIORITY = 7;
 
+    // Working-dog arbitration outranks vanilla sit (slot 2): see DogWork for
+    // the owner-offline auto-sit quirk this neutralizes.
+    public static final int WORK_PRIORITY = 1;
+
     // Composure bands attach here — far below vanilla's slots 1–10 and inert
     // (canUse=false) in Phase 3, so the level-gated framework can never fight
     // vanilla follow/sit or cause sit-flicker while behaviours are tuned.
@@ -50,6 +54,12 @@ public final class SkillGoalManager {
 
         boolean tame = dog.isTame();
         DogTraining t = tame ? dog.getData(ModAttachments.DOG_TRAINING) : DogTraining.DEFAULT;
+
+        // Every tame dog can be put to work; the goal is inert unless a system
+        // has claimed the dog's legs (DogWork).
+        if (tame) {
+            dog.goalSelector.addGoal(WORK_PRIORITY, new WorkingDogGoal(dog));
+        }
 
         // Career-line goals (Phase 4 steps 3–6) attach here from t.unlockedSkills().
 

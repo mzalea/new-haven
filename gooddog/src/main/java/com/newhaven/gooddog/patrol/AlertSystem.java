@@ -92,6 +92,7 @@ public final class AlertSystem {
 
         LivingEntity owner = dog.getOwner();
         if (owner != null) {
+            com.newhaven.gooddog.skills.DogWork.claim(dog, 60);
             dog.getNavigation().moveTo(owner, 1.2);
         } else {
             dog.getNavigation().stop();

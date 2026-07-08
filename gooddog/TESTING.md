@@ -96,6 +96,24 @@ cd gooddog && ./dev.sh deploy
 cd .. && ./scripts/gooddog-patrol.sh
 ```
 
+### Shared Lead behavior — `scripts/gooddog-lead.sh`
+
+Phase 4 step 4 (DOG_MOD_SPEC §5 "Shared behavior: Lead"). The guide dog keeps
+its AI (it must pathfind); the follower is an armor stand the test teleports
+to simulate following and lagging. Proves: the trot-ahead starts on
+`/gooddog lead <dog> <follower> <x y z>`, the dog waits when the follower
+lags past `leadLagDistance`, resumes inside `leadResumeDistance`, and the
+guide completes when the *follower* reaches the waypoint; plus stop-on-command
+and the log trace. Long guides walk in ~12-block legs (a wolf's pathfinder
+only reaches its follow range). Rides on `WorkingDogGoal`/`DogWork` goal
+arbitration — vanilla's sit-when-ordered goal auto-runs for owner-offline
+tamed mobs and would otherwise stop mod-driven navigation every tick.
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-lead.sh
+```
+
 ### Pack roster — `scripts/gooddog-pack.sh`
 
 Phase 3 System 1 (DOG_MOD_SPEC §6). Summons four dogs under one owner UUID so

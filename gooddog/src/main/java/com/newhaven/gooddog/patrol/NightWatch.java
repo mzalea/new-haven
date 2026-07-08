@@ -5,6 +5,7 @@ import com.newhaven.gooddog.GoodDogConfig;
 import com.newhaven.gooddog.GoodDogMod;
 import com.newhaven.gooddog.ModAttachments;
 import com.newhaven.gooddog.signals.DogSignals;
+import com.newhaven.gooddog.skills.DogWork;
 import com.newhaven.gooddog.skills.Skill;
 import java.util.List;
 import java.util.Map;
@@ -69,6 +70,7 @@ public final class NightWatch {
         // Move to meet the intruder at the edge; Alert (if trained) handles the
         // warning escalation from here — the watch never adds damage of its own.
         Mob nearest = intruders.get(0);
+        DogWork.claim(dog, SCAN_INTERVAL * 2);
         dog.getNavigation().moveTo(nearest.getX(), nearest.getY(), nearest.getZ(), 1.2);
     }
 
@@ -80,6 +82,7 @@ public final class NightWatch {
         double angle = dog.getRandom().nextDouble() * Math.PI * 2;
         double r = radius * (0.6 + 0.3 * dog.getRandom().nextDouble());
         Vec3 point = Vec3.atCenterOf(home).add(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+        DogWork.claim(dog, SCAN_INTERVAL * 2);
         dog.getNavigation().moveTo(point.x, point.y, point.z, 0.8);
     }
 

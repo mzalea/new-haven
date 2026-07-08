@@ -41,6 +41,11 @@ public final class GoodDogConfig {
     public static final ModConfigSpec.IntValue HOLD_BREAK_HITS;
     public static final ModConfigSpec.IntValue NIGHT_WATCH_RADIUS;
 
+    public static final ModConfigSpec.DoubleValue LEAD_SPEED;
+    public static final ModConfigSpec.IntValue LEAD_LAG_DISTANCE;
+    public static final ModConfigSpec.IntValue LEAD_RESUME_DISTANCE;
+    public static final ModConfigSpec.DoubleValue LEAD_ARRIVE_DISTANCE;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -117,6 +122,17 @@ public final class GoodDogConfig {
                 .defineInRange("holdBreakHits", 2, 1, 20);
         NIGHT_WATCH_RADIUS = b.comment("Night watch: radius (blocks) around home a stationed patrol dog guards at night.")
                 .defineInRange("nightWatchRadius", 16, 4, 64);
+        b.pop();
+
+        b.push("lead");
+        LEAD_SPEED = b.comment("Lead: the guide dog's trot-ahead speed modifier.")
+                .defineInRange("leadSpeed", 1.1, 0.1, 3.0);
+        LEAD_LAG_DISTANCE = b.comment("Lead: the dog waits when the follower falls this many blocks behind.")
+                .defineInRange("leadLagDistance", 10, 2, 64);
+        LEAD_RESUME_DISTANCE = b.comment("Lead: the dog trots on once the follower closes back inside this distance.")
+                .defineInRange("leadResumeDistance", 6, 1, 63);
+        LEAD_ARRIVE_DISTANCE = b.comment("Lead: the guide is complete when the follower is this close to the waypoint.")
+                .defineInRange("leadArriveDistance", 2.5, 0.5, 16.0);
         b.pop();
 
         SPEC = b.build();

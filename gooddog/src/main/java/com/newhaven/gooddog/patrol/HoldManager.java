@@ -53,6 +53,11 @@ public final class HoldManager {
 
     private static final Map<Wolf, Hold> HOLDS = new WeakHashMap<>();
 
+    static {
+        // A pinning dog owns its legs (see DogWork: owner-offline auto-sit).
+        com.newhaven.gooddog.skills.DogWork.registerBusyCheck(dog -> holding(dog) != null);
+    }
+
     /** Start a pin. Validations mirror §5 G3 exactly. */
     public static StartResult start(Wolf dog, Mob target) {
         if (!dog.getData(ModAttachments.DOG_TRAINING).hasSkill(Skills.TAKE_HOLD)) {

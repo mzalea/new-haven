@@ -78,6 +78,7 @@ public final class InterceptSystem {
         LivingEntity protectee = dog.getOwner() != null ? dog.getOwner() : dog;
         Vec3 line = protectee.position().subtract(threat.position());
         Vec3 blockPoint = threat.position().add(line.scale(0.5));
+        com.newhaven.gooddog.skills.DogWork.claim(dog, 60);
         dog.getNavigation().moveTo(blockPoint.x, blockPoint.y, blockPoint.z, 1.5);
         // The knock: off-line, zero damage. Control, not DPS.
         threat.knockback(1.2, line.x, line.z);

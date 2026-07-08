@@ -10,12 +10,15 @@ career lock + cross-line commands, retraining ceremony (biscuit + night at
 home), v0.2 proving nodes retired. Step 2 **bark + posture framework landed &
 green** — the shared signal enum (postures = threats, barks = status) both G
 and C consume. Step 3 **G line landed & green** — Alert / Intercept /
-★Take Hold + the stationed-at-home night watch. Next: shared Lead → C → W
-lines + ritual layer per `gooddog/PHASE4-BRIEF.md`.
+★Take Hold + the stationed-at-home night watch. Step 4 **shared Lead landed &
+green** — the trot-ahead guide (lag-wait, look-back, follower-arrival finish)
+Courier and Lead Home will invoke, plus the `DogWork`/`WorkingDogGoal`
+arbitration that makes mod-driven navigation survive vanilla's owner-offline
+auto-sit. Next: the C → W lines + ritual layer per `gooddog/PHASE4-BRIEF.md`.
 
 ## Built & verified (all green)
-Test layers: unit (`dev.sh test`) + ten RCON scripts. Last full sweep
-(162 assertions):
+Test layers: unit (`dev.sh test`) + eleven RCON scripts. Last full sweep
+(173 assertions):
 - unit tests — LevelCurve (incl. §5 points curve), DogRegen, CareMath,
   ComposureBand (all pass)
 - `gooddog-smoke.sh` — 20 (spine: XP curve, points curve, unlock matrix on the
@@ -28,6 +31,8 @@ Test layers: unit (`dev.sh test`) + ten RCON scripts. Last full sweep
 - `gooddog-patrol.sh` — 27 (Phase 4 step 3: three threat postures, single
   lunge + cooldown + heel, passive warn-only, intercept bodyblock/cooldown/
   refusals, Take Hold pin/break/boss-refusal, night watch)
+- `gooddog-lead.sh` — 11 (Phase 4 step 4: trot-ahead legs, lag-wait, resume,
+  follower-arrival completion, stop on command, log trace)
 - `gooddog-pack.sh` — 24 (System 1)
 - `gooddog-care.sh` — 14 (System 4)
 - `gooddog-composure.sh` — 9 (System 5)
@@ -69,6 +74,18 @@ Test layers: unit (`dev.sh test`) + ten RCON scripts. Last full sweep
    camp edge, warns in posture language, wakes sleepers (wake path needs a
    real player → manual pass). Commands: `hold <dog> [target]`, `release`,
    `intercept <dog> <target>`.
+3. **Shared Lead** (`trail/Lead`, §5) — trot-ahead guide built once for
+   Courier delivery + ★Lead Home: ~12-block legs toward the destination (a
+   wolf's pathfinder only reaches its follow range), waits past
+   `leadLagDistance`, look-back beats, resumes inside `leadResumeDistance`,
+   completes when the *follower* reaches the waypoint. Command:
+   `lead <dog> [<follower> <x y z>|stop]`.
+   **`DogWork` + `WorkingDogGoal` (priority 1, MOVE+JUMP)**: vanilla
+   `SitWhenOrderedToGoal.canUse()` returns true whenever a tamed mob's owner
+   is null — an offline owner's dog auto-sits and `navigation.stop()`s every
+   restart, killing mod-driven pathing (exactly when night watch/courier
+   run). Every system that drives navigation registers work; the goal holds
+   the legs so vanilla sit can't.
 
 ### Phase 3 systems
 1. **Pack roster** (`PackRoster`, §6) — bond act (tame ≠ bond), party cap
@@ -131,9 +148,9 @@ Test layers: unit (`dev.sh test`) + ten RCON scripts. Last full sweep
   DOWN → committed locally, not pushed.
 
 ## Next up (resume here)
-Phase 4 step 4 — **shared Lead behavior** (trot-ahead guide with lag-wait +
-look-back; built once, invoked by Courier delivery and Lead Home), then the
-C → W lines + ritual layer/Pack Howl per `gooddog/PHASE4-BRIEF.md`.
+Phase 4 step 5 — **C line: Scout, Courier, ★Lead Home + rescue whistle**
+(Courier also closes the Phase 3 satchel-drop stub in `Revival`), then the
+W line + ritual layer/Pack Howl per `gooddog/PHASE4-BRIEF.md`.
 Also still queued (Phase 3.5 / feel pass): give the composure bands real
 behaviour now that the framework is proven.
 
@@ -142,7 +159,7 @@ behaviour now that the framework is proven.
 cd ~/worktrees/feat/gooddog-phase-1/gooddog
 ./dev.sh test                        # unit layer
 ./dev.sh deploy                      # build jar + (re)start test server :25800
-cd .. && for s in smoke careers signals patrol pack care composure revival regen persistence; do \
+cd .. && for s in smoke careers signals patrol lead pack care composure revival regen persistence; do \
   ./scripts/gooddog-$s.sh; done      # full RCON sweep
 ```
 
