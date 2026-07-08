@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -92,10 +93,11 @@ public final class HearthfolkCommands {
             }
             items.append(e.getKey()).append('=').append(e.getValue());
         }
-        reply(source, String.format("village %s tier=%s treasury=%d day=%d stores total=%d: %s",
+        reply(source, String.format(
+                "village %s tier=%s treasury=%d buyBudget=%d day=%d stores total=%d: %s",
                 shortId(village), village.economy().tier(), village.economy().treasury(),
-                village.economy().lastSimulatedDay(), village.stores().total(),
-                items.length() == 0 ? "(empty)" : items));
+                village.buyBudgetToday(LedgerConfig.DEFAULT), village.economy().lastSimulatedDay(),
+                village.stores().total(), items.length() == 0 ? "(empty)" : items));
         return 1;
     }
 
@@ -143,8 +145,9 @@ public final class HearthfolkCommands {
         reply(source, "offers rebuilt: " + specs.size());
         for (int i = 0; i < specs.size(); i++) {
             OfferSpec spec = specs.get(i);
-            reply(source, String.format("offer %d: %dx %s for %d emerald(s), uses %d",
-                    i, spec.batchSize(), spec.itemId(), spec.emeraldCost(), spec.uses()));
+            reply(source, String.format("offer %d: %s %dx %s for %d emerald(s), uses %d",
+                    i, spec.buy() ? "buys" : "sells",
+                    spec.batchSize(), spec.itemId(), spec.emeraldCost(), spec.uses()));
         }
         return specs.size();
     }
@@ -181,9 +184,13 @@ public final class HearthfolkCommands {
             villager.setTradingPlayer(null);
         }
 
-        String itemId = BuiltInRegistries.ITEM.getKey(offer.getResult().getItem()).toString();
-        reply(source, String.format("traded offer %d: %dx %s for %d emerald(s); stores %s=%d treasury=%d",
-                index, offer.getResult().getCount(), itemId, offer.getCostA().getCount(),
+        // For a buy offer the crop is the cost slot (result is emeralds); for a
+        // sell it's the result. Report the crop's stores count either way.
+        boolean isBuy = offer.getResult().is(Items.EMERALD);
+        Item traded = (isBuy ? offer.getCostA() : offer.getResult()).getItem();
+        String itemId = BuiltInRegistries.ITEM.getKey(traded).toString();
+        reply(source, String.format("traded offer %d (%s): stores %s=%d treasury=%d",
+                index, isBuy ? "buy" : "sell",
                 itemId, village.stores().count(itemId), village.economy().treasury()));
         return 1;
     }

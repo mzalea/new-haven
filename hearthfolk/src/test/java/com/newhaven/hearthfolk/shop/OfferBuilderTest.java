@@ -87,4 +87,52 @@ class OfferBuilderTest {
         assertThrows(IllegalArgumentException.class,
                 () -> OfferBuilder.build(Map.of(), TABLE, 0, ProsperityTier.HAMLET));
     }
+
+    // --- buy offers (§3.4/§4.1.1) ------------------------------------------
+
+    private static final StockTable BUY = new StockTable(List.of(
+            new StockTable.Entry("minecraft:wheat", 1, 4, 1),
+            new StockTable.Entry("minecraft:carrot", 1, 4, 1),
+            new StockTable.Entry("minecraft:potato", 1, 4, 1),
+            new StockTable.Entry("minecraft:beetroot", 1, 4, 1)));
+
+    @Test
+    void buyOffersAreFlaggedAndPayFromBudget() {
+        List<OfferSpec> buys = OfferBuilder.buildBuys(BUY, 8);
+        assertEquals(4, buys.size(), "an even budget funds every buy entry");
+        for (OfferSpec buy : buys) {
+            assertTrue(buy.buy(), "buildBuys must flag every offer as a buy");
+            assertEquals(2, buy.uses(), "share 2 / price 1 = 2 uses");
+        }
+    }
+
+    @Test
+    void totalBuyPayoutNeverExceedsTheBudget() {
+        // Every budget from empty to well-funded: the sum of what the village
+        // could pay out across all buy offers must stay within the budget —
+        // the structural kill of villager-emerald printing.
+        for (int budget = 0; budget <= 200; budget++) {
+            int payout = 0;
+            for (OfferSpec buy : OfferBuilder.buildBuys(BUY, budget)) {
+                payout += buy.emeraldVolume();
+            }
+            assertTrue(payout <= budget,
+                    "buy payout " + payout + " exceeded budget " + budget);
+        }
+    }
+
+    @Test
+    void zeroOrNegativeBudgetYieldsNoBuyOffers() {
+        assertTrue(OfferBuilder.buildBuys(BUY, 0).isEmpty(), "no budget, no buy offers");
+        assertTrue(OfferBuilder.buildBuys(BUY, -5).isEmpty(), "negative budget is empty, not an error");
+    }
+
+    @Test
+    void aBudgetTooThinForAnyBatchBuysNothing() {
+        // Four entries priced at 1 each; a budget of 3 can't fund all four but
+        // never over-funds: at most 3 emeralds of buy volume, no fractional use.
+        List<OfferSpec> buys = OfferBuilder.buildBuys(BUY, 3);
+        int payout = buys.stream().mapToInt(OfferSpec::emeraldVolume).sum();
+        assertTrue(payout <= 3, "thin budget over-funded buys");
+    }
 }

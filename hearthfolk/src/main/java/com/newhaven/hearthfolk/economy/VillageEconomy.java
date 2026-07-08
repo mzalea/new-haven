@@ -50,4 +50,21 @@ public record VillageEconomy(int treasury, int foodStock, long lastSimulatedDay)
                 Math.max(0, foodStock - Math.max(0, foodSold)),
                 lastSimulatedDay);
     }
+
+    /**
+     * A completed player <em>sell</em> to the village — the buy-offer path
+     * (§3.4/§4.1.1): the player's crops enter the stores as resellable stock
+     * and the treasury pays the emeralds out. The village can only spend
+     * emeralds it holds, so the payout is clamped to the treasury; the caller
+     * ({@link com.newhaven.hearthfolk.village.Village#applyBuy}) sizes offer
+     * uses so this clamp never actually bites. Treasury stays ≥ 0 — the
+     * structural kill of the villager-emerald-printing exploit.
+     */
+    public VillageEconomy withBuy(int foodBought, int emeraldsPaid) {
+        int paid = Math.min(Math.max(0, emeraldsPaid), treasury);
+        return new VillageEconomy(
+                treasury - paid,
+                foodStock + Math.max(0, foodBought),
+                lastSimulatedDay);
+    }
 }

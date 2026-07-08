@@ -52,12 +52,24 @@ public final class TradeHooks {
 
         MerchantOffer offer = event.getMerchantOffer();
         ItemStack result = offer.getResult();
-        String itemId = BuiltInRegistries.ITEM.getKey(result.getItem()).toString();
-        village.applyTrade(itemId, result.getCount(), emeraldsPaid(offer));
+        if (result.is(Items.EMERALD)) {
+            // Buy-offer (§3.4/§4.1.1): the player sold crops to the village.
+            // The crops arrive as resellable stock; the treasury pays out the
+            // emeralds the offer promised.
+            ItemStack crop = cropCost(offer);
+            if (!crop.isEmpty()) {
+                String itemId = BuiltInRegistries.ITEM.getKey(crop.getItem()).toString();
+                village.applyBuy(itemId, crop.getCount(), result.getCount());
+            }
+        } else {
+            // Sell-offer: the player bought crops from the stores.
+            String itemId = BuiltInRegistries.ITEM.getKey(result.getItem()).toString();
+            village.applyTrade(itemId, result.getCount(), emeraldsPaid(offer));
+        }
         registry.setDirty();
     }
 
-    /** Emeralds the player handed over across both cost slots. */
+    /** Emeralds the player handed over across both cost slots (a sell). */
     private static int emeraldsPaid(MerchantOffer offer) {
         int total = 0;
         if (offer.getCostA().is(Items.EMERALD)) {
@@ -67,5 +79,13 @@ public final class TradeHooks {
             total += offer.getCostB().getCount();
         }
         return total;
+    }
+
+    /** The non-emerald cost slot of a buy offer — the crops the player brings. */
+    private static ItemStack cropCost(MerchantOffer offer) {
+        if (!offer.getCostA().isEmpty() && !offer.getCostA().is(Items.EMERALD)) {
+            return offer.getCostA();
+        }
+        return offer.getCostB();
     }
 }

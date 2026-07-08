@@ -139,12 +139,19 @@ assert_contains "surplus distributed into wheat by the stock table" \
 assert_contains "surplus distributed into carrots by the stock table" \
     "$stores" "minecraft:carrot=32"
 
-# 3. Offers rebuild from actual stock: wheat 43 / batch 4 = 10 uses.
+# 3. Offers rebuild from actual stock: 5 sell offers (one per stocked item) plus
+#    4 treasury-funded buy offers (§3.4/§4.1.1). Wheat 43 / batch 4 = 10 uses.
+#    Buy budget = min(treasury 21, dailyBuyCap 8) = 8, split 4 ways → 2 uses each.
 offers="$(rc "$AT_PLOT hearthfolk offers $SEL")"
-assert_contains "offers rebuild from stores (one per stocked item, §3.4)" \
-    "$offers" "offers rebuilt: 5"
-assert_contains "wheat offer has remaining uses = stock/batch" \
-    "$offers" "4x minecraft:wheat for 1 emerald(s), uses 10"
+assert_contains "sell + buy offers rebuild from stores (§3.4)" \
+    "$offers" "offers rebuilt: 9"
+assert_contains "wheat sell offer has remaining uses = stock/batch" \
+    "$offers" "sells 4x minecraft:wheat for 1 emerald(s), uses 10"
+assert_contains "buy offer appears, uses capped by the treasury-funded budget (§4.1.1)" \
+    "$offers" "buys 4x minecraft:wheat for 1 emerald(s), uses 2"
+stores_budget="$(rc "$AT_PLOT hearthfolk stores")"
+assert_contains "buy budget = min(treasury, daily cap) (§3.5)" \
+    "$stores_budget" "buyBudget=8"
 
 # 4. A completed trade (real notifyTrade → TradeWithVillagerEvent) decrements
 #    the stores and credits the treasury (seed 16 + trickle 5 + 1 emerald paid).
@@ -158,6 +165,21 @@ assert_contains "treasury credited with the emeralds paid (§3.5)" \
 offers2="$(rc "$AT_PLOT hearthfolk offers $SEL")"
 assert_contains "offers visibly shrink after the sale (items sell out, §3.4)" \
     "$offers2" "4x minecraft:wheat for 1 emerald(s), uses 9"
+
+# 6. The buy faucet (§3.4/§4.1.1): a completed buy offer (index 5 = the first
+#    buy, wheat) puts the player's crops into the stores as resellable stock and
+#    pays out one emerald. Treasury 22 − 1 = 21; wheat stores 39 + 4 = 43.
+buy="$(rc "$AT_PLOT hearthfolk trade $SEL 5")"
+assert_contains "bought crops land in the stores as resellable stock (§4.1.1)" \
+    "$buy" "stores minecraft:wheat=43"
+assert_contains "the village pays out emeralds from the treasury for a buy (§3.5)" \
+    "$buy" "treasury=21"
+
+# 7. Today's buy spend charges against the daily cap: budget 8 − 1 spent = 7,
+#    and it stays clamped to the (now lower) treasury on the next rebuild.
+after_buy="$(rc "$AT_PLOT hearthfolk stores")"
+assert_contains "the daily buy budget shrinks by what was spent (§3.5 volume cap)" \
+    "$after_buy" "buyBudget=7"
 
 # --- teardown --------------------------------------------------------------
 rc "kill @e[tag=$TAG_FARMER]" >/dev/null || true

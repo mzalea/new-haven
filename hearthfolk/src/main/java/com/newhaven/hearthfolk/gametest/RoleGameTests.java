@@ -108,4 +108,40 @@ public class RoleGameTests {
                 "treasury credited with the emeralds paid");
         helper.succeed();
     }
+
+    @GameTest(template = "arena")
+    public void buyOfferPaysTreasuryAndStocksBoughtCrops(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Villager farmer = farmer(helper, 3, 1, 3);
+        RoleInstaller.install(level, farmer);
+        Village village = VillageRegistry.get(level)
+                .findContaining(farmer.blockPosition()).orElseThrow();
+
+        // A seed-treasury village with no stock: no sell offers, but the buy
+        // faucet is open (§3.4/§4.1.1). Find the wheat buy offer.
+        VillageShop.refreshOffers(level, farmer);
+        MerchantOffer wheatBuy = null;
+        for (MerchantOffer o : farmer.getOffers()) {
+            if (o.getResult().is(Items.EMERALD) && o.getCostA().is(Items.WHEAT)) {
+                wheatBuy = o;
+                break;
+            }
+        }
+        helper.assertTrue(wheatBuy != null, "no wheat buy offer was built from the treasury budget");
+
+        int treasuryBefore = village.economy().treasury();
+        int payout = wheatBuy.getResult().getCount();
+        int crops = wheatBuy.getCostA().getCount();
+
+        farmer.setTradingPlayer(helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL));
+        farmer.notifyTrade(wheatBuy);
+
+        helper.assertValueEqual(village.stores().count("minecraft:wheat"), crops,
+                "bought wheat did not land in the stores as resellable stock");
+        helper.assertValueEqual(village.economy().foodStock(), crops,
+                "ledger aggregate did not move with the bought stock");
+        helper.assertValueEqual(village.economy().treasury(), treasuryBefore - payout,
+                "treasury not debited by the emeralds paid out");
+        helper.succeed();
+    }
 }

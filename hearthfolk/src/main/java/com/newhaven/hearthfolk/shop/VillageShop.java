@@ -3,7 +3,9 @@ package com.newhaven.hearthfolk.shop;
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
+import com.newhaven.hearthfolk.role.farmer.FarmerBuy;
 import com.newhaven.hearthfolk.role.farmer.FarmerStock;
+import java.util.ArrayList;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
 import java.util.List;
@@ -66,8 +68,11 @@ public final class VillageShop {
         }
         LedgerConfig config = LedgerConfig.DEFAULT;
         int stockCap = config.stockCap(village.economy().tier());
-        List<OfferSpec> specs = OfferBuilder.build(
-                village.stores().view(), FarmerStock.TABLE, stockCap, village.economy().tier());
+        List<OfferSpec> specs = new ArrayList<>(OfferBuilder.build(
+                village.stores().view(), FarmerStock.TABLE, stockCap, village.economy().tier()));
+        // Buy-offers ride the same rebuild (§3.4): items-for-emeralds, uses
+        // capped by what the treasury can fund today. Appended after the sells.
+        specs.addAll(OfferBuilder.buildBuys(FarmerBuy.TABLE, village.buyBudgetToday(config)));
 
         MerchantOffers offers = villager.getOffers();
         offers.clear();
@@ -78,10 +83,18 @@ public final class VillageShop {
                 LOGGER.warn("stock table references unknown item '{}'; skipping offer", spec.itemId());
                 continue;
             }
-            offers.add(new MerchantOffer(
-                    new ItemCost(Items.EMERALD, spec.emeraldCost()),
-                    new ItemStack(item, spec.batchSize()),
-                    spec.uses(), /* xp */ 2, /* priceMultiplier */ 0.0f));
+            MerchantOffer offer = spec.buy()
+                    // Buy: player brings crops, village pays emeralds (slots swapped).
+                    ? new MerchantOffer(
+                            new ItemCost(item, spec.batchSize()),
+                            new ItemStack(Items.EMERALD, spec.emeraldCost()),
+                            spec.uses(), /* xp */ 2, /* priceMultiplier */ 0.0f)
+                    // Sell: player pays emeralds, village gives crops.
+                    : new MerchantOffer(
+                            new ItemCost(Items.EMERALD, spec.emeraldCost()),
+                            new ItemStack(item, spec.batchSize()),
+                            spec.uses(), /* xp */ 2, /* priceMultiplier */ 0.0f);
+            offers.add(offer);
         }
         return specs;
     }

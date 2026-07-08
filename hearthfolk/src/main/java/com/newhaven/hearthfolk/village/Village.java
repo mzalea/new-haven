@@ -36,6 +36,15 @@ public final class Village {
     private final VillageStores stores = new VillageStores();
     private final Map<BlockPos, ShopClaim> claims = new HashMap<>();
 
+    /**
+     * Emeralds already spent buying player crops on {@link #buyTrackingDay}
+     * (§3.4 daily volume cap). Reset whenever the ledger day advances, so the
+     * cap is per-day, not per-visit. Ephemeral relative to the conserved
+     * economy but persisted so it survives a save mid-day.
+     */
+    private int buySpentToday;
+    private long buyTrackingDay = Long.MIN_VALUE;
+
     public Village(UUID id, BlockPos center, int radius, VillageEconomy economy) {
         this.id = id;
         this.center = center;
@@ -162,6 +171,43 @@ public final class Village {
         return removed;
     }
 
+    /**
+     * A completed buy-offer trade (§3.4/§4.1.1): the player's crops enter the
+     * stores as resellable stock and the treasury pays out. The payout is
+     * clamped to the treasury (the offer uses were sized so it never bites) and
+     * charged against today's buy budget. Returns the emeralds actually paid.
+     */
+    public int applyBuy(String itemId, int count, int emeraldsPaid) {
+        rollBuyDayIfNeeded();
+        int paid = Math.min(Math.max(0, emeraldsPaid), economy.treasury());
+        if (count > 0) {
+            stores.add(itemId, count);
+        }
+        economy = economy.withBuy(count, paid);
+        buySpentToday += paid;
+        return paid;
+    }
+
+    /**
+     * Emeralds this village can still spend buying crops today (§3.4 daily
+     * volume cap): the treasury balance, capped by the configured daily volume
+     * and by what today's buying has already spent. Never negative.
+     */
+    public int buyBudgetToday(LedgerConfig config) {
+        rollBuyDayIfNeeded();
+        int capRemaining = config.dailyBuyCap() - buySpentToday;
+        return Math.max(0, Math.min(economy.treasury(), capRemaining));
+    }
+
+    /** Zero the daily buy spend when the ledger has rolled to a new day. */
+    private void rollBuyDayIfNeeded() {
+        long day = economy.lastSimulatedDay();
+        if (day != buyTrackingDay) {
+            buyTrackingDay = day;
+            buySpentToday = 0;
+        }
+    }
+
     // --- persistence -----------------------------------------------------
 
     public CompoundTag save() {
@@ -172,6 +218,8 @@ public final class Village {
         tag.putInt("treasury", economy.treasury());
         tag.putInt("food", economy.foodStock());
         tag.putLong("lastDay", economy.lastSimulatedDay());
+        tag.putInt("buySpent", buySpentToday);
+        tag.putLong("buyDay", buyTrackingDay);
         CompoundTag storesTag = new CompoundTag();
         for (Map.Entry<String, Integer> e : stores.view().entrySet()) {
             storesTag.putInt(e.getKey(), e.getValue());
@@ -191,6 +239,8 @@ public final class Village {
                 BlockPos.of(tag.getLong("center")),
                 tag.getInt("radius"),
                 new VillageEconomy(tag.getInt("treasury"), tag.getInt("food"), tag.getLong("lastDay")));
+        village.buySpentToday = tag.getInt("buySpent");
+        village.buyTrackingDay = tag.contains("buyDay") ? tag.getLong("buyDay") : Long.MIN_VALUE;
         CompoundTag storesTag = tag.getCompound("stores");
         for (String itemId : storesTag.getAllKeys()) {
             int count = storesTag.getInt(itemId);

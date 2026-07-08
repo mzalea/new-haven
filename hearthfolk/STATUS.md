@@ -29,8 +29,18 @@ for the Farmer's Market branch (spec §6).
   ceiling shave per §4.1.4) + `VillageShop` rebuilding `MerchantOffers` on
   `PlayerInteractEvent.EntityInteract` (lazy, zero tick cost). Sell batches per
   role come from `role/StockTable` (`FarmerStock.TABLE` for v1).
+- **Buy-offers** (`shop/OfferBuilder#buildBuys`, `role/farmer/FarmerBuy`) — the
+  §3.4/§4.1.1 emerald faucet: the Farmer's buy list (wheat/carrot/potato/beetroot)
+  joins the same interact-time rebuild as items-for-emeralds offers. Uses are
+  capped by `Village#buyBudgetToday` = min(treasury, `dailyBuyCap` − spent today);
+  the budget splits across entries by weight so the summed payout can never
+  exceed the treasury (structural exploit kill, enforced in offer uses). Bought
+  crops land in the stores as resellable stock; `TradeHooks` branches buy vs.
+  sell on whether the offer's result is emeralds. Daily buy spend is tracked
+  per-village and resets on ledger day-roll.
 - **Trade hook** (`shop/TradeHooks`) — `TradeWithVillagerEvent` (no mixin)
-  decrements stores and credits the treasury on every completed trade.
+  decrements stores and credits the treasury on a sell; on a buy it stocks the
+  crops and debits the treasury.
 - **Farmer role** (`role/`) — `RoleInstaller` (join hook, never replaces
   makeBrain; lazily discovers the village around the villager), pure `FarmPlan`
   decision fn (no claim step — deposits go straight to stores).
@@ -38,13 +48,16 @@ for the Farmer's Market branch (spec §6).
   `/hearthfolk stores [add]`, `/hearthfolk simulate <days>`,
   `/hearthfolk offers <villager>`, `/hearthfolk trade <villager> <index>`
   (real `notifyTrade` path). These are the RCON smoke's window into the loop.
-- **Tests green** — **33 JUnit tests** (`./dev.sh test`): ledger conservation
-  invariants, `VillageStores` item conservation under random op sequences,
-  `OfferBuilder` never-oversell + price monotonicity, FarmPlan, DayClock.
-- **Verified live** — `scripts/hearthfolk-smoke.sh` (RCON) **10/10**: summon
+- **Tests green** — **38 JUnit tests** (`./dev.sh test`): ledger conservation
+  invariants (incl. `withBuy` food-in/emeralds-out clamp), `VillageStores` item
+  conservation under random op sequences, `OfferBuilder` never-oversell + price
+  monotonicity + buy-payout-never-exceeds-budget, FarmPlan, DayClock.
+- **Verified live** — `scripts/hearthfolk-smoke.sh` (RCON) **15/15**: summon
   farmer → village + empty stores discovered → 5 simulated ledger days stock
-  the stores per the stock table → offers rebuild with uses = stock/batch →
-  forced trade decrements stores + credits treasury → next rebuild shrinks.
+  the stores per the stock table → sell+buy offers rebuild (uses = stock/batch;
+  buy uses capped by min(treasury, daily cap)) → forced sell decrements stores +
+  credits treasury → forced buy stocks crops + debits treasury → buy budget
+  shrinks by the spend.
 - **Parked (in-tree, compiling, gated off)** — `ShopStandBlock` + BE,
   `ShopClaim`/`StandClaims`, stand GameTests (self-skip while parked), stand
   assets moved to `parked/farmers-market/` so the jar ships no client files.
@@ -53,12 +66,8 @@ for the Farmer's Market branch (spec §6).
 
 **Fire the overnight brief:** [notes/hearthfolk-overnight.md](../notes/hearthfolk-overnight.md)
 — its precondition (stores refactor green: JUnit + rewritten RCON smoke) is met.
+Item 1 (Farmer buy-offers) has landed; the live queue continues:
 
-1. **Farmer buy-offers** — the treasury-funded buy list is a **v1 spec
-   commitment** (spec §3.4/§4.1.1, promoted 2026-07-07): buy offers join the
-   same interact-time rebuild, remaining uses capped by treasury daily volume,
-   bought crops credit the stores as resellable stock. Implementation queued —
-   see the overnight brief, item 1.
 2. **Live WORK theater** — behaviors executing `FarmPlan` on the brain
    (walk → `TendCrops` → `DepositToStores`, winter `SeekHeat`), layered via
    activities on `EntityJoinLevelEvent`. Land each with a smoke assertion and a

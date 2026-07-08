@@ -54,10 +54,81 @@ public final class OfferBuilder {
             // Scarcity is judged against this item's fair share of the cap, so
             // a low-weight item at its expected depth isn't "scarce".
             int itemCap = Math.max(1, stockCap * entry.weight() / totalWeight);
-            offers.add(new OfferSpec(entry.itemId(), entry.batchSize(),
+            offers.add(OfferSpec.sell(entry.itemId(), entry.batchSize(),
                     price(entry.baseBatchPrice(), have, itemCap, tier), uses));
         }
         return offers;
+    }
+
+    /**
+     * The role's buy list as items-for-emeralds offers (spec §3.4/§4.1.1) —
+     * the early-game emerald faucet. Pure: a function of the buy table and the
+     * day's emerald {@code budget} (the village's treasury balance capped by its
+     * daily volume cap, computed by
+     * {@link com.newhaven.hearthfolk.village.Village#buyBudgetToday}).
+     *
+     * <p>The budget is split across the buy entries by weight (largest-remainder,
+     * table order on ties — the same deterministic split
+     * {@code VillageStores#distribute} uses), then each entry's share funds
+     * {@code share / price} uses. The sum of every buy offer's payout therefore
+     * never exceeds the budget, and the budget never exceeds the treasury: even
+     * if a player maxes every buy offer in one visit, the village pays out no
+     * more than it holds. That is the structural exploit kill, enforced in the
+     * offer uses rather than clawed back after the fact.
+     *
+     * @param buyTable the role's buy list (weight = budget share, batchSize =
+     *                 crops per use, baseBatchPrice = emeralds paid per batch)
+     * @param budget   emeralds the village can spend buying today (≥ 0)
+     */
+    public static List<OfferSpec> buildBuys(StockTable buyTable, int budget) {
+        List<OfferSpec> offers = new ArrayList<>();
+        if (budget <= 0 || buyTable.entries().isEmpty()) {
+            return offers;
+        }
+        int[] shares = splitByWeight(budget, buyTable);
+        List<StockTable.Entry> entries = buyTable.entries();
+        for (int i = 0; i < entries.size(); i++) {
+            StockTable.Entry entry = entries.get(i);
+            int uses = shares[i] / entry.baseBatchPrice();
+            if (uses > 0) {
+                offers.add(OfferSpec.buy(entry.itemId(), entry.batchSize(),
+                        entry.baseBatchPrice(), uses));
+            }
+        }
+        return offers;
+    }
+
+    /**
+     * Split {@code total} across the table's entries proportional to weight,
+     * largest-remainder (table order breaks ties). Sums to exactly {@code total}.
+     */
+    private static int[] splitByWeight(int total, StockTable table) {
+        List<StockTable.Entry> entries = table.entries();
+        int totalWeight = table.totalWeight();
+        int[] shares = new int[entries.size()];
+        long[] remainders = new long[entries.size()];
+        int assigned = 0;
+        for (int i = 0; i < entries.size(); i++) {
+            long exact = (long) total * entries.get(i).weight();
+            shares[i] = (int) (exact / totalWeight);
+            remainders[i] = exact % totalWeight;
+            assigned += shares[i];
+        }
+        int leftover = total - assigned;
+        while (leftover > 0) {
+            int best = 0;
+            long bestRemainder = -1;
+            for (int i = 0; i < remainders.length; i++) {
+                if (remainders[i] > bestRemainder) {
+                    bestRemainder = remainders[i];
+                    best = i;
+                }
+            }
+            shares[best]++;
+            remainders[best] = -2; // consumed
+            leftover--;
+        }
+        return shares;
     }
 
     /** Scarcity-scaled batch price, integer-only, never below 1 emerald. */

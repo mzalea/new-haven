@@ -90,6 +90,20 @@ class LedgerTest {
         assertEquals(137, fastForward.lastSimulatedDay(), "day counter must advance by the gap");
     }
 
+    @Test
+    void buyMovesFoodInAndEmeraldsOutWithoutGoingNegative() {
+        VillageEconomy econ = new VillageEconomy(5, 10, 0);
+        VillageEconomy after = econ.withBuy(8, 3);
+        assertEquals(2, after.treasury(), "treasury not debited by the payout");
+        assertEquals(18, after.foodStock(), "bought crops not added to stock");
+
+        // A payout larger than the treasury is clamped, never negative — the
+        // caller sizes offer uses so this never actually happens in play.
+        VillageEconomy broke = new VillageEconomy(1, 0, 0).withBuy(4, 9);
+        assertEquals(0, broke.treasury(), "buy drove the treasury negative");
+        assertEquals(4, broke.foodStock(), "bought crops still enter the stores");
+    }
+
     /**
      * The emerald-conservation invariant under a randomized mix of days and
      * trades: the treasury must always equal seed + trickle-in + trade income −
