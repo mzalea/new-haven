@@ -80,17 +80,19 @@ rc "summon minecraft:wolf 0 100 0 {Tags:[\"${TAG}\"],Owner:[I;1,2,3,4],NoAI:1b,N
 await_dog
 
 rc "gooddog bond $DOG" >/dev/null               # trained dog -> earns composure
-rc "gooddog addxp $DOG 120" >/dev/null          # 25+40+55 -> level 3, 3 points
-rc "gooddog unlock $DOG gooddog:crop_warden" >/dev/null
-rc "gooddog unlock $DOG gooddog:thick_fur" >/dev/null
+rc "gooddog addxp $DOG 120" >/dev/null          # 25+40+55 -> level 3, 1 point (§5 curve)
+rc "gooddog give-point $DOG 4" >/dev/null       # room for two commands + a job
+rc "gooddog unlock $DOG gooddog:fetch" >/dev/null
+rc "gooddog unlock $DOG gooddog:alert" >/dev/null
+rc "gooddog unlock $DOG gooddog:herd" >/dev/null   # 2pt job -> declares career=working
 
 before_info="$(rc "gooddog info $DOG")"
 before_composure="$(rc "gooddog composure $DOG")"
 assert_contains "sanity: level-3 bonded dog has Manners composure before restart" \
     "$before_composure" "goals attached: [MANNERS]"
-health_before="$(rc "attribute $DOG minecraft:generic.max_health get" | grep -oE '[0-9]+\.[0-9]+' | head -1)"
 echo "  before: $before_info"
 assert_contains "sanity: trained state is set before restart" "$before_info" "level 3 (0/70 XP), 1 point(s)"
+assert_contains "sanity: career declared before restart" "$before_info" "career=working"
 
 # --- persist and restart the whole server ----------------------------------
 echo "Flushing save and restarting the server..."
@@ -106,19 +108,14 @@ await_dog
 # --- verify the attachment and its effects survived ------------------------
 echo "Verifying after restart..."
 after_info="$(rc "gooddog info $DOG")"
-health_after="$(rc "attribute $DOG minecraft:generic.max_health get" | grep -oE '[0-9]+\.[0-9]+' | head -1)"
 echo "  after:  $after_info"
 
 assert_contains "level and XP survived the restart" "$after_info" "level 3 (0/70 XP)"
 assert_contains "unspent points survived the restart" "$after_info" "1 point(s)"
-assert_contains "unlocked skill A1 survived the restart" "$after_info" "gooddog:crop_warden"
-assert_contains "unlocked skill C1 survived the restart" "$after_info" "gooddog:thick_fur"
-
-# Equal max health before and after proves SkillGoalManager re-applied Thick
-# Fur's transient modifier on entity load (it isn't saved in NBT itself).
-delta="$(awk "BEGIN { printf \"%.0f\", ${health_after:-0} - ${health_before:-0} }")"
-assert_contains "Thick Fur effect re-applied on load (max health unchanged)" \
-    "delta=${delta}" "delta=0"
+assert_contains "unlocked command W1 survived the restart" "$after_info" "gooddog:fetch"
+assert_contains "cross-line command G1 survived the restart" "$after_info" "gooddog:alert"
+assert_contains "unlocked job W2 survived the restart" "$after_info" "gooddog:herd"
+assert_contains "declared career survived the restart" "$after_info" "career=working"
 
 # Composure bands ride the same SkillGoalManager.sync() re-apply path as skills,
 # so the level-gated goal-set must be back after the restart.

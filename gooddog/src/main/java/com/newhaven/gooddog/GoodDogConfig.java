@@ -1,6 +1,6 @@
 package com.newhaven.gooddog;
 
-import java.util.List;
+import com.newhaven.gooddog.skills.Skills;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class GoodDogConfig {
@@ -29,9 +29,6 @@ public final class GoodDogConfig {
     public static final ModConfigSpec.IntValue BOND_PER_CRAVING;
     public static final ModConfigSpec.IntValue TIME_TICK_INTERVAL;
     public static final ModConfigSpec.IntValue TIME_TICK_XP;
-
-    public static final ModConfigSpec.IntValue CROP_WARDEN_RADIUS;
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> CROP_WARDEN_MOBS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -88,22 +85,20 @@ public final class GoodDogConfig {
                 .defineInRange("timeTickXp", 1, 0, 1000);
         b.pop();
 
-        b.push("skills");
-        CROP_WARDEN_RADIUS = b.comment("Crop Warden: radius (blocks) the dog watches for crop pests.")
-                .defineInRange("cropWardenRadius", 16, 4, 48);
-        CROP_WARDEN_MOBS = b.comment("Crop Warden: entity ids the dog scares away from farmland.")
-                .defineListAllowEmpty("cropWardenMobs",
-                        List.of("minecraft:rabbit", "minecraft:fox"),
-                        () -> "minecraft:rabbit",
-                        o -> o instanceof String s && s.contains(":"));
-        b.pop();
-
         SPEC = b.build();
     }
 
     /** XP required to go from level {@code n - 1} to level {@code n}. */
     public static int xpForLevel(int n) {
         return LevelCurve.xpForLevel(n, XP_CURVE_BASE.get(), XP_CURVE_STEP.get());
+    }
+
+    /**
+     * Total career points granted by level {@code n} on the §5 points curve —
+     * a full life lands exactly {@link Skills#fullLifeSpend()} at max level.
+     */
+    public static int pointsForLevel(int n) {
+        return LevelCurve.cumulativePoints(n, MAX_LEVEL.get(), Skills.fullLifeSpend());
     }
 
     private GoodDogConfig() {}

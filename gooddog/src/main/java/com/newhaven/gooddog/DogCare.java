@@ -2,6 +2,7 @@ package com.newhaven.gooddog;
 
 import com.newhaven.gooddog.CareMath.Source;
 import com.newhaven.gooddog.skills.SkillGoalManager;
+import com.newhaven.gooddog.skills.Skills;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -103,7 +104,7 @@ public final class DogCare {
         CareMath.LiebigResult lr = CareMath.applyLiebig(meal, activity, time,
                 t.level(), t.unspentPoints(),
                 GoodDogConfig.XP_CURVE_BASE.get(), GoodDogConfig.XP_CURVE_STEP.get(),
-                GoodDogConfig.MAX_LEVEL.get());
+                GoodDogConfig.MAX_LEVEL.get(), Skills.fullLifeSpend());
 
         DogTraining next = t
                 .withBuckets(lr.meal(), lr.activity(), lr.time())

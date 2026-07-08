@@ -37,11 +37,13 @@ public final class CareMath {
      * Level a dog on the neglected bucket (§3.2): it advances only while the
      * <em>smallest</em> of the three buckets covers the next level's cost, so
      * feed-spam alone can never carry it. Each level consumes the cost from all
-     * three buckets and grants one point.
+     * three buckets and grants that level's share of the §5 points curve (see
+     * {@link LevelCurve#pointsForLevelUp}).
      */
     public static LiebigResult applyLiebig(int meal, int activity, int time,
                                            int level, int points,
-                                           int base, int step, int maxLevel) {
+                                           int base, int step, int maxLevel,
+                                           int lifetimePoints) {
         int gained = 0;
         while (level < maxLevel) {
             int cost = LevelCurve.xpForLevel(level + 1, base, step);
@@ -53,7 +55,7 @@ public final class CareMath {
             activity -= cost;
             time -= cost;
             level++;
-            points++;
+            points += LevelCurve.pointsForLevelUp(level, maxLevel, lifetimePoints);
             gained++;
         }
         return new LiebigResult(meal, activity, time, level, points, gained);

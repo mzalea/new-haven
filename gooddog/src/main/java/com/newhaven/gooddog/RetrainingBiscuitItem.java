@@ -1,6 +1,5 @@
 package com.newhaven.gooddog;
 
-import com.newhaven.gooddog.skills.SkillTree;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -11,9 +10,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Feed to your own tamed wolf to refund its skill points and forget its
- * skills, so it can be retrained. Simple item: all logic lives in
- * {@link SkillTree#reset}, the same path {@code /gooddog reset} uses.
+ * Feed to your own tamed dog to start the retraining ceremony (§5): the
+ * biscuit requests the change, and it completes after one night's sleep at
+ * home — career points refunded, learned commands kept. All logic lives in
+ * {@link Retraining}, the same path {@code /gooddog retrain} drives.
  */
 public class RetrainingBiscuitItem extends Item {
 
@@ -28,11 +28,14 @@ public class RetrainingBiscuitItem extends Item {
             return InteractionResult.PASS;
         }
         if (!player.level().isClientSide) {
-            SkillTree.reset(dog);
-            player.displayClientMessage(
-                    Component.translatable("item.gooddog.retraining_biscuit.used",
-                            dog.getName()), true);
-            if (!player.getAbilities().instabuild) {
+            Retraining.RequestResult result = Retraining.request(dog);
+            player.displayClientMessage(Component.translatable(switch (result) {
+                case REQUESTED -> "item.gooddog.retraining_biscuit.requested";
+                case NO_CAREER -> "item.gooddog.retraining_biscuit.no_career";
+                case ALREADY_PENDING -> "item.gooddog.retraining_biscuit.pending";
+            }, dog.getName()), true);
+            if (result == Retraining.RequestResult.REQUESTED
+                    && !player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
         }

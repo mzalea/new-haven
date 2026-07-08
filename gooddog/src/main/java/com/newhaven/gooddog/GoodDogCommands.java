@@ -105,7 +105,12 @@ public final class GoodDogCommands {
                                         .executes(GoodDogCommands::setLevel))))
                 .then(Commands.literal("composure")
                         .then(Commands.argument("dog", EntityArgument.entity())
-                                .executes(GoodDogCommands::composure))));
+                                .executes(GoodDogCommands::composure)))
+                .then(Commands.literal("retrain")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::retrainRequest)
+                                .then(Commands.literal("now")
+                                        .executes(GoodDogCommands::retrainNow)))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -130,10 +135,13 @@ public final class GoodDogCommands {
                 t.home().map(p -> p.getX() + "," + p.getY() + "," + p.getZ()).orElse("none"));
         String care = String.format("bond=%d streak=%d craving=%s buckets=%d/%d/%d",
                 t.bond(), t.careStreak(), t.craving(), t.mealXp(), t.activityXp(), t.timeXp());
-        return String.format("%s — level %d (%d/%d XP), %d point(s), skills: %s | %s | %s",
+        String career = String.format("career=%s%s",
+                t.career().map(Skill.Line::key).orElse("none"),
+                t.retrainPending() ? " (retraining)" : "");
+        return String.format("%s — level %d (%d/%d XP), %d point(s), skills: %s | %s | %s | %s",
                 dog.getName().getString(), t.level(), t.xp(), nextCost, t.unspentPoints(),
                 t.unlockedSkills().isEmpty() ? "none" : t.unlockedSkills().toString(),
-                roster, care);
+                career, roster, care);
     }
 
     private static int info(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -285,9 +293,11 @@ public final class GoodDogCommands {
         int level = Math.min(IntegerArgumentType.getInteger(ctx, "level"),
                 GoodDogConfig.MAX_LEVEL.get());
         DogTraining t = dog.getData(ModAttachments.DOG_TRAINING);
-        // Set the level directly (fresh XP bar, one point per level) and re-sync so
-        // the level-gated composure band-set attaches immediately.
-        dog.setData(ModAttachments.DOG_TRAINING, t.withProgress(0, level, level));
+        // Set the level directly (fresh XP bar, the points curve's grant for this
+        // level) and re-sync so the level-gated composure band-set attaches
+        // immediately.
+        dog.setData(ModAttachments.DOG_TRAINING,
+                t.withProgress(0, level, GoodDogConfig.pointsForLevel(level)));
         SkillGoalManager.sync(dog);
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "Set " + dog.getName().getString() + " to level " + level), true);
@@ -345,12 +355,49 @@ public final class GoodDogCommands {
                     ctx.getSource().sendFailure(Component.literal("Skill already unlocked"));
             case MISSING_PREREQ ->
                     ctx.getSource().sendFailure(Component.literal("Missing prerequisite: " + skill.prereq()));
+            case CAREER_LOCKED ->
+                    ctx.getSource().sendFailure(Component.literal(
+                            "Career locked: this dog's career is "
+                                    + t.career().map(Skill.Line::key).orElse("none")
+                                    + " — one career per dog (retrain to change)"));
             case NOT_ENOUGH_POINTS ->
                     ctx.getSource().sendFailure(Component.literal(
                             "Needs " + skill.cost() + " point(s), has " + t.unspentPoints()));
             case UNKNOWN_SKILL -> throw UNKNOWN_SKILL.create();
         }
         return 0;
+    }
+
+    /** Same validated path as feeding the Retraining Biscuit (§5 ceremony). */
+    private static int retrainRequest(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Retraining.RequestResult r = Retraining.request(dog);
+        switch (r) {
+            case REQUESTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString()
+                            + " will retrain after a night at home"), true);
+            case NO_CAREER -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has no career to retrain"));
+            case ALREADY_PENDING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already retraining"));
+        }
+        return r == Retraining.RequestResult.REQUESTED ? 1 : 0;
+    }
+
+    /** Debug: complete a career retrain immediately, skipping the night at home. */
+    private static int retrainNow(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        var old = SkillTree.retrain(dog);
+        if (old.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("Dog has no career to retrain"));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                dog.getName().getString() + " retired its " + old.get().key()
+                        + " career — " + infoLine(dog)), true);
+        return 1;
     }
 
     private GoodDogCommands() {}

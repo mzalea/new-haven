@@ -132,21 +132,25 @@ assert_contains "fresh dog starts at level 0 with no skills" \
 assert_contains "addxp acknowledges the grant" \
     "$(rc "gooddog addxp $DOG 25")" "Gave 25 XP"
 
-assert_contains "config-loaded curve levels up at 25 XP and grants a point" \
-    "$(rc "gooddog info $DOG")" "level 1 (0/40 XP), 1 point(s)"
+# §5 points curve: level 1 is a no-point level (first point lands at level 2).
+assert_contains "config-loaded curve levels up at 25 XP with no point yet" \
+    "$(rc "gooddog info $DOG")" "level 1 (0/40 XP), 0 point(s)"
 
-assert_contains "leftover XP carries past a level boundary" \
+assert_contains "leftover XP carries past a level boundary and grants the first point" \
     "$(rc "gooddog addxp $DOG 45" >/dev/null; rc "gooddog info $DOG")" \
-    "level 2 (5/55 XP)"
+    "level 2 (5/55 XP), 1 point(s)"
 
 assert_contains "unlock spends the point and records the skill" \
-    "$(rc "gooddog unlock $DOG gooddog:crop_warden")" "Unlocked gooddog:crop_warden"
+    "$(rc "gooddog unlock $DOG gooddog:fetch")" "Unlocked gooddog:fetch"
 
 assert_contains "info reflects the unlocked skill" \
-    "$(rc "gooddog info $DOG")" "skills: [gooddog:crop_warden]"
+    "$(rc "gooddog info $DOG")" "skills: [gooddog:fetch]"
+
+assert_contains "a 1pt command does not declare a career" \
+    "$(rc "gooddog info $DOG")" "career=none"
 
 assert_contains "re-unlocking a known skill is rejected" \
-    "$(rc "gooddog unlock $DOG gooddog:crop_warden")" "already unlocked"
+    "$(rc "gooddog unlock $DOG gooddog:fetch")" "already unlocked"
 
 assert_contains "unknown skill id is rejected" \
     "$(rc "gooddog unlock $DOG gooddog:not_a_real_skill")" "Unknown skill"
@@ -154,9 +158,9 @@ assert_contains "unknown skill id is rejected" \
 assert_contains "give-point grants skill points" \
     "$(rc "gooddog give-point $DOG 3")" "Gave 3 skill point(s)"
 
-# 2 from level-ups − 1 spent on crop_warden + 3 granted = 4.
+# 1 from level-ups − 1 spent on fetch + 3 granted = 3.
 assert_contains "granted points accumulate" \
-    "$(rc "gooddog info $DOG")" "4 point(s)"
+    "$(rc "gooddog info $DOG")" "3 point(s)"
 
 assert_contains "an untamed wolf is not a dog" \
     "$(rc "gooddog info $WILD")" "not a tamed wolf"
@@ -167,37 +171,35 @@ assert_contains "training data serializes onto the entity (persistence write pat
     "$(rc "data get entity $DOG")" "gooddog:training"
 
 # --- unlock-rule matrix (fresh dog, shared SkillTree validator) -------------
-# A2 Shepherd requires A1 Crop Warden; the fresh dog has neither skill nor points.
+# W2 Herd requires W1 Fetch; the fresh dog has neither skill nor points.
 assert_contains "unlock without the prerequisite is rejected" \
-    "$(rc "gooddog unlock $FRESH gooddog:shepherd")" "Missing prerequisite"
+    "$(rc "gooddog unlock $FRESH gooddog:herd")" "Missing prerequisite"
 
 assert_contains "unlock with no points is rejected" \
-    "$(rc "gooddog unlock $FRESH gooddog:thick_fur")" "Needs 1 point(s), has 0"
+    "$(rc "gooddog unlock $FRESH gooddog:fetch")" "Needs 1 point(s), has 0"
 
-assert_contains "an independent node unlocks once points exist" \
-    "$(rc "gooddog give-point $FRESH 1" >/dev/null; rc "gooddog unlock $FRESH gooddog:thick_fur")" \
-    "Unlocked gooddog:thick_fur"
+assert_contains "a command unlocks once points exist" \
+    "$(rc "gooddog give-point $FRESH 1" >/dev/null; rc "gooddog unlock $FRESH gooddog:fetch")" \
+    "Unlocked gooddog:fetch"
 
-assert_contains "prereq chain unlocks in order (A1 then A2)" \
+assert_contains "prereq chain unlocks in order (W1 then W2)" \
     "$(rc "gooddog give-point $FRESH 2" >/dev/null; \
-       rc "gooddog unlock $FRESH gooddog:crop_warden" >/dev/null; \
-       rc "gooddog unlock $FRESH gooddog:shepherd")" \
-    "Unlocked gooddog:shepherd"
+       rc "gooddog unlock $FRESH gooddog:herd")" \
+    "Unlocked gooddog:herd"
 
-# reset (Retraining Biscuit's logic) forgets skills and refunds points to the
-# level baseline. The primary dog is level 2 owning crop_warden here.
+# The first 2pt (job) buy declares the career (§5) — the deep career matrix
+# lives in gooddog-careers.sh; this just smoke-checks the declaration.
+assert_contains "first job buy declares the career" \
+    "$(rc "gooddog info $FRESH")" "career=working"
+
+# reset (the /gooddog debug god-lever) forgets skills AND the career, refunding
+# points to the level baseline. The primary dog is level 2 owning fetch here.
 assert_contains "reset clears skills and refunds points to the level baseline" \
     "$(rc "gooddog reset $DOG" >/dev/null; rc "gooddog info $DOG")" \
-    "level 2 (5/55 XP), 2 point(s), skills: none"
+    "level 2 (5/55 XP), 1 point(s), skills: none"
 
-# Thick Fur (C1) is an attribute effect, not an AI goal: unlocking it must raise
-# the dog's max health by 4. The dog has 2 points and no skills after the reset.
-health_before=$(rc "attribute $DOG minecraft:generic.max_health get" | grep -oE '[0-9]+\.[0-9]+' | head -1)
-rc "gooddog unlock $DOG gooddog:thick_fur" >/dev/null
-health_after=$(rc "attribute $DOG minecraft:generic.max_health get" | grep -oE '[0-9]+\.[0-9]+' | head -1)
-health_delta=$(awk "BEGIN { printf \"%.0f\", ${health_after:-0} - ${health_before:-0} }")
-assert_contains "Thick Fur raises max health by 4 (attribute effect applies)" \
-    "delta=${health_delta}" "delta=4"
+assert_contains "reset also clears the career" \
+    "$(rc "gooddog reset $FRESH" >/dev/null; rc "gooddog info $FRESH")" "career=none"
 
 # --- report ----------------------------------------------------------------
 echo

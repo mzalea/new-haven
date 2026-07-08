@@ -1,6 +1,7 @@
 package com.newhaven.gooddog;
 
 import com.newhaven.gooddog.skills.SkillGoalManager;
+import com.newhaven.gooddog.skills.Skills;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -41,7 +42,8 @@ public final class DogXp {
         }
 
         LevelCurve.Result r = LevelCurve.applyXp(t.xp(), t.level(), t.unspentPoints(), amount,
-                GoodDogConfig.XP_CURVE_BASE.get(), GoodDogConfig.XP_CURVE_STEP.get(), maxLevel);
+                GoodDogConfig.XP_CURVE_BASE.get(), GoodDogConfig.XP_CURVE_STEP.get(), maxLevel,
+                Skills.fullLifeSpend());
 
         dog.setData(ModAttachments.DOG_TRAINING, t.withProgress(r.xp(), r.level(), r.unspentPoints()));
         if (r.leveled()) {
