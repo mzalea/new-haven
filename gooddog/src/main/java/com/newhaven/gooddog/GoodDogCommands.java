@@ -5,6 +5,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.newhaven.gooddog.patrol.HoldManager;
+import com.newhaven.gooddog.patrol.InterceptSystem;
 import com.newhaven.gooddog.signals.DogSignal;
 import com.newhaven.gooddog.signals.DogSignals;
 import com.newhaven.gooddog.skills.ComposureBand;
@@ -21,6 +23,7 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,6 +42,8 @@ public final class GoodDogCommands {
             new SimpleCommandExceptionType(Component.literal("Target is not a keepsake collar item"));
     private static final SimpleCommandExceptionType UNKNOWN_SOURCE =
             new SimpleCommandExceptionType(Component.literal("Source must be meal, activity, or time"));
+    private static final SimpleCommandExceptionType NOT_A_MOB =
+            new SimpleCommandExceptionType(Component.literal("Target is not a mob"));
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
@@ -121,7 +126,19 @@ public final class GoodDogCommands {
                                                 java.util.Arrays.stream(DogSignal.values())
                                                         .map(s -> s.name().toLowerCase(
                                                                 java.util.Locale.ROOT)), b))
-                                        .executes(GoodDogCommands::signalEmit)))));
+                                        .executes(GoodDogCommands::signalEmit))))
+                .then(Commands.literal("hold")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::holdStatus)
+                                .then(Commands.argument("target", EntityArgument.entity())
+                                        .executes(GoodDogCommands::holdStart))))
+                .then(Commands.literal("release")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::holdRelease)))
+                .then(Commands.literal("intercept")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .then(Commands.argument("target", EntityArgument.entity())
+                                        .executes(GoodDogCommands::intercept)))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -444,6 +461,82 @@ public final class GoodDogCommands {
                 "%s — last signal: %s (%s) %d tick(s) ago",
                 dog.getName().getString(), last.signal(), last.signal().channel(), age)), false);
         return 1;
+    }
+
+    private static Mob getHostile(CommandContext<CommandSourceStack> ctx, String arg)
+            throws CommandSyntaxException {
+        if (EntityArgument.getEntity(ctx, arg) instanceof Mob mob) {
+            return mob;
+        }
+        throw NOT_A_MOB.create();
+    }
+
+    /** ★Take Hold (§5 G3): the commanded pin — same path the whistle/GUI use. */
+    private static int holdStart(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Mob target = getHostile(ctx, "target");
+        HoldManager.StartResult r = HoldManager.start(dog, target);
+        switch (r) {
+            case HELD -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " takes hold of "
+                            + target.getType().toShortString() + " (pinned, zero damage)"), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Take Hold"));
+            case ALREADY_HOLDING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already holding — one hold at a time"));
+            case NO_BOSSES -> ctx.getSource().sendFailure(
+                    Component.literal("Take Hold works on no bosses, ever"));
+            case NOT_HOSTILE -> ctx.getSource().sendFailure(
+                    Component.literal("Take Hold pins hostile mobs only"));
+            case DEAD -> ctx.getSource().sendFailure(
+                    Component.literal("Target is already down"));
+        }
+        return r == HoldManager.StartResult.HELD ? 1 : 0;
+    }
+
+    private static int holdStatus(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        HoldManager.Hold hold = HoldManager.holding(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(hold == null
+                ? dog.getName().getString() + " — holding nothing"
+                : String.format("%s — holding %s, hits taken %d",
+                        dog.getName().getString(),
+                        hold.target().getType().toShortString(), hold.hitsTaken())), false);
+        return hold != null ? 1 : 0;
+    }
+
+    private static int holdRelease(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (HoldManager.release(dog, "released by command")) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " released its hold"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not holding anything"));
+        return 0;
+    }
+
+    /** Debug stimulus for G2 Intercept — same validated path the scan uses. */
+    private static int intercept(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Mob target = getHostile(ctx, "target");
+        InterceptSystem.Result r = InterceptSystem.interceptNow(dog, target);
+        switch (r) {
+            case INTERCEPTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " intercepted "
+                            + target.getType().toShortString() + " (bodyblock, zero damage)"), true);
+            case ON_COOLDOWN -> ctx.getSource().sendFailure(
+                    Component.literal("Intercept is on cooldown"));
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Intercept"));
+            case PASSIVE_SIT -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is sitting (passive) — it won't engage"));
+        }
+        return r == InterceptSystem.Result.INTERCEPTED ? 1 : 0;
     }
 
     private GoodDogCommands() {}

@@ -9,12 +9,13 @@ green** (e454719) — §5 points curve (9-pt full life), careers registry with
 career lock + cross-line commands, retraining ceremony (biscuit + night at
 home), v0.2 proving nodes retired. Step 2 **bark + posture framework landed &
 green** — the shared signal enum (postures = threats, barks = status) both G
-and C consume. Next: the G → Lead → C → W lines + ritual layer per
-`gooddog/PHASE4-BRIEF.md`.
+and C consume. Step 3 **G line landed & green** — Alert / Intercept /
+★Take Hold + the stationed-at-home night watch. Next: shared Lead → C → W
+lines + ritual layer per `gooddog/PHASE4-BRIEF.md`.
 
 ## Built & verified (all green)
-Test layers: unit (`dev.sh test`) + eight RCON scripts. Last full sweep
-(124 assertions):
+Test layers: unit (`dev.sh test`) + ten RCON scripts. Last full sweep
+(162 assertions):
 - unit tests — LevelCurve (incl. §5 points curve), DogRegen, CareMath,
   ComposureBand (all pass)
 - `gooddog-smoke.sh` — 20 (spine: XP curve, points curve, unlock matrix on the
@@ -24,6 +25,9 @@ Test layers: unit (`dev.sh test`) + eight RCON scripts. Last full sweep
   night-at-home ceremony)
 - `gooddog-signals.sh` — 11 (Phase 4 step 2: every posture/bark fires by enum
   with the right channel + pose key, last-signal tracking, log trace)
+- `gooddog-patrol.sh` — 27 (Phase 4 step 3: three threat postures, single
+  lunge + cooldown + heel, passive warn-only, intercept bodyblock/cooldown/
+  refusals, Take Hold pin/break/boss-refusal, night watch)
 - `gooddog-pack.sh` — 24 (System 1)
 - `gooddog-care.sh` — 14 (System 4)
 - `gooddog-composure.sh` — 9 (System 5)
@@ -49,6 +53,22 @@ Test layers: unit (`dev.sh test`) + eight RCON scripts. Last full sweep
    sharp), CANNOT_PATH (whine), ARRIVAL (spaced distant barks). Emits log the
    enum per stimulus; transient last-signal per dog. Command:
    `signal <dog> [name]`.
+2. **G line — Patrol** (`patrol/` package, §5 G tables) — tick systems, not AI
+   goals (warnings must run while sitting; avoids the goal-priority fights the
+   spec flags; works on NoAI test dogs). *Alert*: three-class posture heuristic
+   (creeper/ranged/group; lone melee reads as forward stance until the deferred
+   per-mob registry), re-warn window, single harassing lunge (config
+   `alertChipDamage`, the only damage in the mod) on a closing warned threat,
+   persisted `alert_lunge` cooldown, heel after; passive = `isOrderedToSit()`,
+   warn-only. *Intercept*: autonomous bodyblock of a mob targeting the owner;
+   `interceptNow()` is the one validated path (scan + `/gooddog intercept`
+   debug verb), knockback zero damage, persisted cooldown. *★Take Hold*:
+   commanded pin via `HoldManager` — anchored, disengaged, zero damage, one
+   hold/dog, no bosses (NeoForge bosses tag), breaks after `holdBreakHits`
+   hits on the dog. *Night watch*: patrol-career dog home at night patrols the
+   camp edge, warns in posture language, wakes sleepers (wake path needs a
+   real player → manual pass). Commands: `hold <dog> [target]`, `release`,
+   `intercept <dog> <target>`.
 
 ### Phase 3 systems
 1. **Pack roster** (`PackRoster`, §6) — bond act (tame ≠ bond), party cap
@@ -111,9 +131,9 @@ Test layers: unit (`dev.sh test`) + eight RCON scripts. Last full sweep
   DOWN → committed locally, not pushed.
 
 ## Next up (resume here)
-Phase 4 step 3 — **G line: Alert, Intercept, ★Take Hold** (§5 tables;
-smallest scope, strongest tension) + the stationed-at-home night watch, then
-Lead → C → W lines + ritual layer/Pack Howl per `gooddog/PHASE4-BRIEF.md`.
+Phase 4 step 4 — **shared Lead behavior** (trot-ahead guide with lag-wait +
+look-back; built once, invoked by Courier delivery and Lead Home), then the
+C → W lines + ritual layer/Pack Howl per `gooddog/PHASE4-BRIEF.md`.
 Also still queued (Phase 3.5 / feel pass): give the composure bands real
 behaviour now that the framework is proven.
 
@@ -122,7 +142,7 @@ behaviour now that the framework is proven.
 cd ~/worktrees/feat/gooddog-phase-1/gooddog
 ./dev.sh test                        # unit layer
 ./dev.sh deploy                      # build jar + (re)start test server :25800
-cd .. && for s in smoke careers signals pack care composure revival regen persistence; do \
+cd .. && for s in smoke careers signals patrol pack care composure revival regen persistence; do \
   ./scripts/gooddog-$s.sh; done      # full RCON sweep
 ```
 

@@ -74,6 +74,28 @@ cd gooddog && ./dev.sh deploy
 cd .. && ./scripts/gooddog-signals.sh
 ```
 
+### G line (Patrol) — `scripts/gooddog-patrol.sh`
+
+Phase 4 step 3 (DOG_MOD_SPEC §5 G tables). Builds a stone yard across the
+forceloaded area, sets night (zombies mustn't burn; the watch needs dark),
+and proves: G1 Alert's three threat postures (creeper → crouch-growl, ranged
+→ stiff-ears, group → forward stance), the single harassing lunge on a
+closing warned threat (chip lands once, cooldown holds, heel logged) and its
+passive (sitting) warn-only suppression; G2 Intercept's bodyblock via the
+`/gooddog intercept` debug verb (zero damage, cooldown, untrained/sitting
+refusals); G3 ★Take Hold's commanded pin (`/gooddog hold|release`): anchored
+target, zero damage, one-hold-at-a-time, boss and non-hostile refusals, pin
+breaks after two hits on the dog; and the stationed-at-home night watch
+(patrol-career home dog calls an intruder in the posture language at night).
+Dogs are NoAI — the patrol systems are tick-driven, not AI goals, so warnings
+work while sitting and positions stay deterministic; the pinned zombie keeps
+AI so the pin has something to freeze.
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-patrol.sh
+```
+
 ### Pack roster — `scripts/gooddog-pack.sh`
 
 Phase 3 System 1 (DOG_MOD_SPEC §6). Summons four dogs under one owner UUID so

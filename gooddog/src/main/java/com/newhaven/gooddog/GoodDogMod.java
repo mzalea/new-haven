@@ -12,6 +12,8 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 @Mod(GoodDogMod.MOD_ID)
 public final class GoodDogMod {
     public static final String MOD_ID = "gooddog";
+    public static final org.slf4j.Logger LOGGER =
+            org.slf4j.LoggerFactory.getLogger(MOD_ID);
 
     public GoodDogMod(IEventBus modBus, ModContainer container) {
         ModAttachments.ATTACHMENTS.register(modBus);
