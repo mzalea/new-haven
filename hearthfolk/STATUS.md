@@ -134,8 +134,11 @@ unbuilt subsystem:
 
 ```sh
 cd hearthfolk
-./dev.sh test                 # 33 JUnit tests (economy, stores, offers, FarmPlan)
+./dev.sh test                 # 38 JUnit tests (economy, stores, offers, buys, FarmPlan)
 ./dev.sh deploy               # build jar + start test server on :25900
-./scripts/hearthfolk-smoke.sh # RCON gate — stores loop, 10 assertions
+./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
 ./dev.sh gametest             # GameTests — needs a network where NFRT asset fetch works
 ```
+
+Reusable NeoForge/testing findings from this milestone (env gotchas, patterns,
+decisions) are harvested to `~/workflow-exports/2026-07-07-hearthfolk-farmer-overnight.md`.

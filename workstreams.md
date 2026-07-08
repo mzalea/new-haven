@@ -17,6 +17,7 @@
 > 2026-07-06: Added RECIPE_BOOK.md as the shared recipe assembly point: fish roles, farming gates, vineyards/drinks, staple meals, chef-special gates, and final recipe-book integrations.
 > 2026-07-06: Doc-sync pass — Better Days references updated to the decided 25/10 day (SURVIVAL_SPEC §5.1) in Lane 03; Let's Do Structures added to Lane 05 scope; modlist.md synced with lane 02/03/06/11 decisions.
 > 2026-07-06: Lane 01 — rebuilt Phase 1 seed scoring to border-scale (playable 15k ring, voyage-band islands, natural border); reranked the live gallery in place and raised the keeper bar to 88.
+> 2026-07-07: Lane 06 / Hearthfolk — fired the overnight Farmer brief on `feat/hearthfolk-farmer`: buy-offers (treasury-funded emerald faucet, §3.4/§4.1.1), the WORK deposit beat (FarmPlan-driven, hibernation-gated, §4.1.2), and §4.1 acceptance automation (farmer death, cure round-trip, wake reconcile). Smoke 21/21, 38 JUnit, GameTests compile-clean. Remaining: visual theater (real-client pass) and the live on-wake reconcile trigger, blocked on the unbuilt §3.5 environment survey — the next Farmer subsystem.
 
 Loose launch lanes. Nothing is locked until its lane says **Locked**. `modlist.md` remains the planning index; this file is the operating board.
 
