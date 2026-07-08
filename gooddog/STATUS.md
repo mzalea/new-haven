@@ -3,23 +3,40 @@
 Current-state only. History is in git. Design is `DOG_MOD_SPEC.md` (v0.3).
 
 ## Status line
-Phases 1 + 2 + **3 built & green**. Phase 3 (composure + the pack) landed
-server-first over an overnight autonomous run: all five systems are RCON-proven,
-unit-tested where there's pure logic, and survive a real restart. Client
-rendering/behaviour "feel" is the only thing left — it funnels into
-`TOMORROW-MANUAL-PASS.md`. Talent lines (Fetch/Herd/Alert/… + capstones) are
-Phase 4 and were left untouched.
+Phases 1 + 2 + 3 built & green. **Phase 4 in progress** (careers slate,
+spec §5 locked 2026-07-07 / 71ea8c2): step 1 **career plumbing landed &
+green** (e454719) — §5 points curve (9-pt full life), careers registry with
+career lock + cross-line commands, retraining ceremony (biscuit + night at
+home), v0.2 proving nodes retired. Next: bark/posture framework, then the
+G → Lead → C → W lines + ritual layer per `gooddog/PHASE4-BRIEF.md`.
 
 ## Built & verified (all green)
-Test layers: unit (`dev.sh test`) + seven RCON scripts. Last full sweep:
-- unit tests — LevelCurve, DogRegen, CareMath, ComposureBand (all pass)
-- `gooddog-smoke.sh` — 18 (spine: XP curve, points, unlock matrix, reset, Thick Fur)
+Test layers: unit (`dev.sh test`) + eight RCON scripts. Last full sweep
+(124 assertions):
+- unit tests — LevelCurve (incl. §5 points curve), DogRegen, CareMath,
+  ComposureBand (all pass)
+- `gooddog-smoke.sh` — 20 (spine: XP curve, points curve, unlock matrix on the
+  careers slate, career declaration, reset)
+- `gooddog-careers.sh` — 27 (Phase 4 step 1: full-life 9 points, career lock,
+  cross-line commands, finished dog = 0 unspent, retrain refund/persist split,
+  night-at-home ceremony)
 - `gooddog-pack.sh` — 24 (System 1)
 - `gooddog-care.sh` — 14 (System 4)
 - `gooddog-composure.sh` — 9 (System 5)
 - `gooddog-revival.sh` — 17 (System 2)
-- `gooddog-regen.sh` — 3 (System 3)
-- `gooddog-persistence.sh` — 8 (restart re-apply incl. composure)
+- `gooddog-regen.sh` — 3 (System 3; fed-window fix 725c7ed)
+- `gooddog-persistence.sh` — 10 (restart re-apply incl. composure + career)
+
+### Phase 4 systems
+0. **Career plumbing** (`Skills`/`SkillTree`/`Retraining`, §5) — 1/2/4 ladder
+   (command/job/★story) across W/G/C lines; commands cross-line, job+story
+   career-locked, career declared at the first 2pt buy (`CAREER_LOCKED`
+   otherwise). Points curve grants exactly the 9-pt full-life spend
+   (`LevelCurve.cumulativePoints`, first point at level 2, ~2 of every 3
+   levels). Retraining = biscuit request + one night at home (bonded, not in
+   party, day rollover): refunds career points only, commands persist.
+   Commands: `retrain <dog> [now]`; `info` now shows `career=` + pending flag.
+   `/gooddog reset` stays the full-wipe debug lever.
 
 ### Phase 3 systems
 1. **Pack roster** (`PackRoster`, §6) — bond act (tame ≠ bond), party cap
@@ -49,6 +66,17 @@ Test layers: unit (`dev.sh test`) + seven RCON scripts. Last full sweep:
    `composure <dog>`.
 
 ## Open threads / blockers
+- **ESCALATE — spec §5 point-math off-by-one.** The spec says a finished dog
+  is "exactly 10 points at max level", but the locked ladder sums to 9
+  (three 1pt commands + 2pt job + 4pt story; "a career costs 7 (1+2+4)" +
+  the other two commands = 9). Implemented **9** so the §2.1 contract holds
+  (nothing wasted, direction always completable) — the "~10" and
+  two-of-three-levels rhythm survive almost intact. If 10 is really wanted,
+  something must cost one more point; that's a design call. Spec text needs
+  the one-word fix either way.
+- **Retraining keepsake tag drop deferred to step 7** (ritual layer), where
+  career collar tags are built — there's no tag item to drop yet. The refund/
+  persist logic is done and proven.
 - **Client rendering & behavioural "feel" cannot be verified solo.** Everything
   server-side is RCON-proven; the morning pass in `TOMORROW-MANUAL-PASS.md`
   confirms the keepsake-collar item/tooltip renders, revive-on-use feels right,
@@ -71,19 +99,18 @@ Test layers: unit (`dev.sh test`) + seven RCON scripts. Last full sweep:
   DOWN → committed locally, not pushed.
 
 ## Next up (resume here)
-Phase 4 — **the careers slate** (spec §5 careers model, locked 2026-07-07):
-career plumbing (~10-pt curve, 1pt cross-line commands, one career/dog),
-bark/posture framework, then G → Lead → C → W lines + ritual layer/Pack Howl.
-Brief: `gooddog/PHASE4-BRIEF.md`. The v0.2 proving nodes (Crop Warden/Shepherd/
-Thick Fur) get retired in step 1. Also (Phase 3.5 / feel pass) give the
-composure bands real behaviour now that the framework is proven.
+Phase 4 step 2 — **bark + posture framework** (data-driven: sound event +
+pose keyed to a signal enum; postures = threats, barks = status, never a
+third channel), then G → Lead → C → W lines + ritual layer/Pack Howl per
+`gooddog/PHASE4-BRIEF.md`. Also still queued (Phase 3.5 / feel pass): give
+the composure bands real behaviour now that the framework is proven.
 
 ## Resume commands
 ```
-cd ~/projects/new-haven/gooddog
+cd ~/worktrees/feat/gooddog-phase-1/gooddog
 ./dev.sh test                        # unit layer
 ./dev.sh deploy                      # build jar + (re)start test server :25800
-cd .. && for s in smoke pack care composure revival regen persistence; do \
+cd .. && for s in smoke careers pack care composure revival regen persistence; do \
   ./scripts/gooddog-$s.sh; done      # full RCON sweep
 ```
 
