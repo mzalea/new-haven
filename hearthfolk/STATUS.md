@@ -44,20 +44,34 @@ for the Farmer's Market branch (spec §6).
 - **Farmer role** (`role/`) — `RoleInstaller` (join hook, never replaces
   makeBrain; lazily discovers the village around the villager), pure `FarmPlan`
   decision fn (no claim step — deposits go straight to stores).
+- **WORK theater — economy beat** (`role/farmer/FarmWork` + `TheaterDriver`) —
+  the deposit half of §4.1.2: a `ServerTickEvent.Post` driver (throttled 20t)
+  evaluates the tested `FarmPlan` for installed role villagers **only inside the
+  §3.6 hibernation bubble** (a player within 128 of village center; unvisited
+  villages resolve abstractly through the ledger instead) and runs
+  `FarmWork.deposit` — moving carried sellables (past a seed reserve, §3.3) into
+  the stores, crediting the ledger. Mixin-free, no `makeBrain` surgery, never
+  fights vanilla navigation. Season read through `SeasonBridge` (Serene Seasons
+  soft dep, §3.7; spring without it). Schedule bands route through `DayClock`.
+  The **visual** walk/tend/fireside beats ride vanilla farmer AI and await the
+  real-client morning pass (out of scope overnight).
 - **Debug commands** (`command/HearthfolkCommands`, op-level 2, server-only) —
   `/hearthfolk stores [add]`, `/hearthfolk simulate <days>`,
+  `/hearthfolk carry <villager> <item> <count>`, `/hearthfolk work <villager>`
+  (force one WORK eval past the proximity gate),
   `/hearthfolk offers <villager>`, `/hearthfolk trade <villager> <index>`
   (real `notifyTrade` path). These are the RCON smoke's window into the loop.
 - **Tests green** — **38 JUnit tests** (`./dev.sh test`): ledger conservation
   invariants (incl. `withBuy` food-in/emeralds-out clamp), `VillageStores` item
   conservation under random op sequences, `OfferBuilder` never-oversell + price
   monotonicity + buy-payout-never-exceeds-budget, FarmPlan, DayClock.
-- **Verified live** — `scripts/hearthfolk-smoke.sh` (RCON) **15/15**: summon
+- **Verified live** — `scripts/hearthfolk-smoke.sh` (RCON) **19/19**: summon
   farmer → village + empty stores discovered → 5 simulated ledger days stock
   the stores per the stock table → sell+buy offers rebuild (uses = stock/batch;
   buy uses capped by min(treasury, daily cap)) → forced sell decrements stores +
   credits treasury → forced buy stocks crops + debits treasury → buy budget
-  shrinks by the spend.
+  shrinks by the spend → a farmer carrying a harvest at a work band deposits it
+  into the stores (WORK beat).
 - **Parked (in-tree, compiling, gated off)** — `ShopStandBlock` + BE,
   `ShopClaim`/`StandClaims`, stand GameTests (self-skip while parked), stand
   assets moved to `parked/farmers-market/` so the jar ships no client files.
@@ -66,12 +80,13 @@ for the Farmer's Market branch (spec §6).
 
 **Fire the overnight brief:** [notes/hearthfolk-overnight.md](../notes/hearthfolk-overnight.md)
 — its precondition (stores refactor green: JUnit + rewritten RCON smoke) is met.
-Item 1 (Farmer buy-offers) has landed; the live queue continues:
+Items 1 (buy-offers) and 2 (WORK deposit beat) have landed; the queue continues:
 
-2. **Live WORK theater** — behaviors executing `FarmPlan` on the brain
-   (walk → `TendCrops` → `DepositToStores`, winter `SeekHeat`), layered via
-   activities on `EntityJoinLevelEvent`. Land each with a smoke assertion and a
-   compile-clean GameTest.
+2b. **WORK theater — visual beats** — the walk/tend/fireside pathfinding that
+   makes the deposit beat *look* natural currently rides vanilla farmer AI.
+   Needs the real-client morning pass to judge whether that reads, and to decide
+   whether a `TendCrops`/`SeekHeat` layer is worth adding on top (out of scope
+   overnight per the brief).
 3. **Finish §4.1 acceptance** — winter idle, fast-forward wake reconciliation,
    farmer-death ledger cleanup, zombify round-trip, Tidal Towns compat,
    hibernation profiler check.

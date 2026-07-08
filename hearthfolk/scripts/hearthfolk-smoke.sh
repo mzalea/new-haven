@@ -181,7 +181,24 @@ after_buy="$(rc "$AT_PLOT hearthfolk stores")"
 assert_contains "the daily buy budget shrinks by what was spent (§3.5 volume cap)" \
     "$after_buy" "buyBudget=7"
 
+# 8. WORK theater deposit beat (§4.1.2): a farmer carrying a harvest at a work
+#    band runs a DEPOSIT_TO_STORES plan and banks the crops into the stores.
+#    Pin the clock to dawn (tick 1000) so the schedule band is deterministic.
+rc "time set 1000" >/dev/null
+carry="$(rc "$AT_PLOT hearthfolk carry $SEL minecraft:wheat 20")"
+assert_contains "farmer carries a harvest in personal inventory (§3.3)" \
+    "$carry" "sellables ready to deposit=20"
+work="$(rc "$AT_PLOT hearthfolk work $SEL")"
+assert_contains "at a work band the plan is a deposit run (§4.1.2)" \
+    "$work" "band=DAWN season=SPRING action=DEPOSIT_TO_STORES"
+assert_contains "the deposit banks all carried wheat" "$work" "deposited=20"
+# Stores wheat was 43 after the buy; +20 deposited = 63.
+after_work="$(rc "$AT_PLOT hearthfolk stores")"
+assert_contains "deposited crops join the village stores (§3.3)" \
+    "$after_work" "minecraft:wheat=63"
+
 # --- teardown --------------------------------------------------------------
+rc "time set 6000" >/dev/null || true
 rc "kill @e[tag=$TAG_FARMER]" >/dev/null || true
 rc "forceload remove $PX $PZ" >/dev/null || true
 if [[ "${KEEP_UP:-0}" != "1" ]] && [[ "${STARTED_HERE:-0}" == "1" ]]; then

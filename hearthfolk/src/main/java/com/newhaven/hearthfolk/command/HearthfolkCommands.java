@@ -8,7 +8,11 @@ import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.farmer.FarmPlan;
+import com.newhaven.hearthfolk.role.farmer.FarmSnapshot;
+import com.newhaven.hearthfolk.role.farmer.FarmWork;
 import com.newhaven.hearthfolk.role.farmer.FarmerStock;
+import com.newhaven.hearthfolk.role.farmer.SeasonBridge;
 import com.newhaven.hearthfolk.shop.OfferSpec;
 import com.newhaven.hearthfolk.shop.VillageShop;
 import com.newhaven.hearthfolk.village.Village;
@@ -26,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -75,7 +80,15 @@ public final class HearthfolkCommands {
                 .then(Commands.literal("trade")
                         .then(Commands.argument("villager", EntityArgument.entity())
                                 .then(Commands.argument("index", IntegerArgumentType.integer(0))
-                                        .executes(HearthfolkCommands::forceTrade))));
+                                        .executes(HearthfolkCommands::forceTrade))))
+                .then(Commands.literal("carry")
+                        .then(Commands.argument("villager", EntityArgument.entity())
+                                .then(Commands.argument("item", ItemArgument.item(event.getBuildContext()))
+                                        .then(Commands.argument("count", IntegerArgumentType.integer(1))
+                                                .executes(HearthfolkCommands::carry)))))
+                .then(Commands.literal("work")
+                        .then(Commands.argument("villager", EntityArgument.entity())
+                                .executes(HearthfolkCommands::runWork)));
         event.getDispatcher().register(root);
     }
 
@@ -193,6 +206,55 @@ public final class HearthfolkCommands {
                 index, isBuy ? "buy" : "sell",
                 itemId, village.stores().count(itemId), village.economy().treasury()));
         return 1;
+    }
+
+    // --- work theater --------------------------------------------------------
+
+    /** Debug-load a villager's personal inventory (for the deposit smoke). */
+    private static int carry(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        Villager villager = villagerArg(ctx);
+        if (villager == null) {
+            return 0;
+        }
+        Item item = ItemArgument.getItem(ctx, "item").getItem();
+        int count = IntegerArgumentType.getInteger(ctx, "count");
+        ItemStack leftover = villager.getInventory().addItem(new ItemStack(item, count));
+        int added = count - leftover.getCount();
+        reply(source, String.format("carried %dx %s; sellables ready to deposit=%d",
+                added, BuiltInRegistries.ITEM.getKey(item), FarmWork.carriedSellables(villager)));
+        return added;
+    }
+
+    /**
+     * Run one WORK evaluation for a villager, bypassing the hibernation
+     * proximity gate (RCON has no player entity). Reports the {@link FarmPlan}
+     * action and the deposit effect — the window into the §4.1.2 work beat.
+     */
+    private static int runWork(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        Villager villager = villagerArg(ctx);
+        if (villager == null) {
+            return 0;
+        }
+        Village village = VillageRegistry.get(level)
+                .findContaining(villager.blockPosition()).orElse(null);
+        if (village == null) {
+            source.sendFailure(Component.literal("[hearthfolk] villager is in no village"));
+            return 0;
+        }
+        Season season = SeasonBridge.current(level);
+        FarmSnapshot snapshot = FarmWork.snapshot(villager, level, season);
+        FarmPlan.Action action = FarmPlan.next(snapshot);
+        int deposited = FarmWork.run(villager, village, action);
+        if (deposited > 0) {
+            VillageRegistry.get(level).setDirty();
+        }
+        reply(source, String.format(
+                "work band=%s season=%s action=%s deposited=%d stores total=%d",
+                snapshot.band(), season, action, deposited, village.stores().total()));
+        return deposited;
     }
 
     // --- helpers -------------------------------------------------------------

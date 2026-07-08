@@ -3,6 +3,7 @@ package com.newhaven.hearthfolk.gametest;
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.farmer.FarmWork;
 import com.newhaven.hearthfolk.shop.VillageShop;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -142,6 +143,31 @@ public class RoleGameTests {
                 "ledger aggregate did not move with the bought stock");
         helper.assertValueEqual(village.economy().treasury(), treasuryBefore - payout,
                 "treasury not debited by the emeralds paid out");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void depositMovesCarriedCropsIntoStoresKeepingSeedReserve(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Villager farmer = farmer(helper, 3, 1, 3);
+        RoleInstaller.install(level, farmer);
+        Village village = VillageRegistry.get(level)
+                .findContaining(farmer.blockPosition()).orElseThrow();
+
+        // Carry a harvest: wheat sells wholesale, potatoes double as seed so a
+        // reserve stays back (§3.3 personal inventory).
+        farmer.getInventory().addItem(new net.minecraft.world.item.ItemStack(Items.WHEAT, 20));
+        farmer.getInventory().addItem(new net.minecraft.world.item.ItemStack(Items.POTATO, 5));
+
+        int deposited = FarmWork.deposit(farmer, village);
+
+        // All 20 wheat + (5 − 3 reserve) potato = 22 units into the stores.
+        helper.assertValueEqual(deposited, 22, "deposit moved the wrong amount");
+        helper.assertValueEqual(village.stores().count("minecraft:wheat"), 20, "wheat not banked");
+        helper.assertValueEqual(village.stores().count("minecraft:potato"), 2, "potato reserve not kept");
+        helper.assertValueEqual(village.economy().foodStock(), 22, "ledger did not move with the deposit");
+        // Reserve stayed in the villager's own inventory.
+        helper.assertValueEqual(FarmWork.carriedSellables(farmer), 0, "sellables left after a deposit");
         helper.succeed();
     }
 }
