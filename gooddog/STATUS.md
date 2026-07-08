@@ -7,8 +7,10 @@ Phases 1 + 2 + 3 built & green. **Phase 4 in progress** (careers slate,
 spec §5 locked 2026-07-07 / 71ea8c2): step 1 **career plumbing landed &
 green** (e454719) — §5 points curve (9-pt full life), careers registry with
 career lock + cross-line commands, retraining ceremony (biscuit + night at
-home), v0.2 proving nodes retired. Next: bark/posture framework, then the
-G → Lead → C → W lines + ritual layer per `gooddog/PHASE4-BRIEF.md`.
+home), v0.2 proving nodes retired. Step 2 **bark + posture framework landed &
+green** — the shared signal enum (postures = threats, barks = status) both G
+and C consume. Next: the G → Lead → C → W lines + ritual layer per
+`gooddog/PHASE4-BRIEF.md`.
 
 ## Built & verified (all green)
 Test layers: unit (`dev.sh test`) + eight RCON scripts. Last full sweep
@@ -20,6 +22,8 @@ Test layers: unit (`dev.sh test`) + eight RCON scripts. Last full sweep
 - `gooddog-careers.sh` — 27 (Phase 4 step 1: full-life 9 points, career lock,
   cross-line commands, finished dog = 0 unspent, retrain refund/persist split,
   night-at-home ceremony)
+- `gooddog-signals.sh` — 11 (Phase 4 step 2: every posture/bark fires by enum
+  with the right channel + pose key, last-signal tracking, log trace)
 - `gooddog-pack.sh` — 24 (System 1)
 - `gooddog-care.sh` — 14 (System 4)
 - `gooddog-composure.sh` — 9 (System 5)
@@ -37,6 +41,14 @@ Test layers: unit (`dev.sh test`) + eight RCON scripts. Last full sweep
    party, day rollover): refunds career points only, commands persist.
    Commands: `retrain <dog> [now]`; `info` now shows `career=` + pending flag.
    `/gooddog reset` stays the full-wipe debug lever.
+1. **Bark + posture framework** (`DogSignal`/`DogSignals`, §5) — the one
+   legibility language, data-driven: each signal = channel (POSTURE = threats
+   / BARK = status) + vanilla sound + repeat rhythm + pitch + client pose key
+   (feel pass swaps audio/poses inside the enum table, no code change).
+   Postures: THREAT_SNEAK/THREAT_RANGED/THREAT_GROUP; barks: FOUND (two
+   sharp), CANNOT_PATH (whine), ARRIVAL (spaced distant barks). Emits log the
+   enum per stimulus; transient last-signal per dog. Command:
+   `signal <dog> [name]`.
 
 ### Phase 3 systems
 1. **Pack roster** (`PackRoster`, §6) — bond act (tame ≠ bond), party cap
@@ -99,18 +111,18 @@ Test layers: unit (`dev.sh test`) + eight RCON scripts. Last full sweep
   DOWN → committed locally, not pushed.
 
 ## Next up (resume here)
-Phase 4 step 2 — **bark + posture framework** (data-driven: sound event +
-pose keyed to a signal enum; postures = threats, barks = status, never a
-third channel), then G → Lead → C → W lines + ritual layer/Pack Howl per
-`gooddog/PHASE4-BRIEF.md`. Also still queued (Phase 3.5 / feel pass): give
-the composure bands real behaviour now that the framework is proven.
+Phase 4 step 3 — **G line: Alert, Intercept, ★Take Hold** (§5 tables;
+smallest scope, strongest tension) + the stationed-at-home night watch, then
+Lead → C → W lines + ritual layer/Pack Howl per `gooddog/PHASE4-BRIEF.md`.
+Also still queued (Phase 3.5 / feel pass): give the composure bands real
+behaviour now that the framework is proven.
 
 ## Resume commands
 ```
 cd ~/worktrees/feat/gooddog-phase-1/gooddog
 ./dev.sh test                        # unit layer
 ./dev.sh deploy                      # build jar + (re)start test server :25800
-cd .. && for s in smoke careers pack care composure revival regen persistence; do \
+cd .. && for s in smoke careers signals pack care composure revival regen persistence; do \
   ./scripts/gooddog-$s.sh; done      # full RCON sweep
 ```
 

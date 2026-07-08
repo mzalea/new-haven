@@ -5,6 +5,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.newhaven.gooddog.signals.DogSignal;
+import com.newhaven.gooddog.signals.DogSignals;
 import com.newhaven.gooddog.skills.ComposureBand;
 import com.newhaven.gooddog.skills.Skill;
 import com.newhaven.gooddog.skills.SkillGoalManager;
@@ -110,7 +112,16 @@ public final class GoodDogCommands {
                         .then(Commands.argument("dog", EntityArgument.entity())
                                 .executes(GoodDogCommands::retrainRequest)
                                 .then(Commands.literal("now")
-                                        .executes(GoodDogCommands::retrainNow)))));
+                                        .executes(GoodDogCommands::retrainNow))))
+                .then(Commands.literal("signal")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::signalQuery)
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                                java.util.Arrays.stream(DogSignal.values())
+                                                        .map(s -> s.name().toLowerCase(
+                                                                java.util.Locale.ROOT)), b))
+                                        .executes(GoodDogCommands::signalEmit)))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -397,6 +408,41 @@ public final class GoodDogCommands {
         ctx.getSource().sendSuccess(() -> Component.literal(
                 dog.getName().getString() + " retired its " + old.get().key()
                         + " career — " + infoLine(dog)), true);
+        return 1;
+    }
+
+    /** Fire a bark/posture signal on demand — the framework's RCON stimulus. */
+    private static int signalEmit(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        String name = StringArgumentType.getString(ctx, "name");
+        DogSignal signal = DogSignal.byName(name);
+        if (signal == null) {
+            ctx.getSource().sendFailure(Component.literal("Unknown signal: " + name
+                    + " (postures = threats, barks = status)"));
+            return 0;
+        }
+        DogSignals.emit(dog, signal, "debug");
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s signals %s (%s%s)", dog.getName().getString(), signal,
+                signal.channel(),
+                signal.poseKey() != null ? ", pose " + signal.poseKey() : "")), true);
+        return 1;
+    }
+
+    private static int signalQuery(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        DogSignals.Emitted last = DogSignals.last(dog);
+        if (last == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " — last signal: none"), false);
+            return 0;
+        }
+        long age = dog.level().getGameTime() - last.gameTime();
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s — last signal: %s (%s) %d tick(s) ago",
+                dog.getName().getString(), last.signal(), last.signal().channel(), age)), false);
         return 1;
     }
 

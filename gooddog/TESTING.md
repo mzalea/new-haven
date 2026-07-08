@@ -60,6 +60,20 @@ cd gooddog && ./dev.sh deploy
 cd .. && ./scripts/gooddog-careers.sh
 ```
 
+### Bark + posture framework — `scripts/gooddog-signals.sh`
+
+Phase 4 step 2 (DOG_MOD_SPEC §5's one legibility language: postures = threats,
+barks = status, never a third channel). Drives `/gooddog signal <dog> [name]`
+to fire every `DogSignal` on demand and asserts the emitter echoes the right
+enum + channel (+ pose key for postures), the last-signal query tracks the
+most recent emit, unknown names are refused, and the server log carries the
+enum-per-stimulus trace the G/C line behaviors build on.
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-signals.sh
+```
+
 ### Pack roster — `scripts/gooddog-pack.sh`
 
 Phase 3 System 1 (DOG_MOD_SPEC §6). Summons four dogs under one owner UUID so
