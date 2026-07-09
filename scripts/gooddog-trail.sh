@@ -67,11 +67,15 @@ wait_until() {
     fail=$((fail + 1))
 }
 
+# LOG_START is recorded just before we start assertions so wait_log doesn't
+# match lines from a previous run of this script.
+LOG_START=""
+
 # wait_log <label> <expected-substring> [timeout-halves]
 wait_log() {
     local label="$1" expected="$2" tries="${3:-40}"
     for _ in $(seq 1 "$tries"); do
-        if docker logs --tail 500 "$CONTAINER" 2>&1 | grep -qF "$expected"; then
+        if docker logs ${LOG_START:+--since "$LOG_START"} "$CONTAINER" 2>&1 | grep -qF "$expected"; then
             printf '  \033[32mPASS\033[0m %s\n' "$label"
             pass=$((pass + 1))
             return 0
@@ -144,7 +148,7 @@ dog "${RUN}_c" 0 8 ""
 dog "${RUN}_c2" -20 8 ""
 dog "${RUN}_l" 0 -8 ""
 dog "${RUN}_lost" 40 -8 ",NoAI:1b"
-rc "summon minecraft:wolf 4 100 -12 {Tags:[\"${RUN}_wild\"],NoAI:1b,PersistenceRequired:1b,Silent:1b}" >/dev/null
+rc "summon minecraft:wolf 4 100 -12 {Tags:[\"${RUN}_wild\"],NoAI:1b,PersistenceRequired:1b,Silent:1b,Owner:[I;5,5,5,5]}" >/dev/null
 
 ready=0
 for _ in $(seq 1 20); do
@@ -169,6 +173,7 @@ rc "gooddog unlock $LH_D gooddog:scout" >/dev/null
 rc "gooddog unlock $LH_D gooddog:courier" >/dev/null
 rc "gooddog unlock $LH_D gooddog:lead_home" >/dev/null
 
+LOG_START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "Running assertions..."
 
 # --- C1 Scout ----------------------------------------------------------------------
@@ -189,9 +194,12 @@ wait_until "the scout calls the find — two sharp barks" \
 rc "kill @e[tag=${RUN}_zom]" >/dev/null
 
 # The tether's hard rule: never into unloaded chunks. Park the scout at the
-# loaded edge, aim it out, and it whines instead of pathing.
+# loaded edge (restart so the anchor is there, not at origin), aim east into
+# the unloaded zone, and it whines instead of pathing.
 sleep 11    # let the report re-warn window lapse so the whine isn't swallowed
+rc "gooddog scout $SCOUT_D off" >/dev/null
 rc "tp $SCOUT_D 120 100 8" >/dev/null
+rc "gooddog scout $SCOUT_D on" >/dev/null
 rc "gooddog scout $SCOUT_D heading 1 0" >/dev/null
 wait_until "unloaded chunks ahead draw the can't-path whine" \
     "CANNOT_PATH (BARK)" "gooddog signal $SCOUT_D" 40
