@@ -1,0 +1,20 @@
+[Unit]
+Description=Hearthfolk §11 test lane A — implement SeasonBridge (spec §3.7)
+# Runs to completion (stop condition §4a); does not restart.
+
+[Service]
+Type=exec
+WorkingDirectory=%h/worktrees/hearthfolk-season-bridge
+ExecStart=/home/michael/.npm-global/bin/claude \
+    --model claude-sonnet-4-6 \
+    --dangerously-skip-permissions \
+    -p "Read .lane-brief.md and begin."
+Restart=no
+# §4a budget cap: SIGTERM at 30 min so a thrashing/looping lane can't run the cap dry.
+RuntimeMaxSec=1800
+SyslogIdentifier=lane-hearthfolk-season-bridge
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
