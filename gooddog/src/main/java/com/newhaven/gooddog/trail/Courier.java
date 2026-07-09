@@ -3,6 +3,7 @@ package com.newhaven.gooddog.trail;
 import com.newhaven.gooddog.GoodDogConfig;
 import com.newhaven.gooddog.GoodDogMod;
 import com.newhaven.gooddog.ModAttachments;
+import com.newhaven.gooddog.RitualLayer;
 import com.newhaven.gooddog.signals.DogSignal;
 import com.newhaven.gooddog.signals.DogSignals;
 import com.newhaven.gooddog.skills.DogWork;
@@ -143,6 +144,7 @@ public final class Courier {
         Vec3 target = Vec3.atBottomCenterOf(dest);
         if (dog.position().distanceTo(target) <= DELIVER_DISTANCE) {
             dog.setData(ModAttachments.COURIER, state.idle());
+            RitualLayer.firstJobComplete(dog, "courier delivery");
             GoodDogMod.LOGGER.info("{} courier delivered at ({}, {}, {}) — saddlebag: {}",
                     dog.getName().getString(), dest.getX(), dest.getY(), dest.getZ(),
                     Saddlebag.items(dog));

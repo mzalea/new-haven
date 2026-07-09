@@ -3,22 +3,18 @@
 Current-state only. History is in git. Design is `DOG_MOD_SPEC.md` (v0.3).
 
 ## Status line
-Phases 1 + 2 + 3 built & green. **Phase 4 in progress** (careers slate,
-spec §5 locked 2026-07-07 / 71ea8c2): step 1 **career plumbing landed &
-green** (e454719) — §5 points curve (9-pt full life), careers registry with
-career lock + cross-line commands, retraining ceremony (biscuit + night at
-home), v0.2 proving nodes retired. Step 2 **bark + posture framework landed &
-green** — the shared signal enum (postures = threats, barks = status) both G
-and C consume. Step 3 **G line landed & green** — Alert / Intercept /
-★Take Hold + the stationed-at-home night watch. Step 4 **shared Lead landed &
-green** — the trot-ahead guide (lag-wait, look-back, follower-arrival finish)
-Courier and Lead Home will invoke, plus the `DogWork`/`WorkingDogGoal`
-arbitration that makes mod-driven navigation survive vanilla's owner-offline
-auto-sit. Next: the C → W lines + ritual layer per `gooddog/PHASE4-BRIEF.md`.
+Phases 1 + 2 + 3 built & green. **Phase 4 complete** (careers slate,
+spec §5 locked 2026-07-07 / 71ea8c2): all 7 steps landed, 237 RCON
+assertions green across 14 suites. Steps 1–4 (career plumbing, bark/posture
+framework, G patrol line, shared Lead/DogWork) documented below. Steps 5–7:
+C line (Scout/Courier/★Lead Home/Saddlebag/Rescue Whistle), W line
+(Fetch/Herd/★Muster), and Ritual layer (first-job broadcast, retraining
+keepsake drop, ★Pack Howl) all landed and green. Captain's turn for feel
+pass, client rendering, and Phase 5 refinements.
 
 ## Built & verified (all green)
-Test layers: unit (`dev.sh test`) + eleven RCON scripts. Last full sweep
-(173 assertions):
+Test layers: unit (`dev.sh test`) + 14 RCON scripts. Last full sweep
+(237 assertions):
 - unit tests — LevelCurve (incl. §5 points curve), DogRegen, CareMath,
   ComposureBand (all pass)
 - `gooddog-smoke.sh` — 20 (spine: XP curve, points curve, unlock matrix on the
@@ -39,6 +35,14 @@ Test layers: unit (`dev.sh test`) + eleven RCON scripts. Last full sweep
 - `gooddog-revival.sh` — 17 (System 2)
 - `gooddog-regen.sh` — 3 (System 3; fed-window fix 725c7ed)
 - `gooddog-persistence.sh` — 10 (restart re-apply incl. composure + career)
+- `gooddog-trail.sh` — 33 (Phase 4 step 5: C line — Scout leapfrog/CANNOT_PATH,
+  Courier ETA/run-in/offline-wait, ★Lead Home three trail types + consent,
+  Saddlebag, Rescue Whistle)
+- `gooddog-working.sh` — 20 (Phase 4 step 6: W line — Fetch nearest/deliver,
+  Herd converge-to-post, ★Muster gather+drive to bound pen)
+- `gooddog-ritual.sh` — 11 (Phase 4 step 7: first-job broadcast fires once per
+  dog, retraining keepsake collar drops on retire, Pack Howl needs 2+ ★ dogs/
+  cooldown/scatter, HOWL signal emitted)
 
 ### Phase 4 systems
 0. **Career plumbing** (`Skills`/`SkillTree`/`Retraining`, §5) — 1/2/4 ladder
@@ -57,7 +61,7 @@ Test layers: unit (`dev.sh test`) + eleven RCON scripts. Last full sweep
    Postures: THREAT_SNEAK/THREAT_RANGED/THREAT_GROUP; barks: FOUND (two
    sharp), CANNOT_PATH (whine), ARRIVAL (spaced distant barks). Emits log the
    enum per stimulus; transient last-signal per dog. Command:
-   `signal <dog> [name]`.
+   `signal <dog> [name]`. **HOWL** added for Pack Howl (ritual layer).
 2. **G line — Patrol** (`patrol/` package, §5 G tables) — tick systems, not AI
    goals (warnings must run while sitting; avoids the goal-priority fights the
    spec flags; works on NoAI test dogs). *Alert*: three-class posture heuristic
@@ -87,6 +91,30 @@ Test layers: unit (`dev.sh test`) + eleven RCON scripts. Last full sweep
    run). Every system that drives navigation registers work; the goal holds
    the legs so vanilla sit can't.
 
+4. **C line — Trail** (`trail/` package, §5 C tables) — *Scout*: leapfrog
+   perimeter logic (heading + anchor-tethered, CANNOT_PATH whine, loaded-chunk
+   gate), owner-track Deque. *Courier*: off-screen travel (ETA=distance÷speed,
+   invisible/invulnerable while away, spawns-in ~70b out and runs in, offline
+   recipient wait then home). *Saddlebag*: `SimpleContainer(5)` on the dog,
+   spills on death. *★Lead Home*: three trail types (death-point, lost-dog,
+   rescue-whistle consent), water-tow mechanic. *Rescue Whistle* item. Commands:
+   `scout`, `courier`, `saddlebag`, `leadhome`, `whistle`.
+5. **W line — Working** (`working/` package, §5 W tables) — *Fetch*: nearest
+   dropped item in radius, `Lead.legTo` pickup, deliver to owner inventory.
+   *Herd*: nudge passive animals toward a post, dog flanks behind herd for
+   `herdDurationTicks`. *★Muster*: GATHERING (advance + nudge) → DRIVING
+   (Lead.legTo pen) two-phase; pen = Courier bound point (elegant reuse). Shared
+   `nudgeAnimals` kernel. Commands: `fetch`, `herd`, `muster`.
+6. **Ritual layer** (`RitualLayer`, §5 step 7) — *First-job broadcast*: server-
+   wide chat message the first time a dog completes a career job (once per dog
+   per session; fired from HoldManager.start, Muster complete, Courier delivered).
+   *Retraining keepsake drop*: `Retraining.retireNow` captures the collar before
+   clearing career skills, drops it at the dog's feet. *★Pack Howl*: 2+ TAKE_HOLD
+   / MUSTER / LEAD_HOME dogs in the same owner's party → scatter nearby weak
+   hostiles (maxHealth ≤ 24, non-boss) with horizontal knockback + upward impulse,
+   HOWL signal emitted on all ★ party dogs, 30 s owner-wide cooldown. Command:
+   `howl <dog>`.
+
 ### Phase 3 systems
 1. **Pack roster** (`PackRoster`, §6) — bond act (tame ≠ bond), party cap
    (config `partyCap`, default 3), home/stay w/ home position, call-to-party +
@@ -114,7 +142,7 @@ Test layers: unit (`dev.sh test`) + eleven RCON scripts. Last full sweep
    `sync()` path as skills, re-applied on load, gated on `bonded`. Command:
    `composure <dog>`.
 
-## Open threads / blockers
+## Open threads / captain's pass
 - **ESCALATE — spec §5 point-math off-by-one.** The spec says a finished dog
   is "exactly 10 points at max level", but the locked ladder sums to 9
   (three 1pt commands + 2pt job + 4pt story; "a career costs 7 (1+2+4)" +
@@ -123,44 +151,40 @@ Test layers: unit (`dev.sh test`) + eleven RCON scripts. Last full sweep
   two-of-three-levels rhythm survive almost intact. If 10 is really wanted,
   something must cost one more point; that's a design call. Spec text needs
   the one-word fix either way.
-- **Retraining keepsake tag drop deferred to step 7** (ritual layer), where
-  career collar tags are built — there's no tag item to drop yet. The refund/
-  persist logic is done and proven.
-- **Client rendering & behavioural "feel" cannot be verified solo.** Everything
-  server-side is RCON-proven; the morning pass in `TOMORROW-MANUAL-PASS.md`
-  confirms the keepsake-collar item/tooltip renders, revive-on-use feels right,
-  and (the big one) that composure **behaviours** are worth writing. See next.
-- **Composure Phase 3 = framework only.** The five bands attach/detach/reload
-  correctly, but `ComposureGoal.canUse()==false` — no band drives the dog yet.
-  This was deliberate: real follow-distance/heel/auto-sit/hazard-sense goals
-  touch the exact vanilla slots (follow slot 6, sit slot 2) the spec flags for
-  sit-flicker/goal-priority fights, and can't be tuned without a client. Drop
-  real behaviour into each `ComposureBand` case in a future pass with the
-  attachment path already proven; watch the log for goal churn then.
+- **Client rendering & behaviour feel — manual pass required.** Everything
+  server-side is RCON-proven. See `TOMORROW-MANUAL-PASS.md` for the full
+  checklist: career collar tint/tag rendering, Pack Howl audiovisual,
+  praise-pet animation (Phase 5), composure behaviour goals (bands attach
+  but ComposureGoal.canUse()==false pending client tuning).
+- **Composure Phase 3 = framework only.** Five bands attach/detach/reload
+  correctly, but no band drives the dog yet (deliberate: heel/follow/sit
+  goals need client testing to avoid goal-priority fights with vanilla).
+- **Praise-pet composure trickle deferred to Phase 5.** The PHASE4-BRIEF
+  includes it but it requires tracking "job just finished" timestamp and
+  player crouch-interaction timing — a feel-pass concern, not a basic.
+- **Pack Howl sounds are vanilla wolf ambient at low pitch** — custom audio
+  is a feel-pass swap inside the DogSignal table, no code change needed.
 - **`addxp` is a debug god-lever** on the legacy single XP pool (used by
   smoke/pack/revival/persistence). Real earning is bucket-based via `DogCare`.
-  They both move `level` but via different pools by design; don't mix them in
-  one dog when reasoning about state.
 - **Time bucket active-play gate is an owner-online proxy**, not true movement
   gating (Phase 5 refinement) — noted in `TimeTicker`.
-- No `.env` changes were needed. Shared worktree: gooddog commits interleave
-  with other lanes on `feat/gooddog-phase-1`; path-isolated. Orchard/Forgejo
-  DOWN → committed locally, not pushed.
 
-## Next up (resume here)
-Phase 4 step 5 — **C line: Scout, Courier, ★Lead Home + rescue whistle**
-(Courier also closes the Phase 3 satchel-drop stub in `Revival`), then the
-W line + ritual layer/Pack Howl per `gooddog/PHASE4-BRIEF.md`.
-Also still queued (Phase 3.5 / feel pass): give the composure bands real
-behaviour now that the framework is proven.
+## Next up (captain's feel pass)
+Phase 4 is complete and RCON-green. The captain's pass (`TOMORROW-MANUAL-PASS.md`):
+1. Boot the pack with the new jar, bond 2–3 dogs, run each career to completion.
+2. Verify career collar item/tooltip renders; keepsake drop on death still works.
+3. Pack Howl: 2 bonded ★ dogs in party, `/gooddog howl` — check the audiovisual.
+4. Retraining ceremony: feed biscuit, sleep the night, confirm collar drops.
+5. Composure bands: check heel/sit feel in-game, decide what to implement in Phase 5.
 
 ## Resume commands
 ```
 cd ~/worktrees/feat/gooddog-phase-1/gooddog
-./dev.sh test                        # unit layer
-./dev.sh deploy                      # build jar + (re)start test server :25800
-cd .. && for s in smoke careers signals patrol lead pack care composure revival regen persistence; do \
-  ./scripts/gooddog-$s.sh; done      # full RCON sweep
+./dev.sh test                             # unit layer
+./dev.sh deploy                           # build jar + (re)start test server :25800
+cd .. && for s in smoke careers signals patrol lead pack care composure revival \
+  regen persistence trail working ritual; do \
+  KEEP_UP=1 ./scripts/gooddog-$s.sh; done  # full RCON sweep (237 assertions)
 ```
 
 ## Pointers

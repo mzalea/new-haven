@@ -3,6 +3,7 @@ package com.newhaven.gooddog.patrol;
 import com.newhaven.gooddog.GoodDogConfig;
 import com.newhaven.gooddog.GoodDogMod;
 import com.newhaven.gooddog.ModAttachments;
+import com.newhaven.gooddog.RitualLayer;
 import com.newhaven.gooddog.skills.Skills;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -81,6 +82,7 @@ public final class HoldManager {
             HOLDS.put(dog, new Hold(target));
         }
         dog.getNavigation().moveTo(target, 1.4);
+        RitualLayer.firstJobComplete(dog, "take hold");
         GoodDogMod.LOGGER.info("{} takes hold of {} (pin, zero damage)",
                 dog.getName().getString(), target.getType().toShortString());
         return StartResult.HELD;

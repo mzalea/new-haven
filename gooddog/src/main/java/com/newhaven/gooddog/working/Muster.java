@@ -3,6 +3,7 @@ package com.newhaven.gooddog.working;
 import com.newhaven.gooddog.GoodDogConfig;
 import com.newhaven.gooddog.GoodDogMod;
 import com.newhaven.gooddog.ModAttachments;
+import com.newhaven.gooddog.RitualLayer;
 import com.newhaven.gooddog.signals.DogSignal;
 import com.newhaven.gooddog.signals.DogSignals;
 import com.newhaven.gooddog.skills.DogWork;
@@ -140,6 +141,7 @@ public final class Muster {
                 GoodDogMod.LOGGER.info("{} muster complete — at the pen",
                         dog.getName().getString());
                 DogSignals.emit(dog, DogSignal.ARRIVAL, "muster complete");
+                RitualLayer.firstJobComplete(dog, "muster");
                 stop(dog);
             }
         }

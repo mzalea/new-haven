@@ -4,6 +4,8 @@ import com.newhaven.gooddog.skills.Skill;
 import com.newhaven.gooddog.skills.SkillTree;
 import java.util.Optional;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -52,7 +54,29 @@ public final class Retraining {
                 || !t.bonded() || t.inParty()) {
             return Optional.empty();
         }
-        return SkillTree.retrain(dog);
+        return retireNow(dog);
+    }
+
+    /**
+     * Retire the dog's career immediately: captures the keepsake collar while
+     * the career is still recorded, calls {@link SkillTree#retrain}, then drops
+     * the collar at the dog's position. Used by {@link #tryComplete} and the
+     * debug {@code /gooddog retrain now} command.
+     */
+    public static Optional<Skill.Line> retireNow(Wolf dog) {
+        ItemStack keepsake = Revival.keepsakeFor(dog);
+        Optional<Skill.Line> old = SkillTree.retrain(dog);
+        old.ifPresent(career -> dropTag(dog, keepsake, career));
+        return old;
+    }
+
+    private static void dropTag(Wolf dog, ItemStack keepsake, Skill.Line career) {
+        ItemEntity drop = new ItemEntity(dog.level(),
+                dog.getX(), dog.getY(), dog.getZ(), keepsake);
+        drop.setDefaultPickUpDelay();
+        dog.level().addFreshEntity(drop);
+        GoodDogMod.LOGGER.info("{} retired its {} career — collar tag dropped",
+                dog.getName().getString(), career.key());
     }
 
     @SubscribeEvent

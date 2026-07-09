@@ -32,7 +32,9 @@ public enum DogSignal {
     /** "Can't path there" — a whine. */
     CANNOT_PATH(Channel.BARK, () -> SoundEvents.WOLF_WHINE, 1, 0, 1.0f, null),
     /** Courier run-in announcement — distant barks, spaced. */
-    ARRIVAL(Channel.BARK, () -> SoundEvents.WOLF_AMBIENT, 3, 14, 1.0f, null);
+    ARRIVAL(Channel.BARK, () -> SoundEvents.WOLF_AMBIENT, 3, 14, 1.0f, null),
+    /** Pack Howl — rising group howl; audiovisual flourish, no buffs. */
+    HOWL(Channel.BARK, () -> SoundEvents.WOLF_AMBIENT, 4, 20, 0.5f, null);
 
     /** Postures carry threat information; barks carry status. Only these two. */
     public enum Channel { POSTURE, BARK }

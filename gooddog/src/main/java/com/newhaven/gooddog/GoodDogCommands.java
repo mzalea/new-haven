@@ -228,7 +228,10 @@ public final class GoodDogCommands {
                         .then(Commands.argument("dog", EntityArgument.entity())
                                 .executes(GoodDogCommands::musterStart)
                                 .then(Commands.literal("stop")
-                                        .executes(GoodDogCommands::musterStop)))));
+                                        .executes(GoodDogCommands::musterStop))))
+                .then(Commands.literal("howl")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::packHowl))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -507,7 +510,7 @@ public final class GoodDogCommands {
     private static int retrainNow(CommandContext<CommandSourceStack> ctx)
             throws CommandSyntaxException {
         Wolf dog = getDog(ctx);
-        var old = SkillTree.retrain(dog);
+        var old = Retraining.retireNow(dog);
         if (old.isEmpty()) {
             ctx.getSource().sendFailure(Component.literal("Dog has no career to retrain"));
             return 0;
@@ -999,6 +1002,25 @@ public final class GoodDogCommands {
         }
         ctx.getSource().sendFailure(Component.literal("Dog is not mustering"));
         return 0;
+    }
+
+    // --- Ritual layer (§5 step 7): howl ----------------------------------------
+
+    private static int packHowl(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        RitualLayer.HowlResult r = RitualLayer.tryHowl(dog);
+        switch (r) {
+            case HOWLED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " howls — the pack scatters the threats"), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(Component.literal(
+                    "Dog has no story-tier skill (Take Hold / Muster / Lead Home)"));
+            case NO_PACK_STAR -> ctx.getSource().sendFailure(Component.literal(
+                    "Pack howl needs 2+ ★ dogs in your party"));
+            case ON_COOLDOWN -> ctx.getSource().sendFailure(Component.literal(
+                    "Pack howl is on cooldown (30 s between howls)"));
+        }
+        return r == RitualLayer.HowlResult.HOWLED ? 1 : 0;
     }
 
     private GoodDogCommands() {}
