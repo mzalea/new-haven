@@ -9,6 +9,9 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.newhaven.gooddog.patrol.HoldManager;
 import com.newhaven.gooddog.patrol.InterceptSystem;
 import com.newhaven.gooddog.trail.Courier;
+import com.newhaven.gooddog.working.Fetch;
+import com.newhaven.gooddog.working.Herd;
+import com.newhaven.gooddog.working.Muster;
 import com.newhaven.gooddog.trail.CourierState;
 import com.newhaven.gooddog.trail.Lead;
 import com.newhaven.gooddog.trail.LeadHome;
@@ -206,7 +209,26 @@ public final class GoodDogCommands {
                 .then(Commands.literal("whistle")
                         .then(Commands.argument("uuid", UuidArgument.uuid())
                                 .then(Commands.argument("at", Vec3Argument.vec3())
-                                        .executes(GoodDogCommands::whistle)))));
+                                        .executes(GoodDogCommands::whistle))))
+                .then(Commands.literal("fetch")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::fetchNearest)
+                                .then(Commands.argument("item", EntityArgument.entity())
+                                        .executes(GoodDogCommands::fetchItem))
+                                .then(Commands.literal("cancel")
+                                        .executes(GoodDogCommands::fetchCancel))))
+                .then(Commands.literal("herd")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::herdStatus)
+                                .then(Commands.literal("stop")
+                                        .executes(GoodDogCommands::herdStop))
+                                .then(Commands.argument("to", Vec3Argument.vec3())
+                                        .executes(GoodDogCommands::herdStart))))
+                .then(Commands.literal("muster")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::musterStart)
+                                .then(Commands.literal("stop")
+                                        .executes(GoodDogCommands::musterStop)))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -855,6 +877,128 @@ public final class GoodDogCommands {
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "Rescue whistle blown for " + uuid), true);
         return 1;
+    }
+
+    // --- W line (§5): fetch / herd / muster ------------------------------------------
+
+    private static int fetchNearest(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Fetch.Result r = Fetch.fetchNearest(dog);
+        switch (r) {
+            case STARTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " goes to fetch it"), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Fetch"));
+            case NO_ITEM -> ctx.getSource().sendFailure(
+                    Component.literal("No item in range to fetch"));
+            case ALREADY_FETCHING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already fetching"));
+        }
+        return r == Fetch.Result.STARTED ? 1 : 0;
+    }
+
+    private static int fetchItem(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (!(EntityArgument.getEntity(ctx, "item") instanceof ItemEntity item)) {
+            ctx.getSource().sendFailure(Component.literal("Target is not a dropped item"));
+            return 0;
+        }
+        Fetch.Result r = Fetch.start(dog, item);
+        switch (r) {
+            case STARTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " fetches " + item.getItem().getHoverName().getString()),
+                    true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Fetch"));
+            case ALREADY_FETCHING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already fetching"));
+            default -> { }
+        }
+        return r == Fetch.Result.STARTED ? 1 : 0;
+    }
+
+    private static int fetchCancel(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (Fetch.cancel(dog)) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " drops the fetch"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not fetching"));
+        return 0;
+    }
+
+    private static int herdStart(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Vec3 to = Vec3Argument.getVec3(ctx, "to");
+        Herd.Result r = Herd.start(dog, to);
+        switch (r) {
+            case HERDING -> ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                    "%s herds animals toward (%d, %d, %d)",
+                    dog.getName().getString(), (int) to.x, (int) to.y, (int) to.z)), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Herd"));
+            case ALREADY_HERDING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already herding"));
+        }
+        return r == Herd.Result.HERDING ? 1 : 0;
+    }
+
+    private static int herdStatus(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Herd.Session s = Herd.session(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(s == null
+                ? dog.getName().getString() + " — not herding"
+                : String.format("%s — herding toward (%d, %d, %d)",
+                        dog.getName().getString(), (int) s.target.x, (int) s.target.y,
+                        (int) s.target.z)), false);
+        return s != null ? 1 : 0;
+    }
+
+    private static int herdStop(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (Herd.stop(dog)) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " stops herding"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not herding"));
+        return 0;
+    }
+
+    private static int musterStart(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Muster.Result r = Muster.start(dog);
+        switch (r) {
+            case STARTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " begins the muster — gathering and driving to the pen"), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Muster"));
+            case NO_PEN -> ctx.getSource().sendFailure(
+                    Component.literal("No pen bound — bind a point first with /gooddog courier bind"));
+            case ALREADY_MUSTERING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already mustering"));
+        }
+        return r == Muster.Result.STARTED ? 1 : 0;
+    }
+
+    private static int musterStop(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (Muster.stop(dog)) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " abandons the muster"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not mustering"));
+        return 0;
     }
 
     private GoodDogCommands() {}

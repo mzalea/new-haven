@@ -46,6 +46,12 @@ public final class GoodDogConfig {
     public static final ModConfigSpec.IntValue LEAD_RESUME_DISTANCE;
     public static final ModConfigSpec.DoubleValue LEAD_ARRIVE_DISTANCE;
 
+    public static final ModConfigSpec.IntValue FETCH_RADIUS;
+    public static final ModConfigSpec.DoubleValue FETCH_RETURN_SPEED;
+    public static final ModConfigSpec.IntValue HERD_RADIUS;
+    public static final ModConfigSpec.IntValue HERD_DURATION_TICKS;
+    public static final ModConfigSpec.DoubleValue HERD_NUDGE_STRENGTH;
+
     public static final ModConfigSpec.IntValue SCOUT_RADIUS;
     public static final ModConfigSpec.IntValue SCOUT_DETECT_RADIUS;
     public static final ModConfigSpec.DoubleValue COURIER_SPEED;
@@ -140,6 +146,19 @@ public final class GoodDogConfig {
                 .defineInRange("leadResumeDistance", 6, 1, 63);
         LEAD_ARRIVE_DISTANCE = b.comment("Lead: the guide is complete when the follower is this close to the waypoint.")
                 .defineInRange("leadArriveDistance", 2.5, 0.5, 16.0);
+        b.pop();
+
+        b.push("working");
+        FETCH_RADIUS = b.comment("Fetch: radius (blocks) the dog searches for the nearest item to retrieve.")
+                .defineInRange("fetchRadius", 48, 4, 256);
+        FETCH_RETURN_SPEED = b.comment("Fetch: the dog's movement speed modifier while retrieving.")
+                .defineInRange("fetchReturnSpeed", 1.3, 0.1, 3.0);
+        HERD_RADIUS = b.comment("Herd/Muster: radius (blocks) of animals the dog gathers per nudge tick.")
+                .defineInRange("herdRadius", 20, 4, 64);
+        HERD_DURATION_TICKS = b.comment("Herd: how long (ticks) a herd session runs before ending automatically.")
+                .defineInRange("herdDurationTicks", 1200, 20, 72000);
+        HERD_NUDGE_STRENGTH = b.comment("Herd/Muster: movement impulse applied to each animal per nudge tick.")
+                .defineInRange("herdNudgeStrength", 0.18, 0.01, 2.0);
         b.pop();
 
         b.push("trail");
