@@ -1,0 +1,289 @@
+package com.newhaven.hearthfolk.command;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.newhaven.hearthfolk.HearthfolkMod;
+import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
+import com.newhaven.hearthfolk.economy.LedgerConfig;
+import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.farmer.FarmPlan;
+import com.newhaven.hearthfolk.role.farmer.FarmSnapshot;
+import com.newhaven.hearthfolk.role.farmer.FarmWork;
+import com.newhaven.hearthfolk.role.farmer.FarmerStock;
+import com.newhaven.hearthfolk.role.farmer.SeasonBridge;
+import com.newhaven.hearthfolk.shop.OfferSpec;
+import com.newhaven.hearthfolk.shop.VillageShop;
+import com.newhaven.hearthfolk.village.Village;
+import com.newhaven.hearthfolk.village.VillageRegistry;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.item.ItemArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * Server-side debug/inspection commands (op level 2) — the RCON smoke test's
+ * window into the stores model, since RCON cannot open a trading screen. Not
+ * player-facing UX; plain server-only commands, fine under Law 6.
+ *
+ * <pre>
+ *   /hearthfolk stores                     stores + treasury of the village here
+ *   /hearthfolk stores add &lt;item&gt; &lt;count&gt;  debug-stock the village stores
+ *   /hearthfolk simulate &lt;days&gt;            run the ledger forward (debug survey)
+ *   /hearthfolk offers &lt;villager&gt;          rebuild + print a villager's offers
+ *   /hearthfolk trade &lt;villager&gt; &lt;index&gt;   force-complete one offer (real
+ *                                          notifyTrade → TradeWithVillagerEvent)
+ * </pre>
+ */
+@EventBusSubscriber(modid = HearthfolkMod.MOD_ID)
+public final class HearthfolkCommands {
+
+    /** Fixed debug survey for {@code simulate}: one farmer, one mouth, good land. */
+    private static final EnvironmentSurvey DEBUG_SURVEY = new EnvironmentSurvey(64, 1, 1);
+
+    private HearthfolkCommands() {}
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("hearthfolk")
+                .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("stores")
+                        .executes(ctx -> reportStores(ctx.getSource()))
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("item", ItemArgument.item(event.getBuildContext()))
+                                        .then(Commands.argument("count", IntegerArgumentType.integer(1))
+                                                .executes(HearthfolkCommands::addToStores)))))
+                .then(Commands.literal("simulate")
+                        .then(Commands.argument("days", IntegerArgumentType.integer(1, 10000))
+                                .executes(HearthfolkCommands::simulateDays)))
+                .then(Commands.literal("offers")
+                        .then(Commands.argument("villager", EntityArgument.entity())
+                                .executes(HearthfolkCommands::reportOffers)))
+                .then(Commands.literal("trade")
+                        .then(Commands.argument("villager", EntityArgument.entity())
+                                .then(Commands.argument("index", IntegerArgumentType.integer(0))
+                                        .executes(HearthfolkCommands::forceTrade))))
+                .then(Commands.literal("carry")
+                        .then(Commands.argument("villager", EntityArgument.entity())
+                                .then(Commands.argument("item", ItemArgument.item(event.getBuildContext()))
+                                        .then(Commands.argument("count", IntegerArgumentType.integer(1))
+                                                .executes(HearthfolkCommands::carry)))))
+                .then(Commands.literal("work")
+                        .then(Commands.argument("villager", EntityArgument.entity())
+                                .executes(HearthfolkCommands::runWork)));
+        event.getDispatcher().register(root);
+    }
+
+    // --- stores ------------------------------------------------------------
+
+    private static int reportStores(CommandSourceStack source) {
+        Village village = villageAt(source);
+        if (village == null) {
+            return 0;
+        }
+        StringBuilder items = new StringBuilder();
+        for (Map.Entry<String, Integer> e : village.stores().view().entrySet()) {
+            if (items.length() > 0) {
+                items.append(", ");
+            }
+            items.append(e.getKey()).append('=').append(e.getValue());
+        }
+        reply(source, String.format(
+                "village %s tier=%s treasury=%d buyBudget=%d day=%d stores total=%d: %s",
+                shortId(village), village.economy().tier(), village.economy().treasury(),
+                village.buyBudgetToday(LedgerConfig.DEFAULT), village.economy().lastSimulatedDay(),
+                village.stores().total(), items.length() == 0 ? "(empty)" : items));
+        return 1;
+    }
+
+    private static int addToStores(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        Village village = villageAt(source);
+        if (village == null) {
+            return 0;
+        }
+        Item item = ItemArgument.getItem(ctx, "item").getItem();
+        int count = IntegerArgumentType.getInteger(ctx, "count");
+        String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
+        village.depositToStores(itemId, count);
+        VillageRegistry.get(source.getLevel()).setDirty();
+        reply(source, String.format("added %dx %s; stores total=%d",
+                count, itemId, village.stores().total()));
+        return count;
+    }
+
+    private static int simulateDays(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        Village village = villageAt(source);
+        if (village == null) {
+            return 0;
+        }
+        int days = IntegerArgumentType.getInteger(ctx, "days");
+        long targetDay = village.economy().lastSimulatedDay() + days;
+        village.reconcileTo(targetDay, DEBUG_SURVEY, Season.SPRING, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+        VillageRegistry.get(source.getLevel()).setDirty();
+        reply(source, String.format("simulated %d day(s): day=%d treasury=%d stores total=%d",
+                days, village.economy().lastSimulatedDay(), village.economy().treasury(),
+                village.stores().total()));
+        return days;
+    }
+
+    // --- offers + trades -----------------------------------------------------
+
+    private static int reportOffers(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        Villager villager = villagerArg(ctx);
+        if (villager == null) {
+            return 0;
+        }
+        List<OfferSpec> specs = VillageShop.refreshOffers(source.getLevel(), villager);
+        reply(source, "offers rebuilt: " + specs.size());
+        for (int i = 0; i < specs.size(); i++) {
+            OfferSpec spec = specs.get(i);
+            reply(source, String.format("offer %d: %s %dx %s for %d emerald(s), uses %d",
+                    i, spec.buy() ? "buys" : "sells",
+                    spec.batchSize(), spec.itemId(), spec.emeraldCost(), spec.uses()));
+        }
+        return specs.size();
+    }
+
+    private static int forceTrade(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        Villager villager = villagerArg(ctx);
+        if (villager == null) {
+            return 0;
+        }
+        int index = IntegerArgumentType.getInteger(ctx, "index");
+        VillageShop.refreshOffers(level, villager);
+        MerchantOffers offers = villager.getOffers();
+        if (index >= offers.size()) {
+            source.sendFailure(Component.literal(
+                    "[hearthfolk] no offer " + index + " (villager has " + offers.size() + ")"));
+            return 0;
+        }
+        Village village = VillageRegistry.get(level)
+                .findContaining(villager.blockPosition()).orElse(null);
+        if (village == null) {
+            source.sendFailure(Component.literal("[hearthfolk] villager is in no village"));
+            return 0;
+        }
+
+        // Complete the trade through the real vanilla/NeoForge path so
+        // TradeHooks does the stores/treasury work, exactly as a player would.
+        MerchantOffer offer = offers.get(index);
+        villager.setTradingPlayer(FakePlayerFactory.getMinecraft(level));
+        try {
+            villager.notifyTrade(offer);
+        } finally {
+            villager.setTradingPlayer(null);
+        }
+
+        // For a buy offer the crop is the cost slot (result is emeralds); for a
+        // sell it's the result. Report the crop's stores count either way.
+        boolean isBuy = offer.getResult().is(Items.EMERALD);
+        Item traded = (isBuy ? offer.getCostA() : offer.getResult()).getItem();
+        String itemId = BuiltInRegistries.ITEM.getKey(traded).toString();
+        reply(source, String.format("traded offer %d (%s): stores %s=%d treasury=%d",
+                index, isBuy ? "buy" : "sell",
+                itemId, village.stores().count(itemId), village.economy().treasury()));
+        return 1;
+    }
+
+    // --- work theater --------------------------------------------------------
+
+    /** Debug-load a villager's personal inventory (for the deposit smoke). */
+    private static int carry(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        Villager villager = villagerArg(ctx);
+        if (villager == null) {
+            return 0;
+        }
+        Item item = ItemArgument.getItem(ctx, "item").getItem();
+        int count = IntegerArgumentType.getInteger(ctx, "count");
+        ItemStack leftover = villager.getInventory().addItem(new ItemStack(item, count));
+        int added = count - leftover.getCount();
+        reply(source, String.format("carried %dx %s; sellables ready to deposit=%d",
+                added, BuiltInRegistries.ITEM.getKey(item), FarmWork.carriedSellables(villager)));
+        return added;
+    }
+
+    /**
+     * Run one WORK evaluation for a villager, bypassing the hibernation
+     * proximity gate (RCON has no player entity). Reports the {@link FarmPlan}
+     * action and the deposit effect — the window into the §4.1.2 work beat.
+     */
+    private static int runWork(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        Villager villager = villagerArg(ctx);
+        if (villager == null) {
+            return 0;
+        }
+        Village village = VillageRegistry.get(level)
+                .findContaining(villager.blockPosition()).orElse(null);
+        if (village == null) {
+            source.sendFailure(Component.literal("[hearthfolk] villager is in no village"));
+            return 0;
+        }
+        Season season = SeasonBridge.current(level);
+        FarmSnapshot snapshot = FarmWork.snapshot(villager, level, season);
+        FarmPlan.Action action = FarmPlan.next(snapshot);
+        int deposited = FarmWork.run(villager, village, action);
+        if (deposited > 0) {
+            VillageRegistry.get(level).setDirty();
+        }
+        reply(source, String.format(
+                "work band=%s season=%s action=%s deposited=%d stores total=%d",
+                snapshot.band(), season, action, deposited, village.stores().total()));
+        return deposited;
+    }
+
+    // --- helpers -------------------------------------------------------------
+
+    @javax.annotation.Nullable
+    private static Village villageAt(CommandSourceStack source) {
+        BlockPos pos = BlockPos.containing(source.getPosition());
+        Village village = VillageRegistry.get(source.getLevel()).findContaining(pos).orElse(null);
+        if (village == null) {
+            source.sendFailure(Component.literal("[hearthfolk] no village at " + pos.toShortString()));
+        }
+        return village;
+    }
+
+    @javax.annotation.Nullable
+    private static Villager villagerArg(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(ctx, "villager");
+        if (entity instanceof Villager villager) {
+            return villager;
+        }
+        ctx.getSource().sendFailure(Component.literal("[hearthfolk] target is not a villager"));
+        return null;
+    }
+
+    private static String shortId(Village village) {
+        return village.id().toString().substring(0, 8);
+    }
+
+    private static void reply(CommandSourceStack source, String message) {
+        source.sendSuccess(() -> Component.literal("[hearthfolk] " + message), false);
+    }
+}

@@ -13,9 +13,16 @@ tests — the §9.1 invariants made executable:
 
 - `LedgerTest` — emerald + item conservation under randomized operation
   sequences, the self-sufficient-village fixed point, the starved-village floor
-  (never negative, never decays), full-stand production halt, and the
+  (never negative, never decays), full-stock production halt, and the
   hibernation fast-forward matching day-by-day simulation.
+- `VillageStoresTest` — per-item stores: weighted distribution is exact and
+  deterministic, drains/removes never go negative, item conservation under
+  randomized operation sequences.
+- `OfferBuilderTest` — offers can never oversell their stock (uses =
+  stock/batch), sold-out items vanish, scarcity pricing is monotonic and Town+
+  shaves its ceiling (§4.1.4).
 - `CurveAndTierTest` — yield monotonicity, per-worker caps, tier thresholds.
+- `FarmPlanTest` — the Farmer's pure schedule/deposit decisions, winter swap.
 - `DayClockTest` — band partition and day-boundary normalization.
 
 Keep this layer Minecraft-free. Anything needing a live entity, the attachment,
@@ -26,9 +33,11 @@ or a loaded world belongs in layer 2.
 `runGameTestServer` boots a NeoForge server, builds the shared flat
 `hearthfolk:arena` structure (`data/hearthfolk/structure/arena.nbt`), and runs
 every `@GameTest` in the `hearthfolk` namespace, exiting non-zero on any failure.
-This is the CI gate for world behavior: stand claim, non-owner extraction
-blocked, deposit transfers, trade-hook stock decrement, wake reconciliation,
-zombification round-trip, leash assertion (spec §9.2).
+This is the CI gate for world behavior: role install + village discovery,
+offers rebuilt from stores (uses = stock/batch), trade-hook store decrement +
+treasury credit, and later wake reconciliation, zombification round-trip, leash
+assertion (spec §9.2). The stand GameTests are parked with the stand: they
+self-skip while `FarmersMarket.ENABLED` is false and wake up with that branch.
 
 Tests build their own content at runtime (`helper.setBlock`, `helper.spawn`), so
 there's one arena template to maintain, not one per scenario.
@@ -47,22 +56,29 @@ there's one arena template to maintain, not one per scenario.
 with only the hearthfolk jar mounted — and, unlike the GameTest run, it downloads
 via `maven.neoforged.net`, so it comes up cleanly here.
 
-`scripts/hearthfolk-smoke.sh` drives the shop-stand + role chassis over RCON with
-plain vanilla commands, asserting on world state. It proves the §4.1 bring-up
-directly: hand-place a stand, summon a farmer, the farmer claims the stand. Exit
-0 means every assertion passed.
+`scripts/hearthfolk-smoke.sh` drives the stores trading loop over RCON,
+asserting on command output (10 assertions). RCON cannot open a trading screen,
+so the op-level `/hearthfolk` debug commands are the window — they exercise the
+same `OfferBuilder`/`TradeHooks` code paths a player does (the forced trade goes
+through the real `notifyTrade` → `TradeWithVillagerEvent` chain). Loop proven:
+summon farmer → village + stores discovered → `/hearthfolk simulate` stocks the
+stores through the real ledger → offers rebuild with uses = stock/batch → a
+completed trade decrements stores and credits the treasury → the next rebuild
+visibly shrinks. Each run uses a fresh random plot (villages persist in
+SavedData), so reruns stay green against a reused world. Exit 0 means every
+assertion passed.
 
 ```
 ./dev.sh deploy                        # build jar + (re)start the server on :25900
 ./scripts/hearthfolk-smoke.sh          # run the smoke assertions (KEEP_UP=1 to leave it up)
 ```
 
-Future RCON scenarios (schedule forcing with `/time set`, multi-day `/tick`
-advances, wake reconciliation) extend this script as the WORK behaviors land.
+Future RCON scenarios (WORK theater beats, wake reconciliation, buy-offers)
+extend this script as they land — every behavior lands with a smoke assertion.
 
 ## Not automatable — vanilla-client visuals
 
-The irreducible ~15–20%: sitting pose, bobber line rendering, stand wares
-rendering, "does it look natural." These need a **stock unmodded client** joined
+The irreducible ~15–20%: sitting pose, bobber line rendering, the trading
+screen's sell-out rhythm, "does it look natural." These need a **stock unmodded client** joined
 to the test server (the dev `runClient` proves nothing — it has the mod loaded).
 Tracked with exact repro steps in [NEEDS-EYES.md](NEEDS-EYES.md).

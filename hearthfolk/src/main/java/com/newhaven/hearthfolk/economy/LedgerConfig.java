@@ -24,6 +24,11 @@ package com.newhaven.hearthfolk.economy;
  *                               so an idle village reaches a true fixed point
  *                               instead of printing emeralds forever
  * @param seedTreasury           starting emeralds for a freshly discovered village
+ * @param dailyBuyCap            most emeralds a village will pay players for
+ *                               their crops in one day (§3.4/§3.5 daily volume
+ *                               cap). Buy-offer uses are capped by this and by
+ *                               the treasury balance, whichever is lower — the
+ *                               village never pays out more than it holds.
  */
 public record LedgerConfig(
         int consumptionPerVillager,
@@ -33,7 +38,8 @@ public record LedgerConfig(
         int emeraldsPerFoodImport,
         int travelerTrickle,
         int trickleFloor,
-        int seedTreasury
+        int seedTreasury,
+        int dailyBuyCap
 ) {
     /** Placeholder tuning (§8.2). */
     public static final LedgerConfig DEFAULT = new LedgerConfig(
@@ -44,7 +50,8 @@ public record LedgerConfig(
             /* emeraldsPerFoodImport   */ 2,
             /* travelerTrickle         */ 1,
             /* trickleFloor            */ 32,
-            /* seedTreasury            */ 16
+            /* seedTreasury            */ 16,
+            /* dailyBuyCap             */ 8
     );
 
     /** Stand food-unit capacity at the given prosperity tier. */

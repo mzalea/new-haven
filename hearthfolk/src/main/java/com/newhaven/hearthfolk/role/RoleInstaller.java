@@ -3,8 +3,9 @@ package com.newhaven.hearthfolk.role;
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.VillagerRoleState;
-import com.newhaven.hearthfolk.shop.StandClaims;
-import net.minecraft.core.BlockPos;
+import com.newhaven.hearthfolk.economy.LedgerConfig;
+import com.newhaven.hearthfolk.village.DayClock;
+import com.newhaven.hearthfolk.village.VillageRegistry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.npc.Villager;
@@ -16,23 +17,25 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 /**
  * Layers Hearthfolk roles onto vanilla villagers at join time (spec §3.2),
  * never replacing {@code Villager#makeBrain}. v1 installs the Farmer: it sets
- * the {@code role_state} attachment flag and runs the one-shot
- * {@code ClaimShopStand} (§4.1.2 #4) — scan for an unclaimed stand nearby and
- * take it. No stand is never an error (Law 4); the villager just retries on a
- * later join.
+ * the {@code role_state} attachment flag and lazily discovers the villager's
+ * village (§3.1) — the {@link VillageRegistry} record whose stores back the
+ * trading screen (§3.3/§3.4). The stand-claim step is parked with the shop
+ * stand on the Farmer's Market branch (§6).
  *
  * <p>The live WORK behaviors (tend/deposit theater, driven by {@link
  * com.newhaven.hearthfolk.role.farmer.FarmPlan}) attach here in a follow-up pass
  * and land with their own GameTests; this installer establishes the flag and the
- * claim the economy depends on.
+ * village record the economy depends on.
  */
 @EventBusSubscriber(modid = HearthfolkMod.MOD_ID)
 public final class RoleInstaller {
 
     public static final ResourceLocation FARMER = HearthfolkMod.rl("farmer");
     /** Bump to force a reinstall of the Farmer layer on next join. */
-    public static final int FARMER_VERSION = 1;
-    private static final int CLAIM_SCAN_RADIUS = 16;
+    public static final int FARMER_VERSION = 2;
+
+    public static final ResourceLocation FISHER = HearthfolkMod.rl("fisher");
+    public static final int FISHER_VERSION = 1;
 
     private RoleInstaller() {}
 
@@ -46,23 +49,26 @@ public final class RoleInstaller {
 
     /** Idempotent: safe to call on every join, profession change, or cure. */
     public static void install(ServerLevel level, Villager villager) {
-        if (villager.getVillagerData().getProfession() != VillagerProfession.FARMER) {
+        VillagerProfession profession = villager.getVillagerData().getProfession();
+        ResourceLocation roleId;
+        int roleVersion;
+        if (profession == VillagerProfession.FARMER) {
+            roleId = FARMER;
+            roleVersion = FARMER_VERSION;
+        } else if (profession == VillagerProfession.FISHERMAN) {
+            roleId = FISHER;
+            roleVersion = FISHER_VERSION;
+        } else {
             return; // professions without a role stay pure vanilla (§3.2)
         }
         VillagerRoleState state = villager.getData(HearthfolkAttachments.ROLE_STATE);
-        if (!state.isInstalled(FARMER, FARMER_VERSION)) {
-            villager.setData(HearthfolkAttachments.ROLE_STATE, state.withRole(FARMER, FARMER_VERSION));
+        if (!state.isInstalled(roleId, roleVersion)) {
+            villager.setData(HearthfolkAttachments.ROLE_STATE, state.withRole(roleId, roleVersion));
         }
-        tryClaimNearbyStand(level, villager);
-    }
-
-    private static void tryClaimNearbyStand(ServerLevel level, Villager villager) {
-        if (villager.getData(HearthfolkAttachments.ROLE_STATE).hasClaim()) {
-            return;
-        }
-        BlockPos stand = StandClaims.findUnclaimedStand(level, villager.blockPosition(), CLAIM_SCAN_RADIUS);
-        if (stand != null) {
-            StandClaims.claim(level, villager, stand, FARMER);
-        }
+        // Lazy village discovery (§3.1): a role-bearing villager activating is
+        // what brings a village record — and with it stores + ledger — to life.
+        long today = level.getDayTime() / DayClock.TICKS_PER_DAY;
+        VillageRegistry.get(level)
+                .getOrCreateAround(villager.blockPosition(), LedgerConfig.DEFAULT, today);
     }
 }
