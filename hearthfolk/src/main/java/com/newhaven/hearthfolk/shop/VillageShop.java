@@ -3,8 +3,11 @@ package com.newhaven.hearthfolk.shop;
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
+import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTable;
 import com.newhaven.hearthfolk.role.farmer.FarmerBuy;
 import com.newhaven.hearthfolk.role.farmer.FarmerStock;
+import com.newhaven.hearthfolk.role.fisher.FisherStock;
 import java.util.ArrayList;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -68,11 +71,14 @@ public final class VillageShop {
         }
         LedgerConfig config = LedgerConfig.DEFAULT;
         int stockCap = config.stockCap(village.economy().tier());
+        StockTable table = tableFor(state.role().orElse(RoleInstaller.FARMER));
         List<OfferSpec> specs = new ArrayList<>(OfferBuilder.build(
-                village.stores().view(), FarmerStock.TABLE, stockCap, village.economy().tier()));
-        // Buy-offers ride the same rebuild (§3.4): items-for-emeralds, uses
-        // capped by what the treasury can fund today. Appended after the sells.
-        specs.addAll(OfferBuilder.buildBuys(FarmerBuy.TABLE, village.buyBudgetToday(config)));
+                village.stores().view(), table, stockCap, village.economy().tier()));
+        // Buy-offers are role-specific: only the Farmer has a treasury-funded
+        // emerald faucet (§4.1.1). Producer roles like the Fisher sell only.
+        if (RoleInstaller.FARMER.equals(state.role().orElse(null))) {
+            specs.addAll(OfferBuilder.buildBuys(FarmerBuy.TABLE, village.buyBudgetToday(config)));
+        }
 
         MerchantOffers offers = villager.getOffers();
         offers.clear();
@@ -97,5 +103,11 @@ public final class VillageShop {
             offers.add(offer);
         }
         return specs;
+    }
+
+    private static StockTable tableFor(net.minecraft.resources.ResourceLocation role) {
+        if (RoleInstaller.FARMER.equals(role)) return FarmerStock.TABLE;
+        if (RoleInstaller.FISHER.equals(role)) return FisherStock.TABLE;
+        return FarmerStock.TABLE;
     }
 }

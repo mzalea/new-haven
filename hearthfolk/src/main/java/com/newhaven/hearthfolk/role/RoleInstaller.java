@@ -34,6 +34,9 @@ public final class RoleInstaller {
     /** Bump to force a reinstall of the Farmer layer on next join. */
     public static final int FARMER_VERSION = 2;
 
+    public static final ResourceLocation FISHER = HearthfolkMod.rl("fisher");
+    public static final int FISHER_VERSION = 1;
+
     private RoleInstaller() {}
 
     @SubscribeEvent
@@ -46,12 +49,21 @@ public final class RoleInstaller {
 
     /** Idempotent: safe to call on every join, profession change, or cure. */
     public static void install(ServerLevel level, Villager villager) {
-        if (villager.getVillagerData().getProfession() != VillagerProfession.FARMER) {
+        VillagerProfession profession = villager.getVillagerData().getProfession();
+        ResourceLocation roleId;
+        int roleVersion;
+        if (profession == VillagerProfession.FARMER) {
+            roleId = FARMER;
+            roleVersion = FARMER_VERSION;
+        } else if (profession == VillagerProfession.FISHERMAN) {
+            roleId = FISHER;
+            roleVersion = FISHER_VERSION;
+        } else {
             return; // professions without a role stay pure vanilla (§3.2)
         }
         VillagerRoleState state = villager.getData(HearthfolkAttachments.ROLE_STATE);
-        if (!state.isInstalled(FARMER, FARMER_VERSION)) {
-            villager.setData(HearthfolkAttachments.ROLE_STATE, state.withRole(FARMER, FARMER_VERSION));
+        if (!state.isInstalled(roleId, roleVersion)) {
+            villager.setData(HearthfolkAttachments.ROLE_STATE, state.withRole(roleId, roleVersion));
         }
         // Lazy village discovery (§3.1): a role-bearing villager activating is
         // what brings a village record — and with it stores + ledger — to life.
