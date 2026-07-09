@@ -46,6 +46,13 @@ public final class GoodDogConfig {
     public static final ModConfigSpec.IntValue LEAD_RESUME_DISTANCE;
     public static final ModConfigSpec.DoubleValue LEAD_ARRIVE_DISTANCE;
 
+    public static final ModConfigSpec.IntValue SCOUT_RADIUS;
+    public static final ModConfigSpec.IntValue SCOUT_DETECT_RADIUS;
+    public static final ModConfigSpec.DoubleValue COURIER_SPEED;
+    public static final ModConfigSpec.IntValue COURIER_SPAWN_IN_DISTANCE;
+    public static final ModConfigSpec.IntValue COURIER_OFFLINE_WAIT_TICKS;
+    public static final ModConfigSpec.IntValue WHISTLE_FRESH_TICKS;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -133,6 +140,21 @@ public final class GoodDogConfig {
                 .defineInRange("leadResumeDistance", 6, 1, 63);
         LEAD_ARRIVE_DISTANCE = b.comment("Lead: the guide is complete when the follower is this close to the waypoint.")
                 .defineInRange("leadArriveDistance", 2.5, 0.5, 16.0);
+        b.pop();
+
+        b.push("trail");
+        SCOUT_RADIUS = b.comment("Scout: the tether — max distance (blocks) a scouting dog ranges from its anchor.")
+                .defineInRange("scoutRadius", 24, 8, 64);
+        SCOUT_DETECT_RADIUS = b.comment("Scout: 'something here' report radius around the scouting dog.")
+                .defineInRange("scoutDetectRadius", 8, 2, 32);
+        COURIER_SPEED = b.comment("Courier: off-screen travel speed (blocks per second) — ETA = distance / speed.")
+                .defineInRange("courierSpeed", 8.0, 0.5, 64.0);
+        COURIER_SPAWN_IN_DISTANCE = b.comment("Courier: the dog spawns in about this far from the recipient and visibly runs in.")
+                .defineInRange("courierSpawnInDistance", 70, 8, 256);
+        COURIER_OFFLINE_WAIT_TICKS = b.comment("Courier: how long (ticks) the dog waits for an offline recipient before heading home.")
+                .defineInRange("courierOfflineWaitTicks", 200, 0, 1728000);
+        WHISTLE_FRESH_TICKS = b.comment("Rescue whistle: how long (ticks) a blown whistle keeps a player findable.")
+                .defineInRange("whistleFreshTicks", 24000, 200, 1728000);
         b.pop();
 
         SPEC = b.build();

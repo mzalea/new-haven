@@ -70,16 +70,21 @@ public final class Lead {
         trotLeg(dog, destination);
     }
 
-    /**
-     * Path one leg toward the destination. A wolf's pathfinder only reaches
-     * its follow range (~16 blocks), so long guides walk in ~12-block legs
-     * along the line — which is also what a trot-ahead looks like.
-     */
     private static void trotLeg(Wolf dog, Vec3 destination) {
+        legTo(dog, destination, GoodDogConfig.LEAD_SPEED.get());
+    }
+
+    /**
+     * Path one leg toward a far destination. A wolf's pathfinder only reaches
+     * its follow range (~16 blocks), so long runs walk in ~12-block legs along
+     * the line — shared by the guide's trot-ahead, the courier run-in, and the
+     * trail find-runs.
+     */
+    public static void legTo(Wolf dog, Vec3 destination, double speed) {
         Vec3 toGo = destination.subtract(dog.position());
         Vec3 leg = toGo.length() > 12.0
                 ? dog.position().add(toGo.normalize().scale(12.0)) : destination;
-        dog.getNavigation().moveTo(leg.x, leg.y, leg.z, GoodDogConfig.LEAD_SPEED.get());
+        dog.getNavigation().moveTo(leg.x, leg.y, leg.z, speed);
     }
 
     /** Stop guiding (arrived, cancelled, or someone despawned). */

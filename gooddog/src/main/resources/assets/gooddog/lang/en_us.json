@@ -8,6 +8,11 @@
   "item.gooddog.keepsake_collar.tooltip": "%s, a level %s dog — use to bring them home.",
   "item.gooddog.keepsake_collar.revived": "%s came home.",
 
+  "item.gooddog.rescue_whistle": "Rescue Whistle",
+  "item.gooddog.rescue_whistle.blown": "Your dogs know where to find you.",
+
+  "gui.gooddog.saddlebag": "%s's Saddlebag",
+
   "gui.gooddog.training": "Dog Training",
   "gui.gooddog.training.status": "Level %s   XP %s   Points: %s",
 

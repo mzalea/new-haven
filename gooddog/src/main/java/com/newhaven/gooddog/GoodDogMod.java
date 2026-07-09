@@ -27,6 +27,7 @@ public final class GoodDogMod {
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(ModItems.RETRAINING_BISCUIT.get());
             event.accept(ModItems.KEEPSAKE_COLLAR.get());
+            event.accept(ModItems.RESCUE_WHISTLE.get());
         }
     }
 
