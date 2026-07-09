@@ -8,19 +8,38 @@
 # Every landing is one merge commit; undo is `git revert -m 1 <merge>`.
 #
 # Usage: lane-land.sh <branch> <verify-command...>
+#        lane-land.sh --docs-only <branch>
 #   lane-land.sh feat/hearthfolk-farmer "cd hearthfolk && ./gradlew test"
-#   lane-land.sh docs-only-branch true          # no test gate (docs/infra)
+#
+# Verify floor: a no-op verify (true/:/echo) is refused — that's not a gate.
+# --docs-only skips the test gate but only lands a branch whose entire diff
+# vs main is *.md files; anything else must bring a real verify command.
 set -euo pipefail
 
 REPO="${LANE_REPO:-$HOME/projects/new-haven}"
-BRANCH="${1:?usage: lane-land.sh <branch> <verify-command...>}"
+
+DOCS_ONLY=0
+if [[ "${1:-}" == "--docs-only" ]]; then DOCS_ONLY=1; shift; fi
+BRANCH="${1:?usage: lane-land.sh [--docs-only] <branch> [verify-command...]}"
 shift
-VERIFY="${*:?usage: lane-land.sh <branch> <verify-command...>}"
+VERIFY="${*:-}"
 
 say() { echo "lane-land: $*"; }
 die() { echo "lane-land: FAIL — $*" >&2; exit 1; }
 
 git -C "$REPO" rev-parse --verify -q "$BRANCH" >/dev/null || die "branch $BRANCH not found"
+
+if (( DOCS_ONLY )); then
+  nondoc=$(git -C "$REPO" diff --name-only "main...$BRANCH" | grep -v '\.md$' || true)
+  [[ -z "$nondoc" ]] || die "--docs-only but diff touches non-.md files:"$'\n'"$nondoc"
+  [[ -z "$VERIFY" ]] || die "--docs-only takes no verify command"
+  VERIFY="true"
+else
+  [[ -n "$VERIFY" ]] || die "verify command required (or --docs-only for .md-only branches)"
+  case "$VERIFY" in
+    true|:|exit\ 0|echo*|"echo") die "no-op verify '$VERIFY' refused — bring a real gate or use --docs-only" ;;
+  esac
+fi
 
 # 1. Fresh verification worktree — never trust the lane's own working tree.
 TMP=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/lane-land.XXXXXX")
