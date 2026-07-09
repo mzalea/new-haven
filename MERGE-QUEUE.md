@@ -36,6 +36,11 @@ it outranks dispatching new spike lanes.
 
 *(most recent first; keep the last ~20, older history lives in git)*
 
+### feat/lane-land-verify-floor — landed 325afd2 (2026-07-09)
+- Delivered: verify floor in lane-land.sh — no-op gates refused; `--docs-only`
+  mode restricted to .md-only diffs
+- Verify: `bash -n` both scripts; both refusal paths exercised live
+
 ### feat/gooddog-phase-1 — landed f915c45 (2026-07-09)
 - Delivered: Good Dog Phase 4 careers slate complete (W/G/C lines + ritual layer)
 - Verify: `cd gooddog && ./dev.sh build` (compile + JUnit + jar, fresh worktree)
