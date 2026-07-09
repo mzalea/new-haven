@@ -35,3 +35,33 @@ it outranks dispatching new spike lanes.
 ## Landed
 
 *(most recent first; keep the last ~20, older history lives in git)*
+
+### feat/gooddog-phase-1 — landed f915c45 (2026-07-09)
+- Delivered: Good Dog Phase 4 careers slate complete (W/G/C lines + ritual layer)
+- Verify: `cd gooddog && ./dev.sh build` (compile + JUnit + jar, fresh worktree)
+- Evidence: lane-reported 237 RCON assertions across 14 suites (needs a live
+  test server — not re-run at merge; next `./dev.sh deploy` + smoke covers it)
+- Needs captain: feel pass in `gooddog/TOMORROW-MANUAL-PASS.md`
+
+### hearthfolk-trade-edge — landed 6fbba70 (2026-07-09)
+- Delivered: VillageEconomyTest withTrade() edge-case contracts (§11 test lane B)
+- Verify: `cd hearthfolk && ./dev.sh test` — re-run green against the merged
+  Farmer changes to VillageEconomy
+
+### hearthfolk-season-bridge — RETIRED unmerged (2026-07-09)
+- Superseded: the Farmer lane landed a fuller `role/farmer/SeasonBridge`
+  (reflective Serene Seasons read) covering the same spec §3.7. Branch kept on
+  origin for the record. Follow-up candidate: extract Farmer's key→Season
+  switch into the micro-lane's pure `fromKey()` shape so it's unit-testable.
+
+### feat/hearthfolk-farmer — landed c383515 (2026-07-09)
+- Delivered: Farmer merge-ready (buy offers, WORK deposit beat, §4.1 acceptance
+  automation), Fisher scaffolding (§4.2), IPv4 GameTest gate fix
+- Verify: `cd hearthfolk && ./dev.sh test` (47 JUnit, fresh worktree)
+- Evidence: lane-reported 17 GameTests green (needs primed asset cache)
+- Needs captain: Farmer visual review on a real client; bobber mixin spike
+  (`hearthfolk/NEEDS-EYES.md`); §8 roles questions (`notes/hearthfolk-roles.md`)
+
+### feat/lane-delivery-path — landed 6857927 (2026-07-09)
+- Delivered: this delivery path — lane-land.sh, merge queue, dynamic watchdog,
+  lane brief template, LANES.md dispatch rules, lane systemd units committed
