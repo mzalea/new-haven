@@ -61,17 +61,18 @@ for the Farmer's Market branch (spec §6).
   (force one WORK eval past the proximity gate),
   `/hearthfolk offers <villager>`, `/hearthfolk trade <villager> <index>`
   (real `notifyTrade` path). These are the RCON smoke's window into the loop.
-- **Tests green** — **38 JUnit tests** (`./dev.sh test`): ledger conservation
+- **Tests green** — **47 JUnit tests** (`./dev.sh test`): ledger conservation
   invariants (incl. `withBuy` food-in/emeralds-out clamp), `VillageStores` item
   conservation under random op sequences, `OfferBuilder` never-oversell + price
-  monotonicity + buy-payout-never-exceeds-budget, FarmPlan, DayClock.
-- **§4.1 acceptance — automated** (`gametest/RoleGameTests`) — the checks that
-  stand on the current architecture: farmer death leaves the stores intact and a
-  replacement joins the same village (no orphaned state, §4.1.5); a cured
-  (zombify round-trip) farmer reinstalls its role into the same village, no
-  duplicate; wake reconciliation fast-forwards the ledger and settles
-  `stores.total() == foodStock`. Compile-clean; the death→replacement path is
-  also in the RCON smoke.
+  monotonicity + buy-payout-never-exceeds-budget, FarmPlan, DayClock, FishPlan
+  (all §4.2 decision branches including thunder override + year-round anchor).
+- **§4.1 acceptance — automated** (`gametest/RoleGameTests`) — 8 tests: farmer
+  death leaves the stores intact and a replacement joins the same village (no
+  orphaned state, §4.1.5); cured (zombify round-trip) farmer reinstalls into the
+  same village, no duplicate; wake reconciliation fast-forwards the ledger and
+  settles `stores.total() == foodStock`; buy-offer faucet works and debits
+  treasury; deposit keeps seed reserve. **17/17 GameTests green** including the
+  3 new Fisher tests. The death→replacement path is also in the RCON smoke.
 - **Verified live** — `scripts/hearthfolk-smoke.sh` (RCON) **21/21**: summon
   farmer → village + empty stores discovered → 5 simulated ledger days stock
   the stores per the stock table → sell+buy offers rebuild (uses = stock/batch;
@@ -84,36 +85,39 @@ for the Farmer's Market branch (spec §6).
   `ShopClaim`/`StandClaims`, stand GameTests (self-skip while parked), stand
   assets moved to `parked/farmers-market/` so the jar ships no client files.
 
+## Fisher scaffolding — built (§4.2 basics)
+
+Pure decision core, stock table, deposit executor, role install, GameTests:
+
+- `role/fisher/FisherStock.TABLE` — cod/salmon/cooked variants/tropical fish
+- `role/fisher/FishSnapshot` + `FishPlan` — pure decision (§9.1): dawn–midday
+  → FISH; AFTERNOON → DEPOSIT_CATCH; DUSK → GO_MEET; NIGHT → REST; thunder →
+  go-home; year-round anchor (§4.2.3, no winter idle unlike Farmer)
+- `role/fisher/FishWork.deposit` — moves all catch to stores, no seed reserve
+- `role/fisher/FisherGoFish` — scaffold placeholder (stagecraft; blocked on
+  owner-type bobber mixin spike, §4.2.2, on NEEDS-EYES)
+- `RoleInstaller` now installs Fisher on `FISHERMAN` profession join
+- `VillageShop` dispatches stock table per role; buy faucet is Farmer-only
+  (Fisher is producer-only)
+
 ## Next up (resume here)
 
-The overnight brief's queue (buy-offers → WORK deposit beat → §4.1 acceptance
-automation) has landed. What remains needs the human, a real client, or an
-unbuilt subsystem:
-
-1. **WORK theater — visual beats** — the walk/tend/fireside pathfinding that
-   makes the deposit beat *look* natural currently rides vanilla farmer AI.
-   Needs the real-client morning pass to judge whether that reads, and to decide
-   whether a `TendCrops`/`SeekHeat` layer is worth adding on top.
-2. **Live on-wake reconcile trigger + real environment survey** — the ledger
-   fast-forward math is proven (`simulate`, `LedgerTest`, the wake GameTest), but
-   the *live* trigger that reconciles a village when a player re-enters the
-   bubble is deliberately **not** wired to fake numbers: it's blocked on the real
-   §3.5 environment survey (hydrated-farmland scan), still unbuilt. That survey
-   is the next real Farmer subsystem — it also unblocks live seasonal yields.
-3. **Acceptance needing a client / structure mods / profiler** — farmer visibly
-   tends/walks/deposits; winter fields idle + fireside (needs Serene Seasons);
-   ~vanilla-only cost with no players (profiler); works in a Tidal Towns / Towns
-   and Towers village.
-4. **Then** Fisher (§4.2, incl. the bobber mixin experiment) → Forester (§4.3),
-   sequencing per [notes/hearthfolk-roles.md](../notes/hearthfolk-roles.md).
+1. **WORK theater — visual beats** (Farmer) — walk/tend/fireside pathfinding.
+   Needs real-client morning pass; currently rides vanilla farmer AI.
+2. **Live on-wake reconcile trigger + real environment survey** — ledger math
+   proven; the live trigger is blocked on the §3.5 hydrated-farmland scan.
+3. **Acceptance needing a client** — farmer visibly tends/walks/deposits; works
+   in a Tidal Towns / Towns and Towers village; profiler.
+4. **Fisher stagecraft** (§4.2.2) — bobber mixin spike unblocks GoFish, then
+   sit/cast/reel cycle. Client render unknown on NEEDS-EYES.
+5. **Forester** (§4.3) after Fisher stagecraft.
 
 ## Open threads / blockers
 
-- **GameTest execution blocked here** — `runGameTestServer` hangs on moddev/NFRT
-  asset fetch (dead IPv6 route to piston-meta; NFRT stalls where `curl -4`
-  works). Tests are written + compile-clean (incl. the four new §4.1 acceptance
-  GameTests); run `./dev.sh gametest` where that fetch completes. RCON smoke is
-  the working gate meanwhile.
+- **GameTest gate now unblocked** — `gradle.properties` adds
+  `-Djava.net.preferIPv4Stack=true`; asset fetch succeeds, 17/17 GameTests
+  green. Structure files are named per NeoForge's class-prefix convention
+  (`<classname_lowercase>.<template>.nbt`).
 - **Real environment survey (§3.5) is the next Farmer subsystem** — `simulate`
   uses a fixed debug survey (capacity 64 / 1 worker / 1 mouth); the real
   hydrated-farmland scan isn't built. It's the blocker on wiring the **live
@@ -134,10 +138,10 @@ unbuilt subsystem:
 
 ```sh
 cd hearthfolk
-./dev.sh test                 # 38 JUnit tests (economy, stores, offers, buys, FarmPlan)
+./dev.sh test                 # 47 JUnit tests (economy, stores, offers, buys, FarmPlan, FishPlan)
+./dev.sh gametest             # 17 GameTests (Harness + RoleGameTests + FisherGameTests)
 ./dev.sh deploy               # build jar + start test server on :25900
 ./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
-./dev.sh gametest             # GameTests — needs a network where NFRT asset fetch works
 ```
 
 Reusable NeoForge/testing findings from this milestone (env gotchas, patterns,
