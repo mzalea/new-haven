@@ -151,7 +151,7 @@ assert_contains "home dog D4 is still level 0 (never earned)" \
 # Give D4 a known trained state, then swap it in for D1. Its level/points/skills
 # must be untouched by the roster move.
 rc "gooddog give-point $D4 2" >/dev/null
-rc "gooddog unlock $D4 gooddog:thick_fur" >/dev/null
+rc "gooddog unlock $D4 gooddog:fetch" >/dev/null
 before="$(rc "gooddog info $D4")"
 assert_contains "swap D4 in for D1 (send D1 home to make room)" \
     "$(rc "gooddog call $D4 swap $D1")" "swapped into the party"
@@ -159,9 +159,9 @@ assert_contains "D1 was sent home by the swap" \
     "$(rc "gooddog info $D1")" "party=false"
 assert_contains "D4 is now a party dog" \
     "$(rc "gooddog info $D4")" "bonded=true party=true"
-# Level 0, 1 point (2 granted - 1 spent), thick_fur owned — unchanged by the swap.
+# Level 0, 1 point (2 granted - 1 spent), fetch owned — unchanged by the swap.
 assert_contains "swap kept D4's points" "$(rc "gooddog info $D4")" "1 point(s)"
-assert_contains "swap kept D4's skills" "$(rc "gooddog info $D4")" "gooddog:thick_fur"
+assert_contains "swap kept D4's skills" "$(rc "gooddog info $D4")" "gooddog:fetch"
 
 # --- send home / unbond ----------------------------------------------------
 assert_contains "send a party dog home" \

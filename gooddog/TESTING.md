@@ -15,7 +15,9 @@ cd gooddog
 ```
 
 - `LevelCurveTest` — the XP→level curve and roll-over: thresholds, carried-over
-  XP, multi-level grants, the level cap, and negative input. `LevelCurve` is
+  XP, multi-level grants, the level cap, and negative input; plus the §5 points
+  curve (a full life grants exactly the careers slate's 9-point spend, roughly
+  two of every three levels, first point at level 2). `LevelCurve` is
   deliberately Minecraft-free so this stays fast; `DogXp` and `GoodDogConfig`
   delegate to it, so the tested path is the one players hit.
 
@@ -36,10 +38,81 @@ cd .. && ./scripts/gooddog-smoke.sh
 ```
 
 It spawns its own uniquely-tagged tamed wolf (plus an untamed one for the
-"not a tamed wolf" path), checks level-up math, XP carry-over, point grants,
-the full unlock-rule matrix (success / duplicate / unknown / missing-prereq /
-no-points / ordered A1→A2 chain), reset, and the Thick Fur attribute effect,
-then kills its wolves on exit. Exit 0 means every assertion passed.
+"not a tamed wolf" path), checks level-up math, XP carry-over, points-curve
+grants, the basic unlock-rule matrix on the careers slate (success / duplicate
+/ unknown / missing-prereq / no-points / ordered W1→W2 chain / career
+declaration), and reset, then kills its wolves on exit. Exit 0 means every
+assertion passed.
+
+### Careers slate — `scripts/gooddog-careers.sh`
+
+Phase 4 step 1 (DOG_MOD_SPEC §5, locked 2026-07-07). Proves the careers
+plumbing end to end: a max-level life grants exactly the 9-point full-life
+spend, cross-line 1pt commands coexist on one dog, the first 2pt job buy
+declares the career, other lines' jobs/stories are refused (`Career locked`),
+a finished dog ends at 0 unspent, and the retraining ceremony splits refunds
+correctly — career (2+4) points come back, commands persist — via both
+`/gooddog retrain <dog> now` (debug force) and the real biscuit path
+(`/gooddog retrain <dog>` + `time add 24000` for the night at home).
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-careers.sh
+```
+
+### Bark + posture framework — `scripts/gooddog-signals.sh`
+
+Phase 4 step 2 (DOG_MOD_SPEC §5's one legibility language: postures = threats,
+barks = status, never a third channel). Drives `/gooddog signal <dog> [name]`
+to fire every `DogSignal` on demand and asserts the emitter echoes the right
+enum + channel (+ pose key for postures), the last-signal query tracks the
+most recent emit, unknown names are refused, and the server log carries the
+enum-per-stimulus trace the G/C line behaviors build on.
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-signals.sh
+```
+
+### G line (Patrol) — `scripts/gooddog-patrol.sh`
+
+Phase 4 step 3 (DOG_MOD_SPEC §5 G tables). Builds a stone yard across the
+forceloaded area, sets night (zombies mustn't burn; the watch needs dark),
+and proves: G1 Alert's three threat postures (creeper → crouch-growl, ranged
+→ stiff-ears, group → forward stance), the single harassing lunge on a
+closing warned threat (chip lands once, cooldown holds, heel logged) and its
+passive (sitting) warn-only suppression; G2 Intercept's bodyblock via the
+`/gooddog intercept` debug verb (zero damage, cooldown, untrained/sitting
+refusals); G3 ★Take Hold's commanded pin (`/gooddog hold|release`): anchored
+target, zero damage, one-hold-at-a-time, boss and non-hostile refusals, pin
+breaks after two hits on the dog; and the stationed-at-home night watch
+(patrol-career home dog calls an intruder in the posture language at night).
+Dogs are NoAI — the patrol systems are tick-driven, not AI goals, so warnings
+work while sitting and positions stay deterministic; the pinned zombie keeps
+AI so the pin has something to freeze.
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-patrol.sh
+```
+
+### Shared Lead behavior — `scripts/gooddog-lead.sh`
+
+Phase 4 step 4 (DOG_MOD_SPEC §5 "Shared behavior: Lead"). The guide dog keeps
+its AI (it must pathfind); the follower is an armor stand the test teleports
+to simulate following and lagging. Proves: the trot-ahead starts on
+`/gooddog lead <dog> <follower> <x y z>`, the dog waits when the follower
+lags past `leadLagDistance`, resumes inside `leadResumeDistance`, and the
+guide completes when the *follower* reaches the waypoint; plus stop-on-command
+and the log trace. Long guides walk in ~12-block legs (a wolf's pathfinder
+only reaches its follow range). Rides on `WorkingDogGoal`/`DogWork` goal
+arbitration — vanilla's sit-when-ordered goal auto-runs for owner-offline
+tamed mobs and would otherwise stop mod-driven navigation every tick.
+
+```
+cd gooddog && ./dev.sh deploy
+cd .. && ./scripts/gooddog-lead.sh
+```
 
 ### Pack roster — `scripts/gooddog-pack.sh`
 
@@ -112,9 +185,9 @@ cd .. && ./scripts/gooddog-regen.sh
 
 `scripts/gooddog-persistence.sh` covers the DOG_MOD_SPEC.md §8 "attachment
 persists across a full restart" item: it trains a dog, `save-all flush`es,
-`docker restart`s the whole server, and confirms level/XP/points/skills came
-back — plus that Thick Fur's (unsaved, transient) attribute modifier was
-re-applied on entity load. It restarts the server (~30-60s), so it's separate
+`docker restart`s the whole server, and confirms level/XP/points/skills — and
+the declared career — came back, plus that the composure band goal-set was
+re-attached on entity load. It restarts the server (~30-60s), so it's separate
 from the fast loop; run it before committing a phase.
 
 ```
@@ -144,13 +217,15 @@ The training screen and item use can't go through RCON — join the test server
 
 - Sneak + right-click your own tamed dog with an empty hand opens the training
   screen; plain right-click still sits/stands it (no flicker).
-- The screen shows three branch columns; only affordable, prereq-met, unowned
-  nodes are clickable. Clicking one spends a point and the screen refreshes
-  from the server (owned node gets a ✔, points drop).
+- The screen shows the three career-line columns (Working / Patrol / Trail,
+  the declared career starred); only affordable, prereq-met, unowned,
+  non-career-locked nodes are clickable. Clicking one spends a point and the
+  screen refreshes from the server (owned node gets a ✔, points drop).
 - A second player can't open or spend on someone else's dog.
-- Crafting cookie + bone + gold ingot yields a Retraining Biscuit; feeding it to
-  your dog clears its skills and refunds points (server validates via the same
-  `SkillTree` path `/gooddog reset` exercises).
+- Crafting cookie + bone + gold ingot yields a Retraining Biscuit; feeding it
+  to your career dog requests retraining, which completes after a night at
+  home (server validates via the same `Retraining`/`SkillTree.retrain` path
+  `/gooddog retrain` exercises).
 
 The server-side logic behind all of these is covered by `gooddog-smoke.sh`
 (unlock rules, reset) and the dedicated-server boot (payload registration is

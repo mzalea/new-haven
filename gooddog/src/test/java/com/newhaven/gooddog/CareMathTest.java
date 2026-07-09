@@ -15,12 +15,14 @@ class CareMathTest {
     private static final int BASE = 25;
     private static final int STEP = 15;
     private static final int MAX = 15;
+    // The §5 careers slate's full-life spend (see LevelCurveTest).
+    private static final int LIFE = 9;
 
     @Test
     void feedSpamStallsAtTheGate() {
         // A huge meal bucket with empty activity/time buckets can't level at all —
         // the neglected bucket gates it.
-        CareMath.LiebigResult r = CareMath.applyLiebig(10_000, 0, 0, 0, 0, BASE, STEP, MAX);
+        CareMath.LiebigResult r = CareMath.applyLiebig(10_000, 0, 0, 0, 0, BASE, STEP, MAX, LIFE);
         assertFalse(r.leveled(), "feed-spam alone must not level a dog");
         assertEquals(0, r.level());
         assertEquals(10_000, r.meal(), "unspent meal XP is retained");
@@ -29,10 +31,11 @@ class CareMathTest {
     @Test
     void balancedBucketsLevelUpOnTheFloor() {
         // 25 in every bucket = exactly level 1 (cost 25); buckets drain to 0.
-        CareMath.LiebigResult r = CareMath.applyLiebig(25, 25, 25, 0, 0, BASE, STEP, MAX);
+        // Level 1 grants no point on the §5 points curve (first point at level 2).
+        CareMath.LiebigResult r = CareMath.applyLiebig(25, 25, 25, 0, 0, BASE, STEP, MAX, LIFE);
         assertTrue(r.leveled());
         assertEquals(1, r.level());
-        assertEquals(1, r.points());
+        assertEquals(0, r.points());
         assertEquals(0, r.meal());
         assertEquals(0, r.activity());
         assertEquals(0, r.time());
@@ -41,7 +44,7 @@ class CareMathTest {
     @Test
     void levelsOnlyAsFarAsTheSmallestBucketAllows() {
         // meal/activity are deep, but time only covers level 1 (25), not level 2 (+40).
-        CareMath.LiebigResult r = CareMath.applyLiebig(200, 200, 25, 0, 0, BASE, STEP, MAX);
+        CareMath.LiebigResult r = CareMath.applyLiebig(200, 200, 25, 0, 0, BASE, STEP, MAX, LIFE);
         assertEquals(1, r.level(), "the neglected (time) bucket caps progress at level 1");
         assertEquals(175, r.meal());
         assertEquals(0, r.time());

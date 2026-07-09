@@ -106,14 +106,14 @@ done
 rc "gooddog bond $DOG" >/dev/null
 rc "gooddog addxp $DOG 95" >/dev/null           # 25+40 -> level 2, then 30 into level 3's 55 bar
 rc "gooddog give-point $DOG 1" >/dev/null
-rc "gooddog unlock $DOG gooddog:thick_fur" >/dev/null
+rc "gooddog unlock $DOG gooddog:fetch" >/dev/null
 rc "gooddog setcare $DOG 50 5" >/dev/null
 
 before="$(rc "gooddog info $DOG")"
 echo "  before death: $before"
 assert_contains "sanity: dog is level 2 with a partial XP bar before death" "$before" "level 2 (30/55 XP)"
 assert_contains "sanity: positive states are non-zero before death" "$before" "bond=50 streak=5"
-assert_contains "sanity: dog owns thick_fur before death" "$before" "gooddog:thick_fur"
+assert_contains "sanity: dog owns fetch before death" "$before" "gooddog:fetch"
 
 # --- down the dog ----------------------------------------------------------
 echo "Killing the dog..."
@@ -132,7 +132,7 @@ assert_contains "a keepsake collar dropped at the death spot" \
 
 collar_nbt="$(rc "data get entity $COLLAR Item.components")"
 assert_contains "collar carries the banked level (identity kept)" "$collar_nbt" "level: 2"
-assert_contains "collar carries the unlocked skill (talents kept)" "$collar_nbt" "gooddog:thick_fur"
+assert_contains "collar carries the unlocked skill (talents kept)" "$collar_nbt" "gooddog:fetch"
 assert_contains "collar XP bar was reset to 0 (in-flight lost)" "$collar_nbt" "xp: 0"
 # bond/care_streak are optional codec fields omitted at their 0 default, so their
 # absence from the serialized collar *is* the reset-to-baseline proof.
@@ -144,8 +144,8 @@ echo "Reviving from the collar..."
 revive_out="$(rc "gooddog revive $COLLAR")"
 echo "  revive: $revive_out"
 assert_contains "revive restores the banked level and zeroed XP bar" "$revive_out" "level 2 (0/55 XP)"
-assert_contains "revive restores the talents" "$revive_out" "gooddog:thick_fur"
-assert_contains "revive kept the banked points" "$revive_out" "2 point(s)"
+assert_contains "revive restores the talents" "$revive_out" "gooddog:fetch"
+assert_contains "revive kept the banked points" "$revive_out" "1 point(s)"
 assert_contains "revived dog has baseline positive states" "$revive_out" "bond=0 streak=0"
 assert_contains "revived dog has empty XP buckets" "$revive_out" "buckets=0/0/0"
 assert_contains "revived dog is bonded again" "$revive_out" "bonded=true"

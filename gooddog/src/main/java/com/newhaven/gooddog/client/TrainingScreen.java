@@ -32,6 +32,7 @@ public class TrainingScreen extends Screen {
     private int xp;
     private int level;
     private int points;
+    private java.util.Optional<Skill.Line> career = java.util.Optional.empty();
     private final Set<ResourceLocation> owned = new HashSet<>();
 
     public TrainingScreen(OpenTrainingPayload data) {
@@ -44,6 +45,7 @@ public class TrainingScreen extends Screen {
         this.xp = data.xp();
         this.level = data.level();
         this.points = data.points();
+        this.career = java.util.Optional.ofNullable(Skill.Line.byKey(data.career()));
         this.owned.clear();
         this.owned.addAll(data.skills());
     }
@@ -60,18 +62,18 @@ public class TrainingScreen extends Screen {
 
     @Override
     protected void init() {
-        Skill.Branch[] branches = Skill.Branch.values();
-        int totalWidth = branches.length * COL_WIDTH;
+        Skill.Line[] lines = Skill.Line.values();
+        int totalWidth = lines.length * COL_WIDTH;
         int startX = (this.width - totalWidth) / 2;
         int topY = 60;
 
         // Reconstruct the training state so unlock rules render identically to
         // the server's; cooldowns are irrelevant to the tree so pass an empty map.
-        DogTraining snapshot = DogTraining.view(xp, level, points, Set.copyOf(owned));
+        DogTraining snapshot = DogTraining.view(xp, level, points, Set.copyOf(owned), career);
 
-        for (int c = 0; c < branches.length; c++) {
+        for (int c = 0; c < lines.length; c++) {
             int x = startX + c * COL_WIDTH;
-            List<Skill> skills = Skills.byBranch(branches[c]);
+            List<Skill> skills = Skills.byLine(lines[c]);
             for (int r = 0; r < skills.size(); r++) {
                 Skill skill = skills.get(r);
                 int y = topY + r * ROW_HEIGHT;
@@ -103,11 +105,14 @@ public class TrainingScreen extends Screen {
         Component status = Component.translatable("gui.gooddog.training.status", level, xp, points);
         graphics.drawCenteredString(this.font, status, this.width / 2, 40, 0xFFE070);
 
-        // Branch headers above each column.
-        Skill.Branch[] branches = Skill.Branch.values();
-        int startX = (this.width - branches.length * COL_WIDTH) / 2;
-        for (int c = 0; c < branches.length; c++) {
-            Component header = Component.translatable("branch.gooddog." + branches[c].name().toLowerCase());
+        // Line headers above each column; the declared career gets a ★.
+        Skill.Line[] lines = Skill.Line.values();
+        int startX = (this.width - lines.length * COL_WIDTH) / 2;
+        for (int c = 0; c < lines.length; c++) {
+            Component header = Component.translatable("line.gooddog." + lines[c].key());
+            if (career.filter(lines[c]::equals).isPresent()) {
+                header = Component.literal("★ ").append(header);
+            }
             graphics.drawCenteredString(this.font, header, startX + c * COL_WIDTH + COL_WIDTH / 2, 52, 0xA0A0A0);
         }
     }

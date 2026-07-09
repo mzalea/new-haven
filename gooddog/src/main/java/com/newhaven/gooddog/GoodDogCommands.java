@@ -1,10 +1,24 @@
 package com.newhaven.gooddog;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.newhaven.gooddog.patrol.HoldManager;
+import com.newhaven.gooddog.patrol.InterceptSystem;
+import com.newhaven.gooddog.trail.Courier;
+import com.newhaven.gooddog.working.Fetch;
+import com.newhaven.gooddog.working.Herd;
+import com.newhaven.gooddog.working.Muster;
+import com.newhaven.gooddog.trail.CourierState;
+import com.newhaven.gooddog.trail.Lead;
+import com.newhaven.gooddog.trail.LeadHome;
+import com.newhaven.gooddog.trail.Saddlebag;
+import com.newhaven.gooddog.trail.Scout;
+import com.newhaven.gooddog.signals.DogSignal;
+import com.newhaven.gooddog.signals.DogSignals;
 import com.newhaven.gooddog.skills.ComposureBand;
 import com.newhaven.gooddog.skills.Skill;
 import com.newhaven.gooddog.skills.SkillGoalManager;
@@ -16,11 +30,18 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.UuidArgument;
+import net.minecraft.commands.arguments.coordinates.Vec3Argument;
+import net.minecraft.commands.arguments.item.ItemArgument;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -37,9 +58,12 @@ public final class GoodDogCommands {
             new SimpleCommandExceptionType(Component.literal("Target is not a keepsake collar item"));
     private static final SimpleCommandExceptionType UNKNOWN_SOURCE =
             new SimpleCommandExceptionType(Component.literal("Source must be meal, activity, or time"));
+    private static final SimpleCommandExceptionType NOT_A_MOB =
+            new SimpleCommandExceptionType(Component.literal("Target is not a mob"));
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
+        var items = ItemArgument.item(event.getBuildContext());
         event.getDispatcher().register(Commands.literal("gooddog")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("info")
@@ -105,7 +129,109 @@ public final class GoodDogCommands {
                                         .executes(GoodDogCommands::setLevel))))
                 .then(Commands.literal("composure")
                         .then(Commands.argument("dog", EntityArgument.entity())
-                                .executes(GoodDogCommands::composure))));
+                                .executes(GoodDogCommands::composure)))
+                .then(Commands.literal("retrain")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::retrainRequest)
+                                .then(Commands.literal("now")
+                                        .executes(GoodDogCommands::retrainNow))))
+                .then(Commands.literal("signal")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::signalQuery)
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                                java.util.Arrays.stream(DogSignal.values())
+                                                        .map(s -> s.name().toLowerCase(
+                                                                java.util.Locale.ROOT)), b))
+                                        .executes(GoodDogCommands::signalEmit))))
+                .then(Commands.literal("hold")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::holdStatus)
+                                .then(Commands.argument("target", EntityArgument.entity())
+                                        .executes(GoodDogCommands::holdStart))))
+                .then(Commands.literal("release")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::holdRelease)))
+                .then(Commands.literal("intercept")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .then(Commands.argument("target", EntityArgument.entity())
+                                        .executes(GoodDogCommands::intercept))))
+                .then(Commands.literal("lead")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::leadStatus)
+                                .then(Commands.literal("stop")
+                                        .executes(GoodDogCommands::leadStop))
+                                .then(Commands.argument("follower", EntityArgument.entity())
+                                        .then(Commands.argument("to", Vec3Argument.vec3())
+                                                .executes(GoodDogCommands::leadStart)))))
+                .then(Commands.literal("saddlebag")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::saddlebagList)
+                                .then(Commands.literal("open")
+                                        .executes(GoodDogCommands::saddlebagOpen))
+                                .then(Commands.literal("add")
+                                        .then(Commands.argument("item", items)
+                                                .then(Commands.argument("count",
+                                                                IntegerArgumentType.integer(1, 64))
+                                                        .executes(GoodDogCommands::saddlebagAdd))))))
+                .then(Commands.literal("courier")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::courierStatus)
+                                .then(Commands.literal("bind")
+                                        .then(Commands.argument("to", Vec3Argument.vec3())
+                                                .executes(GoodDogCommands::courierBind)))
+                                .then(Commands.literal("bindplayer")
+                                        .then(Commands.argument("uuid", UuidArgument.uuid())
+                                                .executes(GoodDogCommands::courierBindPlayer)))
+                                .then(Commands.literal("send")
+                                        .executes(GoodDogCommands::courierSend))))
+                .then(Commands.literal("scout")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::scoutStatus)
+                                .then(Commands.literal("on").executes(GoodDogCommands::scoutOn))
+                                .then(Commands.literal("off").executes(GoodDogCommands::scoutOff))
+                                .then(Commands.literal("heading")
+                                        .then(Commands.argument("dx", DoubleArgumentType.doubleArg())
+                                                .then(Commands.argument("dz", DoubleArgumentType.doubleArg())
+                                                        .executes(GoodDogCommands::scoutHeading))))))
+                .then(Commands.literal("leadhome")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .then(Commands.literal("death")
+                                        .executes(GoodDogCommands::leadHomeDeath))
+                                .then(Commands.literal("dog")
+                                        .then(Commands.argument("lost", EntityArgument.entity())
+                                                .executes(GoodDogCommands::leadHomeLostDog)))
+                                .then(Commands.literal("rescue")
+                                        .then(Commands.argument("uuid", UuidArgument.uuid())
+                                                .executes(GoodDogCommands::leadHomeRescue)))
+                                .then(Commands.literal("cancel")
+                                        .executes(GoodDogCommands::leadHomeCancel))))
+                .then(Commands.literal("whistle")
+                        .then(Commands.argument("uuid", UuidArgument.uuid())
+                                .then(Commands.argument("at", Vec3Argument.vec3())
+                                        .executes(GoodDogCommands::whistle))))
+                .then(Commands.literal("fetch")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::fetchNearest)
+                                .then(Commands.argument("item", EntityArgument.entity())
+                                        .executes(GoodDogCommands::fetchItem))
+                                .then(Commands.literal("cancel")
+                                        .executes(GoodDogCommands::fetchCancel))))
+                .then(Commands.literal("herd")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::herdStatus)
+                                .then(Commands.literal("stop")
+                                        .executes(GoodDogCommands::herdStop))
+                                .then(Commands.argument("to", Vec3Argument.vec3())
+                                        .executes(GoodDogCommands::herdStart))))
+                .then(Commands.literal("muster")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::musterStart)
+                                .then(Commands.literal("stop")
+                                        .executes(GoodDogCommands::musterStop))))
+                .then(Commands.literal("howl")
+                        .then(Commands.argument("dog", EntityArgument.entity())
+                                .executes(GoodDogCommands::packHowl))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -130,10 +256,13 @@ public final class GoodDogCommands {
                 t.home().map(p -> p.getX() + "," + p.getY() + "," + p.getZ()).orElse("none"));
         String care = String.format("bond=%d streak=%d craving=%s buckets=%d/%d/%d",
                 t.bond(), t.careStreak(), t.craving(), t.mealXp(), t.activityXp(), t.timeXp());
-        return String.format("%s — level %d (%d/%d XP), %d point(s), skills: %s | %s | %s",
+        String career = String.format("career=%s%s",
+                t.career().map(Skill.Line::key).orElse("none"),
+                t.retrainPending() ? " (retraining)" : "");
+        return String.format("%s — level %d (%d/%d XP), %d point(s), skills: %s | %s | %s | %s",
                 dog.getName().getString(), t.level(), t.xp(), nextCost, t.unspentPoints(),
                 t.unlockedSkills().isEmpty() ? "none" : t.unlockedSkills().toString(),
-                roster, care);
+                career, roster, care);
     }
 
     private static int info(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -285,9 +414,11 @@ public final class GoodDogCommands {
         int level = Math.min(IntegerArgumentType.getInteger(ctx, "level"),
                 GoodDogConfig.MAX_LEVEL.get());
         DogTraining t = dog.getData(ModAttachments.DOG_TRAINING);
-        // Set the level directly (fresh XP bar, one point per level) and re-sync so
-        // the level-gated composure band-set attaches immediately.
-        dog.setData(ModAttachments.DOG_TRAINING, t.withProgress(0, level, level));
+        // Set the level directly (fresh XP bar, the points curve's grant for this
+        // level) and re-sync so the level-gated composure band-set attaches
+        // immediately.
+        dog.setData(ModAttachments.DOG_TRAINING,
+                t.withProgress(0, level, GoodDogConfig.pointsForLevel(level)));
         SkillGoalManager.sync(dog);
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "Set " + dog.getName().getString() + " to level " + level), true);
@@ -345,12 +476,551 @@ public final class GoodDogCommands {
                     ctx.getSource().sendFailure(Component.literal("Skill already unlocked"));
             case MISSING_PREREQ ->
                     ctx.getSource().sendFailure(Component.literal("Missing prerequisite: " + skill.prereq()));
+            case CAREER_LOCKED ->
+                    ctx.getSource().sendFailure(Component.literal(
+                            "Career locked: this dog's career is "
+                                    + t.career().map(Skill.Line::key).orElse("none")
+                                    + " — one career per dog (retrain to change)"));
             case NOT_ENOUGH_POINTS ->
                     ctx.getSource().sendFailure(Component.literal(
                             "Needs " + skill.cost() + " point(s), has " + t.unspentPoints()));
             case UNKNOWN_SKILL -> throw UNKNOWN_SKILL.create();
         }
         return 0;
+    }
+
+    /** Same validated path as feeding the Retraining Biscuit (§5 ceremony). */
+    private static int retrainRequest(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Retraining.RequestResult r = Retraining.request(dog);
+        switch (r) {
+            case REQUESTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString()
+                            + " will retrain after a night at home"), true);
+            case NO_CAREER -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has no career to retrain"));
+            case ALREADY_PENDING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already retraining"));
+        }
+        return r == Retraining.RequestResult.REQUESTED ? 1 : 0;
+    }
+
+    /** Debug: complete a career retrain immediately, skipping the night at home. */
+    private static int retrainNow(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        var old = Retraining.retireNow(dog);
+        if (old.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("Dog has no career to retrain"));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                dog.getName().getString() + " retired its " + old.get().key()
+                        + " career — " + infoLine(dog)), true);
+        return 1;
+    }
+
+    /** Fire a bark/posture signal on demand — the framework's RCON stimulus. */
+    private static int signalEmit(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        String name = StringArgumentType.getString(ctx, "name");
+        DogSignal signal = DogSignal.byName(name);
+        if (signal == null) {
+            ctx.getSource().sendFailure(Component.literal("Unknown signal: " + name
+                    + " (postures = threats, barks = status)"));
+            return 0;
+        }
+        DogSignals.emit(dog, signal, "debug");
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s signals %s (%s%s)", dog.getName().getString(), signal,
+                signal.channel(),
+                signal.poseKey() != null ? ", pose " + signal.poseKey() : "")), true);
+        return 1;
+    }
+
+    private static int signalQuery(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        DogSignals.Emitted last = DogSignals.last(dog);
+        if (last == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " — last signal: none"), false);
+            return 0;
+        }
+        long age = dog.level().getGameTime() - last.gameTime();
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s — last signal: %s (%s) %d tick(s) ago",
+                dog.getName().getString(), last.signal(), last.signal().channel(), age)), false);
+        return 1;
+    }
+
+    private static Mob getHostile(CommandContext<CommandSourceStack> ctx, String arg)
+            throws CommandSyntaxException {
+        if (EntityArgument.getEntity(ctx, arg) instanceof Mob mob) {
+            return mob;
+        }
+        throw NOT_A_MOB.create();
+    }
+
+    /** ★Take Hold (§5 G3): the commanded pin — same path the whistle/GUI use. */
+    private static int holdStart(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Mob target = getHostile(ctx, "target");
+        HoldManager.StartResult r = HoldManager.start(dog, target);
+        switch (r) {
+            case HELD -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " takes hold of "
+                            + target.getType().toShortString() + " (pinned, zero damage)"), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Take Hold"));
+            case ALREADY_HOLDING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already holding — one hold at a time"));
+            case NO_BOSSES -> ctx.getSource().sendFailure(
+                    Component.literal("Take Hold works on no bosses, ever"));
+            case NOT_HOSTILE -> ctx.getSource().sendFailure(
+                    Component.literal("Take Hold pins hostile mobs only"));
+            case DEAD -> ctx.getSource().sendFailure(
+                    Component.literal("Target is already down"));
+        }
+        return r == HoldManager.StartResult.HELD ? 1 : 0;
+    }
+
+    private static int holdStatus(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        HoldManager.Hold hold = HoldManager.holding(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(hold == null
+                ? dog.getName().getString() + " — holding nothing"
+                : String.format("%s — holding %s, hits taken %d",
+                        dog.getName().getString(),
+                        hold.target().getType().toShortString(), hold.hitsTaken())), false);
+        return hold != null ? 1 : 0;
+    }
+
+    private static int holdRelease(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (HoldManager.release(dog, "released by command")) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " released its hold"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not holding anything"));
+        return 0;
+    }
+
+    /** Debug stimulus for G2 Intercept — same validated path the scan uses. */
+    private static int intercept(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Mob target = getHostile(ctx, "target");
+        InterceptSystem.Result r = InterceptSystem.interceptNow(dog, target);
+        switch (r) {
+            case INTERCEPTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " intercepted "
+                            + target.getType().toShortString() + " (bodyblock, zero damage)"), true);
+            case ON_COOLDOWN -> ctx.getSource().sendFailure(
+                    Component.literal("Intercept is on cooldown"));
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Intercept"));
+            case PASSIVE_SIT -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is sitting (passive) — it won't engage"));
+        }
+        return r == InterceptSystem.Result.INTERCEPTED ? 1 : 0;
+    }
+
+    /** Shared Lead behavior (§5): debug start on the same path Courier/Lead Home use. */
+    private static int leadStart(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (!(EntityArgument.getEntity(ctx, "follower") instanceof LivingEntity follower)) {
+            throw NOT_A_MOB.create();
+        }
+        Vec3 to = Vec3Argument.getVec3(ctx, "to");
+        Lead.start(dog, follower, to, "debug");
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s leads %s to (%d, %d, %d)", dog.getName().getString(),
+                follower.getName().getString(), (int) to.x, (int) to.y, (int) to.z)), true);
+        return 1;
+    }
+
+    private static int leadStatus(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Lead.Guide guide = Lead.guiding(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(guide == null
+                ? dog.getName().getString() + " — not leading"
+                : String.format("%s — leading %s to (%d, %d, %d), %s",
+                        dog.getName().getString(), guide.follower().getName().getString(),
+                        (int) guide.destination().x, (int) guide.destination().y,
+                        (int) guide.destination().z,
+                        guide.waiting() ? "waiting for them" : "trotting ahead")), false);
+        return guide != null ? 1 : 0;
+    }
+
+    private static int leadStop(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (Lead.stop(dog, "stopped by command")) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " stopped leading"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not leading anyone"));
+        return 0;
+    }
+
+    // --- C line (§5): saddlebag / courier / scout / lead home ----------------
+
+    private static int saddlebagList(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        var items = Saddlebag.items(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s — saddlebag (%d/%d): %s", dog.getName().getString(),
+                items.size(), Saddlebag.SIZE, items.isEmpty() ? "empty" : items.toString())), false);
+        return items.size();
+    }
+
+    private static int saddlebagOpen(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (!(ctx.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player player)) {
+            ctx.getSource().sendFailure(Component.literal("Only a player can open the bag"));
+            return 0;
+        }
+        Saddlebag.open(dog, player);
+        return 1;
+    }
+
+    private static int saddlebagAdd(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        int count = IntegerArgumentType.getInteger(ctx, "count");
+        ItemStack stack = ItemArgument.getItem(ctx, "item").createItemStack(count, false);
+        if (!Saddlebag.add(dog, stack)) {
+            ctx.getSource().sendFailure(Component.literal("The saddlebag is full (5 slots)"));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "Packed " + stack.getCount() + "x " + stack.getHoverName().getString()
+                        + " into " + dog.getName().getString() + "'s saddlebag"), true);
+        return 1;
+    }
+
+    private static int courierStatus(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        CourierState s = dog.getData(ModAttachments.COURIER);
+        String phase = s.traveling() ? "traveling (ETA tick " + s.arriveAt() + ")"
+                : s.waitingOffline() ? "waiting for the recipient" : "idle";
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s — courier: %s | bound point=%s player=%s | bag %d/%d",
+                dog.getName().getString(), phase,
+                s.boundPoint().map(p -> p.getX() + "," + p.getY() + "," + p.getZ()).orElse("none"),
+                s.boundPlayer().map(Object::toString).orElse("none"),
+                Saddlebag.items(dog).size(), Saddlebag.SIZE)), false);
+        return 1;
+    }
+
+    private static int courierBind(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Vec3 to = Vec3Argument.getVec3(ctx, "to");
+        var pos = net.minecraft.core.BlockPos.containing(to);
+        dog.setData(ModAttachments.COURIER,
+                dog.getData(ModAttachments.COURIER).withBoundPoint(java.util.Optional.of(pos)));
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s bound to point (%d, %d, %d)", dog.getName().getString(),
+                pos.getX(), pos.getY(), pos.getZ())), true);
+        return 1;
+    }
+
+    private static int courierBindPlayer(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        java.util.UUID uuid = UuidArgument.getUuid(ctx, "uuid");
+        dog.setData(ModAttachments.COURIER,
+                dog.getData(ModAttachments.COURIER).withBoundPlayer(java.util.Optional.of(uuid)));
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                dog.getName().getString() + " bound to player " + uuid), true);
+        return 1;
+    }
+
+    private static int courierSend(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Courier.SendResult r = Courier.send(dog);
+        switch (r) {
+            case SENT -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " departs on its courier run"), true);
+            case WAITING_OFFLINE -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " waits — the recipient is offline"), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Courier"));
+            case NO_BINDING -> ctx.getSource().sendFailure(
+                    Component.literal("Nothing bound — bind a point or player first"));
+            case ALREADY_OUT -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already out on a run"));
+        }
+        return r == Courier.SendResult.SENT || r == Courier.SendResult.WAITING_OFFLINE ? 1 : 0;
+    }
+
+    private static int scoutOn(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Scout.Result r = Scout.start(dog);
+        if (r == Scout.Result.NOT_TRAINED) {
+            ctx.getSource().sendFailure(Component.literal("Dog has not learned Scout"));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                dog.getName().getString() + " ranges ahead"), true);
+        return 1;
+    }
+
+    private static int scoutOff(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (Scout.stop(dog) == Scout.Result.NOT_SCOUTING) {
+            ctx.getSource().sendFailure(Component.literal("Dog is not scouting"));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                dog.getName().getString() + " falls back in"), true);
+        return 1;
+    }
+
+    private static int scoutHeading(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        double dx = DoubleArgumentType.getDouble(ctx, "dx");
+        double dz = DoubleArgumentType.getDouble(ctx, "dz");
+        if (Scout.setHeading(dog, dx, dz) == Scout.Result.NOT_SCOUTING) {
+            ctx.getSource().sendFailure(Component.literal("Dog is not scouting"));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s scouts along (%.1f, %.1f)", dog.getName().getString(), dx, dz)), true);
+        return 1;
+    }
+
+    private static int scoutStatus(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Scout.State s = Scout.state(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(s == null
+                ? dog.getName().getString() + " — not scouting"
+                : String.format("%s — scouting, %d point(s) visited",
+                        dog.getName().getString(), s.pointsVisited)), false);
+        return s != null ? 1 : 0;
+    }
+
+    private static int leadHomeDeath(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        return leadHomeResult(ctx, LeadHome.trailDeathPoint(getDog(ctx)));
+    }
+
+    private static int leadHomeLostDog(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        return leadHomeResult(ctx, LeadHome.trailLostDog(getDog(ctx), getWolf(ctx, "lost")));
+    }
+
+    private static int leadHomeRescue(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        return leadHomeResult(ctx,
+                LeadHome.trailRescue(getDog(ctx), UuidArgument.getUuid(ctx, "uuid")));
+    }
+
+    private static int leadHomeCancel(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (LeadHome.cancel(dog)) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " leaves the trail"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not on a trail"));
+        return 0;
+    }
+
+    private static int leadHomeResult(CommandContext<CommandSourceStack> ctx, LeadHome.Result r) {
+        switch (r) {
+            case STARTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    "The dog runs the trail"), true);
+            case GUIDING -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    "The dog leads the way"), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Lead Home"));
+            case NO_DEATH_POINT -> ctx.getSource().sendFailure(
+                    Component.literal("No death point to trail to"));
+            case OWNER_OFFLINE -> ctx.getSource().sendFailure(
+                    Component.literal("The owner isn't here to trail for"));
+            case NOT_YOUR_DOG -> ctx.getSource().sendFailure(
+                    Component.literal("That is not one of the owner's dogs"));
+            case NOT_LOST -> ctx.getSource().sendFailure(
+                    Component.literal("That dog isn't lost — it's right here"));
+            case NO_CONSENT -> ctx.getSource().sendFailure(Component.literal(
+                    "No rescue whistle blown — tracking is consent-only, dogs never hunt players"));
+            case ALREADY_ON_A_TRAIL -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already on a trail"));
+        }
+        return r == LeadHome.Result.STARTED || r == LeadHome.Result.GUIDING ? 1 : 0;
+    }
+
+    /** Debug flag-setter on the same path the rescue whistle item uses. */
+    private static int whistle(CommandContext<CommandSourceStack> ctx) {
+        java.util.UUID uuid = UuidArgument.getUuid(ctx, "uuid");
+        Vec3 at = Vec3Argument.getVec3(ctx, "at");
+        LeadHome.blowWhistle(uuid, net.minecraft.core.BlockPos.containing(at),
+                ctx.getSource().getLevel().getGameTime());
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "Rescue whistle blown for " + uuid), true);
+        return 1;
+    }
+
+    // --- W line (§5): fetch / herd / muster ------------------------------------------
+
+    private static int fetchNearest(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Fetch.Result r = Fetch.fetchNearest(dog);
+        switch (r) {
+            case STARTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " goes to fetch it"), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Fetch"));
+            case NO_ITEM -> ctx.getSource().sendFailure(
+                    Component.literal("No item in range to fetch"));
+            case ALREADY_FETCHING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already fetching"));
+        }
+        return r == Fetch.Result.STARTED ? 1 : 0;
+    }
+
+    private static int fetchItem(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (!(EntityArgument.getEntity(ctx, "item") instanceof ItemEntity item)) {
+            ctx.getSource().sendFailure(Component.literal("Target is not a dropped item"));
+            return 0;
+        }
+        Fetch.Result r = Fetch.start(dog, item);
+        switch (r) {
+            case STARTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " fetches " + item.getItem().getHoverName().getString()),
+                    true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Fetch"));
+            case ALREADY_FETCHING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already fetching"));
+            default -> { }
+        }
+        return r == Fetch.Result.STARTED ? 1 : 0;
+    }
+
+    private static int fetchCancel(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (Fetch.cancel(dog)) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " drops the fetch"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not fetching"));
+        return 0;
+    }
+
+    private static int herdStart(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Vec3 to = Vec3Argument.getVec3(ctx, "to");
+        Herd.Result r = Herd.start(dog, to);
+        switch (r) {
+            case HERDING -> ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                    "%s herds animals toward (%d, %d, %d)",
+                    dog.getName().getString(), (int) to.x, (int) to.y, (int) to.z)), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Herd"));
+            case ALREADY_HERDING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already herding"));
+        }
+        return r == Herd.Result.HERDING ? 1 : 0;
+    }
+
+    private static int herdStatus(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Herd.Session s = Herd.session(dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(s == null
+                ? dog.getName().getString() + " — not herding"
+                : String.format("%s — herding toward (%d, %d, %d)",
+                        dog.getName().getString(), (int) s.target.x, (int) s.target.y,
+                        (int) s.target.z)), false);
+        return s != null ? 1 : 0;
+    }
+
+    private static int herdStop(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (Herd.stop(dog)) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " stops herding"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not herding"));
+        return 0;
+    }
+
+    private static int musterStart(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        Muster.Result r = Muster.start(dog);
+        switch (r) {
+            case STARTED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " begins the muster — gathering and driving to the pen"), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(
+                    Component.literal("Dog has not learned Muster"));
+            case NO_PEN -> ctx.getSource().sendFailure(
+                    Component.literal("No pen bound — bind a point first with /gooddog courier bind"));
+            case ALREADY_MUSTERING -> ctx.getSource().sendFailure(
+                    Component.literal("Dog is already mustering"));
+        }
+        return r == Muster.Result.STARTED ? 1 : 0;
+    }
+
+    private static int musterStop(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        if (Muster.stop(dog)) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " abandons the muster"), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("Dog is not mustering"));
+        return 0;
+    }
+
+    // --- Ritual layer (§5 step 7): howl ----------------------------------------
+
+    private static int packHowl(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        Wolf dog = getDog(ctx);
+        RitualLayer.HowlResult r = RitualLayer.tryHowl(dog);
+        switch (r) {
+            case HOWLED -> ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " howls — the pack scatters the threats"), true);
+            case NOT_TRAINED -> ctx.getSource().sendFailure(Component.literal(
+                    "Dog has no story-tier skill (Take Hold / Muster / Lead Home)"));
+            case NO_PACK_STAR -> ctx.getSource().sendFailure(Component.literal(
+                    "Pack howl needs 2+ ★ dogs in your party"));
+            case ON_COOLDOWN -> ctx.getSource().sendFailure(Component.literal(
+                    "Pack howl is on cooldown (30 s between howls)"));
+        }
+        return r == RitualLayer.HowlResult.HOWLED ? 1 : 0;
     }
 
     private GoodDogCommands() {}

@@ -53,7 +53,7 @@ burning the night on it.
    assert the right goals attach/detach at band boundaries; watch logs for
    goal-priority fights / sit-flicker; audit `Wolf.registerGoals()` slots first.
 
-Talent-line build-out (Fetch/Herd/Alert/Escort/Recall/Pack Carry/capstones) is
+Talent-line build-out (Fetch/Herd/Alert/Intercept/Scout/Courier/capstones) is
 **Phase 4** — only start it if all of 1–5 are green and time remains.
 
 ## On finishing (or running out of night)

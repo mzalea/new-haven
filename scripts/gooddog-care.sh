@@ -100,9 +100,10 @@ assert_contains "the over-fed bucket still holds its XP" \
 rc "gooddog bucket $D activity 30" >/dev/null
 assert_contains "rounding out the neglected buckets finally levels the dog" \
     "$(rc "gooddog bucket $D time 30")" "[LEVEL UP]"
-# level 1 cost 25 drained from all three: 100-25 / 30-25 / 30-25
+# level 1 cost 25 drained from all three: 100-25 / 30-25 / 30-25.
+# Level 1 grants no point on the §5 points curve (first point at level 2).
 assert_contains "level-up drains 25 from every bucket" \
-    "$(rc "gooddog info $D")" "level 1 (0/40 XP), 1 point(s)"
+    "$(rc "gooddog info $D")" "level 1 (0/40 XP), 0 point(s)"
 assert_contains "residual XP stays in the buckets after leveling" \
     "$(rc "gooddog info $D")" "buckets=75/5/5"
 rc "gooddog home $D" >/dev/null

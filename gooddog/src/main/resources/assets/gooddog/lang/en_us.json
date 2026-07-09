@@ -1,19 +1,32 @@
 {
   "item.gooddog.retraining_biscuit": "Retraining Biscuit",
-  "item.gooddog.retraining_biscuit.used": "%s forgot its training.",
+  "item.gooddog.retraining_biscuit.requested": "%s will retrain after a night's sleep at home.",
+  "item.gooddog.retraining_biscuit.no_career": "%s has no career to retrain.",
+  "item.gooddog.retraining_biscuit.pending": "%s is already retraining.",
 
   "item.gooddog.keepsake_collar": "Keepsake Collar",
   "item.gooddog.keepsake_collar.tooltip": "%s, a level %s dog — use to bring them home.",
   "item.gooddog.keepsake_collar.revived": "%s came home.",
 
+  "item.gooddog.rescue_whistle": "Rescue Whistle",
+  "item.gooddog.rescue_whistle.blown": "Your dogs know where to find you.",
+
+  "gui.gooddog.saddlebag": "%s's Saddlebag",
+
   "gui.gooddog.training": "Dog Training",
   "gui.gooddog.training.status": "Level %s   XP %s   Points: %s",
 
-  "branch.gooddog.homestead": "Homestead",
-  "branch.gooddog.wilds": "Wilds",
-  "branch.gooddog.guardian": "Guardian",
+  "line.gooddog.working": "Working",
+  "line.gooddog.patrol": "Patrol",
+  "line.gooddog.trail": "Trail",
 
-  "skill.gooddog.crop_warden": "Crop Warden",
-  "skill.gooddog.shepherd": "Shepherd",
-  "skill.gooddog.thick_fur": "Thick Fur"
+  "skill.gooddog.fetch": "Fetch",
+  "skill.gooddog.herd": "Herd",
+  "skill.gooddog.muster": "★ Muster",
+  "skill.gooddog.alert": "Alert",
+  "skill.gooddog.intercept": "Intercept",
+  "skill.gooddog.take_hold": "★ Take Hold",
+  "skill.gooddog.scout": "Scout",
+  "skill.gooddog.courier": "Courier",
+  "skill.gooddog.lead_home": "★ Lead Home"
 }

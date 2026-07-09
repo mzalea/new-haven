@@ -16,5 +16,9 @@ public final class ModItems {
             ITEMS.register("keepsake_collar",
                     () -> new KeepsakeCollarItem(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredItem<Item> RESCUE_WHISTLE =
+            ITEMS.register("rescue_whistle",
+                    () -> new RescueWhistleItem(new Item.Properties().stacksTo(1)));
+
     private ModItems() {}
 }

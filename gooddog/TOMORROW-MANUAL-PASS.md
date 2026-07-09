@@ -103,6 +103,32 @@ level, roster, bond/streak/craving, and XP buckets anytime.
   ships inert. Suggested first target: Manners follow-distance (least likely to
   fight vanilla).
 
+### E. Phase 4 careers slate (added 2026-07-09)
+
+All server logic is RCON-green (237 assertions). The items below need eyes.
+
+**E1. Career lock & retraining ceremony**
+- Bond and level a dog, spend a 2pt skill → career should auto-declare. `/gooddog info` shows `career=patrol|working|trail`.
+- Feed the Retraining Biscuit (bone + cookie + gold ingot), wait one in-game night at home (not in party) → career skills clear, points refund. Confirm a **Keepsake Collar** drops at the dog's feet (carrying the dog's data with the old career still visible in the tooltip) and the dog is alive + untrained.
+- ⏳ **Needs eyes:** collar item is the same generic keepsake-collar texture right now. The "career collar tag" visual differentiation (tint/icon per line) is a feel-pass art item. Decide whether the drop-on-retrain collar should use a distinct item/texture from the death collar.
+
+**E2. First-job broadcast**
+- Train a G-career dog with Take Hold, bring a hostile mob nearby, `/gooddog hold <dog> <mob>`. A server-wide chat message should appear: "★ <name> finished their first take hold — a trained patrol dog!" — only the first time ever per dog per server session.
+- Verify it does NOT fire again on a second hold.
+
+**E3. Pack Howl (★Pack)**
+- Bond two dogs, give both TAKE_HOLD (or MUSTER / LEAD_HOME), call both to party, put a zombie nearby, `/gooddog howl <dog1>`. Both dogs should emit a low-pitched howl sound (vanilla wolf ambient at 0.5 pitch × 4). The zombie should be knocked back. A cooldown message should block a second howl within 30 s.
+- ⏳ **Needs eyes:** the sound is vanilla wolf ambient at very low pitch — does it read as a howl or just a deep bark? Custom audio is a feel-pass swap inside `DogSignal.HOWL` (no code change needed, just a new sound event).
+- ⏳ **Needs eyes:** no client particle/visual flourish yet. Decide what the audiovisual should be (howl particles? screen shake? wolf silhouette animation?).
+
+**E4. Scout/Courier/★Lead Home feel**
+- Scout: `/gooddog scout <dog> on`, then `/gooddog scout <dog> heading 1 0` — watch it leapfrog east and report back. CANNOT_PATH whine should fire if it tries to enter an unloaded chunk.
+- Courier: bind a point (`/gooddog courier <dog> bind 0 100 0`), add something to the saddlebag, `/gooddog courier <dog> send` — dog vanishes, reappears ~70b out after the ETA, barks and runs in.
+- ★Lead Home: set a death point with `/death` (or actually die), then `/gooddog leadhome <dog> death` — dog leads you back to the death spot. Does the guiding feel readable?
+
+**E5. Composure (decision still needed)**
+- Same note as Phase 3: composure bands attach correctly but are inert. Watch a fresh dog for a minute and decide what Manners (L1) should actually do.
+
 ### Console lines to capture if anything looks wrong
 - Death/revive path: any `com.newhaven.gooddog.KeepsakeData` /
   `DataComponent` / codec error.

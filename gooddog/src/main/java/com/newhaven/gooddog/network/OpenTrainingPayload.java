@@ -15,7 +15,11 @@ import net.minecraft.resources.ResourceLocation;
  * stays in sync. The screen is a pure view; the server stays authoritative.
  */
 public record OpenTrainingPayload(int entityId, int xp, int level, int points,
-                                  List<ResourceLocation> skills) implements CustomPacketPayload {
+                                  List<ResourceLocation> skills,
+                                  String career) implements CustomPacketPayload {
+
+    /** Wire form of "no career declared" (see {@code Skill.Line.byKey}). */
+    public static final String NO_CAREER = "";
 
     public static final Type<OpenTrainingPayload> TYPE =
             new Type<>(GoodDogMod.rl("open_training"));
@@ -27,6 +31,7 @@ public record OpenTrainingPayload(int entityId, int xp, int level, int points,
                     ByteBufCodecs.VAR_INT, OpenTrainingPayload::level,
                     ByteBufCodecs.VAR_INT, OpenTrainingPayload::points,
                     ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), OpenTrainingPayload::skills,
+                    ByteBufCodecs.STRING_UTF8, OpenTrainingPayload::career,
                     OpenTrainingPayload::new);
 
     @Override

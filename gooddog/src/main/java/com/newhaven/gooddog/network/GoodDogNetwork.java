@@ -4,6 +4,7 @@ import com.newhaven.gooddog.DogTraining;
 import com.newhaven.gooddog.GoodDogMod;
 import com.newhaven.gooddog.ModAttachments;
 import com.newhaven.gooddog.client.GoodDogClient;
+import com.newhaven.gooddog.skills.Skill;
 import com.newhaven.gooddog.skills.SkillTree;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,7 +51,8 @@ public final class GoodDogNetwork {
     public static OpenTrainingPayload snapshot(Wolf dog) {
         DogTraining t = dog.getData(ModAttachments.DOG_TRAINING);
         return new OpenTrainingPayload(dog.getId(), t.xp(), t.level(), t.unspentPoints(),
-                List.copyOf(t.unlockedSkills()));
+                List.copyOf(t.unlockedSkills()),
+                t.career().map(Skill.Line::key).orElse(OpenTrainingPayload.NO_CAREER));
     }
 
     private GoodDogNetwork() {}

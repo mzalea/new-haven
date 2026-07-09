@@ -13,9 +13,9 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 /**
  * When a bonded dog is downed (§3.3) it leaves a keepsake collar carrying its
- * banked identity. The dog itself dies vanilla — nothing is deleted, the
- * investment rides home on the collar. Satchel inventory (Pack Carry, C2) drops
- * here too once that talent exists in Phase 4; there is no satchel to spill yet.
+ * banked identity, and its courier saddlebag (§5 C2) spills beside it — the
+ * dog itself dies vanilla; nothing is deleted, the investment rides home on
+ * the collar and the cargo waits on the ground.
  */
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class KeepsakeEvents {
@@ -35,6 +35,7 @@ public final class KeepsakeEvents {
         ItemEntity drop = new ItemEntity(level, dog.getX(), dog.getY() + 0.2, dog.getZ(), collar);
         drop.setDefaultPickUpDelay();
         level.addFreshEntity(drop);
+        com.newhaven.gooddog.trail.Saddlebag.spill(dog, level);
 
         level.playSound(null, dog.getX(), dog.getY(), dog.getZ(),
                 SoundEvents.WOLF_WHINE, SoundSource.NEUTRAL, 0.8F, 0.8F);

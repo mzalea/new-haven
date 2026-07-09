@@ -1,6 +1,6 @@
 package com.newhaven.gooddog;
 
-import java.util.List;
+import com.newhaven.gooddog.skills.Skills;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class GoodDogConfig {
@@ -30,8 +30,34 @@ public final class GoodDogConfig {
     public static final ModConfigSpec.IntValue TIME_TICK_INTERVAL;
     public static final ModConfigSpec.IntValue TIME_TICK_XP;
 
-    public static final ModConfigSpec.IntValue CROP_WARDEN_RADIUS;
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> CROP_WARDEN_MOBS;
+    public static final ModConfigSpec.IntValue ALERT_RADIUS;
+    public static final ModConfigSpec.IntValue ALERT_CLOSE_DISTANCE;
+    public static final ModConfigSpec.IntValue ALERT_GROUP_SIZE;
+    public static final ModConfigSpec.IntValue ALERT_REWARN_TICKS;
+    public static final ModConfigSpec.IntValue ALERT_LUNGE_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.DoubleValue ALERT_CHIP_DAMAGE;
+    public static final ModConfigSpec.IntValue INTERCEPT_RADIUS;
+    public static final ModConfigSpec.IntValue INTERCEPT_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.IntValue HOLD_BREAK_HITS;
+    public static final ModConfigSpec.IntValue NIGHT_WATCH_RADIUS;
+
+    public static final ModConfigSpec.DoubleValue LEAD_SPEED;
+    public static final ModConfigSpec.IntValue LEAD_LAG_DISTANCE;
+    public static final ModConfigSpec.IntValue LEAD_RESUME_DISTANCE;
+    public static final ModConfigSpec.DoubleValue LEAD_ARRIVE_DISTANCE;
+
+    public static final ModConfigSpec.IntValue FETCH_RADIUS;
+    public static final ModConfigSpec.DoubleValue FETCH_RETURN_SPEED;
+    public static final ModConfigSpec.IntValue HERD_RADIUS;
+    public static final ModConfigSpec.IntValue HERD_DURATION_TICKS;
+    public static final ModConfigSpec.DoubleValue HERD_NUDGE_STRENGTH;
+
+    public static final ModConfigSpec.IntValue SCOUT_RADIUS;
+    public static final ModConfigSpec.IntValue SCOUT_DETECT_RADIUS;
+    public static final ModConfigSpec.DoubleValue COURIER_SPEED;
+    public static final ModConfigSpec.IntValue COURIER_SPAWN_IN_DISTANCE;
+    public static final ModConfigSpec.IntValue COURIER_OFFLINE_WAIT_TICKS;
+    public static final ModConfigSpec.IntValue WHISTLE_FRESH_TICKS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -88,14 +114,66 @@ public final class GoodDogConfig {
                 .defineInRange("timeTickXp", 1, 0, 1000);
         b.pop();
 
-        b.push("skills");
-        CROP_WARDEN_RADIUS = b.comment("Crop Warden: radius (blocks) the dog watches for crop pests.")
-                .defineInRange("cropWardenRadius", 16, 4, 48);
-        CROP_WARDEN_MOBS = b.comment("Crop Warden: entity ids the dog scares away from farmland.")
-                .defineListAllowEmpty("cropWardenMobs",
-                        List.of("minecraft:rabbit", "minecraft:fox"),
-                        () -> "minecraft:rabbit",
-                        o -> o instanceof String s && s.contains(":"));
+        b.push("patrol");
+        ALERT_RADIUS = b.comment("Alert: radius (blocks) the dog watches for threats.")
+                .defineInRange("alertRadius", 12, 4, 48);
+        ALERT_CLOSE_DISTANCE = b.comment("Alert: a warned threat closing inside this distance triggers the single harassing lunge.")
+                .defineInRange("alertCloseDistance", 4, 1, 16);
+        ALERT_GROUP_SIZE = b.comment("Alert: this many threats at once reads as a group (forward stance).")
+                .defineInRange("alertGroupSize", 3, 2, 16);
+        ALERT_REWARN_TICKS = b.comment("Alert: how long (ticks) before the dog repeats a warning for the same threat class.")
+                .defineInRange("alertRewarnTicks", 200, 20, 72000);
+        ALERT_LUNGE_COOLDOWN_SECONDS = b.comment("Alert: cooldown (seconds) between harassing lunges.")
+                .defineInRange("alertLungeCooldownSeconds", 8, 0, 3600);
+        ALERT_CHIP_DAMAGE = b.comment("Alert: chip damage of the single harassing lunge — the only damage in the mod (design moat: no damage creep).")
+                .defineInRange("alertChipDamage", 1.0, 0.0, 10.0);
+        INTERCEPT_RADIUS = b.comment("Intercept: radius (blocks) the dog bodyblocks within.")
+                .defineInRange("interceptRadius", 12, 4, 48);
+        INTERCEPT_COOLDOWN_SECONDS = b.comment("Intercept: cooldown (seconds) between bodyblocks.")
+                .defineInRange("interceptCooldownSeconds", 10, 0, 3600);
+        HOLD_BREAK_HITS = b.comment("Take Hold: hits on the dog that break its pin.")
+                .defineInRange("holdBreakHits", 2, 1, 20);
+        NIGHT_WATCH_RADIUS = b.comment("Night watch: radius (blocks) around home a stationed patrol dog guards at night.")
+                .defineInRange("nightWatchRadius", 16, 4, 64);
+        b.pop();
+
+        b.push("lead");
+        LEAD_SPEED = b.comment("Lead: the guide dog's trot-ahead speed modifier.")
+                .defineInRange("leadSpeed", 1.1, 0.1, 3.0);
+        LEAD_LAG_DISTANCE = b.comment("Lead: the dog waits when the follower falls this many blocks behind.")
+                .defineInRange("leadLagDistance", 10, 2, 64);
+        LEAD_RESUME_DISTANCE = b.comment("Lead: the dog trots on once the follower closes back inside this distance.")
+                .defineInRange("leadResumeDistance", 6, 1, 63);
+        LEAD_ARRIVE_DISTANCE = b.comment("Lead: the guide is complete when the follower is this close to the waypoint.")
+                .defineInRange("leadArriveDistance", 2.5, 0.5, 16.0);
+        b.pop();
+
+        b.push("working");
+        FETCH_RADIUS = b.comment("Fetch: radius (blocks) the dog searches for the nearest item to retrieve.")
+                .defineInRange("fetchRadius", 48, 4, 256);
+        FETCH_RETURN_SPEED = b.comment("Fetch: the dog's movement speed modifier while retrieving.")
+                .defineInRange("fetchReturnSpeed", 1.3, 0.1, 3.0);
+        HERD_RADIUS = b.comment("Herd/Muster: radius (blocks) of animals the dog gathers per nudge tick.")
+                .defineInRange("herdRadius", 20, 4, 64);
+        HERD_DURATION_TICKS = b.comment("Herd: how long (ticks) a herd session runs before ending automatically.")
+                .defineInRange("herdDurationTicks", 1200, 20, 72000);
+        HERD_NUDGE_STRENGTH = b.comment("Herd/Muster: movement impulse applied to each animal per nudge tick.")
+                .defineInRange("herdNudgeStrength", 0.18, 0.01, 2.0);
+        b.pop();
+
+        b.push("trail");
+        SCOUT_RADIUS = b.comment("Scout: the tether — max distance (blocks) a scouting dog ranges from its anchor.")
+                .defineInRange("scoutRadius", 24, 8, 64);
+        SCOUT_DETECT_RADIUS = b.comment("Scout: 'something here' report radius around the scouting dog.")
+                .defineInRange("scoutDetectRadius", 8, 2, 32);
+        COURIER_SPEED = b.comment("Courier: off-screen travel speed (blocks per second) — ETA = distance / speed.")
+                .defineInRange("courierSpeed", 8.0, 0.5, 64.0);
+        COURIER_SPAWN_IN_DISTANCE = b.comment("Courier: the dog spawns in about this far from the recipient and visibly runs in.")
+                .defineInRange("courierSpawnInDistance", 70, 8, 256);
+        COURIER_OFFLINE_WAIT_TICKS = b.comment("Courier: how long (ticks) the dog waits for an offline recipient before heading home.")
+                .defineInRange("courierOfflineWaitTicks", 200, 0, 1728000);
+        WHISTLE_FRESH_TICKS = b.comment("Rescue whistle: how long (ticks) a blown whistle keeps a player findable.")
+                .defineInRange("whistleFreshTicks", 24000, 200, 1728000);
         b.pop();
 
         SPEC = b.build();
@@ -104,6 +182,14 @@ public final class GoodDogConfig {
     /** XP required to go from level {@code n - 1} to level {@code n}. */
     public static int xpForLevel(int n) {
         return LevelCurve.xpForLevel(n, XP_CURVE_BASE.get(), XP_CURVE_STEP.get());
+    }
+
+    /**
+     * Total career points granted by level {@code n} on the §5 points curve —
+     * a full life lands exactly {@link Skills#fullLifeSpend()} at max level.
+     */
+    public static int pointsForLevel(int n) {
+        return LevelCurve.cumulativePoints(n, MAX_LEVEL.get(), Skills.fullLifeSpend());
     }
 
     private GoodDogConfig() {}
