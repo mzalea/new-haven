@@ -112,7 +112,7 @@ public final class Village {
         return claims.size();
     }
 
-    private void growToInclude(BlockPos stand) {
+    void growToInclude(BlockPos stand) {
         int dx = stand.getX() - center.getX();
         int dz = stand.getZ() - center.getZ();
         int dist = (int) Math.ceil(Math.sqrt((double) dx * dx + (double) dz * dz));

@@ -64,6 +64,10 @@ public final class VillageRegistry extends SavedData {
             }
         }
         if (nearest != null) {
+            if (!nearest.contains(pos)) {
+                nearest.growToInclude(pos);
+                setDirty();
+            }
             return nearest;
         }
         Village created = new Village(UUID.randomUUID(), pos.immutable(), DEFAULT_RADIUS,
@@ -71,6 +75,12 @@ public final class VillageRegistry extends SavedData {
         villages.put(created.id(), created);
         setDirty();
         return created;
+    }
+
+    /** Wipes all village records. Only for GameTest isolation — never call in production. */
+    public void reset() {
+        villages.clear();
+        setDirty();
     }
 
     public List<Village> all() {

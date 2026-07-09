@@ -36,6 +36,7 @@ public class RoleGameTests {
 
     @GameTest(template = "arena")
     public void farmerRoleInstallsOnJoinButOtherProfessionsStayVanilla(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
         ServerLevel level = helper.getLevel();
 
         Villager farmer = farmer(helper, 4, 1, 4);
@@ -60,31 +61,40 @@ public class RoleGameTests {
 
     @GameTest(template = "arena")
     public void offersRebuildFromStoresWithUsesEqualToStock(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
         ServerLevel level = helper.getLevel();
         Villager farmer = farmer(helper, 3, 1, 3);
         RoleInstaller.install(level, farmer);
         Village village = VillageRegistry.get(level)
                 .findContaining(farmer.blockPosition()).orElseThrow();
 
-        // Empty stores → bare stall: zero offers, never an error (Law 4).
+        // Empty stores → no sell offers (Law 4: bare stall). Buy faucet may still
+        // run from treasury even with empty stores (§4.1.1), so check sell side only.
         VillageShop.refreshOffers(level, farmer);
-        helper.assertTrue(farmer.getOffers().isEmpty(), "empty stores produced offers");
+        boolean hasSellOffer = farmer.getOffers().stream()
+                .anyMatch(o -> !o.getResult().is(Items.EMERALD));
+        helper.assertTrue(!hasSellOffer, "empty stores produced sell offers");
 
-        // Stock 20 wheat: batch 4 → one offer with 5 uses (uses = stock, §3.4).
+        // Stock 20 wheat: batch 4 → one wheat sell offer with 5 uses (§3.4).
         village.depositToStores("minecraft:wheat", 20);
         VillageShop.refreshOffers(level, farmer);
-        MerchantOffers offers = farmer.getOffers();
-        helper.assertValueEqual(offers.size(), 1, "offer count from one stocked item");
-        MerchantOffer offer = offers.get(0);
-        helper.assertTrue(offer.getResult().is(Items.WHEAT), "offer sells the stocked item");
-        helper.assertValueEqual(offer.getResult().getCount(), 4, "batch size per trade");
-        helper.assertValueEqual(offer.getMaxUses(), 5, "remaining uses = current stock / batch");
-        helper.assertTrue(offer.getCostA().is(Items.EMERALD), "offers are priced in emeralds");
+        MerchantOffer wheatSell = null;
+        for (MerchantOffer o : farmer.getOffers()) {
+            if (o.getResult().is(Items.WHEAT)) {
+                wheatSell = o;
+                break;
+            }
+        }
+        helper.assertTrue(wheatSell != null, "no wheat sell offer after stocking wheat");
+        helper.assertValueEqual(wheatSell.getResult().getCount(), 4, "batch size per trade");
+        helper.assertValueEqual(wheatSell.getMaxUses(), 5, "remaining uses = current stock / batch");
+        helper.assertTrue(wheatSell.getCostA().is(Items.EMERALD), "sell offers are priced in emeralds");
         helper.succeed();
     }
 
     @GameTest(template = "arena")
     public void completedTradeDecrementsStoresAndCreditsTreasury(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
         ServerLevel level = helper.getLevel();
         Villager farmer = farmer(helper, 3, 1, 3);
         RoleInstaller.install(level, farmer);
@@ -112,6 +122,7 @@ public class RoleGameTests {
 
     @GameTest(template = "arena")
     public void buyOfferPaysTreasuryAndStocksBoughtCrops(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
         ServerLevel level = helper.getLevel();
         Villager farmer = farmer(helper, 3, 1, 3);
         RoleInstaller.install(level, farmer);
@@ -148,6 +159,7 @@ public class RoleGameTests {
 
     @GameTest(template = "arena")
     public void depositMovesCarriedCropsIntoStoresKeepingSeedReserve(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
         ServerLevel level = helper.getLevel();
         Villager farmer = farmer(helper, 3, 1, 3);
         RoleInstaller.install(level, farmer);
@@ -173,6 +185,7 @@ public class RoleGameTests {
 
     @GameTest(template = "arena")
     public void farmerDeathLeavesStoresIntactAndAReplacementPicksUp(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
         ServerLevel level = helper.getLevel();
         Villager farmer = farmer(helper, 3, 1, 3);
         RoleInstaller.install(level, farmer);
@@ -208,6 +221,7 @@ public class RoleGameTests {
 
     @GameTest(template = "arena")
     public void curedFarmerReinstallsRoleIntoTheSameVillage(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
         ServerLevel level = helper.getLevel();
         Villager farmer = farmer(helper, 3, 1, 3);
         RoleInstaller.install(level, farmer);
@@ -238,6 +252,7 @@ public class RoleGameTests {
 
     @GameTest(template = "arena")
     public void wakeReconciliationFastForwardsAndSettlesStores(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
         ServerLevel level = helper.getLevel();
         Villager farmer = farmer(helper, 3, 1, 3);
         RoleInstaller.install(level, farmer);
