@@ -48,6 +48,24 @@ READMEs so agents know which file owns which decision.
 | Optional survival onboarding | 08 + 11 | 03, 05 | Survival quests teach preparation; they do not gate fishing, cooking, sailing, or building. |
 | Client/server split | 09 + 10 | all lanes | Every retained mod needs an explicit side before packaging. |
 
+## Dispatch & Delivery (unattended lanes)
+
+> 2026-07-09: Local delivery path added — bare origin at `~/git/new-haven.git`,
+> auto-merge via `scripts/lane-land.sh`, queue in `MERGE-QUEUE.md`.
+
+- **Dispatch:** every lane brief starts from `templates/lane-brief-template.md`
+  and must name the milestone it advances — no milestone, no dispatch. Prefer
+  lanes that unblock other lanes or close a milestone over new scaffolding.
+  Drain `MERGE-QUEUE.md` (or confirm it's blocked-on-captain only) before
+  launching new spike lanes.
+- **Run:** unattended lanes are `systemd --user` units (`systemd/lane-*.service`),
+  one worktree per lane (path mirrors branch name under `~/worktrees/`).
+  `scripts/lane-watchdog.sh` (30-min timer) discovers lanes from systemd and
+  pings the captain on failure or a 45-min commit stall.
+- **Land:** branches reach `main` only through `scripts/lane-land.sh` —
+  fresh-worktree verify, `--no-ff` merge, re-verify merged main, push origin.
+  Undo any landing with `git revert -m 1 <merge-commit>`.
+
 ## Workspace Rule
 
 Create a workspace folder only when a lane needs one of these:
