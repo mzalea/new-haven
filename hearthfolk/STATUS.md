@@ -96,7 +96,7 @@ Farmer's Market branch (spec §6).
   restarts reconcile downtime as hibernation (honest — no theater ran).
   Awake is exact, asleep is expected value, both fed by the same planted
   fields — the §3.6 honesty guarantee.
-- **Tests green** — **72 JUnit tests** (`./dev.sh test`): the `StockCodec`
+- **Tests green** — **97 JUnit tests** (`./dev.sh test`): the `StockCodec`
   parser (malformed JSON, invalid id, negative/zero numbers, mistyped fields,
   season_mult validation), ledger conservation
   invariants (incl. `withBuy` food-in/emeralds-out clamp, theater-day
@@ -113,8 +113,9 @@ Farmer's Market branch (spec §6).
   settles `stores.total() == foodStock`; buy-offer faucet works and debits
   treasury; deposit keeps seed reserve; a village serves offers from the
   data-driven table (Fisher cod offer at the file's batch size, wheat absent
-  from the file never offered). **23/23 GameTests green** including the
-  3 Fisher tests and 5 `EnvSurveyGameTests` (planted-farmland scan,
+  from the file never offered). **30/30 GameTests green** including the
+  3 Fisher tests, 7 `AmbientBeatGameTests` (see the ambient tier below), and 5
+  `EnvSurveyGameTests` (planted-farmland scan,
   bare-farmland zero capacity, live reconcile with real survey, awake-day
   banking without formula yield, stale-cache logic). The death→replacement
   path is also in the RCON smoke.
@@ -145,6 +146,50 @@ Pure decision core, stock table, deposit executor, role install, GameTests:
 - `VillageShop` reads each role's stock table from `StockTables` by role path;
   the buy faucet runs for any role whose data file carries a `buys` list — only
   `farmer.json` does, so the Fisher stays producer-only
+
+## Ambient tier — built (§5.7 generic job-site beat)
+
+The cheapest whole-village win: one behavior makes every professioned villager
+without a working role visibly work. No economy anywhere in this tier (roster
+ruling 2026-07-10). Server-driven theater overlaid on vanilla AI — mixin-free,
+no `makeBrain` surgery, same means `FarmWork` uses.
+
+- **`role/ambient/JobSiteBeat`** — the beat: during the daytime work bands,
+  face the villager's vanilla `JOB_SITE` POI (the one guaranteed world feature),
+  swing every 60–100 ticks, a data-row particle every 2–3 swings, the data-row
+  positional sound on its interval with per-villager ±25% jitter, the row's
+  held item carried through the band, hand released at dusk. Winter drops the
+  AFTERNOON band to the shared fireside idle. **Standing beat — sitting cut
+  (ruling §3).** No `JOB_SITE` claimed → clean skip, vanilla still runs (§1b).
+- **`role/ambient/BeatSchedule`** — pure per-villager timing (swing cadence,
+  particle cadence, jittered sound interval); a windowed-boundary API so the
+  10-tick-throttled driver never misses a swing between samples.
+- **`role/ambient/AmbientBeatRegistry` + `AmbientBeatCodec`** — datapack rows
+  at `data/hearthfolk/ambient_beats/<profession>.json`, loaded on reload, keyed
+  by profession, bad rows logged+skipped. Ships `librarian` + `mason`;
+  `AmbientBeatRow.FALLBACK` (furnace crackle, no item) is code-guaranteed so no
+  villager — including modded professions — is ever inert.
+- **`role/ambient/NitwitLeisure` (+ pure `NitwitPlan`)** — the no-job-block
+  case: waterside idle (stand within 3 blocks of surface water, look at it),
+  work-watch (walk near a working neighbour, look at them), or loiter near the
+  meeting point, ending at a plain wander. Every target a self-tested predicate
+  (§1b); waterside/work-watch weighted 60/40. Standing loiter, no seat.
+- **`role/ambient/AmbientBeats`** — the installer wiring: classifies each
+  villager (unemployed untouched, nitwit → leisure, working role → economy,
+  else → job-site beat) against `RoleInstaller.isWorkingRoleProfession`.
+- **`role/ambient/AmbientDriver`** — throttled `ServerTickEvent.Post`, scans
+  villagers within 48 blocks of a player (proximity is the right gate — the
+  output is only particles/sound) and runs the beat. Independent of the village
+  registry: a hamlet of only librarians/nitwits has no ledger.
+- **Tests** — 25 JUnit (codec parsing, schedule ranges/windowing, classifier,
+  Nitwit chain) + 7 GameTests (professioned-no-role swings+holds at its POI,
+  dusk release, winter fireside, no-POI clean skip, classifier routing, and the
+  §1b degraded cases: bare village runs every beat, no error, unemployed
+  untouched).
+- **NEEDS-EYES:** whether a stock vanilla client renders a villager's main-hand
+  held item, and how the particle/sound reads at distance, is unverified — see
+  NEEDS-EYES.md. The economy-free theater is correct regardless; only the
+  visual payoff needs a real client.
 
 ## Next up (resume here)
 

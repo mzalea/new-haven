@@ -59,7 +59,7 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // Gson + SLF4J are standalone libraries (Minecraft ships both): they let the
-    // pure StockCodec parser tests run without booting Minecraft.
+    // pure parser tests (StockCodec, AmbientBeatCodec) run without booting Minecraft.
     testImplementation 'com.google.code.gson:gson:2.10.1'
     testImplementation 'org.slf4j:slf4j-api:2.0.9'
 }
