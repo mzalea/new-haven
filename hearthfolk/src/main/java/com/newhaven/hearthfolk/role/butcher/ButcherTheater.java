@@ -300,7 +300,7 @@ public final class ButcherTheater {
     }
 
     /** The display target actually chosen (test window; null before resolution). */
-    BlockPos displayTargetForTest() {
+    public BlockPos displayTargetForTest() {
         return displayTarget;
     }
 
