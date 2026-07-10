@@ -30,7 +30,16 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-*(empty — nothing waiting)*
+### feat/hearthfolk-season-unify — queued 2026-07-10
+- Delivers: Farmer merge quality — `role/farmer/SeasonBridge`'s Serene Seasons
+  key→Season mapping is now a pure, tested `fromKey(@Nullable String)`;
+  `current(Level)` delegates to it, behavior unchanged (closes the follow-up
+  from the retired `hearthfolk-season-bridge` micro-lane)
+- Verify: `cd hearthfolk && ./dev.sh test`
+- Evidence: lane-reported 62 JUnit green (5 new SeasonBridgeTest cases: null,
+  spring, known keys, FALL alias, unknown)
+- Needs captain: none
+- Status: queued
 
 ## Landed
 
