@@ -36,6 +36,13 @@ it outranks dispatching new spike lanes.
 
 *(most recent first; keep the last ~20, older history lives in git)*
 
+### feat/lane-slate-chaining — landed 6888b46 (2026-07-09)
+- Delivered: slate chaining — watchdog starts the next pre-staged lane unit
+  when all lanes are quiet; failure pauses the slate; `scripts/lane-stage.sh`
+  helper; timer tightened to 10 min
+- Verify: `bash -n` all three scripts; full functional pass with dummy units
+  (chain → wait → fail-pause → reset-failed → resume)
+
 ### feat/lane-land-verify-floor — landed 325afd2 (2026-07-09)
 - Delivered: verify floor in lane-land.sh — no-op gates refused; `--docs-only`
   mode restricted to .md-only diffs
