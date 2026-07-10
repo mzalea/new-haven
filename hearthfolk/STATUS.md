@@ -31,8 +31,21 @@ Farmer's Market branch (spec §6).
   stock/batch, scarcity pricing vs. the item's fair share of the cap, Town+
   ceiling shave per §4.1.4) + `VillageShop` rebuilding `MerchantOffers` on
   `PlayerInteractEvent.EntityInteract` (lazy, zero tick cost). Sell batches per
-  role come from `role/StockTable` (`FarmerStock.TABLE` for v1).
-- **Buy-offers** (`shop/OfferBuilder#buildBuys`, `role/farmer/FarmerBuy`) — the
+  role come from the data-driven stock tables (see below), read at interact
+  time via `role/StockTables`.
+- **Data-driven stock tables** (`role/StockLoader`, `StockCodec`, `StockTables`,
+  ruling 2026-07-10 §3.2) — sell/buy tables live in
+  `data/hearthfolk/stock_tables/<role>.json`, loaded on server datapack reload
+  by a `SimpleJsonResourceReloadListener` (registered on
+  `AddReloadListenerEvent`) so pack changes need no mod rebuild. The pure
+  `StockCodec` parser validates row shape, id format, and positive numbers; a
+  bad row is logged and skipped, never crashing the reload; registry existence
+  is still checked at offer-build time. A role with no file gets an empty table
+  plus a logged warning — the village still runs, offers just absent. Each JSON
+  row maps 1:1 onto `StockTable.Entry` (`item`/`weight`/`batch_size`/`base_price`),
+  so the file **is** the runtime table. Ships `farmer.json` (sells + buys) and
+  `fisher.json` (sells).
+- **Buy-offers** (`shop/OfferBuilder#buildBuys`, buy list in `farmer.json`) — the
   §3.4/§4.1.1 emerald faucet: the Farmer's buy list (wheat/carrot/potato/beetroot)
   joins the same interact-time rebuild as items-for-emeralds offers. Uses are
   capped by `Village#buyBudgetToday` = min(treasury, `dailyBuyCap` − spent today);
@@ -83,7 +96,9 @@ Farmer's Market branch (spec §6).
   restarts reconcile downtime as hibernation (honest — no theater ran).
   Awake is exact, asleep is expected value, both fed by the same planted
   fields — the §3.6 honesty guarantee.
-- **Tests green** — **60 JUnit tests** (`./dev.sh test`): ledger conservation
+- **Tests green** — **72 JUnit tests** (`./dev.sh test`): the `StockCodec`
+  parser (malformed JSON, invalid id, negative/zero numbers, mistyped fields,
+  season_mult validation), ledger conservation
   invariants (incl. `withBuy` food-in/emeralds-out clamp, theater-day
   no-formula-production, live-deposit + theater-day == abstract-day parity),
   `VillageStores` item conservation under random op sequences, `OfferBuilder`
@@ -96,7 +111,9 @@ Farmer's Market branch (spec §6).
   orphaned state, §4.1.5); cured (zombify round-trip) farmer reinstalls into the
   same village, no duplicate; wake reconciliation fast-forwards the ledger and
   settles `stores.total() == foodStock`; buy-offer faucet works and debits
-  treasury; deposit keeps seed reserve. **22/22 GameTests green** including the
+  treasury; deposit keeps seed reserve; a village serves offers from the
+  data-driven table (Fisher cod offer at the file's batch size, wheat absent
+  from the file never offered). **23/23 GameTests green** including the
   3 Fisher tests and 5 `EnvSurveyGameTests` (planted-farmland scan,
   bare-farmland zero capacity, live reconcile with real survey, awake-day
   banking without formula yield, stale-cache logic). The death→replacement
@@ -117,7 +134,7 @@ Farmer's Market branch (spec §6).
 
 Pure decision core, stock table, deposit executor, role install, GameTests:
 
-- `role/fisher/FisherStock.TABLE` — cod/salmon/cooked variants/tropical fish
+- `data/hearthfolk/stock_tables/fisher.json` — cod/salmon/cooked variants/tropical fish
 - `role/fisher/FishSnapshot` + `FishPlan` — pure decision (§9.1): dawn–midday
   → FISH; AFTERNOON → DEPOSIT_CATCH; DUSK → GO_MEET; NIGHT → REST; thunder →
   go-home; year-round anchor (§4.2.3, no winter idle unlike Farmer)
@@ -125,8 +142,9 @@ Pure decision core, stock table, deposit executor, role install, GameTests:
 - `role/fisher/FisherGoFish` — scaffold placeholder (stagecraft; blocked on
   owner-type bobber mixin spike, §4.2.2, on NEEDS-EYES)
 - `RoleInstaller` now installs Fisher on `FISHERMAN` profession join
-- `VillageShop` dispatches stock table per role; buy faucet is Farmer-only
-  (Fisher is producer-only)
+- `VillageShop` reads each role's stock table from `StockTables` by role path;
+  the buy faucet runs for any role whose data file carries a `buys` list — only
+  `farmer.json` does, so the Fisher stays producer-only
 
 ## Next up (resume here)
 
@@ -161,8 +179,8 @@ Pure decision core, stock table, deposit executor, role install, GameTests:
 
 ```sh
 cd hearthfolk
-./dev.sh test                 # 60 JUnit tests (economy, stores, offers, buys, FarmPlan, FishPlan, EnvSurvey)
-./dev.sh gametest             # 22 GameTests (Harness + RoleGameTests + FisherGameTests + EnvSurveyGameTests)
+./dev.sh test                 # 72 JUnit tests (StockCodec, economy, stores, offers, buys, FarmPlan, FishPlan, EnvSurvey)
+./dev.sh gametest             # 23 GameTests (Harness + RoleGameTests + FisherGameTests + EnvSurveyGameTests)
 ./dev.sh deploy               # build jar + start test server on :25900
 ./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
 ```
