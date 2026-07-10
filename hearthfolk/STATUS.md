@@ -155,6 +155,12 @@ renderer is a separate follow-up lane).
 - Debug: `/hearthfolk fish <villager>` — locate + roll one catch into inventory
   past the proximity gate (RCON window; RCON can't watch the particle beat).
 
+The catch→reveal→bank→deposit chain is verified on a real GameTest server (it
+banked an actual loot-rolled fish). The `:25900` natural-terrain RCON smoke and
+the live-client visual pass are **deferred to NEEDS-EYES** — the shared
+`new-haven-hearthfolk-test` container was in use by another lane
+(`hearthfolk-farmer`) and is not this lane's to tear down.
+
 **Flagged (NEEDS-CAPTAIN):** the generic `SeasonOverride` config machinery
 (behaviors note §5) does not exist yet — the winter Fisher rows are hardcoded in
 `FishPlan` for now, to lift into data when that machinery lands. The "midday

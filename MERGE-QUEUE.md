@@ -30,7 +30,21 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-*(empty — nothing waiting)*
+### feat/hearthfolk-fisher-stagecraft — queued 2026-07-10
+- Delivers: 48h launch — village living. The Fisher showpiece runs the full
+  §4.2.2 chain (locate → walk → stand at the water's edge → cast → particle/
+  sound loop → catch → ~30-tick reveal → deposit) with v1 particle/sound
+  stagecraft; no bobber entity, no sitting (rulings note §3).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 74 JUnit + 26 GameTest green locally (incl. dock-preferred locate,
+  no-water clean degrade, catch→reveal→bank→deposit chain, clean release). The
+  catch chain banked a real loot-rolled fish on the GameTest server.
+- Needs captain: non-blocking — no generic `SeasonOverride` config machinery
+  yet, so the Fisher's winter rows are hardcoded in `FishPlan` (flagged in
+  NEEDS-CAPTAIN.md). Live-client visual pass + Tidal-Towns dock check are on
+  NEEDS-EYES; the `:25900` smoke was blocked by another lane holding the shared
+  test container (not this lane's to tear down).
+- Status: queued
 
 
 ## Landed
