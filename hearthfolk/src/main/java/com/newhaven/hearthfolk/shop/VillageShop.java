@@ -8,6 +8,8 @@ import com.newhaven.hearthfolk.role.StockTable;
 import com.newhaven.hearthfolk.role.farmer.FarmerBuy;
 import com.newhaven.hearthfolk.role.farmer.FarmerStock;
 import com.newhaven.hearthfolk.role.fisher.FisherStock;
+import com.newhaven.hearthfolk.role.shepherd.ShepherdBuy;
+import com.newhaven.hearthfolk.role.shepherd.ShepherdStock;
 import java.util.ArrayList;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -74,10 +76,14 @@ public final class VillageShop {
         StockTable table = tableFor(state.role().orElse(RoleInstaller.FARMER));
         List<OfferSpec> specs = new ArrayList<>(OfferBuilder.build(
                 village.stores().view(), table, stockCap, village.economy().tier()));
-        // Buy-offers are role-specific: only the Farmer has a treasury-funded
-        // emerald faucet (§4.1.1). Producer roles like the Fisher sell only.
-        if (RoleInstaller.FARMER.equals(state.role().orElse(null))) {
+        // Buy-offers are role-specific: the Farmer buys crops (§4.1.1), the
+        // Shepherd buys a little wheat as flock feed (behaviors §3.4). Producer
+        // roles like the Fisher sell only.
+        ResourceLocation role = state.role().orElse(null);
+        if (RoleInstaller.FARMER.equals(role)) {
             specs.addAll(OfferBuilder.buildBuys(FarmerBuy.TABLE, village.buyBudgetToday(config)));
+        } else if (RoleInstaller.SHEPHERD.equals(role)) {
+            specs.addAll(OfferBuilder.buildBuys(ShepherdBuy.TABLE, village.buyBudgetToday(config)));
         }
 
         MerchantOffers offers = villager.getOffers();
@@ -108,6 +114,7 @@ public final class VillageShop {
     private static StockTable tableFor(net.minecraft.resources.ResourceLocation role) {
         if (RoleInstaller.FARMER.equals(role)) return FarmerStock.TABLE;
         if (RoleInstaller.FISHER.equals(role)) return FisherStock.TABLE;
+        if (RoleInstaller.SHEPHERD.equals(role)) return ShepherdStock.TABLE;
         return FarmerStock.TABLE;
     }
 }

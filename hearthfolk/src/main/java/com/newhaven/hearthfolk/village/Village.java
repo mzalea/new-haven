@@ -208,6 +208,21 @@ public final class Village {
     }
 
     /**
+     * A worker draws concrete items back out of the stores for a production input
+     * — the Shepherd spending banked wheat as breeding feed (behaviors §3.4). The
+     * ledger's aggregate drops with the items (no treasury change, unlike a sale),
+     * so {@code stores.total() == foodStock} still holds. Returns the count
+     * actually removed (may be less than asked if stock ran low).
+     */
+    public int consumeFromStores(String itemId, int count) {
+        int removed = stores.remove(itemId, count);
+        if (removed > 0) {
+            economy = economy.withTrade(removed, 0);
+        }
+        return removed;
+    }
+
+    /**
      * A completed player trade (§3.4): pull the sold items from the stores and
      * credit the emeralds paid to the treasury. Returns the count actually
      * removed (less than asked if stock ran low — offers self-correct on the
