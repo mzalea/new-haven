@@ -30,7 +30,28 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### feat/hearthfolk-jobsite-beat  — queued 2026-07-10
+### feat/hearthfolk-fisher-stagecraft — queued 2026-07-10
+- Delivers: 48h launch — village living. The Fisher showpiece runs the full
+  §4.2.2 chain (locate → walk → stand at the water's edge → cast → particle/
+  sound loop → catch → ~30-tick reveal → deposit) with v1 particle/sound
+  stagecraft; no bobber entity, no sitting (rulings note §3).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 74 JUnit + 26 GameTest green locally (incl. dock-preferred locate,
+  no-water clean degrade, catch→reveal→bank→deposit chain, clean release). The
+  catch chain banked a real loot-rolled fish on the GameTest server.
+- Needs captain: non-blocking — no generic `SeasonOverride` config machinery
+  yet, so the Fisher's winter rows are hardcoded in `FishPlan` (flagged in
+  NEEDS-CAPTAIN.md). Live-client visual pass + Tidal-Towns dock check are on
+  NEEDS-EYES; the `:25900` smoke was blocked by another lane holding the shared
+  test container (not this lane's to tear down).
+- Status: queued
+
+
+## Landed
+
+*(most recent first; keep the last ~20, older history lives in git)*
+
+### feat/hearthfolk-jobsite-beat — landed b498941 (2026-07-10)
 - Delivers: 48h launch / village living — the generic job-site ambient beat
   (VILLAGE_MOD_IDEA.md §5.7) makes every professioned villager without a
   working role visibly work (commute → swing → data-row particle/sound → held
@@ -47,12 +68,7 @@ it outranks dispatching new spike lanes.
   a villager's main-hand held item, and how do particle/sound read at distance
   (NEEDS-EYES.md, new entry). Theater is economy-free so correctness does not
   depend on the answer.
-- Status: queued
-
-
-## Landed
-
-*(most recent first; keep the last ~20, older history lives in git)*
+- Status: landed b498941
 
 ### feat/hearthfolk-stock-data — landed bf5e8c2 (2026-07-10)
 - Delivers: 48h launch / village living — stock & buy tables move from code to

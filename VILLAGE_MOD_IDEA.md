@@ -363,7 +363,7 @@ order in §5.8):
 
 1. **Farmer** proves the chassis (schedule, work, stock, seasons, prosperity,
    hibernation) with zero external risk — fields are in-village, no Day Trips.
-2. **Fisher** proves the stagecraft layer (sitting, casting, catch moments) and
+2. **Fisher** proves the stagecraft layer (casting, catch moments, catch reveal) and
    the showpiece image — reuses the Farmer's chassis, adds no new core systems.
 3. **Lumberjack** (renamed from Forester by the roster ruling — same role:
    plants *and* fells) proves Day Trips (§3.8) end-to-end plus the one risky
@@ -449,8 +449,8 @@ built around, so keep it.
 ### 4.2 Fisher
 
 The showpiece: a player sailing into a coastal village at dawn sees a villager
-sitting on the dock, line in the water. This is the mod's most visible payoff, so
-the stagecraft has to read from a distance.
+standing at the water's edge, line in the water. This is the mod's most visible
+payoff, so the stagecraft has to read from a distance.
 
 #### 4.2.1 Definition
 
@@ -459,7 +459,7 @@ the stagecraft has to read from a distance.
 | Vanilla profession | `minecraft:fisherman` (barrel POI, untouched) |
 | Sells | Fresh fish weighted by nearby water biome; smoked/dried fish emphasis in winter (cooked variants). Aquaculture 2 fish in the loot table where present (items only — no mechanical catch needed). **Tackle/bait line is a sale candidate** (roster 2026-07-10) — small Aquaculture tackle stock; decide when stock tables go data-driven (§3.2). |
 | Buys (villager) | — (producer) |
-| Schedule | Dawn: walk to fishing spot → morning–afternoon: fish (sit, cast, reel cycle) → late afternoon: deposit catch → dusk: vanilla MEET → night: REST |
+| Schedule | Dawn: walk to fishing spot → morning–afternoon: fish (stand, cast, catch cycle) → late afternoon: deposit catch → dusk: vanilla MEET → night: REST |
 
 **POI barrel is not the shop.** The barrel stays a plain job-site marker; the
 Fisher sells through the trading screen from village stores like everyone else
@@ -472,30 +472,24 @@ Fisher sells through the trading screen from village stores like everyone else
    plank/fence blocks (docks) over shoreline, preferring known sites from grove
    memory. Store as `FISHING_SPOT` memory. Structure-mod docks (Tidal Towns)
    qualify automatically via the plank preference — zero integration needed.
-2. **`GoFish`** — walk to spot; **sit** by mounting an invisible marker
-   ArmorStand seat (spawned/despawned by us; vanilla clients render the riding
-   pose — same technique as the Sit mod). Cast: arm swing + rod in main hand.
-   While fishing: splash/bubble particles + vanilla fishing ambience at a bob
-   point over the water, periodic "catch" moment (splash burst, arm swing,
-   item-toward-villager pickup flourish), roll loot table into inventory.
+2. **`GoFish`** — walk to spot; **stand at the water's edge** facing the water,
+   rod in main hand (sitting is cut from the MVP — captain ruling 2026-07-10;
+   no seat entity ships). Cast: arm swing. While fishing: splash/bubble
+   particles + vanilla fishing ambience at a bob point over the water, periodic
+   "catch" moment (splash burst, arm swing, roll loot table into inventory).
+   **Catch reveal:** hold the rolled fish in hand ~30 ticks before it banks —
+   sells the rare-catch fantasy.
 3. **`DepositCatch`** — as Farmer's `DepositToStores`.
 4. **Rain bonus:** catch interval shortens in rain (vanilla fishing logic
    nod); thunder sends them home early (cozy, and free danger-avoidance).
 
-**Bobber risk — spike done (server half).** Source analysis of
-`FishingHook` (21.1.235) settles the server side: `getPlayerOwner()` hard-casts
-the owner to `Player` and returns null for a villager, and `tick()` discards the
-hook the instant that owner is null — *before* `shouldStopFishing` runs. Vanilla
-also refuses `/summon minecraft:fishing_bobber`, so the hook must be constructed
-in code. A persistent villager-owned bobber therefore needs a minimal mixin (or
-subclass) relaxing `getPlayerOwner`/the tick null-check to accept a mob owner —
-confirming the "mixin the owner type" plan. The **client render is unverified**
-and goes on NEEDS-EYES (known prior art: Create's Deployer hooks fail
-client-side with "null is not a valid owner" → expect an invisible hook + logged
-error, not a crash). If the line renders on a stock client → real bobber, huge
-win. Either way **v1 ships the particle/sound stagecraft above** (§4.2.2 #2),
-which reads from any dock-watching distance. **Do not block the milestone on the
-bobber.**
+**Bobber — v1 is particles + sound, no entity.** The old FishingHook owner-type
+mixin spike is retired (rulings note 2026-07-10 §3): v1 ships the particle/sound
+stagecraft above (§4.2.2 #2), which reads from any dock-watching distance. If
+the Fisher ever gets a real line-in-the-water it will be our own registered
+`VillagerBobberEntity` + client renderer reusing the vanilla bobber model — a
+separate follow-up lane, not a mixin into vanilla internals and no longer a
+spike. **The milestone does not depend on it.**
 
 #### 4.2.3 Seasonal overrides
 
@@ -507,10 +501,13 @@ bobber.**
 
 #### 4.2.4 Acceptance checklist
 
-- [ ] Vanilla client sees: walk to dock, sitting pose, rod in hand, cast
-      swing, water particles, catch moments, deposit.
+- [ ] Vanilla client sees: walk to spot, stand at the water's edge, rod in
+      hand, cast swing, water particles, catch moments, catch reveal, deposit.
 - [ ] Fisher in a Tidal Towns village picks the structure's actual dock.
-- [ ] Seat entity never leaks (despawn on abort/panic/death/chunk-unload).
+- [ ] No-water (inland) village degrades cleanly: no spot, catch honestly zero,
+      spot search re-runs daily; never errors or stalls the schedule.
+- [ ] Fishing stance releases cleanly on abort/panic/death/chunk-unload — held
+      rod restored to an empty hand, no orphaned particles/sound.
 - [ ] POI barrel stays a plain job-site marker; catch lands in village stores.
 - [ ] Thunderstorm sends Fisher home; no fishing at night.
 - [ ] Fast-forward credits plausible catch after player absence.
@@ -839,9 +836,10 @@ systems. No stock, no buy lists anywhere in this tier.
   (environment contract): nothing assumes a dock, a bell, or water exists, and
   any branch that finds nothing falls through to the next, ending at a plain
   vanilla wander.
-  1. **Waterside idle** (standing loiter, no seat) — stand within 3 blocks of
-     surface water and look at it, where any qualifies; else near the meeting
-     point; else work-watch. Reads as loitering at the shore a player built.
+  1. **Waterside idle** (standing loiter, no seat — sitting is cut from the
+     MVP, captain 2026-07-10) — stand within 3 blocks of surface water and
+     look at it, where any qualifies; else near the meeting point; else
+     work-watch.
   2. **Work watcher** — walk to within ~6 blocks of a currently-working
      villager, stand and look at them. Villagers watching villagers makes
      *both* look alive. Weighted 60/40 against waterside when a water spot
@@ -935,8 +933,8 @@ hearthfolk/
   role/     VillageRole, RoleRegistry, RoleInstaller (join-event hook)
   role/farmer/  FarmerRole, TendCrops, DepositToStores, LocateFarmlandSensor
                 (ClaimShopStand parked for Farmer's Market)
-  role/fisher/  FisherRole, LocateFishingSpot, GoFish   # stands at the water's
-                # edge — sitting/SeatManager cut from the MVP (ruling 2026-07-10)
+  role/fisher/  FishPlan, LocateFishingSpot, FisherGoFish, FisherDriver, FishWork
+                # stands at the water's edge — sitting/SeatManager cut (2026-07-10)
   role/ambient/ AmbientBeats, JobSiteBeat, NitwitLeisure, AmbientBeatRegistry,
                 BeatSchedule, AmbientDriver   # §5.7 generic job-site beat (built)
   role/lumberjack/ LumberjackRole, PlantSaplingRounds, GroveTrip
@@ -956,10 +954,12 @@ hearthfolk/
    treasury, traveler trickle, buy-volume cap, tier thresholds. All
    placeholders until the Farmer loop is playable; tune for "self-sufficient
    steady state without players, visible growth with them."
-3. **FishingHook client render** (§4.2.2): the server-side spike is done — a
-   villager-owned bobber needs an owner-type mixin to survive the tick. Whether
-   the line then renders on a stock client is the open unknown, on NEEDS-EYES.
-   Fallback ships regardless (particle stagecraft) — milestone does not block.
+3. **Owned bobber entity** (§4.2.2, post-launch): v1 ships particles + sound
+   and no bobber. The retired FishingHook owner-type mixin spike (rulings note
+   2026-07-10 §3) is replaced by a future first-class `VillagerBobberEntity` +
+   client renderer reusing the vanilla bobber model — a separate follow-up
+   lane. The open question is purely whether that owned line earns its keep
+   over the particle stagecraft; the milestone does not block on it.
 4. **Dynamic Trees API spike** (before `GroveTrip`): mature-tree detection,
    programmatic felling with drops, sapling placement. Fallback: planter-only
    Lumberjack (§4.3.2).
@@ -1010,8 +1010,8 @@ with the Farmer's Market branch.)
 
 ### 9.3 Manual — acceptance checklists + profiling (per milestone)
 
-The irreducible ~15–20%: unmodded vanilla-client rendering (sitting pose,
-bobber spike), "does it look natural" (breadcrumb replay,
+The irreducible ~15–20%: unmodded vanilla-client rendering (held-item swaps,
+future owned bobber), "does it look natural" (breadcrumb replay,
 fireside idle), and real performance (spark on a staging server under
 Create + DH load, target quad-core). The §4 acceptance checklists are this
 layer's test plan. By construction, failures here are cosmetic: the stuck

@@ -96,7 +96,7 @@ Farmer's Market branch (spec §6).
   restarts reconcile downtime as hibernation (honest — no theater ran).
   Awake is exact, asleep is expected value, both fed by the same planted
   fields — the §3.6 honesty guarantee.
-- **Tests green** — **97 JUnit tests** (`./dev.sh test`): the `StockCodec`
+- **Tests green** — **106 JUnit tests** (`./dev.sh test`): the `StockCodec`
   parser (malformed JSON, invalid id, negative/zero numbers, mistyped fields,
   season_mult validation), ledger conservation
   invariants (incl. `withBuy` food-in/emeralds-out clamp, theater-day
@@ -104,8 +104,11 @@ Farmer's Market branch (spec §6).
   `VillageStores` item conservation under random op sequences, `OfferBuilder`
   never-oversell + price monotonicity + buy-payout-never-exceeds-budget,
   FarmPlan, DayClock, FishPlan (all §4.2 decision branches including thunder
-  override + year-round anchor), `EnvSurveyTest` (capacity→yield pipeline,
-  zero-capacity scarcity, season scaling, survey validation).
+  override, year-round anchor, and the winter shorter-hours rows), `FishTuning`
+  (rain shortens the catch interval), `FishSpotScore` (spot predicate: depth
+  gate, stand gate, dock-over-shore preference), `EnvSurveyTest`
+  (capacity→yield pipeline, zero-capacity scarcity, season scaling, survey
+  validation).
 - **§4.1 acceptance — automated** (`gametest/RoleGameTests`) — 8 tests: farmer
   death leaves the stores intact and a replacement joins the same village (no
   orphaned state, §4.1.5); cured (zombify round-trip) farmer reinstalls into the
@@ -113,9 +116,11 @@ Farmer's Market branch (spec §6).
   settles `stores.total() == foodStock`; buy-offer faucet works and debits
   treasury; deposit keeps seed reserve; a village serves offers from the
   data-driven table (Fisher cod offer at the file's batch size, wheat absent
-  from the file never offered). **30/30 GameTests green** including the
-  3 Fisher tests, 7 `AmbientBeatGameTests` (see the ambient tier below), and 5
-  `EnvSurveyGameTests` (planted-farmland scan,
+  from the file never offered). **34/34 GameTests green** including 7
+  Fisher tests (role install, deposit-all-catch, producer-only offers, dock
+  preferred over shoreline, no-water clean degrade, catch→reveal→bank→deposit
+  chain, release restores empty hand), 7 `AmbientBeatGameTests` (see the
+  ambient tier below), and 5 `EnvSurveyGameTests` (planted-farmland scan,
   bare-farmland zero capacity, live reconcile with real survey, awake-day
   banking without formula yield, stale-cache logic). The death→replacement
   path is also in the RCON smoke.
@@ -131,21 +136,56 @@ Farmer's Market branch (spec §6).
   `ShopClaim`/`StandClaims`, stand GameTests (self-skip while parked), stand
   assets moved to `parked/farmers-market/` so the jar ships no client files.
 
-## Fisher scaffolding — built (§4.2 basics)
+## Fisher — built (§4.2 full behavior chain, v1 particle/sound stagecraft)
 
-Pure decision core, stock table, deposit executor, role install, GameTests:
+The showpiece runs end-to-end: locate → walk → stand at the water's edge → cast
+→ particle/sound loop → catch → reveal → bank → deposit. **v1 is particles +
+sound; no bobber entity, no sitting** (captain rulings 2026-07-10 §3 — the old
+owner-type bobber mixin spike is retired; a first-class `VillagerBobberEntity` +
+renderer is a separate follow-up lane).
 
-- `data/hearthfolk/stock_tables/fisher.json` — cod/salmon/cooked variants/tropical fish
-- `role/fisher/FishSnapshot` + `FishPlan` — pure decision (§9.1): dawn–midday
-  → FISH; AFTERNOON → DEPOSIT_CATCH; DUSK → GO_MEET; NIGHT → REST; thunder →
-  go-home; year-round anchor (§4.2.3, no winter idle unlike Farmer)
-- `role/fisher/FishWork.deposit` — moves all catch to stores, no seed reserve
-- `role/fisher/FisherGoFish` — scaffold placeholder (stagecraft; blocked on
-  owner-type bobber mixin spike, §4.2.2, on NEEDS-EYES)
-- `RoleInstaller` now installs Fisher on `FISHERMAN` profession join
-- `VillageShop` reads each role's stock table from `StockTables` by role path;
-  the buy faucet runs for any role whose data file carries a `buys` list — only
-  `farmer.json` does, so the Fisher stays producer-only
+- `data/hearthfolk/stock_tables/fisher.json` — cod/salmon/cooked variants/tropical fish.
+- `role/fisher/FishSnapshot` + `FishPlan` — pure decision (§9.1): dawn–midday →
+  FISH; AFTERNOON → DEPOSIT_CATCH; DUSK → GO_MEET; NIGHT → REST; thunder →
+  go-home; year-round anchor. **Winter override (§4.2.3)**: no dawn fishing
+  (late start) + midday fire warm-up (idle), still fishes morning + afternoon.
+- `role/fisher/FishSpotScore` (pure) + `LocateFishingSpot` (world scan) —
+  `LocateFishingSpot` (§4.2.2): solid block adjacent to water ≥2 deep within the
+  leash, **plank/fence docks preferred, never required** — structure-mod docks
+  qualify for free. No qualifying water → empty → the Fisher degrades cleanly,
+  catch honestly zero, spot search re-runs daily (a player-dug pool upgrades him
+  for real).
+- `role/fisher/FisherGoFish` — the `GoFish` stagecraft state machine: rod in
+  main hand, cast swing, splash/bubble particles + vanilla fishing ambience at
+  the bob point, periodic catch (rolls `gameplay/fishing/fish`), **~30-tick
+  catch reveal** (fish held in hand before banking), clean `release` restoring
+  an empty hand (rod drop chance 0 → never litters on death).
+- `role/fisher/FisherDriver` — `ServerTickEvent.Post` driver (throttled 4t,
+  inside the §3.6 hibernation bubble): `FishPlan` dispatch, rain shortens the
+  catch interval, thunder sends home, `EntityLeaveLevelEvent` releases the
+  stance on chunk-unload/death. `TheaterDriver` now runs the farm beat for the
+  FARMER role only; the Fisher drives itself.
+- `role/fisher/FishWork.deposit` — moves all catch to stores, no seed reserve;
+  feeds the awake-day ledger honestly (same shape as the Farmer's harvest
+  deposits, via `reconcileAwakeTo`).
+- `RoleInstaller` installs Fisher on `FISHERMAN` join; `VillageShop` reads each
+  role's stock table from `StockTables` by role path; the buy faucet runs for
+  any role whose data file carries a `buys` list — only `farmer.json` does, so
+  the Fisher stays producer-only.
+- Debug: `/hearthfolk fish <villager>` — locate + roll one catch into inventory
+  past the proximity gate (RCON window; RCON can't watch the particle beat).
+
+The catch→reveal→bank→deposit chain is verified on a real GameTest server (it
+banked an actual loot-rolled fish). The `:25900` natural-terrain RCON smoke and
+the live-client visual pass are **deferred to NEEDS-EYES** — the shared
+`new-haven-hearthfolk-test` container was in use by another lane
+(`hearthfolk-farmer`) and is not this lane's to tear down.
+
+**Flagged (NEEDS-CAPTAIN):** the generic `SeasonOverride` config machinery
+(behaviors note §5) does not exist yet — the winter Fisher rows are hardcoded in
+`FishPlan` for now, to lift into data when that machinery lands. The "midday
+fire warm-up" is modeled as idle (no fire POI is guaranteed — environment
+contract); a real heat-seek awaits a shared fireside beat.
 
 ## Ambient tier — built (§5.7 generic job-site beat)
 
