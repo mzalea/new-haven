@@ -30,7 +30,33 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-*(empty — nothing waiting)*
+### feat/hearthfolk-butcher — queued 2026-07-10
+- Delivers: 48h launch / ocean-to-plate inside the village — the Butcher
+  (spec §5.1): stores-consuming conversion (`dishYield = min(rawAvailable,
+  cookCap × seasonMult)`, 1:1 conserving, same closed form at both
+  fidelities), the headline raw-meat-and-fish buy faucet (Farmer's buy
+  machinery reused, not forked), six verified mid-tier FD dishes,
+  hearth/market/display beats with environment-contract fallbacks,
+  `/hearthfolk cook` debug window.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 75 JUnit + 28 GameTests green in this worktree; live-verified on
+  the :25900 test server 2026-07-10 (32 raw sold through real trades, buy
+  offers rebuilt to zero at exactly the 8-emerald daily budget, cook day
+  converted 8 dishes with stores total conserved, dish sell offers appeared)
+  — recorded in hearthfolk/STATUS.md.
+- Needs captain: tuning notes only (hearthfolk/NEEDS-CAPTAIN.md 2026-07-10
+  Butcher entry: Aquaculture buy curation, shared daily buy budget now has
+  two spenders, hardcoded season rows, no-smoker/market-walk follow-ups that
+  want feat/hearthfolk-jobsite-beat + feat/hearthfolk-fisher-stagecraft on
+  main first) — non-blocking.
+- **Land after feat/hearthfolk-stock-data**, then port `ButcherStock`/
+  `ButcherBuy` + the Farmer/Fisher call sites to
+  `data/hearthfolk/stock_tables/butcher.json` in a follow-up (this lane built
+  in-code per its brief since stock-data had not landed; the draft json in
+  `hearthfolk/notes/stock_tables_draft/butcher.json` matches). Expect small
+  merge conflicts in `VillageShop`/`TheaterDriver`/STATUS with the three
+  queued hearthfolk lanes — all additive.
+- Status: queued
 
 
 ## Landed
