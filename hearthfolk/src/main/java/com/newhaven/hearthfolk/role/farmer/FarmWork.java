@@ -1,6 +1,8 @@
 package com.newhaven.hearthfolk.role.farmer;
 
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import java.util.HashSet;
@@ -43,8 +45,6 @@ public final class FarmWork {
     /** Replant crops kept in personal inventory (§3.3 seed reserve). */
     public static final int SEED_RESERVE = 3;
 
-    /** Items the Farmer sells — the deposit set, derived from the stock table. */
-    private static final Set<String> SELLABLE = sellableIds();
     /** Sellables that double as their own planting stock (kept in reserve). */
     private static final Set<String> REPLANT_RESERVED = Set.of("minecraft:carrot", "minecraft:potato");
 
@@ -72,6 +72,7 @@ public final class FarmWork {
      */
     public static int deposit(Villager villager, Village village) {
         SimpleContainer inv = villager.getInventory();
+        Set<String> sellable = sellableIds();
         int deposited = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
@@ -79,7 +80,7 @@ public final class FarmWork {
                 continue;
             }
             String id = itemId(stack);
-            if (!SELLABLE.contains(id)) {
+            if (!sellable.contains(id)) {
                 continue; // seeds, tools, food-to-eat stay in personal inventory
             }
             int move = stack.getCount() - reserveFor(id);
@@ -96,6 +97,7 @@ public final class FarmWork {
     /** Sellable items in inventory beyond the reserve — the deposit-ready count. */
     public static int carriedSellables(Villager villager) {
         SimpleContainer inv = villager.getInventory();
+        Set<String> sellable = sellableIds();
         int total = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
@@ -103,7 +105,7 @@ public final class FarmWork {
                 continue;
             }
             String id = itemId(stack);
-            if (SELLABLE.contains(id)) {
+            if (sellable.contains(id)) {
                 total += Math.max(0, stack.getCount() - reserveFor(id));
             }
         }
@@ -118,9 +120,11 @@ public final class FarmWork {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
+    /** The Farmer's sellable item ids, read live from the data-driven stock table. */
     private static Set<String> sellableIds() {
         Set<String> ids = new HashSet<>();
-        FarmerStock.TABLE.entries().forEach(e -> ids.add(e.itemId()));
+        StockTables.sells(RoleInstaller.FARMER.getPath()).entries()
+                .forEach(e -> ids.add(e.itemId()));
         return Set.copyOf(ids);
     }
 }

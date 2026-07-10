@@ -54,6 +54,19 @@ it outranks dispatching new spike lanes.
 
 *(most recent first; keep the last ~20, older history lives in git)*
 
+### feat/hearthfolk-stock-data — landed bf5e8c2 (2026-07-10)
+- Delivers: 48h launch / village living — stock & buy tables move from code to
+  datapack (ruling 2026-07-10 §3.2), unblocking the Butcher lane and the
+  Fisher tackle-line decision without mod rebuilds.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 72 JUnit + 23 GameTests green locally; StockLoader logs
+  "loaded 2 stock table(s): [farmer, fisher]"; ported numbers identical to the
+  deleted `FarmerStock`/`FisherStock`/`FarmerBuy` constants.
+- Needs captain: one non-blocking note — schema uses runtime field names
+  (`weight`/`batch_size`/`base_price`) rather than behaviors-note §4's draft
+  names, to preserve the economy exactly (see `hearthfolk/NEEDS-CAPTAIN.md`).
+- Status: landed bf5e8c2
+
 ### feat/hearthfolk-roster-docs — landed ea6ff1b (2026-07-10)
 - Delivers: roster-ruling propagation — VILLAGE_MOD_IDEA.md §5 rebuilt as the
   locked two-tier roster with fleshed-out behaviors (Butcher/Shepherd/

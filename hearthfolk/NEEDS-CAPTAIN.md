@@ -2,6 +2,33 @@
 
 Escalations per the unattended-lane standing rules. Newest first.
 
+## 2026-07-10 — stock-table JSON field names diverge from behaviors note §4
+
+The data-driven stock-table lane shipped a schema whose row fields are
+`{ item, weight, batch_size, base_price }` for both `sells` and `buys` — not
+the draft names in `notes/hearthfolk-behaviors-2026-07-10.md` §4
+(`sells: {item, price, restock_per_day}`, `buys: {item, price_each, daily_cap}`).
+
+Why: the runtime `StockTable.Entry` is `(itemId, weight, batchSize,
+baseBatchPrice)`, and the buy list (`FarmerBuy`) already reused that same
+four-field shape. The note's draft names predate looking at the real type and
+can't express `weight`/`batch_size`, so using them would have dropped numbers
+and changed the economy — which the lane brief forbids ("same numbers", "data
+files construct StockTable"). The faithful port therefore mirrors the actual
+runtime fields 1:1. `restock_per_day`/`daily_cap`/`price_each` have no runtime
+home today (restock is the deposit beat; the daily buy cap is enforced at the
+ledger via `buyBudgetToday`, not per item).
+
+`season_mult` is parsed and validated but **not applied** to the economy yet
+(applying it would change numbers, out of this lane's scope) — the schema
+carries it so future roles can express seasonal skew without a mod rebuild.
+
+No decision blocks anything; flagging because the shipped schema is the one the
+Butcher/future lanes will write against, and it differs from the cited note. If
+the captain wants the note's names (and a per-item `daily_cap` / `restock`
+semantics built to back them), that is a follow-up — say so and it's a small
+change to `StockCodec` plus the two data files.
+
 ## 2026-07-10 — fidelity divergences under the harvest-coupling ruling
 
 The 2026-07-10 ruling (`notes/hearthfolk-rulings-2026-07-10.md` §1) is
