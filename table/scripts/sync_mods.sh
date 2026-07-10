@@ -11,10 +11,15 @@
 # Each refresh records a manifest (catalog/.manifest) of exactly which jars it built
 # from. --check re-derives what the manifest *should* be and tells you FRESH or STALE,
 # so a changing mod set never silently rots the table — you can always glance and know.
+#
+# server/data/mods is gitignored runtime data, so it only exists in the main working
+# tree. When this script runs from a lane worktree, it falls back to the main tree's
+# copy (still read-only). Override with NEW_HAVEN_MODS_DIR if the pack lives elsewhere.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-SRC="$REPO/server/data/mods"
+SRC="${NEW_HAVEN_MODS_DIR:-$REPO/server/data/mods}"
+[ -d "$SRC" ] || SRC="$HOME/projects/new-haven/server/data/mods"
 DST="$REPO/table/mods"
 MODSET="$REPO/table/modset.txt"
 MANIFEST="$REPO/table/catalog/.manifest"

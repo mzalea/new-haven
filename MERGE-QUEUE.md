@@ -30,16 +30,69 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### feat/hearthfolk-env-survey — queued 2026-07-10
+*(empty — nothing waiting)*
+
+## Landed
+
+*(most recent first; keep the last ~20, older history lives in git)*
+
+### feat/syncmods-fallback — landed aadbbea 2026-07-10
+- Delivers: lane-worktree usability for sea (02) + table (03) — drains the
+  2026-07-07 DEBT entry so all three lane `sync_mods.sh` behave identically
+  from a worktree (main-tree mods fallback, mirrored from create/'s script)
+- Verify: `bash -n sea/scripts/sync_mods.sh && bash -n table/scripts/sync_mods.sh`
+- Evidence: `bash -n` clean on both edited scripts; `--check` run from this
+  worktree resolves the main tree's `server/data/mods` and reports FRESH for
+  both (read-only, no jars synced/mutated). `create/scripts/sync_mods.sh` also
+  `bash -n` clean via `git show lane-04-create:create/scripts/sync_mods.sh`.
+- Needs captain: the brief's stated verify command also `bash -n`s
+  `create/scripts/sync_mods.sh`, but `create/` lives only on the unmerged
+  `lane-04-create` branch — it is absent from this branch and `main`, so that
+  leg would fail in lane-land's fresh worktree. Verify above is trimmed to the
+  two scripts this branch actually contains. Add the create/ leg back once
+  lane-04-create lands.
+- Status: landed aadbbea
+
+
+### feat/gooddog-live-verify — landed 2663b6a 2026-07-10
+- Delivers: closes the "lane-reported, not re-run at merge" caveat on Good Dog
+  Phase 4 (f915c45) — full sweep re-run live on merged-main's jar, foundation
+  now server-launch ready.
+- Verify: `cd gooddog && ./dev.sh build`
+- Evidence: live re-run on jar sha 2c6c801b (commit 48eec73) against the
+  :25800 test server — 26 unit + 237 RCON assertions across 14 suites, 0
+  failures. Fixed a `docker logs --since` 1s false positive in the ritual
+  suite copy (dedup was correct); re-ran green. Test server left running on
+  :25800 for tomorrow's feel pass (`gooddog/TOMORROW-MANUAL-PASS.md`).
+- Needs captain: the spec §5 9-vs-10 point-math ESCALATE remains a design call
+  (live behavior is 9 points, per `gooddog/STATUS.md`); main-tree
+  `scripts/gooddog-ritual.sh` still carries the flaky --since window (drift).
+- Status: landed 2663b6a
+
+
+### feat/hearthfolk-season-unify — landed c97f3fd 2026-07-10
+- Delivers: Farmer merge quality — `role/farmer/SeasonBridge`'s Serene Seasons
+  key→Season mapping is now a pure, tested `fromKey(@Nullable String)`;
+  `current(Level)` delegates to it, behavior unchanged (closes the follow-up
+  from the retired `hearthfolk-season-bridge` micro-lane)
+- Verify: `cd hearthfolk && ./dev.sh test`
+- Evidence: lane-reported 62 JUnit green (5 new SeasonBridgeTest cases: null,
+  spring, known keys, FALL alias, unknown)
+- Needs captain: none
+- Status: landed c97f3fd
+
+
+### feat/hearthfolk-env-survey — landed 6a2630b 2026-07-10
 - Delivers: §3.5 real environment survey + live on-wake reconcile (Farmer)
 - Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
 - Evidence: 53 JUnit green, 21 GameTests green (4 new EnvSurveyGameTests)
 - Key changes: FarmlandSurvey scanner, Village survey cache (NBT-persisted),
   TheaterDriver wires survey refresh + reconcileTo on wake; stale after 7 days
 - Needs captain: none
-- Status: queued
+- Status: landed 6a2630b
 
-### feat/hearthfolk-harvest-coupling — queued 2026-07-10
+
+### feat/hearthfolk-harvest-coupling — landed 72e332a 2026-07-10
 - Delivers: the 2026-07-10 farming ruling — capacity gated on planted crops,
   awake days bank real harvests (no closed-form double count), §3.6 honesty
   wording + client-posture docs propagated. **Land after
@@ -50,11 +103,13 @@ it outranks dispatching new spike lanes.
 - Needs captain: fidelity-divergence flags in `hearthfolk/NEEDS-CAPTAIN.md`
   (uncapped awake deposits vs stockCap; awake rate vs perWorkerYieldCap) —
   playtest observations, non-blocking
-- Status: queued
+- Status: landed 72e332a
 
-## Landed
-
-*(most recent first; keep the last ~20, older history lives in git)*
+### feat/lane-01-still-life-docs — landed 0662bdd (2026-07-10)
+- Delivered: Lane 01 docs cut — retired Tectonic/Terralith/Terratonic launch
+  guidance; active worldgen path is Still Life + Lithosphere +
+  `zz_new_haven_still_life_tuning` (committed from the stranded main-tree pass)
+- Verify: `bash -n scripts/seed-cycler-still-life.sh`
 
 ### feat/lane-slate-chaining — landed 6888b46 (2026-07-09)
 - Delivered: slate chaining — watchdog starts the next pre-staged lane unit

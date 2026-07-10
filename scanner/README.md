@@ -1,10 +1,11 @@
 # Seed Scanner
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-10: Clarified that the seed scanner now evaluates the Still Life + Lithosphere launch stack only; old Tectonic/Terralith scans are no longer active guidance.
 > 2026-07-05: Updated long-form plan reference after moving side-track notes under `notes/`.
 > 2026-07-06: Simplified Phase 1 workflow around ranked scanner results and lightweight geo maps.
 
-Fast Phase 1 seed screening for New Haven worldgen.
+Fast Phase 1 seed screening for the active New Haven worldgen stack: Still Life + Lithosphere plus `server/datapacks/zz_new_haven_still_life_tuning`.
 
 The scanner starts a headless server, samples biome noise directly, writes one JSON result per seed, and shuts down. It does not generate chunks, BlueMap tiles, structures, or block renders.
 
@@ -129,6 +130,7 @@ Each result file contains geography metrics, land blobs, top biomes, and compact
 
 - The scan world must match the worldgen stack being evaluated.
 - Still Life scans must include `server/datapacks/zz_new_haven_still_life_tuning`.
+- Do not compare active results against the retired Tectonic/Terralith/Terratonic stack when tuning the final seed.
 - `SEED` is the correct itzg variable; `LEVEL_SEED` is ignored.
 - `sudo` strips environment variables, so scripts pass compose variables through `sudo env`.
 
