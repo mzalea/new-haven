@@ -10,8 +10,9 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 
 /**
- * Entry point. v1 is fully server-side (Law 6): the only registered content is
- * the data attachment; all behavior, economy math, and offer logic ride vanilla.
+ * Entry point. The posture is predominantly server-side (Law 6, ruling
+ * 2026-07-10 §2): v1 registers no client content — only the data attachment;
+ * all behavior, economy math, and offer logic ride vanilla.
  * The shop-stand block/item/BE registrations are parked behind
  * {@link FarmersMarket#ENABLED} for the Farmer's Market branch (spec §6).
  */

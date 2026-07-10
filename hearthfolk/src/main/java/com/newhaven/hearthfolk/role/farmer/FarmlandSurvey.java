@@ -7,16 +7,24 @@ import com.newhaven.hearthfolk.village.Village;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 
 /**
  * World-scan implementation of the Farmer's §3.5 environment survey: counts
- * hydrated farmland blocks within the village radius plus live worker and
- * population counts. The result feeds {@link EnvironmentSurvey} which drives
- * {@code CapacityCurve.dailyYield} — poor terrain genuinely produces less.
+ * <em>planted</em> farmland blocks — farmland with a crop growing on it —
+ * within the village radius, plus live worker and population counts. The
+ * result feeds {@link EnvironmentSurvey} which drives
+ * {@code CapacityCurve.dailyYield} — poor terrain genuinely produces less,
+ * and an empty (tilled-but-unplanted) field yields nothing at all.
+ *
+ * <p>Planted is the whole gate (captain ruling, notes/hearthfolk-rulings-2026-07-10.md
+ * §1): moisture is deliberately not checked — a dry planted field still grows,
+ * just slowly, and the ruling's intent is that only unplanted fields are worth
+ * zero. Crops are matched by the {@code minecraft:crops} block tag so modded
+ * crops that register into it count without integration code.
  *
  * <p>Scan runs synchronously on the server thread. Callers must cache the
  * result via {@link Village#updateSurvey} and only refresh on wake and weekly
@@ -33,7 +41,7 @@ public final class FarmlandSurvey {
      * Scan the world around the village and return a fresh {@link EnvironmentSurvey}.
      */
     public static EnvironmentSurvey run(ServerLevel level, Village village) {
-        int farmland = countHydratedFarmland(level, village);
+        int farmland = countPlantedFarmland(level, village);
         int workers = 0;
         int population = 0;
         AABB leash = new AABB(village.center()).inflate(village.radius());
@@ -48,7 +56,7 @@ public final class FarmlandSurvey {
         return new EnvironmentSurvey(farmland, workers, population);
     }
 
-    private static int countHydratedFarmland(ServerLevel level, Village village) {
+    private static int countPlantedFarmland(ServerLevel level, Village village) {
         BlockPos center = village.center();
         int r = village.radius();
         long rSq = (long) r * r;
@@ -72,7 +80,7 @@ public final class FarmlandSurvey {
                     mutable.set(x, y, z);
                     var state = level.getBlockState(mutable);
                     if (state.is(Blocks.FARMLAND)
-                            && state.getValue(BlockStateProperties.MOISTURE) >= 7) {
+                            && level.getBlockState(mutable.move(0, 1, 0)).is(BlockTags.CROPS)) {
                         count++;
                     }
                 }

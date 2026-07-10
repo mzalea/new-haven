@@ -6,6 +6,14 @@
 > client renders everything (riding-pose seats, arm swings, held items,
 > particles, sounds, walk targets), pull never push, behaviors only near
 > players, villages hibernate, nothing decays.
+>
+> **Annotation 2026-07-10:** the "server-side only" hard constraint above is
+> superseded by the captain ruling
+> [hearthfolk-rulings-2026-07-10.md](hearthfolk-rulings-2026-07-10.md) §2 —
+> the posture is now *predominantly* server-side: vanilla-client-safe
+> primitives stay the default because they are cheap, but client-side content
+> is a legitimate deliberate spend when a beat earns it. The toolkit below
+> still reads as the default palette, not a ceiling.
 
 ---
 
