@@ -11,7 +11,7 @@ package com.newhaven.hearthfolk.economy;
  *
  * @param consumptionPerVillager food units each villager eats per day
  * @param yieldPerCapacity       food units produced per unit of surveyed
- *                               capacity (e.g. per hydrated farmland block),
+ *                               capacity (e.g. per planted farmland block),
  *                               before season and worker scaling
  * @param perWorkerYieldCap      soft cap on one worker's daily production —
  *                               diminishing returns, "convenient never free"

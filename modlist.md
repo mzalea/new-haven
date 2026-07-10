@@ -54,29 +54,18 @@ All Let's Do mods require **Let's Do API**.
 Base terrain and biomes. Rugged, realistic, ocean-forward — variety comes from terrain shape and coherent placement, not from stacking biome mods. See [vision.md](vision.md) for intent.
 
 **Shipping core:**
-| Mod | Version | Notes |
+| Mod / Datapack | Version | Notes |
 |-----|---------|-------|
-| Tectonic | 3.0.22-neoforge-21.1 | Large-scale eroded terrain; deep wide oceans, big continents. Tune `tectonic.json` for island scatter + moderate biome scale. |
-| Terralith | 2.6.2 | ~100 realistic / light-fantasy biomes; req. Lithostitched |
-| Lithostitched | 1.7.12-neoforge-21.1 | Worldgen library; required by Terralith |
-| Terratonic | datapack (1.21.1) | Retunes Terralith biomes onto Tectonic elevations |
-| Climate Rivers | v21.1.3 | Climate-matched river biomes (warm/lukewarm/cold); req. Biolith |
-| Biolith | 3.0.12 | Biome-placement library; required by Climate Rivers. Compatible with TerraBlender + Lithostitched |
-| Dynamic Trees | 1.7.2 | Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** |
+| Still Life | latest tested | Active launch biome/worldgen path. Requires Lithosphere; do not mix with the retired Terralith biome stack. |
+| Lithosphere | latest tested | Active launch terrain path: cinematic continents, deep oceans, mountain ranges, lakes, large climate regions. |
+| `zz_new_haven_still_life_tuning` | repo overlay | New Haven's active tuning layer for continent scale, islands, temperature, and vegetation. Freeze this before final world creation. |
+| Dynamic Trees | 1.7.2 | Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** Validate against Still Life biomes before locking addons. |
 | Dynamic Trees Plus | 1.3.2 | Dynamic cacti + huge mushrooms; req. Dynamic Trees |
-| Dynamic Trees – Terralith | 1.3.0 | Makes Terralith trees dynamic |
 | Distant Horizons | 3.1.2-b | LOD render — terrain to the true horizon; high-impact over open ocean. Run server-side too to serve LODs to clients (see Performance baseline). **Beta.** |
 
-Puzzles Lib (already in pack) is also required by Climate Rivers.
+**Worldgen tuning** — tune only the active Still Life/Lithosphere overlay in `server/datapacks/zz_new_haven_still_life_tuning/`. Do not return to `tectonic.json`, Terralith biome parameters, or Terratonic for launch seed selection.
 
-**Worldgen tuning** — terrain/island shaping (`tectonic.json` → `noise_settings` datapack → Lithostitched biome params): see [config.md](config.md).
-
-**Optional add-back tier** — only if hand-tuned Terralith feels sparse. Each adds a biome-injection system on top of Lithostitched + Biolith; expect rare/undersized-biome risk and a larger Serene Seasons mapping pass. Validate distribution in a test world before shipping.
-| Mod | Version | DT addon | Notes |
-|-----|---------|----------|-------|
-| Nature's Spirit | 2.2.5 | Dynamic Trees for Nature's Spirit 1.3 | Lush naturalistic groves; req. TerraBlender |
-| Regions Unexplored | 0.6.1 | Dynamic Trees – RU 1.1.1 | Bayous, marshes, redwoods — shoreline foraging feel |
-| Geophilic | 3.6 | — (vanilla trees, DT core) | Subtle vanilla-biome retouch; minimal conflict |
+**Retired launch path:** Tectonic, Terralith, Terratonic, Climate Rivers, Biolith, Lithostitched, and Terralith-specific Dynamic Trees addons are archived planning context unless the Still Life path hard-fails.
 
 > **Cannot ship — loader-locked out:** Terrain Diffusion (AI-diffusion terrain; Fabric-only, GPU + ~2.5 GB models, server-side infeasible).
 > **Experimental:** Downhill Rivers (alpha) — terrain-following river flow; the closest thing to real watersheds, but test in a sandbox before committing.
@@ -84,7 +73,7 @@ Puzzles Lib (already in pack) is also required by Climate Rivers.
 ### World & Time
 | Mod | Version | Notes |
 |-----|---------|-------|
-| Serene Seasons | 10.1.0.3 | Four seasons; farming pauses in winter. Terralith biomes need a season-mapping pass. |
+| Serene Seasons | 10.1.0.3 | Four seasons; farming pauses in winter. Still Life biomes need a season-mapping pass once the final seed/biome set is locked. |
 | Realistic Bees | latest | Bees seek flowers, build wild hives, go hostile when attacked |
 | Better Days | 3.3.5.0 | Day-length lever: `speedMethod = MINUTES`, 25-min day / 10-min night, both sides (SURVIVAL_SPEC §5.1). Never use its `SEASON` speed mode — that's the override that conflicts with Serene Seasons. |
 | No Night Skip | latest | Sleep advances time normally; full HP by dawn |

@@ -13,6 +13,18 @@ keepsake drop, ★Pack Howl) all landed and green. Captain's turn for feel
 pass, client rendering, and Phase 5 refinements.
 
 ## Built & verified (all green)
+**Live-server re-run 2026-07-10** (lane `feat/gooddog-live-verify`): the full
+sweep was re-run against a live test server on merged-main's jar — not
+lane-reported. Commit `48eec73` (Phase 4 `f915c45` in history); jar sha256
+`2c6c801b48486b2ddb9217139e2ecab2994ff6601cc8b2fc3dbc7ea861d34b4e`, deployed to
+`compose.gooddog-test.yml` on :25800. **26 unit tests + 237 RCON assertions
+across 14 suites, 0 failures.** Per-suite RCON counts below all reproduced
+exactly. (One ritual assertion first-failed on a `docker logs --since`
+1-second-granularity false positive — the per-dog dedup was working, only one
+announcement line emitted; fixed the window timing in this worktree's
+`scripts/gooddog-ritual.sh` and re-ran green. That fix is script-only; the
+main-tree copy still carries the flaky window — drift noted.)
+
 Test layers: unit (`dev.sh test`) + 14 RCON scripts. Last full sweep
 (237 assertions):
 - unit tests — LevelCurve (incl. §5 points curve), DogRegen, CareMath,

@@ -2,12 +2,15 @@ package com.newhaven.hearthfolk.economy;
 
 /**
  * The outcome of resolving one day of the ledger (spec §3.5): the new economic
- * state plus a full breakdown of the day's flows. The breakdown is what theater
- * fidelity performs when watched (§3.6) and what tests assert on — the numbers
- * are identical whether a player saw it happen or not.
+ * state plus a full breakdown of the day's flows. Watched days bank real
+ * harvests and settle here with {@code produced == 0}; unwatched days compute
+ * the expected production in closed form (§3.6) — consistent numbers from the
+ * same planted fields, whichever fidelity ran.
  *
  * @param economy            resulting village state
- * @param produced           food units grown/caught today (season-scaled, capped)
+ * @param produced           closed-form food units grown/caught today
+ *                           (season-scaled, capped); 0 on a theater day, whose
+ *                           production entered the stores live via deposits
  * @param consumed           food units villagers ate today
  * @param depositedToStock   net change to stand stock (negative = drawn down)
  * @param importedFood       food units bought via famine insurance

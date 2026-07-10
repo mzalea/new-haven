@@ -1,6 +1,7 @@
 # Vision — New Haven
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-10: Updated the worldgen north-star implementation from the retired Tectonic/Terralith path to the active Still Life + Lithosphere stack.
 > 2026-07-05: Added edit-log prompt; no vision changes.
 
 The north star. Not a spec — the feeling we're building toward. When a decision is unclear, this is the tiebreaker; the modlist and quests are downstream of it.
@@ -19,7 +20,7 @@ Fishing should support long, social sessions: people sitting together on Discord
 
 Realism through *shaping*, not *stacking*. Most packs add nature by bolting on biome mods until the map is a sampler platter. New Haven earns its nature by shaping the world itself: rugged, eroded terrain with real mountain ranges and fjord coasts; deep, wide, navigable oceans dotted with islands; rivers that flow by climate; forests that grow from saplings, spread, and fall whole. Variety comes from terrain and coherent placement, not from a new biome every two hundred blocks.
 
-The benchmark in our heads is AI-diffusion terrain — coherent, geological, continent-scale. We can't run it (Fabric-only, GPU-bound, server-side infeasible), so we approximate its *coherence* by hand: Tectonic for shape, Terralith for grounded biomes, Climate Rivers for sensible water, Distant Horizons for true-horizon scale, and our own config and datapack tuning for deliberate continents and island-dotted seas. Restraint is the aesthetic.
+The benchmark in our heads is AI-diffusion terrain — coherent, geological, continent-scale. We can't run it (Fabric-only, GPU-bound, server-side infeasible), so we approximate its *coherence* by hand: Still Life + Lithosphere for naturalistic terrain and biomes, Distant Horizons for true-horizon scale, and New Haven's own overlay for deliberate continents, island-dotted seas, and readable climate. Restraint is the aesthetic.
 
 ### What it should feel like
 
