@@ -30,7 +30,24 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-*(empty — nothing waiting)*
+### feat/hearthfolk-jobsite-beat  — queued 2026-07-10
+- Delivers: 48h launch / village living — the generic job-site ambient beat
+  (VILLAGE_MOD_IDEA.md §5.7) makes every professioned villager without a
+  working role visibly work (commute → swing → data-row particle/sound → held
+  item → dusk MEET), plus Nitwit at-leisure (waterside/work-watch/loiter
+  predicate chain) and the environment-contract degraded cases. No economy in
+  this tier. Server-driven, mixin-free. Also propagates the two captain rulings
+  into §5.7 (no assumed world features; sitting cut from the MVP).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 90 JUnit + 29 GameTests green in this worktree (25 JUnit + 7
+  GameTests new: codec parsing, schedule ranges/windowing, classifier, Nitwit
+  chain; professioned-no-role swings+holds at POI, dusk release, winter
+  fireside, no-POI clean skip, classifier routing, bare-village degraded cases).
+- Needs captain: none blocking. NEEDS-EYES: does a stock vanilla client render
+  a villager's main-hand held item, and how do particle/sound read at distance
+  (NEEDS-EYES.md, new entry). Theater is economy-free so correctness does not
+  depend on the answer.
+- Status: queued
 
 
 ## Landed
