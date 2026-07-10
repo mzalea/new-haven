@@ -1,6 +1,7 @@
 # Workstreams
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-10: Lane 01 — cut old Tectonic/Terralith/Terratonic launch guidance from active docs; final seed tuning now targets the Still Life + Lithosphere stack and `zz_new_haven_still_life_tuning` overlay only.
 > 2026-07-05: Marked Worldgen & Seed as background-running and moved active focus to Fishing & Oceans.
 > 2026-07-06: Updated Worldgen & Seed to use lightweight Phase 1 map previews before BlueMap finalists.
 > 2026-07-06: Hunt live (4 warm slots + watcher + gallery on :8109); added scripts/hunt-ctl.sh control wrapper. 2 seeds kept so far; review is the bottleneck.
@@ -29,7 +30,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 |------|--------|------------------|-------------|
 | 01 Worldgen & Seed | Testing | final seed / spawn region | Phase 1 map review + BlueMap finalists |
 | 02 Fishing & Oceans | Planning | Aquaculture loot-injection surface | author biome catch matrix (SEA_SPEC.md) |
-| 03 Cooking & Seasons | Planning | signature-food surface + season-mapping | author effect map + demand engine (TABLE_SPEC.md) |
+| 03 Cooking & Seasons | Planning | signature-food surface + Still Life season-mapping | author effect map + demand engine (TABLE_SPEC.md) |
 | 04 Create Infrastructure | Planning | Create 6 addon stability | dedicated-server smoke test |
 | 05 Structures & Loot | Planning | density + loot pressure | spacing config pass |
 | 06 Multiplayer Economy | Planning | claims / shops defaults | config + rules pass |
@@ -79,8 +80,8 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 
 | Item | State | Notes |
 |------|-------|-------|
-| Terrain stack | Testing | Still Life / Lithosphere path in flight as a multi-day side process |
-| Tuning overlay | Testing | Active pipeline owns current edits |
+| Terrain stack | Testing | **Launch path: Still Life + Lithosphere**. Old Tectonic/Terralith/Terratonic path is retired. |
+| Tuning overlay | Testing | `server/datapacks/zz_new_haven_still_life_tuning` is the only active worldgen tuning layer for seed selection |
 | Seed hunt | Testing | 4 warm slots live over `seeds-hunt.txt` (3000 seeds); drive with `scripts/hunt-ctl.sh` |
 | Phase 1 maps | Testing | live gallery at http://localhost:8109; 40k-wide geo tiles into `preview-shots/worldgen-phase-1/live/` |
 | Seed review | Testing | Phase-2 flow replaced hand-rating (keep/maybe/pass retired); legacy keeps (`-334218630934036477`, `618816946189`) both pass the gates |
@@ -107,7 +108,7 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 
 ### Config Needed
 
-- Keep the final worldgen overlay frozen before creating the real world.
+- Keep the final Still Life/Lithosphere overlay frozen before creating the real world.
 - Record seed, spawn coordinates, world border, and pregen radius.
 
 ### Smoke Test
@@ -125,6 +126,7 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 ### Notes
 
 - Do not move active scanner, compose, overlay, cache, or `seed-test/` paths while jobs are running.
+- Do not spend more launch time on the retired Tectonic/Terralith/Terratonic stack unless the Still Life path hard-fails.
 - Treat this lane as background-running until the seed process produces reviewable Phase 1 maps.
 - Resume (2026-07-06, phase-2 session): hunt is STOPPED (1806/3000 scanned; resume with `scripts/hunt-ctl.sh start` — backpressure now drains via `phase2-filter.py` runs, since `queue-depth.py` counts phase2-gated tiles as reviewed). Gallery at http://localhost:8109 (start with `python3 scripts/gallery-server.py` if down); default view = 95-seed phase-2 shortlist, AI-best-first, dramatic reviews on 30. Next: (1) human browse + `+`/`-` notes and 🔬 marks, (2) `tune-taste.py --calibrate` once ~5 notes exist, (3) AI-review the remaining 65 (`phase2-filter.py --ai-manifest`; gallery filter "p2 pass, no AI yet"), (4) BlueMap the 🔬 queue — render worker still unbuilt. If phase-1 criteria change: bump `SCORER_VERSION`, `--rerank`, then rerun `phase2-filter.py`. Board leader: `-5763804564142481` (p1 98 / AI 90 / 🌡⭐). Runbook: scripts/REVIEW-PIPELINE.md §Phase 2.
 
@@ -156,7 +158,7 @@ Goal: The day-one sea loop: fish, sail, dive, return with food and stories.
 ### Questions
 
 - Does Aquaculture 2.7.17 expose its catch tables to datapack loot injection, or is a KubeJS wrapper needed? (Gates the §4 matrix.)
-- How does a Terralith biome resolve to a `(WaterClass, ClimateBand)` cell — tags or an explicit map?
+- How does a Still Life biome resolve to a `(WaterClass, ClimateBand)` cell — tags or an explicit map?
 - Does Alex's Caves clear its boot gate on the dedicated server?
 
 ### Decisions
@@ -269,7 +271,7 @@ Full detail in [TABLE_SPEC.md](TABLE_SPEC.md) (§6, §8). Summary:
 
 - Signature-food datapack: buff-dish effect components + rare/seasonal-ingredient recipes (§4–§5); align the exotic gate with SEA_SPEC's rare cells via [RECIPE_BOOK.md](RECIPE_BOOK.md).
 - Serene Seasons crop severity: frost-kill (or hard pause as floor) + disable the Greenhouse Glass bypass; frost-kill datapack if no native toggle.
-- Serene Seasons season-mapping pass for Terralith biomes (cross-refs Lane 01; finalize once the biome set is stable).
+- Serene Seasons season-mapping pass for Still Life biomes (cross-refs Lane 01; finalize once the biome set is stable).
 - Starting season = last day of winter at world creation (Lane 10 step — after Chunky pregen, before the whitelist).
 - Keep default season length; Better Days at 25/10 `MINUTES` with `SEASON` mode off; `progressSeasonWhileOffline = false`.
 - Duplicate-food / JEI pass (FD + Let's Do incl. Vinery) that preserves the raw→cooked gap.
