@@ -1,6 +1,7 @@
 # Workstreams
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+>
 > 2026-07-05: Marked Worldgen & Seed as background-running and moved active focus to Fishing & Oceans.
 > 2026-07-06: Updated Worldgen & Seed to use lightweight Phase 1 map previews before BlueMap finalists.
 > 2026-07-06: Hunt live (4 warm slots + watcher + gallery on :8109); added scripts/hunt-ctl.sh control wrapper. 2 seeds kept so far; review is the bottleneck.
