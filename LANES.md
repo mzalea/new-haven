@@ -60,8 +60,14 @@ READMEs so agents know which file owns which decision.
   launching new spike lanes.
 - **Run:** unattended lanes are `systemd --user` units (`systemd/lane-*.service`),
   one worktree per lane (path mirrors branch name under `~/worktrees/`).
-  `scripts/lane-watchdog.sh` (30-min timer) discovers lanes from systemd and
+  `scripts/lane-watchdog.sh` (10-min timer) discovers lanes from systemd and
   pings the captain on failure or a 45-min commit stall.
+- **Slate chaining (step-away batches):** stage extra pre-approved lanes with
+  `scripts/lane-stage.sh systemd/lane-<x>.service` (run order = staging order);
+  the watchdog starts the next staged unit whenever all lanes are quiet.
+  A failed lane pauses the slate until the captain runs
+  `systemctl --user reset-failed`. All judgment happens at staging time —
+  stage only units that pass the first-mate launch-autonomy gate.
 - **Land:** branches reach `main` only through `scripts/lane-land.sh` —
   fresh-worktree verify, `--no-ff` merge, re-verify merged main, push origin.
   Undo any landing with `git revert -m 1 <merge-commit>`.
