@@ -3,7 +3,7 @@ package com.newhaven.hearthfolk.role.farmer;
 import com.newhaven.hearthfolk.economy.Season;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
-import org.slf4j.Logger;
+import javax.annotation.Nullable;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -18,7 +18,6 @@ import org.slf4j.LoggerFactory;
  */
 public final class SeasonBridge {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(SeasonBridge.class);
     private static final String SERENE_SEASONS = "sereneseasons";
 
     private static boolean loggedFailure = false;
@@ -36,18 +35,34 @@ public final class SeasonBridge {
                     .invoke(null, level);
             Object subSeason = state.getClass().getMethod("getSeason").invoke(state);
             // ISeason.getSeason() returns SPRING/SUMMER/AUTUMN/WINTER by name.
-            return switch (subSeason.toString()) {
-                case "SUMMER" -> Season.SUMMER;
-                case "AUTUMN", "FALL" -> Season.AUTUMN;
-                case "WINTER" -> Season.WINTER;
-                default -> Season.SPRING;
-            };
+            return fromKey(subSeason.toString());
         } catch (ReflectiveOperationException | RuntimeException e) {
             if (!loggedFailure) {
-                LOGGER.warn("Serene Seasons present but season read failed; defaulting to spring", e);
+                LoggerFactory.getLogger(SeasonBridge.class)
+                        .warn("Serene Seasons present but season read failed; defaulting to spring", e);
                 loggedFailure = true;
             }
             return Season.SPRING;
         }
+    }
+
+    /**
+     * Pure translation from a Serene Seasons season name to a hearthfolk
+     * {@link Season}. Null or unknown keys resolve to {@link Season#SPRING} —
+     * the "mod absent" contract from spec §3.7. Keyed on the uppercase names
+     * that {@code ISeason.getSeason().toString()} yields (SUMMER/AUTUMN/FALL/
+     * WINTER); split out here so the mapping is unit-testable without a live
+     * NeoForge environment.
+     */
+    static Season fromKey(@Nullable String sereneKey) {
+        if (sereneKey == null) {
+            return Season.SPRING;
+        }
+        return switch (sereneKey) {
+            case "SUMMER" -> Season.SUMMER;
+            case "AUTUMN", "FALL" -> Season.AUTUMN;
+            case "WINTER" -> Season.WINTER;
+            default -> Season.SPRING;
+        };
     }
 }
