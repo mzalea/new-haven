@@ -91,6 +91,35 @@ class LedgerTest {
     }
 
     @Test
+    void theaterDayAddsNoClosedFormProduction() {
+        // Ruling 2026-07-10 §1: while watched, production is what the farmer
+        // actually harvested and banked — the day rollover must not add the
+        // formula's number on top of the live deposits.
+        VillageEconomy econ = new VillageEconomy(50, 100, 0);
+        DayResult r = Ledger.resolveTheaterDay(econ, SELF_SUFFICIENT, CFG);
+        assertEquals(0, r.produced(), "theater day computed closed-form production");
+        assertEquals(16, r.consumed(), "villagers must still eat on a watched day");
+        assertEquals(84, r.economy().foodStock(), "watched day must draw consumption from stock");
+        assertEquals(1, r.economy().lastSimulatedDay(), "theater day must advance the day counter");
+    }
+
+    @Test
+    void liveDepositPlusTheaterDayMatchesAbstractDay() {
+        // The §3.6 consistency check across fidelities: banking the harvest
+        // live and settling a theater day lands on the same economy as one
+        // abstract day computing the same production in closed form (while
+        // under the stock cap, where the paths share no clamping).
+        VillageEconomy start = new VillageEconomy(40, 20, 0);
+        DayResult abstractDay = Ledger.resolveDay(start, SELF_SUFFICIENT, Season.SPRING, CFG);
+
+        VillageEconomy watched = start.withDeposit(abstractDay.produced());
+        DayResult theaterDay = Ledger.resolveTheaterDay(watched, SELF_SUFFICIENT, CFG);
+
+        assertEquals(abstractDay.economy(), theaterDay.economy(),
+                "same real harvest must settle to the same economy at both fidelities");
+    }
+
+    @Test
     void buyMovesFoodInAndEmeraldsOutWithoutGoingNegative() {
         VillageEconomy econ = new VillageEconomy(5, 10, 0);
         VillageEconomy after = econ.withBuy(8, 3);

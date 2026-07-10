@@ -34,14 +34,18 @@ public class EnvSurveyGameTests {
         return v;
     }
 
-    /** Place a fully-hydrated farmland block at the given arena position. */
-    private static void setHydratedFarmland(GameTestHelper helper, int x, int y, int z) {
-        helper.setBlock(new BlockPos(x, y, z),
-                Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7));
+    /**
+     * Place a planted farmland block: farmland with a wheat crop on top. The
+     * capacity gate is planted-not-bare (captain ruling 2026-07-10 §1), so
+     * moisture is irrelevant to the survey.
+     */
+    private static void setPlantedFarmland(GameTestHelper helper, int x, int y, int z) {
+        helper.setBlock(new BlockPos(x, y, z), Blocks.FARMLAND.defaultBlockState());
+        helper.setBlock(new BlockPos(x, y + 1, z), Blocks.WHEAT.defaultBlockState());
     }
 
     @GameTest(template = "arena")
-    public void surveyCountsHydratedFarmlandWithinRadius(GameTestHelper helper) {
+    public void surveyCountsPlantedFarmlandWithinRadius(GameTestHelper helper) {
         VillageRegistry.get(helper.getLevel()).reset();
         ServerLevel level = helper.getLevel();
 
@@ -50,27 +54,27 @@ public class EnvSurveyGameTests {
         Village village = VillageRegistry.get(level)
                 .findContaining(farmer.blockPosition()).orElseThrow();
 
-        // Baseline: any hydrated farmland already present (other arenas in batch
+        // Baseline: any planted farmland already present (other arenas in batch
         // may be within the village radius). Delta approach isolates our adds.
         int baseline = FarmlandSurvey.run(level, village).producerCapacity();
 
-        // Place 5 hydrated farmland blocks inside the village radius.
-        setHydratedFarmland(helper, 3, 1, 3);
-        setHydratedFarmland(helper, 4, 1, 3);
-        setHydratedFarmland(helper, 5, 1, 3);
-        setHydratedFarmland(helper, 3, 1, 4);
-        setHydratedFarmland(helper, 4, 1, 4);
+        // Place 5 planted farmland blocks inside the village radius.
+        setPlantedFarmland(helper, 3, 1, 3);
+        setPlantedFarmland(helper, 4, 1, 3);
+        setPlantedFarmland(helper, 5, 1, 3);
+        setPlantedFarmland(helper, 3, 1, 4);
+        setPlantedFarmland(helper, 4, 1, 4);
 
         EnvironmentSurvey survey = FarmlandSurvey.run(level, village);
         helper.assertValueEqual(survey.producerCapacity() - baseline, 5,
-                "survey must count the 5 newly-added hydrated farmland blocks");
+                "survey must count the 5 newly-added planted farmland blocks");
         helper.assertValueEqual(survey.workers(), 1, "one installed farmer should be counted");
         helper.assertValueEqual(survey.population(), 1, "total population should be 1");
         helper.succeed();
     }
 
     @GameTest(template = "arena")
-    public void dryFarmlandIsNotCountedByTheSurvey(GameTestHelper helper) {
+    public void bareFarmlandContributesZeroCapacity(GameTestHelper helper) {
         VillageRegistry.get(helper.getLevel()).reset();
         ServerLevel level = helper.getLevel();
 
@@ -79,18 +83,19 @@ public class EnvSurveyGameTests {
         Village village = VillageRegistry.get(level)
                 .findContaining(farmer.blockPosition()).orElseThrow();
 
-        // Baseline before adding dry farmland.
+        // Baseline before tilling the empty field.
         int baseline = FarmlandSurvey.run(level, village).producerCapacity();
 
-        // Dry farmland (moisture 0 and 3) must not be counted.
+        // A tilled-but-empty field — even fully hydrated — is worth zero
+        // capacity (ruling §1: no crops planted → nothing to yield).
         helper.setBlock(new BlockPos(3, 1, 3),
-                Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 0));
+                Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7));
         helper.setBlock(new BlockPos(4, 1, 3),
-                Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 3));
+                Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7));
 
         EnvironmentSurvey survey = FarmlandSurvey.run(level, village);
         helper.assertValueEqual(survey.producerCapacity(), baseline,
-                "dry farmland (moisture < 7) must not add to capacity");
+                "bare farmland (no crop planted) must not add to capacity");
         helper.succeed();
     }
 
@@ -105,10 +110,10 @@ public class EnvSurveyGameTests {
         Village village = VillageRegistry.get(level)
                 .findContaining(farmer.blockPosition()).orElseThrow();
 
-        // Place 32 hydrated farmland blocks to give a meaningful capacity.
+        // Place 32 planted farmland blocks to give a meaningful capacity.
         for (int i = 0; i < 8; i++) {
             for (int j = 0; j < 4; j++) {
-                setHydratedFarmland(helper, 2 + i, 1, 5 + j);
+                setPlantedFarmland(helper, 2 + i, 1, 5 + j);
             }
         }
 
@@ -119,7 +124,7 @@ public class EnvSurveyGameTests {
         village.updateSurvey(survey, startDay);
 
         helper.assertTrue(survey.producerCapacity() == 32,
-                "32 hydrated blocks expected from survey");
+                "32 planted blocks expected from survey");
 
         long targetDay = startDay + 5;
         village.reconcileTo(targetDay, survey, Season.SPRING, LedgerConfig.DEFAULT, FarmerStock.TABLE);
@@ -130,6 +135,42 @@ public class EnvSurveyGameTests {
                 "stores must settle to the ledger aggregate after wake reconcile");
         helper.assertTrue(village.economy().foodStock() > 0,
                 "32 farmland blocks with a Farmer should produce surplus over 5 days");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void awakeDayBanksRealDepositsWithoutFormulaProduction(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
+        ServerLevel level = helper.getLevel();
+
+        Villager farmer = farmer(helper, 4, 1, 4);
+        RoleInstaller.install(level, farmer);
+        Village village = VillageRegistry.get(level)
+                .findContaining(farmer.blockPosition()).orElseThrow();
+
+        // 32 planted blocks: the closed-form path would produce 32/day here.
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 4; j++) {
+                setPlantedFarmland(helper, 2 + i, 1, 5 + j);
+            }
+        }
+        long startDay = village.economy().lastSimulatedDay();
+        EnvironmentSurvey survey = FarmlandSurvey.run(level, village);
+        village.updateSurvey(survey, startDay);
+
+        // Watched day (ruling 2026-07-10 §1): the deposit beat banks the real
+        // harvest — say 10 wheat — and the rollover must settle consumption
+        // without adding the formula's 32 on top.
+        village.depositToStores("minecraft:wheat", 10);
+        village.reconcileAwakeTo(startDay + 1, survey, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+
+        int consumed = survey.population() * LedgerConfig.DEFAULT.consumptionPerVillager();
+        helper.assertValueEqual(village.economy().foodStock(), 10 - consumed,
+                "awake day must hold only the real deposit minus consumption — no formula yield");
+        helper.assertValueEqual((int) (village.economy().lastSimulatedDay() - startDay), 1,
+                "awake reconcile must advance the ledger day");
+        helper.assertValueEqual(village.stores().total(), village.economy().foodStock(),
+                "stores must settle to the ledger aggregate after an awake day");
         helper.succeed();
     }
 

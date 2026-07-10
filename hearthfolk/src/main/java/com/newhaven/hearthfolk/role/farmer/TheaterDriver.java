@@ -27,8 +27,15 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>The gate is the whole point of hibernation: villages with no audience never
  * enter this loop — their days resolve abstractly through the ledger instead
  * (§3.6). Villages are few and the per-village scan is bounded to the leash, so
- * this stays cheap. The visual walk/tend/fireside beats ride vanilla farmer AI;
- * this driver only moves conserved state, so it never fights vanilla navigation.
+ * this stays cheap. The visual walk/tend/fireside beats ride vanilla farmer AI
+ * (the reused {@code HarvestFarmland} really harvests and replants); this driver
+ * only moves conserved state, so it never fights vanilla navigation.
+ *
+ * <p>Fidelity switch (ruling 2026-07-10 §1): on wake, the unwatched gap is
+ * fast-forwarded in closed form; while a village stays awake, day rollovers
+ * settle without the production term because the deposit beat banks the crops
+ * the farmer actually harvested. Awake production is exact, asleep production
+ * is the expected value — both are fed by the same planted fields.
  *
  * <p>Debug note: the {@code /hearthfolk work} command runs {@link FarmWork}
  * directly, bypassing this proximity gate, so the beat is assertable over RCON
@@ -64,7 +71,11 @@ public final class TheaterDriver {
         boolean dirty = false;
         for (Village village : registry.all()) {
             if (!hasNearbyPlayer(level, village)) {
-                continue; // hibernating: the ledger resolves this village abstractly
+                // Hibernating: the ledger resolves this village abstractly on
+                // its next wake. Drop the theater flag so that wake reconciles
+                // the whole gap in closed form.
+                village.setAwake(false);
+                continue;
             }
             Season season = SeasonBridge.current(level); // one read per village (§3.7)
 
@@ -78,7 +89,17 @@ public final class TheaterDriver {
             EnvironmentSurvey survey = village.cachedSurvey();
             if (survey != null) {
                 long dayBefore = village.economy().lastSimulatedDay();
-                village.reconcileTo(currentDay, survey, season, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+                if (village.isAwake()) {
+                    // Watched day rolled over: production was banked live by the
+                    // deposit beat below — settle the rest of the day without the
+                    // closed-form production term (ruling 2026-07-10 §1).
+                    village.reconcileAwakeTo(currentDay, survey, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+                } else {
+                    // Waking from hibernation: fast-forward the unwatched gap in
+                    // closed form (§3.6), then switch to theater fidelity.
+                    village.reconcileTo(currentDay, survey, season, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+                    village.setAwake(true);
+                }
                 if (village.economy().lastSimulatedDay() > dayBefore) {
                     dirty = true;
                 }
