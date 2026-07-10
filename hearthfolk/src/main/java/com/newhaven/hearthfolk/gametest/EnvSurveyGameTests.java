@@ -50,6 +50,10 @@ public class EnvSurveyGameTests {
         Village village = VillageRegistry.get(level)
                 .findContaining(farmer.blockPosition()).orElseThrow();
 
+        // Baseline: any hydrated farmland already present (other arenas in batch
+        // may be within the village radius). Delta approach isolates our adds.
+        int baseline = FarmlandSurvey.run(level, village).producerCapacity();
+
         // Place 5 hydrated farmland blocks inside the village radius.
         setHydratedFarmland(helper, 3, 1, 3);
         setHydratedFarmland(helper, 4, 1, 3);
@@ -58,8 +62,8 @@ public class EnvSurveyGameTests {
         setHydratedFarmland(helper, 4, 1, 4);
 
         EnvironmentSurvey survey = FarmlandSurvey.run(level, village);
-        helper.assertValueEqual(survey.producerCapacity(), 5,
-                "survey must count all hydrated farmland blocks within the radius");
+        helper.assertValueEqual(survey.producerCapacity() - baseline, 5,
+                "survey must count the 5 newly-added hydrated farmland blocks");
         helper.assertValueEqual(survey.workers(), 1, "one installed farmer should be counted");
         helper.assertValueEqual(survey.population(), 1, "total population should be 1");
         helper.succeed();
@@ -75,15 +79,18 @@ public class EnvSurveyGameTests {
         Village village = VillageRegistry.get(level)
                 .findContaining(farmer.blockPosition()).orElseThrow();
 
-        // Dry farmland: moisture 0 (default state, not hydrated).
+        // Baseline before adding dry farmland.
+        int baseline = FarmlandSurvey.run(level, village).producerCapacity();
+
+        // Dry farmland (moisture 0 and 3) must not be counted.
         helper.setBlock(new BlockPos(3, 1, 3),
                 Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 0));
         helper.setBlock(new BlockPos(4, 1, 3),
                 Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 3));
 
         EnvironmentSurvey survey = FarmlandSurvey.run(level, village);
-        helper.assertValueEqual(survey.producerCapacity(), 0,
-                "dry farmland (moisture < 7) must not count toward capacity");
+        helper.assertValueEqual(survey.producerCapacity(), baseline,
+                "dry farmland (moisture < 7) must not add to capacity");
         helper.succeed();
     }
 
