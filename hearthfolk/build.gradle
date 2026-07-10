@@ -58,6 +58,10 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // The ambient-beat JSON parser (AmbientBeatCodec) is pure gson + slf4j so it
+    // unit-tests without a server; both are libraries Minecraft already ships.
+    testImplementation 'com.google.code.gson:gson:2.11.0'
+    testImplementation 'org.slf4j:slf4j-api:2.0.16'
 }
 
 tasks.named('test', Test) {

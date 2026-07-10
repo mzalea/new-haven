@@ -822,19 +822,32 @@ Life is a floor, not a role. One generic behavior set applies to **every
 professioned villager by default**; working roles override it with their real
 systems. No stock, no buy lists anywhere in this tier.
 
-- **The beat:** morning commute to the job block → work stance (swing +
-  profession-appropriate particle/sound from a small data table: librarian
-  page-turn at the lectern, smith clang-lite, furnace crackle) → winter
-  fireside (the Farmer's heat-seek, reused everywhere) → dusk MEET. One
-  behavior implementation plus a per-profession data row.
+- **The beat:** morning commute to the villager's own `JOB_SITE` POI (the one
+  world feature a profession guarantees — nothing else is assumed) → **standing**
+  work stance (swing every 60–100 ticks + profession-appropriate particle/sound
+  from a data row: librarian page-turn at the lectern, smith clang-lite, furnace
+  crackle) with the row's held item carried through the band → winter fireside
+  (one work band dropped) → dusk MEET. One behavior implementation plus a
+  per-profession data row (`data/hearthfolk/ambient_beats/<profession>.json`);
+  any profession without a row gets the code-guaranteed furnace-crackle fallback,
+  so no villager is ever inert. Built (`role/ambient/`).
+- **Sitting is cut from the MVP** (ruling 2026-07-10 §3): every beat here is a
+  standing beat, no seat entity of any kind. The librarian *stands* at the
+  lectern; the page-turn reads the same from 20 blocks.
 - **At-leisure (Nitwit):** the no-job-block case, and the roster's cheapest
-  atmosphere engine — 100% reused tech:
-  1. **Dock sitter** — seat-entity on dock/bench blocks near water (the
-     Fisher's `SeatManager`).
+  atmosphere engine — every target is a predicate the behavior tests itself
+  (environment contract): nothing assumes a dock, a bell, or water exists, and
+  any branch that finds nothing falls through to the next, ending at a plain
+  vanilla wander.
+  1. **Waterside idle** (standing loiter, no seat) — stand within 3 blocks of
+     surface water and look at it, where any qualifies; else near the meeting
+     point; else work-watch. Reads as loitering at the shore a player built.
   2. **Work watcher** — walk to within ~6 blocks of a currently-working
      villager, stand and look at them. Villagers watching villagers makes
-     *both* look alive.
-  3. **Fireside-first** — first to the fire in winter, last to leave.
+     *both* look alive. Weighted 60/40 against waterside when a water spot
+     qualifies.
+  3. **Fireside-first** — first to the fire in winter; no fire POI in the
+     village → ordinary indoor idle, no error.
 - **Unemployed stays untouched** — they are the labor pool; vanilla job-block
   acquisition is the behavior, and a custom idle would fight profession
   pickup. Zero code.
@@ -922,7 +935,10 @@ hearthfolk/
   role/     VillageRole, RoleRegistry, RoleInstaller (join-event hook)
   role/farmer/  FarmerRole, TendCrops, DepositToStores, LocateFarmlandSensor
                 (ClaimShopStand parked for Farmer's Market)
-  role/fisher/  FisherRole, LocateFishingSpot, GoFish, SeatManager
+  role/fisher/  FisherRole, LocateFishingSpot, GoFish   # stands at the water's
+                # edge — sitting/SeatManager cut from the MVP (ruling 2026-07-10)
+  role/ambient/ AmbientBeats, JobSiteBeat, NitwitLeisure, AmbientBeatRegistry,
+                BeatSchedule, AmbientDriver   # §5.7 generic job-site beat (built)
   role/lumberjack/ LumberjackRole, PlantSaplingRounds, GroveTrip
   trip/     DayTrip, Breadcrumbs, GroveMemory, StuckFailsafe   # §3.8
   shop/     OfferBuilder, TradeHooks
