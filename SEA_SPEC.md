@@ -139,7 +139,7 @@ named gates.
 | `wetland` | swamp, mangrove, marsh, bog | murky catches, odd junk, curios |
 | `lake` | inland still fresh | calm, homey, low drama |
 | `cave` | dripstone/lush water, Alex's Caves, deep dark | pale/blind fish, cave relics, eerie |
-| `exotic` | Terralith mystical waters (amethyst, mirage, etc.) | rare flavor, keepsake bias |
+| `exotic` | rare Still Life / structure-adjacent waters | rare flavor, keepsake bias |
 
 ### 4.2 ClimateBand (5)
 
@@ -412,7 +412,7 @@ cut.
 1. **Aquaculture loot-injection surface:** does Aquaculture 2.7.17 expose its catch
    tables to datapack loot injection cleanly, or do junk/treasure/crate rolls need a
    KubeJS event wrapper? (Spike before authoring §4.)
-2. **Biome → cell mapping:** how to resolve a Terralith biome to `(WaterClass,
+2. **Biome → cell mapping:** how to resolve a Still Life biome to `(WaterClass,
    ClimateBand)` — biome tags vs. an explicit mapping table. Determines how the matrix
    is applied.
 3. **Serene Seasons band shift:** confirm SS exposes current season to

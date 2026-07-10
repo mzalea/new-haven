@@ -15,13 +15,25 @@ import net.minecraft.world.item.ItemStack;
  * The WORK theater's economy beat (spec §4.1.2): execute the {@link FarmPlan}
  * decision that has a conserved, checkable effect — {@code DEPOSIT_TO_STORES},
  * moving harvested surplus from the villager's personal inventory into the
- * village stores. The movement/tend/fireside beats are visual theater layered
- * on vanilla farmer AI (§4.1.2 reuses {@code HarvestFarmland}); this class is
- * the "our layer adds the stores deposit" half, kept separate so its effect
- * unit-tests and asserts over RCON without pathfinding timing.
+ * village stores. Under the 2026-07-10 ruling this deposit <em>is</em> the
+ * village's awake-day production: what the tend beat actually harvested is
+ * what gets banked, and the day rollover adds no closed-form production on
+ * top ({@code Ledger.resolveTheaterDay}). No crops planted → nothing
+ * harvested → nothing banked.
  *
- * <p>Personal inventory keeps a seed reserve (§3.3): replant crops are held back
- * so a farmer never sells itself out of next season's planting. Reserve depth is
+ * <p>The tend beat is the reused vanilla {@code HarvestFarmland} behavior
+ * (§4.1.2) — an implementation detail we own and may replace. Verified against
+ * the 21.1.235 sources: it breaks max-age {@code CropBlock}s (drops land in the
+ * villager's inventory via vanilla pickup) and replants air-above-farmland from
+ * any inventory item tagged {@code minecraft:villager_plantable_seeds}, one
+ * plant per work stop. That replant path is how the Farmer-role spring-replant
+ * responsibility (ruling §1) is discharged, including post-frost-kill bare
+ * fields — provided seeds remain in inventory and {@code mobGriefing} is on.
+ *
+ * <p>Personal inventory keeps a seed reserve (§3.3) to protect exactly that:
+ * wheat/beetroot seeds are never sellable, and self-planting crops
+ * (carrot/potato) hold back {@value #SEED_RESERVE} from every deposit, so a
+ * farmer never banks itself out of next season's planting. Reserve depth is
  * an §8.2 placeholder.
  */
 public final class FarmWork {

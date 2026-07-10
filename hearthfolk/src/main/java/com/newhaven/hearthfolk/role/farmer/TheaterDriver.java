@@ -2,7 +2,10 @@ package com.newhaven.hearthfolk.role.farmer;
 
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
+import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
+import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
 import net.minecraft.core.BlockPos;
@@ -24,8 +27,15 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>The gate is the whole point of hibernation: villages with no audience never
  * enter this loop — their days resolve abstractly through the ledger instead
  * (§3.6). Villages are few and the per-village scan is bounded to the leash, so
- * this stays cheap. The visual walk/tend/fireside beats ride vanilla farmer AI;
- * this driver only moves conserved state, so it never fights vanilla navigation.
+ * this stays cheap. The visual walk/tend/fireside beats ride vanilla farmer AI
+ * (the reused {@code HarvestFarmland} really harvests and replants); this driver
+ * only moves conserved state, so it never fights vanilla navigation.
+ *
+ * <p>Fidelity switch (ruling 2026-07-10 §1): on wake, the unwatched gap is
+ * fast-forwarded in closed form; while a village stays awake, day rollovers
+ * settle without the production term because the deposit beat banks the crops
+ * the farmer actually harvested. Awake production is exact, asleep production
+ * is the expected value — both are fed by the same planted fields.
  *
  * <p>Debug note: the {@code /hearthfolk work} command runs {@link FarmWork}
  * directly, bypassing this proximity gate, so the beat is assertable over RCON
@@ -57,12 +67,44 @@ public final class TheaterDriver {
         if (registry.count() == 0) {
             return;
         }
+        long currentDay = level.getDayTime() / DayClock.TICKS_PER_DAY;
         boolean dirty = false;
         for (Village village : registry.all()) {
             if (!hasNearbyPlayer(level, village)) {
-                continue; // hibernating: the ledger resolves this village abstractly
+                // Hibernating: the ledger resolves this village abstractly on
+                // its next wake. Drop the theater flag so that wake reconciles
+                // the whole gap in closed form.
+                village.setAwake(false);
+                continue;
             }
             Season season = SeasonBridge.current(level); // one read per village (§3.7)
+
+            // On first wake and weekly: refresh the environment survey from actual
+            // world blocks, then reconcile the ledger to today with honest numbers
+            // (§3.5/§3.6). Previously deferred until the real survey was built.
+            if (village.isSurveyStale(currentDay)) {
+                village.updateSurvey(FarmlandSurvey.run(level, village), currentDay);
+                dirty = true;
+            }
+            EnvironmentSurvey survey = village.cachedSurvey();
+            if (survey != null) {
+                long dayBefore = village.economy().lastSimulatedDay();
+                if (village.isAwake()) {
+                    // Watched day rolled over: production was banked live by the
+                    // deposit beat below — settle the rest of the day without the
+                    // closed-form production term (ruling 2026-07-10 §1).
+                    village.reconcileAwakeTo(currentDay, survey, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+                } else {
+                    // Waking from hibernation: fast-forward the unwatched gap in
+                    // closed form (§3.6), then switch to theater fidelity.
+                    village.reconcileTo(currentDay, survey, season, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+                    village.setAwake(true);
+                }
+                if (village.economy().lastSimulatedDay() > dayBefore) {
+                    dirty = true;
+                }
+            }
+
             AABB leash = new AABB(village.center()).inflate(village.radius());
             for (Villager villager : level.getEntitiesOfClass(Villager.class, leash)) {
                 if (villager.getData(HearthfolkAttachments.ROLE_STATE).role().isEmpty()) {

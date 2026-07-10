@@ -1,6 +1,7 @@
 # Configuration & Tuning
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-10: Retired old Tectonic/Terralith/Terratonic worldgen guidance from active tuning; launch worldgen tuning now targets Still Life + Lithosphere through `zz_new_haven_still_life_tuning` only.
 > 2026-07-05: Added edit-log prompt; no config directive changes.
 > 2026-07-06: Updated Better Days directive to the decided 25/10 day length (SURVIVAL_SPEC §5.1); clarified the Serene Seasons conflict is the SEASON speed mode, not day length itself.
 
@@ -8,13 +9,15 @@ Assembly-time directives — *how* the pack is tuned, separate from the mod inde
 
 ## World generation
 
-Rugged, ocean-forward terrain; variety from shape and coherent placement, not biome-stacking. Tune hands-on, lowest-effort first:
+Rugged, ocean-forward terrain; variety from shape and coherent placement, not biome-stacking. The launch path is **Still Life + Lithosphere** with New Haven's overlay at `server/datapacks/zz_new_haven_still_life_tuning/`.
 
-1. **`tectonic.json`** — ocean width/depth, island frequency, terrain scale, river behavior. Aim for island-dotted oceans at a *moderate* (not maxed) biome scale, so terrain stays grand but crossable.
-2. **Custom `noise_settings` datapack** — author continentalness/erosion splines for deliberate continents + island-dotted seas. Only if step 1 isn't enough.
-3. **Curated biome parameters via Lithostitched** — hand-pick which biomes generate and place them by climate.
+Tune only the active overlay before final seed selection:
 
-Keep the shipping core to one biome system (Terralith via Lithostitched) + Biolith (rivers). Add-back biome mods only if hand-tuned Terralith feels sparse — each adds an injection system and a season-mapping pass; validate distribution in a test world first.
+1. **Lithosphere continent scale** — adjust `data/lithosphere/worldgen/density_function/continents.json` and related `data/lithosphere/worldgen/noise/*` only if the finalist maps are consistently too large or too fragmented.
+2. **Lithosphere island placement** — adjust `data/lithosphere/worldgen/density_function/volcanic_islands.json` only if ocean landfall is too sparse or too cluttered.
+3. **Still Life climate feel** — adjust `data/still_life/worldgen/density_function/temperature.json` and `vegetation.json` only after the map shape is good.
+
+Do not spend launch time on the retired Tectonic/Terralith/Terratonic path unless the Still Life path hard-fails. Final seed, spawn, world border, and pregen radius all depend on this overlay being frozen.
 
 ## Structure density
 
@@ -25,7 +28,7 @@ Separate **variety** from **frequency**:
 - **Turn down (new spawns):** Tidal Towns, Ribbits, and Repurposed Structures' standalone extras stack *on top of* vanilla villages.
 
 How:
-1. **One structure-density datapack via Lithostitched** (already a dependency) overriding `worldgen/structure_set` spacing for settlement sets — vanilla villages, Tidal Towns, Ribbits, RS settlements — to a "landmark" tier.
+1. **One structure-density datapack** overriding `worldgen/structure_set` spacing for settlement sets — vanilla villages, Tidal Towns, Ribbits, RS settlements — to a "landmark" tier.
 2. **Repurposed Structures config** — thin or disable redundant standalone extras there (its config is thorough).
 3. Leave the variety mods at full so each town you find is unique.
 
@@ -35,7 +38,7 @@ Side benefits: fewer structures = less free loot flooding the player-stand econo
 
 ## Biomes & seasons
 
-- **Serene Seasons** needs a season-mapping pass for Terralith biomes (and any add-back biome mod's biomes) so seasonal color/temperature read correctly.
+- **Serene Seasons** needs a season-mapping pass for Still Life biomes so seasonal color/temperature read correctly.
 - **Better Days** — `speedMethod = MINUTES`, day 25 / night 10 real minutes, shipped on server **and** clients (SURVIVAL_SPEC §5.1). Never use its `SEASON` speed mode — that latitude/day-length override is what conflicts with Serene Seasons. Serene Seasons advances by world dayTime delta, so stretched days count correctly; set `progressSeasonWhileOffline = false`.
 
 ## Performance baseline

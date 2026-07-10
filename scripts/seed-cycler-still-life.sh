@@ -10,10 +10,11 @@ SCAN_TIMEOUT="${SCAN_TIMEOUT:-180}"
 DOCKER="sudo docker"
 COMPOSE_FILE="compose.still-life-seed-test.yml"
 CACHE="seed-test/still-life-cache"
-OVERLAY="server/datapacks/zz_new_haven_still_life_tuning"
+OVERLAY="${OVERLAY:-server/datapacks/zz_new_haven_still_life_tuning}"
 RESULTS="${RESULTS:-seed-test/still-life-scan-results}"
 
 [ -f "${CACHE}/.warmed" ] || { echo "No cache at ${CACHE} - run 'bash scripts/warmup-still-life.sh' first." >&2; exit 1; }
+[ -d "$OVERLAY" ] || { echo "Overlay not found: ${OVERLAY}" >&2; exit 1; }
 
 mkdir -p "$RESULTS"
 
