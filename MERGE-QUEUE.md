@@ -30,7 +30,22 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-*(empty — nothing waiting)*
+### feat/syncmods-fallback — queued 2026-07-10
+- Delivers: lane-worktree usability for sea (02) + table (03) — drains the
+  2026-07-07 DEBT entry so all three lane `sync_mods.sh` behave identically
+  from a worktree (main-tree mods fallback, mirrored from create/'s script)
+- Verify: `bash -n sea/scripts/sync_mods.sh && bash -n table/scripts/sync_mods.sh`
+- Evidence: `bash -n` clean on both edited scripts; `--check` run from this
+  worktree resolves the main tree's `server/data/mods` and reports FRESH for
+  both (read-only, no jars synced/mutated). `create/scripts/sync_mods.sh` also
+  `bash -n` clean via `git show lane-04-create:create/scripts/sync_mods.sh`.
+- Needs captain: the brief's stated verify command also `bash -n`s
+  `create/scripts/sync_mods.sh`, but `create/` lives only on the unmerged
+  `lane-04-create` branch — it is absent from this branch and `main`, so that
+  leg would fail in lane-land's fresh worktree. Verify above is trimmed to the
+  two scripts this branch actually contains. Add the create/ leg back once
+  lane-04-create lands.
+- Status: queued
 
 ## Landed
 
