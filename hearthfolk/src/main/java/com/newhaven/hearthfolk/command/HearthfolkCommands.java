@@ -8,6 +8,7 @@ import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.butcher.ButcherWork;
 import com.newhaven.hearthfolk.role.farmer.FarmPlan;
 import com.newhaven.hearthfolk.role.farmer.FarmSnapshot;
 import com.newhaven.hearthfolk.role.farmer.FarmWork;
@@ -88,7 +89,9 @@ public final class HearthfolkCommands {
                                                 .executes(HearthfolkCommands::carry)))))
                 .then(Commands.literal("work")
                         .then(Commands.argument("villager", EntityArgument.entity())
-                                .executes(HearthfolkCommands::runWork)));
+                                .executes(HearthfolkCommands::runWork)))
+                .then(Commands.literal("cook")
+                        .executes(HearthfolkCommands::runCookDay));
         event.getDispatcher().register(root);
     }
 
@@ -255,6 +258,28 @@ public final class HearthfolkCommands {
                 "work band=%s season=%s action=%s deposited=%d stores total=%d",
                 snapshot.band(), season, action, deposited, village.stores().total()));
         return deposited;
+    }
+
+    /**
+     * Run one Butcher cook-day against the village here, bypassing the theater
+     * and its proximity gate (RCON has no player entity) — the window into the
+     * §5.1.2 stores-consuming conversion. Same closed form the wake reconcile
+     * uses, for one butcher-day.
+     */
+    private static int runCookDay(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        Village village = villageAt(source);
+        if (village == null) {
+            return 0;
+        }
+        Season season = SeasonBridge.current(source.getLevel());
+        int cooked = ButcherWork.resolveAsleepDays(village, season, 1, 1);
+        if (cooked > 0) {
+            VillageRegistry.get(source.getLevel()).setDirty();
+        }
+        reply(source, String.format("cooked %d dish(es) season=%s stores total=%d",
+                cooked, season, village.stores().total()));
+        return cooked;
     }
 
     // --- helpers -------------------------------------------------------------

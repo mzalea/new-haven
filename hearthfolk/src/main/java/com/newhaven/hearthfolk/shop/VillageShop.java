@@ -5,6 +5,8 @@ import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.role.StockTable;
+import com.newhaven.hearthfolk.role.butcher.ButcherBuy;
+import com.newhaven.hearthfolk.role.butcher.ButcherStock;
 import com.newhaven.hearthfolk.role.farmer.FarmerBuy;
 import com.newhaven.hearthfolk.role.farmer.FarmerStock;
 import com.newhaven.hearthfolk.role.fisher.FisherStock;
@@ -74,10 +76,14 @@ public final class VillageShop {
         StockTable table = tableFor(state.role().orElse(RoleInstaller.FARMER));
         List<OfferSpec> specs = new ArrayList<>(OfferBuilder.build(
                 village.stores().view(), table, stockCap, village.economy().tier()));
-        // Buy-offers are role-specific: only the Farmer has a treasury-funded
-        // emerald faucet (§4.1.1). Producer roles like the Fisher sell only.
-        if (RoleInstaller.FARMER.equals(state.role().orElse(null))) {
-            specs.addAll(OfferBuilder.buildBuys(FarmerBuy.TABLE, village.buyBudgetToday(config)));
+        // Buy-offers are role-specific (buy-list doctrine, §5): the Farmer buys
+        // crops (§4.1.1) and the Butcher buys raw meats and fish — the headline
+        // faucet (§5.1.1). Producer roles like the Fisher sell only. Both lists
+        // draw on the same treasury-funded daily budget, so the village-level
+        // cap holds no matter how many buying roles it has.
+        StockTable buyTable = buyTableFor(state.role().orElse(null));
+        if (buyTable != null) {
+            specs.addAll(OfferBuilder.buildBuys(buyTable, village.buyBudgetToday(config)));
         }
 
         MerchantOffers offers = villager.getOffers();
@@ -108,6 +114,15 @@ public final class VillageShop {
     private static StockTable tableFor(net.minecraft.resources.ResourceLocation role) {
         if (RoleInstaller.FARMER.equals(role)) return FarmerStock.TABLE;
         if (RoleInstaller.FISHER.equals(role)) return FisherStock.TABLE;
+        if (RoleInstaller.BUTCHER.equals(role)) return ButcherStock.TABLE;
         return FarmerStock.TABLE;
+    }
+
+    /** The role's buy list, or null for producer/service roles that buy nothing. */
+    @javax.annotation.Nullable
+    private static StockTable buyTableFor(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation role) {
+        if (RoleInstaller.FARMER.equals(role)) return FarmerBuy.TABLE;
+        if (RoleInstaller.BUTCHER.equals(role)) return ButcherBuy.TABLE;
+        return null;
     }
 }
