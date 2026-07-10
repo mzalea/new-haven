@@ -77,3 +77,10 @@ it outranks dispatching new spike lanes.
 ### feat/lane-delivery-path — landed 6857927 (2026-07-09)
 - Delivered: this delivery path — lane-land.sh, merge queue, dynamic watchdog,
   lane brief template, LANES.md dispatch rules, lane systemd units committed
+
+### feat/hearthfolk-env-survey — queued 2026-07-10
+- Delivers: §3.5 real environment survey + live on-wake reconcile (Farmer)
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 53 JUnit green, 21 GameTests green (4 new EnvSurveyGameTests)
+- Key changes: FarmlandSurvey scanner, Village survey cache (NBT-persisted),
+  TheaterDriver wires survey refresh + reconcileTo on wake; stale after 7 days

@@ -2,7 +2,10 @@ package com.newhaven.hearthfolk.role.farmer;
 
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
+import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
+import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
 import net.minecraft.core.BlockPos;
@@ -57,12 +60,30 @@ public final class TheaterDriver {
         if (registry.count() == 0) {
             return;
         }
+        long currentDay = level.getDayTime() / DayClock.TICKS_PER_DAY;
         boolean dirty = false;
         for (Village village : registry.all()) {
             if (!hasNearbyPlayer(level, village)) {
                 continue; // hibernating: the ledger resolves this village abstractly
             }
             Season season = SeasonBridge.current(level); // one read per village (§3.7)
+
+            // On first wake and weekly: refresh the environment survey from actual
+            // world blocks, then reconcile the ledger to today with honest numbers
+            // (§3.5/§3.6). Previously deferred until the real survey was built.
+            if (village.isSurveyStale(currentDay)) {
+                village.updateSurvey(FarmlandSurvey.run(level, village), currentDay);
+                dirty = true;
+            }
+            EnvironmentSurvey survey = village.cachedSurvey();
+            if (survey != null) {
+                long dayBefore = village.economy().lastSimulatedDay();
+                village.reconcileTo(currentDay, survey, season, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+                if (village.economy().lastSimulatedDay() > dayBefore) {
+                    dirty = true;
+                }
+            }
+
             AABB leash = new AABB(village.center()).inflate(village.radius());
             for (Villager villager : level.getEntitiesOfClass(Villager.class, leash)) {
                 if (villager.getData(HearthfolkAttachments.ROLE_STATE).role().isEmpty()) {
