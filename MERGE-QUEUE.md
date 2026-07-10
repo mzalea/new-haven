@@ -30,6 +30,19 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/gooddog-live-verify  — queued 2026-07-10
+- Delivers: closes the "lane-reported, not re-run at merge" caveat on Good Dog
+  Phase 4 (f915c45) — full sweep re-run live on merged-main's jar, foundation
+  now server-launch ready.
+- Verify: `cd gooddog && ./dev.sh build`
+- Evidence: live re-run on jar sha 2c6c801b (commit 48eec73) against the
+  :25800 test server — 26 unit + 237 RCON assertions across 14 suites, 0
+  failures. Fixed a `docker logs --since` 1s false positive in the ritual
+  suite copy (dedup was correct); re-ran green. Test server left running on
+  :25800 for tomorrow's feel pass (`gooddog/TOMORROW-MANUAL-PASS.md`).
+- Needs captain: the spec §5 9-vs-10 point-math ESCALATE remains a design call
+  (live behavior is 9 points, per `gooddog/STATUS.md`); main-tree
+  `scripts/gooddog-ritual.sh` still carries the flaky --since window (drift).
 ### feat/hearthfolk-season-unify — queued 2026-07-10
 - Delivers: Farmer merge quality — `role/farmer/SeasonBridge`'s Serene Seasons
   key→Season mapping is now a pure, tested `fromKey(@Nullable String)`;

@@ -169,10 +169,15 @@ assert_contains "the hold dog can pin the zombie" \
 wait_log "first-job announcement fires in the log" "ritual: ★" 10
 rc "gooddog release $HOLD_D" >/dev/null 2>&1 || true
 
-# The announcement does NOT fire again for the same dog.
+# The announcement does NOT fire again for the same dog. `docker logs --since`
+# has 1-second granularity, so LOG_SECOND must be captured a full wall-clock
+# second AFTER the first announcement (which lands sub-second earlier) and
+# BEFORE the second hold — otherwise --since re-reads the first line and
+# false-fails a working per-dog dedup.
+sleep 1.5
+LOG_SECOND="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 rc "gooddog hold $HOLD_D @e[type=minecraft:zombie,tag=${RUN}_z,limit=1]" >/dev/null
 sleep 0.5
-LOG_SECOND="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 rc "gooddog release $HOLD_D" >/dev/null 2>&1 || true
 sleep 0.5
 # No second "ritual:" line after LOG_SECOND (only one announcement per dog per session).
