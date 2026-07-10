@@ -16,7 +16,9 @@ the Farmer role (install, trade hook) are built; the shop-stand block is built
 but parked for the Farmer's Market branch (§6) — **v1 players trade with the
 villager directly**, vanilla trading screen backed by real stock. GameTests are
 blocked by the NFRT asset stall, so the RCON smoke test is the working gate.
-Later sections remain design, not commitment.
+The full role roster is locked by the 2026-07-10 captain session
+([notes/hearthfolk-roster-2026-07-10.md](notes/hearthfolk-roster-2026-07-10.md))
+— see §5. Later sections remain design, not commitment.
 
 **Pack fit (things this mod must respect):**
 - **Stretched day length.** Better Days ships a 25-min day / 10-min night
@@ -134,8 +136,13 @@ and documented in `MIXINS.md`.
 ### 3.2 Role chassis — `VillageRole`
 
 A role is **data + a small behavior list**, so adding role N+1 is a definition,
-not a codebase. Defined in code for v1 (records/builders); datapack-driven is a
-later maybe — do not build the JSON layer yet.
+not a codebase. Role *logic* is defined in code (records/builders);
+datapack-driven logic is a later maybe. **Stock tables and buy lists are the
+exception — they live in datapack/config, not hardcoded (roster ruling
+2026-07-10):** showcase roles couple to pack decisions (Farmer's Delight
+recipes, the SEA_SPEC catch matrix), and pack changes must not require mod
+rebuilds. Today's `FarmerStock.TABLE`/`FisherStock.TABLE` code constants
+migrate when the next role lands.
 
 ```java
 record VillageRole(
@@ -204,7 +211,7 @@ claim, and offer code. **Nothing in v1 may depend on a stand existing.**
 - **One economy:** villager offers stay vanilla-`MerchantOffers`; player-run
   stands (Farmer's Market branch, §6) become the player-to-player layer later,
   reading the same stores.
-- Kill the reroll meta later (Scholar); not touched in v1.
+- Kill the reroll meta later; not touched in v1.
 
 ### 3.5 Economy — ledger, treasury, prosperity
 
@@ -231,7 +238,7 @@ cached **environment survey** of actual world state, not constants:
   farmland) within the village radius — a tilled-but-empty field is worth
   zero (ruling 2026-07-10 §1).
 - Fisher capacity = open-water area/depth near the fishing spot.
-- Forester capacity = mature trees in grove memory within the leash.
+- Lumberjack capacity = mature trees in grove memory within the leash.
 - `dailyYield = f(capacity) × seasonMult × workers`. Poor terrain = genuinely
   poor village: thin stock, scarcity prices, no breeding surplus, small buy
   offers. Survey re-runs on village wake + weekly (never per-tick).
@@ -239,7 +246,7 @@ cached **environment survey** of actual world state, not constants:
   tilling/irrigating fields, planting DT groves, clearing a silted harbor all
   raise the next survey — terraforming the village into prosperity with no
   dialogue, quests, or UI. Runs backwards honestly too: clear-cutting around
-  town impoverishes the Forester until the forest spreads back (DT regrowth
+  town impoverishes the Lumberjack until the forest spreads back (DT regrowth
   heals it). Rung-1 scaling: player effort moves the numbers, nothing else does.
 
 **Famine insurance — the floor is economic, not magic.** Ledger food deficits
@@ -262,7 +269,8 @@ villagers, never decay (rule 4).
 
 **Prosperity = treasury milestones spent visibly.** Crossing thresholds
 converts emeralds into infrastructure: deeper store stock, price-ceiling
-relief, later Keeper stall/lantern micro-templates, Scholar book quality.
+relief, later stall/lantern micro-templates (§5.6's village mill is a
+candidate).
 Tiers (placeholder): Hamlet / Village 100 / Town 300 / Haven 600. Gains taper
 at the top — plateau by design (rule 5).
 
@@ -305,8 +313,8 @@ custom breeding code.
 
 ### 3.8 Day Trips (safe expeditions)
 
-Shared system for any role that works beyond the village cluster (Forester,
-Fisher's dock, Rancher's pens). Design: leave with purpose, come home alive,
+Shared system for any role that works beyond the village cluster (Lumberjack
+grove trips, Fisher's dock, Shepherd's pens). Design: leave with purpose, come home alive,
 no exceptions.
 
 - **Anchors:** vanilla `HOME` / `JOB_SITE` / `MEETING_POINT` memories +
@@ -332,7 +340,7 @@ no exceptions.
   look away. Villagers never die lost.
 - **Hibernation handshake:** audience leaves mid-trip → resolve abstractly
   (villager at bed, expected yield credited via fast-forward math).
-- **Forester note (draft):** site work = DT-API felling of a mature tree +
+- **Lumberjack note (draft):** site work = DT-API felling of a mature tree +
   immediate sapling replant at the stump. Trips are "tend the forest," never
   "strip the forest."
 
@@ -346,17 +354,21 @@ no exceptions.
 
 ---
 
-## 4. Locked roles: Farmer, Fisher, Forester
+## 4. Chassis-proving roles: Farmer, Fisher, Lumberjack
 
-Build order **Farmer → Fisher → Forester**, one milestone each:
+The three roles that prove the mod's machinery, one milestone each — Farmer
+first, Fisher second; the roster ruling (2026-07-10) slots the remaining
+builds around them, and the Lumberjack milestone now sits mid-roster (build
+order in §5.8):
 
 1. **Farmer** proves the chassis (schedule, work, stock, seasons, prosperity,
    hibernation) with zero external risk — fields are in-village, no Day Trips.
 2. **Fisher** proves the stagecraft layer (sitting, casting, catch moments) and
    the showpiece image — reuses the Farmer's chassis, adds no new core systems.
-3. **Forester** proves Day Trips (§3.8) end-to-end plus the one risky external
-   integration (Dynamic Trees API). Isolating DT risk in the third milestone
-   means two shippable roles exist even if DT integration fights back.
+3. **Lumberjack** (renamed from Forester by the roster ruling — same role:
+   plants *and* fells) proves Day Trips (§3.8) end-to-end plus the one risky
+   external integration (Dynamic Trees API). Keeping DT risk in its own
+   milestone means shippable roles exist even if DT integration fights back.
 
 ### 4.1 Farmer
 
@@ -445,7 +457,7 @@ the stagecraft has to read from a distance.
 | Field | Value |
 |---|---|
 | Vanilla profession | `minecraft:fisherman` (barrel POI, untouched) |
-| Sells | Fresh fish weighted by nearby water biome; smoked/dried fish emphasis in winter (cooked variants). Aquaculture 2 fish in the loot table where present (items only — no mechanical catch needed). |
+| Sells | Fresh fish weighted by nearby water biome; smoked/dried fish emphasis in winter (cooked variants). Aquaculture 2 fish in the loot table where present (items only — no mechanical catch needed). **Tackle/bait line is a sale candidate** (roster 2026-07-10) — small Aquaculture tackle stock; decide when stock tables go data-driven (§3.2). |
 | Buys (villager) | — (producer) |
 | Schedule | Dawn: walk to fishing spot → morning–afternoon: fish (sit, cast, reel cycle) → late afternoon: deposit catch → dusk: vanilla MEET → night: REST |
 
@@ -503,11 +515,14 @@ bobber.**
 - [ ] Thunderstorm sends Fisher home; no fishing at night.
 - [ ] Fast-forward credits plausible catch after player absence.
 
-### 4.3 Forester
+### 4.3 Lumberjack
 
+Formerly "Forester" (renamed by the roster ruling 2026-07-10; same design).
 Proves Day Trips (§3.8) and Dynamic Trees integration, and puts a villager behind
 the forests-grow-back pillar: fells mature trees *and* replants, plants new groves
-at the village edge.
+at the village edge. Held-item narration is part of the beat: **carry the axe
+out, carry a log home** — an equipment swap at the trip midpoint narrates the
+whole trip to anyone who only sees the return leg.
 
 #### 4.3.1 Definition
 
@@ -523,7 +538,7 @@ at the village edge.
 1. **`PlantSaplingRounds`** — walk village perimeter (anchor ring, radius
    ~radius+8), plant DT saplings from inventory on valid ground with spacing
    ≥ 5 blocks from other trees/saplings. Cap per day (2–3). This alone, with
-   no Day Trip at all, is a shippable Forester v0.
+   no Day Trip at all, is a shippable Lumberjack v0.
 2. **`GroveTrip`** — full Day Trip (§3.8) to a known mature-tree site: travel
    by breadcrumb hops, fell **one** mature dynamic tree via the DT API
    (drops collected to inventory), immediately plant a sapling at the stump,
@@ -536,7 +551,7 @@ at the village edge.
 **DT integration (spike first):** confirm the Dynamic Trees 1.7.2 API surface
 for (a) detecting a mature tree from a trunk `BlockPos`, (b) programmatic
 felling with drops, (c) sapling placement compatibility. If felling proves
-hostile, fallback v1: Forester only plants and gathers sticks/saplings
+hostile, fallback v1: Lumberjack only plants and gathers sticks/saplings
 (prunes — DT branch harvesting) and log sales are cut. **Planting is the
 pillar; felling is the feature.**
 
@@ -551,7 +566,7 @@ pillar; felling is the feature.**
 
 #### 4.3.4 Acceptance checklist
 
-- [ ] Forester plants at village edge; saplings are real DT saplings that grow.
+- [ ] Lumberjack plants at village edge; saplings are real DT saplings that grow.
 - [ ] Full trip observed: leave, hop-travel, fell one tree, replant, walk home
       on the outbound route, deposit.
 - [ ] Damage mid-trip → sprint home via breadcrumbs, task dropped.
@@ -560,39 +575,299 @@ pillar; felling is the feature.**
 - [ ] Leash never exceeded (assert in dev builds).
 - [ ] With DT felling disabled (fallback), role still functions as planter.
 
-## 5. Draft roles (NOT committed — for chassis validation only)
+## 5. Working roster & ambient tier (locked — roster ruling 2026-07-10)
 
-Do not implement. Listed so the chassis is designed against the full shape.
-Roster subject to change; cuts (Weaponsmith, Armorer, Leatherworker→Rancher)
-are directional.
+Locked by the 2026-07-10 captain + collaborator session
+([notes/hearthfolk-roster-2026-07-10.md](notes/hearthfolk-roster-2026-07-10.md))
+unless a row says otherwise; supersedes the old draft table and most of the
+notes/hearthfolk-roles.md §8 questions. Two principles govern the roster:
 
-**Coverage goal:** every vanilla profession the pack leaves enabled eventually
-gets at least a *simple* Hearthfolk role — a schedule, a stock table, and one
-visible behavior is enough; not every role needs Fisher-grade stagecraft. Professions
-without their own role must be absorbed by one that exists (smith cuts →
-Tinker, Leatherworker → Rancher) or disabled in the pack.
+1. **The village is the modpack's showroom.** Every working role demonstrates
+   a pack system a new player might otherwise miss — the village is the
+   tutorial nobody reads: watch the villager, learn the mod exists.
+2. **Two tiers; life is a floor, not a role.** **Working roles** carry an
+   economy: stock table, production, buy lists. **Ambient roles** carry life
+   only — one watchable beat, no economy (§5.7). No villager is ever inert;
+   cut roles leave no dead-eyed survivors.
 
-| Vanilla | Draft role | One-liner | Chassis stress it adds |
+**Cut criterion for new ideas:** a working role must showcase a pack system
+AND answer "what does it visibly do from 20 blocks, what does it really
+change, what does it buy or sell." Ambient ideas only need the first beat.
+
+### Working roster at a glance
+
+| Role | Skin (profession) | Showcases | Economy |
 |---|---|---|---|
-| Butcher | Cook | Buys fish/produce, cooks, sells meals | **Needs list / villager-to-villager trade theater (v2 core)** |
-| Shepherd | Rancher | Pens, breeding, shearing, leather | Animal entity management |
-| Mason | Keeper | Relights lanterns, mends whitelisted blocks | Block-repair whitelist + village scanning |
-| Librarian | Scholar | Stocked books over time; **letter commissions** | Written-book parsing, commission record, timed production |
-| Cleric | Herbalist | Comfort brews (night vision, water breathing) | Slow visible production cycle |
-| Cartographer | Chronicler | Maps, records, surveying flavor | Map generation hooks |
-| Toolsmith | Tinker | Tools + repair-by-trade (absorbs smith cuts) | Repair-offer generation |
-| Nitwit | At-leisure | Sits on docks, watches workers, warms by fires | Pure-atmosphere behavior set (Sit-adjacent) |
+| Farmer (§4.1) | Farmer | crops + Serene Seasons | built; buys crops, sells produce |
+| Fisher (§4.2) | Fisherman | Aquaculture + catch matrix | half-built; regional-fish stock; tackle/bait sale candidate |
+| Butcher (§5.1) | Butcher | Farmer's Delight cooking | buys raw meats **and fish**; cooks them; sells real FD dishes (mid-tier only) |
+| Shepherd (§5.2) | Shepherd (+ Leatherworker absorbed) | husbandry (+ Lane 07 animal mods if landed) | real breeding + shearing; wool/leather stock; pen population cap **required** |
+| Lumberjack (§4.3) | Fletcher | Dynamic Trees | plants/fells real DT trees; wood stock |
+| Herbalist (§5.3) | Cleric | brewing + diving utility | berry rounds, brew loop; sells comfort brews |
+| Tinker (§5.4) | Toolsmith (+ Weaponsmith, Armorer absorbed) | tools + mineral demand | anvil work; sells tools; buys modest coal/iron |
+| Cartographer (§5.5) | Cartographer | Small Ships + sea structures | **un-cut**: sells sea charts — gives boats destinations |
+| Millwright (§5.6) | Mason | Create (+ Steam 'n' Rails) | **candidate, gated on Lane 04 stability pass** |
 
-Sequenced intent after the locked three: **Cook → Scholar** (Cook brings
-villager-to-villager trade with a full producer economy — Fisher's fish and
-Farmer's produce — already live to buy from), then atmosphere roles.
-Each gets its own §4-style section when promoted from draft.
+**Buy-list doctrine** (every faucet treasury-capped per §3.5, so this is
+theming, not inflation risk — but too many faucets dilute the read of *who
+buys what*): the Farmer buys crops (live in v1, the early-game faucet). The
+Butcher buys raw meats and fish — **the headline faucet**: fishing is the
+year-round anchor, and the Butcher makes every fishing session bankable at
+the village. The Shepherd buys wheat as feed (small, flavorful, low
+priority). The Tinker buys modest coal/iron (maybe, later — mining isn't the
+pack's loop; keep tiny or skip). Everyone else buys nothing: producers don't
+buy their own product; services don't buy at all.
+
+**Stock tables are data, not code** (build note from the roster ruling; see
+§3.2): stock tables and buy lists live in datapack/config, because showcase
+roles couple to pack decisions (FD recipe set, the SEA_SPEC catch matrix) and
+pack changes must not require mod rebuilds.
+
+### 5.1 Butcher
+
+Closes ocean-to-plate *inside the village*: fish and produce become meals in
+the village square — the vision's sentence made visible. Carries the
+fish/meat buy faucet now and the villager-to-villager barter system later
+(v2): by the time barter lands, two live producers (Farmer, Fisher) already
+exist to buy from.
+
+#### 5.1.1 Definition
+
+| Field | Value |
+|---|---|
+| Vanilla profession | `minecraft:butcher` (smoker POI, untouched) |
+| Sells | Real Farmer's Delight dishes cooked from the stores' raw meat and fish — **mid-tier only**. Signature buff-dishes stay player territory (TABLE_SPEC: the cook is an emergent *player* role; the Butcher must never compete with it). Dish list is data (stock table), coupled to the pack's FD recipe decisions. |
+| Buys (from players) | Raw meats **and fish** — the pack's headline emerald faucet (treasury-funded, daily-capped per §3.5). Bought goods land in stores as real cooking input. |
+| Schedule | Dawn: market walk → morning: hearth loop → midday: meal display at the meeting point → afternoon: hearth loop → dusk: vanilla MEET → night: REST |
+
+#### 5.1.2 Behaviors
+
+1. **`MarketWalk`** — commute to the Fisher's dock or the Farmer's fields,
+   brief stand + swing. In v1 it is a flavor walk (motion sells life
+   cheapest); when villager-to-villager barter lands (v2, this role carries
+   it), the same walk becomes real barter theater with goods changing hands.
+2. **`HearthLoop`** — stand at the smoker POI, arm swing, campfire-smoke
+   particles + sizzle sound; held item alternates raw-in / cooked-out. Honest
+   transformation (Law 3): the ledger converts raw meat/fish in stores into
+   dishes — the first role whose production **consumes stores input** rather
+   than deriving from surveyed capacity. Ledger term:
+   `dishYield = min(rawAvailable, cookCap × seasonMult)`; unwatched days
+   resolve the same conversion in closed form. No raw input → no dishes (the
+   same honesty shape as the planted-crop gate, ruling 2026-07-10 §1).
+3. **`MealDisplay`** — carries a finished dish to the meeting point and idles
+   there. Pull, never push: the food is *displayed*, never offered at anyone.
+4. **`DepositToStores`** — shared chassis behavior.
+
+#### 5.1.3 Seasonal overrides
+
+| Season | Behavior |
+|---|---|
+| Spring/Summer | Normal. |
+| Autumn | Glut cooking: longer hearth hours while Farmer/Fisher stock runs high. |
+| Winter | The hearth **is** the fire — fireside comes built in; cooks stored stock down all winter (the village larder made visible). |
+
+#### 5.1.4 Chassis stress & acceptance sketch
+
+Stores-to-stores conversion is the one new machine (everything else is reused
+chassis). Acceptance: player sells fish → raw fish in stores → dishes appear
+in offers after a hearth day; conversion conserves items at both fidelities;
+dish list stays mid-tier; buy volume stops exactly at the treasury cap.
+
+### 5.2 Shepherd
+
+#### 5.2.1 Definition
+
+| Field | Value |
+|---|---|
+| Vanilla profession | `minecraft:shepherd`. **Leatherworker absorbed** — its villagers install the same role (the cauldron POI just works) and the stock table gains the leather line. |
+| Sells | Wool, leather, modest raw meat (which the Butcher's conversion can consume — the loop feeds itself). |
+| Buys (from players) | Wheat as feed — small list, low priority ("buying for the animals"). |
+| Schedule | Dawn: barn→pen commute → morning: tend flock (shear/feed) → midday: deposit → afternoon: tend → dusk: pen→barn commute + MEET → night: REST |
+
+#### 5.2.2 Behaviors
+
+1. **`PenCommute`** — morning walk barn→pen, dusk walk back; brackets the day
+   with movement players see from the road.
+2. **`ShearFlock`** — walk to a woolly sheep within the pen, swing, `poof`
+   particles, sheep is *actually sheared* (vanilla mechanic, honest mutation,
+   wool to inventory).
+3. **`TendFlock`** — stand among the animals holding wheat (reads as feeding;
+   no custom animal AI). Real vanilla breeding, gated by the **pen population
+   cap (required — roster ruling)**: never breed above the cap, and only when
+   the ledger shows feed surplus. The cap is the no-death-spiral rule run in
+   reverse — pens can never overflow into a lag farm.
+4. **`DepositToStores`** — shared.
+
+Pen = the fenced region around the job site, detected once and cached (same
+pattern as the fishing spot); the leash (§3.8) keeps all flock work inside
+it. If Lane 07 lands animal mods (Meadow etc.), their animals join the flock
+scan by entity tag — data, not code.
+
+#### 5.2.3 Seasonal overrides
+
+| Season | Behavior |
+|---|---|
+| Spring | Breeding priority (cap-gated). |
+| Summer | Normal; shearing steady. |
+| Autumn | Shearing rush (wool-before-winter flavor). |
+| Winter | Flock and shepherd shelter near the barn; no breeding; sells stored wool/leather. |
+
+### 5.3 Herbalist
+
+Diving-adjacent utility made purchasable — modlist.md names night vision and
+water breathing as launch reward targets, and the sea is the heart.
+
+#### 5.3.1 Definition
+
+| Field | Value |
+|---|---|
+| Vanilla profession | `minecraft:cleric` (brewing stand POI, already theirs) |
+| Sells | Comfort brews: night vision, water breathing — convenience tier, never combat power (Law 5). Brew list is data. |
+| Buys | — (producer) |
+| Schedule | Dawn: berry gathering round → morning: brew loop → midday: deposit → afternoon: brew loop → dusk: MEET → night: REST |
+
+#### 5.3.2 Behaviors
+
+1. **`BerryRounds`** — perimeter gather walk (the Lumberjack's planting-round
+   logic) targeting **regrowing targets only** (sweet-berry bushes): swing +
+   `happy_villager` poof, berries actually picked — honest, and the bush
+   regrows. Flower stops are pure flavor: poof, nothing taken, the world is
+   never stripped.
+2. **`BrewLoop`** — stand at the brewing stand, `bubble`/`witch` particles +
+   brew sound, held bottle. Slow visible production: one batch per work band
+   credited to stores; capacity surveyed from flora within the village radius
+   (§3.5 pattern).
+3. **`DepositToStores`** — shared.
+
+#### 5.3.3 Seasonal overrides
+
+| Season | Behavior |
+|---|---|
+| Spring | Flora peak: gather rounds richest. |
+| Summer/Autumn | Normal. |
+| Winter | No gather rounds; brews from stored stock, fireside otherwise. |
+
+### 5.4 Tinker
+
+#### 5.4.1 Definition
+
+| Field | Value |
+|---|---|
+| Vanilla profession | `minecraft:toolsmith`. **Weaponsmith and Armorer absorbed** — one role, one stock table (a smith-looking villager doing anvil work reads correctly regardless of which smith; structure villages spawn grindstones/blast furnaces and we don't fight worldgen). |
+| Sells | Tools — iron-tier convenience, never beats player effort or enchanting (Law 5). |
+| Buys (from players) | Modest coal/iron ("mineral demand") — keep tiny or skip; mining isn't the pack's loop. |
+| Schedule | Dawn: commute to smithing POI → work bands: anvil beat → midday: deposit → dusk: MEET → night: REST |
+
+#### 5.4.2 Behaviors
+
+1. **`AnvilBeat`** — stand at the smithing POI, swing + `anvil_use`/
+   `anvil_land` sound + `crit` spark particles. The clang carries 20+ blocks
+   and IS the beat.
+2. **`ToolDisplay`** — holds the tool currently "being worked," rotating
+   through a small display list (equipment sync is ~free and narrates the
+   job).
+3. **`DepositToStores`** — shared.
+
+**Repair-by-trade is watch-scoped.** Repair offers are where this "simple
+role" hides real work (durability math × offer-rebuild interactions). If it
+fights back, v1 Tinker is a stock-table role with the anvil clang — repairs
+wait. The theater alone earns the slot.
+
+### 5.5 Cartographer (un-cut)
+
+Chronicler-as-was is cut; the Cartographer returns with one job: **sell sea
+charts** — maps to wrecks, ocean monuments, and notable islands. It showcases
+Small Ships + the sea structures and gives boats *destinations*, feeding the
+locked long-voyage preference (SEA_SPEC).
+
+#### 5.5.1 Definition
+
+| Field | Value |
+|---|---|
+| Vanilla profession | `minecraft:cartographer` (cartography table POI, untouched) |
+| Sells | Sea charts: exploration-style maps to ocean structure sets (shipwrecks, monuments, island-adjacent structures), priced by distance tier. Chart target list is data. |
+| Buys | — |
+| Schedule | Ambient job-site beat (§5.7) plus one signature idle. |
+
+#### 5.5.2 Behaviors
+
+1. **`SurveyIdle`** — walk to the dock end or the highest in-village POI,
+   held map, gaze at the horizon (look-target, free). The role's one
+   signature beat; everything else rides the ambient chassis.
+2. **Chart offers** — built at interact time with the vanilla
+   exploration-map machinery (structure locate + map decoration), cached per
+   village so locate cost stays bounded. Watch item: `/locate` cost against
+   the pack's widened structure spacing (same caveat as HavenGen §6b).
+
+**Later (after the Lumberjack lands grove memory):** charts to sites the
+village actually discovered ("the fisher found a wreck last week") — deferred
+(§6).
+
+### 5.6 Millwright (candidate — gated on Lane 04)
+
+Not locked: build only after Lane 04's dedicated-server stability pass locks
+the Create stack. **Guardrail: Create serves the settlement — never a
+prosperity requirement.** No village economy number may depend on the mill.
+
+| Field | Value |
+|---|---|
+| Vanilla profession | `minecraft:mason` |
+| Sells | Create on-ramp kit: a small starter-component stock — the showroom on-ramp for the pack's Create lane. |
+| Buys | — |
+| Beats | Tends a real village mill: walk circuit to the mill, adjust/crank swing + millstone particles. Station-master idle if a rail station is near (Steam 'n' Rails). Mill placement is a prosperity micro-template candidate (§3.5 milestones). |
+
+### 5.7 Ambient tier — the generic job-site beat
+
+Life is a floor, not a role. One generic behavior set applies to **every
+professioned villager by default**; working roles override it with their real
+systems. No stock, no buy lists anywhere in this tier.
+
+- **The beat:** morning commute to the job block → work stance (swing +
+  profession-appropriate particle/sound from a small data table: librarian
+  page-turn at the lectern, smith clang-lite, furnace crackle) → winter
+  fireside (the Farmer's heat-seek, reused everywhere) → dusk MEET. One
+  behavior implementation plus a per-profession data row.
+- **At-leisure (Nitwit):** the no-job-block case, and the roster's cheapest
+  atmosphere engine — 100% reused tech:
+  1. **Dock sitter** — seat-entity on dock/bench blocks near water (the
+     Fisher's `SeatManager`).
+  2. **Work watcher** — walk to within ~6 blocks of a currently-working
+     villager, stand and look at them. Villagers watching villagers makes
+     *both* look alive.
+  3. **Fireside-first** — first to the fire in winter, last to leave.
+- **Unemployed stays untouched** — they are the labor pool; vanilla job-block
+  acquisition is the behavior, and a custom idle would fight profession
+  pickup. Zero code.
+- Salvage from the cut roles folds in here: the Scholar's lectern reading,
+  the extra smiths' anvil clang.
+
+**Biome-skin flavor** (cheap rows on existing systems): a snowy Fisher
+ice-fishes an ice-adjacent winter spot near a worldgen campfire; a desert or
+savanna Farmer swaps the winter fireside for a midday shade idle; snowy
+At-leisure biases chimney-side; a jungle/swamp Fisher prefers river/swamp
+spots — the Aquaculture biome tables already differentiate the stock for
+free.
+
+### 5.8 Build order (locked)
+
+After Fisher: **Butcher** (closes ocean-to-plate in the village; carries the
+buy faucet) → **generic job-site beat** (village-wide life for one behavior's
+cost) → **Shepherd** → **Lumberjack** (§4.3) → **Herbalist** → **Tinker** →
+**Cartographer** → **Millwright** (post-Lane-04). Sequencing principle:
+distance from the plate — every next role either feeds the ocean-to-plate
+loop or makes it visibly lived-in.
 
 ## 6. Deferred / cut (decided — do not re-litigate casually)
 
 - **Cut:** guards/mercenaries, miner, villager bounty boards, inter-village
-  caravan economy, commissioned player construction, custom client UI, custom
-  lumberjack (Sawmill's carpenter + DT own that space; Forester plants instead).
+  caravan economy, commissioned player construction, custom client UI,
+  mass-logging lumberjack variants (Sawmill's carpenter keeps processed wood;
+  our Lumberjack fells one tree per trip and replants, §4.3).
+- **Cut (roster ruling 2026-07-10):** Scholar (letter commissions included —
+  the lectern-reading beat folds into the ambient tier §5.7), Keeper
+  (block-mending was fake work under Law 4 — nothing decays; the dusk lantern
+  round goes with it), Chronicler-as-was (the Cartographer returns only as
+  the §5.5 sea-chart seller).
 - **Deferred — Farmer's Market branch (the stand update):** the shop-stand
   block as the villages' physical shopfront (chassis already built: protected
   BE, `ShopClaim`, break/Carry-On handling), stand placement & claiming rules,
@@ -601,8 +876,9 @@ Each gets its own §4-style section when promoted from draft.
   stand-breaking gossip. This branch is the pack's player-to-player trade
   layer when it lands — and the point where the mod grows its thin client
   component (Law 6).
-- **Deferred (other):** villager-to-villager trade (v2, arrives with Cook),
-  Scholar commissions (v3), datapack-driven roles, per-villager social bonds,
+- **Deferred (other):** villager-to-villager trade (v2, arrives with the
+  Butcher), datapack-driven role *logic* (stock tables are already data,
+  §3.2), grove-memory sea charts (§5.5), per-villager social bonds,
   names, village arrival title cards (rare named villages announcing
   themselves in the Traveler's Titles visual language — flavor, post-launch;
   pairs with HavenGen rarity, §6b).
@@ -647,7 +923,7 @@ hearthfolk/
   role/farmer/  FarmerRole, TendCrops, DepositToStores, LocateFarmlandSensor
                 (ClaimShopStand parked for Farmer's Market)
   role/fisher/  FisherRole, LocateFishingSpot, GoFish, SeatManager
-  role/forester/ ForesterRole, PlantSaplingRounds, GroveTrip
+  role/lumberjack/ LumberjackRole, PlantSaplingRounds, GroveTrip
   trip/     DayTrip, Breadcrumbs, GroveMemory, StuckFailsafe   # §3.8
   shop/     OfferBuilder, TradeHooks
             (StandBlock+BE, StandAccess parked for Farmer's Market)
@@ -670,13 +946,17 @@ hearthfolk/
    Fallback ships regardless (particle stagecraft) — milestone does not block.
 4. **Dynamic Trees API spike** (before `GroveTrip`): mature-tree detection,
    programmatic felling with drops, sapling placement. Fallback: planter-only
-   Forester (§4.3.2).
+   Lumberjack (§4.3.2).
 5. **Breadcrumb replay spike** (with the DT spike): does reverse-hop travel
    look natural across terrain that changed mid-day (tree grew, snow layer)?
 6. **Survey scan budget:** farmland/water/tree counting per village — async
    over several ticks vs. chunk-section sampling. Must stay invisible on the
    target quad-core even with many villages waking at once (a player flying
    over the map with Distant Horizons is the stress case).
+7. **New §5 tunables (arrive with their roles):** Butcher raw→dish conversion
+   rates against the TABLE_SPEC mid-tier list (§5.1); Shepherd pen population
+   cap default (§5.2); Cartographer per-village chart locate budget against
+   the pack's widened structure spacing (§5.5).
 
 ## 9. Testing strategy
 

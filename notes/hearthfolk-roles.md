@@ -14,6 +14,16 @@
 > primitives stay the default because they are cheap, but client-side content
 > is a legitimate deliberate spend when a beat earns it. The toolkit below
 > still reads as the default palette, not a ceiling.
+>
+> **Annotation 2026-07-10 (roster):** the roster ruling
+> [hearthfolk-roster-2026-07-10.md](hearthfolk-roster-2026-07-10.md) — now
+> propagated into VILLAGE_MOD_IDEA.md §5, the authoritative roster —
+> supersedes §4's sequencing and most §8 questions here: smiths absorbed into
+> one Tinker stock table; Cook→Butcher and Rancher→Shepherd naming;
+> Forester→Lumberjack; Scholar and Keeper cut (their salvageable beats fold
+> into the ambient tier's generic job-site beat); Chronicler returns as the
+> Cartographer sea-chart seller; Herbalist gathers regrowing targets only;
+> At-leisure ships inside the ambient tier rather than as its own milestone.
 
 ---
 

@@ -30,7 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-*(empty — nothing waiting)*
+### feat/hearthfolk-roster-docs — queued 2026-07-10
+- Delivers: roster-ruling propagation — VILLAGE_MOD_IDEA.md §5 rebuilt as the
+  locked two-tier roster with fleshed-out behaviors (Butcher/Shepherd/
+  Herbalist/Tinker/Cartographer/Millwright + ambient tier + build order),
+  Forester→Lumberjack rename, cut-list updates, data-driven stock tables
+- Verify: --docs-only (md-only diff)
+- Needs captain: none (design docs; §8.7 tunables flagged for later)
+- Status: queued
 
 ## Landed
 
