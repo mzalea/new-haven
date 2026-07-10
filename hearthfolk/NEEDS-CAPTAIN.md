@@ -2,6 +2,28 @@
 
 Escalations per the unattended-lane standing rules. Newest first.
 
+## 2026-07-10 — no generic SeasonOverride machinery yet (Fisher winter rows hardcoded)
+
+The behaviors note §5 assumes all seasonal overrides ride "existing
+`SeasonOverride` config rows, not new code." That machinery does not exist — the
+codebase has only `SeasonBridge` (a season *read*), no override config system.
+The Fisher-stagecraft lane needed winter rows (§4.2.3: shorter hours + midday
+fire warm-up), so they are **hardcoded in `FishPlan`** for now: no dawn fishing,
+midday idle, still fishes morning + afternoon. Two things for the captain:
+
+1. **When to build the generic machinery.** Every role's winter row (§5 matrix)
+   wants it; building it once and lifting the Fisher's rows into data is the
+   clean path, but it's a chassis-level task nobody has scoped. Flag: do it as
+   its own lane before the next seasonal role, or keep hardcoding per role?
+2. **"Midday fire warm-up" has no real beat.** A campfire/fire POI is not
+   guaranteed (environment contract), so the warm-up is modeled as plain idle,
+   not a heat-seek to a fire. A real fireside beat is shared infrastructure
+   (Farmer winter, ambient/nitwit fireside-first also want it) — same "build it
+   once" question.
+
+Neither blocks launch: the Fisher still reads as the year-round anchor and
+production stays honest.
+
 ## 2026-07-10 — fidelity divergences under the harvest-coupling ruling
 
 The 2026-07-10 ruling (`notes/hearthfolk-rulings-2026-07-10.md` §1) is

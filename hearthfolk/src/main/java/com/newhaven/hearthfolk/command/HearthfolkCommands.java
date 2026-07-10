@@ -88,7 +88,10 @@ public final class HearthfolkCommands {
                                                 .executes(HearthfolkCommands::carry)))))
                 .then(Commands.literal("work")
                         .then(Commands.argument("villager", EntityArgument.entity())
-                                .executes(HearthfolkCommands::runWork)));
+                                .executes(HearthfolkCommands::runWork)))
+                .then(Commands.literal("fish")
+                        .then(Commands.argument("villager", EntityArgument.entity())
+                                .executes(HearthfolkCommands::runFish)));
         event.getDispatcher().register(root);
     }
 
@@ -255,6 +258,46 @@ public final class HearthfolkCommands {
                 "work band=%s season=%s action=%s deposited=%d stores total=%d",
                 snapshot.band(), season, action, deposited, village.stores().total()));
         return deposited;
+    }
+
+    /**
+     * Locate the Fisher's spot and roll one catch into inventory, bypassing the
+     * proximity gate and the fishing timer — the RCON window into the §4.2.2
+     * Fisher beat, since RCON has no player to trip the hibernation bubble and
+     * cannot watch the particle stagecraft.
+     */
+    private static int runFish(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        Villager villager = villagerArg(ctx);
+        if (villager == null) {
+            return 0;
+        }
+        Village village = VillageRegistry.get(level)
+                .findContaining(villager.blockPosition()).orElse(null);
+        if (village == null) {
+            source.sendFailure(Component.literal("[hearthfolk] villager is in no village"));
+            return 0;
+        }
+        var spot = com.newhaven.hearthfolk.role.fisher.LocateFishingSpot.find(level, village);
+        if (spot.isEmpty()) {
+            reply(source, "no fishing spot within the leash — inland/no-water village, catch is zero");
+            return 0;
+        }
+        var bob = spot.get().bob();
+        var loot = com.newhaven.hearthfolk.role.fisher.FisherGoFish.rollFishLoot(level,
+                new net.minecraft.world.phys.Vec3(bob.getX() + 0.5, bob.getY(), bob.getZ() + 0.5));
+        int caught = 0;
+        for (ItemStack s : loot) {
+            if (!s.isEmpty()) {
+                caught += s.getCount();
+                villager.getInventory().addItem(s);
+            }
+        }
+        reply(source, String.format("spot=%s (%s) caught=%d carried=%d",
+                spot.get().stand().toShortString(), spot.get().dock() ? "dock" : "shore",
+                caught, com.newhaven.hearthfolk.role.fisher.FishWork.carriedCatch(villager)));
+        return caught;
     }
 
     // --- helpers -------------------------------------------------------------

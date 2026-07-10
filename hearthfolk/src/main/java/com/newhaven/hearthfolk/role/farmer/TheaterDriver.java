@@ -5,6 +5,7 @@ import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -107,8 +108,9 @@ public final class TheaterDriver {
 
             AABB leash = new AABB(village.center()).inflate(village.radius());
             for (Villager villager : level.getEntitiesOfClass(Villager.class, leash)) {
-                if (villager.getData(HearthfolkAttachments.ROLE_STATE).role().isEmpty()) {
-                    continue; // vanilla villager — no custom theater
+                if (!villager.getData(HearthfolkAttachments.ROLE_STATE)
+                        .isInstalled(RoleInstaller.FARMER, RoleInstaller.FARMER_VERSION)) {
+                    continue; // only the Farmer runs the farm beat; other roles drive themselves
                 }
                 FarmPlan.Action action = FarmPlan.next(FarmWork.snapshot(villager, level, season));
                 if (FarmWork.run(villager, village, action) > 0) {

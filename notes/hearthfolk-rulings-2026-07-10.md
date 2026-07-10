@@ -44,3 +44,29 @@ roles brief preamble).
 - The pack ships to every client, so client-side additions (custom poses,
   models, UI, sounds) are legitimate options when a beat earns them. Spend
   deliberately; do not require a client mod for economic correctness.
+
+## 3. No vanilla hacks — first-class mod implementations
+
+Captain ruling 2026-07-10 (slate review): no repurposed-vanilla workarounds
+where a straightforward mod implementation exists. "A nice clean mod that
+simply does everything we need — straightforward, pragmatic, just immersive
+enough." Ruling #2 removed the constraint those hacks were serving; they are
+now just debt. Concretely:
+
+- **Sitting: cut from the MVP entirely** (captain, same session). No seat
+  entity of any kind ships at launch — every beat is a standing beat (the
+  Fisher stands at the water's edge casting; the librarian stands at the
+  lectern reading). This deletes the ArmorStand hack, the entity
+  registration, and the leak-proofing test surface in one stroke. If sitting
+  ever returns post-launch, it is a first-class `SeatEntity` registered by
+  the mod (the pattern Create's seats use) — never a repurposed ArmorStand.
+- **Bobber:** the FishingHook owner-type mixin spike (spec §4.2.2, §8) is
+  retired. If/when the Fisher gets a real line-in-the-water, it is our own
+  `VillagerBobberEntity` + client renderer reusing the vanilla bobber
+  model — no mixin, render guaranteed, NEEDS-EYES risk gone. v1 Fisher still
+  ships the particle/sound path first; the entity bobber is the follow-up,
+  no longer a spike.
+- General rule for future beats: prefer (in order) plain behaviors/schedules
+  → data rows → our own registered entities/blocks/renderers. Mixins into
+  vanilla internals only when there is no first-class alternative, and never
+  to dodge writing a small client component we're allowed to have.
