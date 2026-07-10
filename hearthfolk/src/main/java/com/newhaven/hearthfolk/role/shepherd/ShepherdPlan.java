@@ -1,5 +1,6 @@
 package com.newhaven.hearthfolk.role.shepherd;
 
+import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.village.DayClock;
 
 /**
@@ -57,6 +58,12 @@ public final class ShepherdPlan {
     private static Action workAction(ShepherdSnapshot s) {
         if (!s.hasFlock()) {
             return Action.IDLE; // no animals → generic job-site beat, honest zero
+        }
+        // Winter shelter (§5.2.3): the flock is kept in, no shear trips, breeding
+        // is already blocked in ShepherdBreeding — he tends the flock and the
+        // shop sells stored wool/leather. Winter wool production is honestly zero.
+        if (s.season() == Season.WINTER) {
+            return Action.TEND_FLOCK;
         }
         return s.shearReady() ? Action.SHEAR_FLOCK : Action.TEND_FLOCK;
     }

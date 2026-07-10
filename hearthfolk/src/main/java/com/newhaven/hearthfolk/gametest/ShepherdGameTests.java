@@ -143,6 +143,38 @@ public class ShepherdGameTests {
     }
 
     @GameTest(template = "arena")
+    public void mixedFlockBreedsASameSpeciesPairAndCountsAllTypesAgainstTheCap(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
+        ServerLevel level = helper.getLevel();
+        Villager s = shepherd(helper, 4, 1, 4);
+        RoleInstaller.install(level, s);
+        Village village = VillageRegistry.get(level).findContaining(s.blockPosition()).orElseThrow();
+        village.depositToStores("minecraft:wheat", 4);
+
+        // A mixed flock: two sheep + two cows (data-driven tag membership).
+        Animal sheepA = helper.spawn(EntityType.SHEEP, new BlockPos(3, 1, 5));
+        Animal cowA = helper.spawn(EntityType.COW, new BlockPos(4, 1, 5));
+        Animal sheepB = helper.spawn(EntityType.SHEEP, new BlockPos(5, 1, 5));
+        Animal cowB = helper.spawn(EntityType.COW, new BlockPos(3, 1, 3));
+        List<Animal> mixed = List.of(sheepA, cowA, sheepB, cowB);
+
+        // Cap 4 with 4 animals of mixed type → at the cap, counted across types.
+        helper.assertTrue(!ShepherdWork.tryBreed(s, village, flockOf(mixed, s), level, Season.SPRING, 4),
+                "mixed flock bred at the cap — types not counted together");
+
+        // Cap 8 → a same-species pair breeds; the offspring matches one parent species.
+        AABB region = new AABB(s.blockPosition()).inflate(16);
+        int before = level.getEntitiesOfClass(Animal.class, region).size();
+        boolean bred = ShepherdWork.tryBreed(s, village, flockOf(mixed, s), level, Season.SPRING, 8);
+        helper.assertTrue(bred, "mixed flock under the cap did not breed a same-species pair");
+        int after = level.getEntitiesOfClass(Animal.class, region).size();
+        helper.assertValueEqual(after, before + 1, "breeding did not add exactly one animal");
+        helper.assertValueEqual(village.stores().count("minecraft:wheat"),
+                4 - ShepherdBreeding.FEED_PER_BREED, "feed not decremented by the mixed-flock breed");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
     public void noAnimalsDegradesToTheJobSiteBeat(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Villager s = shepherd(helper, 4, 1, 4);

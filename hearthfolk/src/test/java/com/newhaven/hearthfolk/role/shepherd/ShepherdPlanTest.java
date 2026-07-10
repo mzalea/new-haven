@@ -64,6 +64,22 @@ class ShepherdPlanTest {
     }
 
     @Test
+    void winterShelterSuppressesShearingAndTendsInstead() {
+        // §5.2.3 winter shelter: no shear trips even with a ready sheep — the shop
+        // sells stored wool, breeding is blocked in ShepherdBreeding.
+        ShepherdSnapshot winter = new ShepherdSnapshot(
+                Season.WINTER, DayClock.Band.MORNING, true, true, 0, THRESHOLD);
+        assertEquals(ShepherdPlan.Action.TEND_FLOCK, ShepherdPlan.next(winter));
+        // Any other season with a ready sheep still shears.
+        for (Season s : Season.values()) {
+            ShepherdSnapshot snap = new ShepherdSnapshot(s, DayClock.Band.MORNING, true, true, 0, THRESHOLD);
+            ShepherdPlan.Action expected = s == Season.WINTER
+                    ? ShepherdPlan.Action.TEND_FLOCK : ShepherdPlan.Action.SHEAR_FLOCK;
+            assertEquals(expected, ShepherdPlan.next(snap), "season=" + s);
+        }
+    }
+
+    @Test
     void noFlockDegradesEveryWorkBandToIdle() {
         // Environment contract (behaviors §1b): no animals → generic job-site beat.
         assertEquals(ShepherdPlan.Action.IDLE, ShepherdPlan.next(snap(DayClock.Band.MORNING, false, false, 0)));

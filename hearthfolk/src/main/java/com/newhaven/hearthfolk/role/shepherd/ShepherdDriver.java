@@ -127,14 +127,19 @@ public final class ShepherdDriver {
         switch (action) {
             case SHEAR_FLOCK -> {
                 setHeld(villager, Items.SHEARS.getDefaultInstance());
-                if (now - state.lastShear >= SHEAR_COOLDOWN
+                // Autumn is the shearing rush (§5.2.3): halve the cooldown so the
+                // flock is worked down faster before winter.
+                int shearGap = season == Season.AUTUMN ? SHEAR_COOLDOWN / 2 : SHEAR_COOLDOWN;
+                if (now - state.lastShear >= shearGap
                         && ShepherdWork.shearNearest(villager, flock, level) > 0) {
                     state.lastShear = now;
                 }
             }
             case TEND_FLOCK -> {
                 setHeld(villager, Items.WHEAT.getDefaultInstance());
-                if (now - state.lastBreed >= BREED_COOLDOWN) {
+                // Spring is breeding priority (§5.2.3): halve the attempt cadence.
+                int breedGap = season == Season.SPRING ? BREED_COOLDOWN / 2 : BREED_COOLDOWN;
+                if (now - state.lastBreed >= breedGap) {
                     state.lastBreed = now;
                     dirty = ShepherdWork.tryBreed(villager, village, flock, level, season,
                             ShepherdBreeding.DEFAULT_CAP);
