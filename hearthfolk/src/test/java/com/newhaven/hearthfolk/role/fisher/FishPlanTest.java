@@ -71,11 +71,32 @@ class FishPlanTest {
     }
 
     @Test
-    void worksAllSeasonsYearRoundAnchor() {
-        // Fisher is the year-round anchor — no winter idle (§4.2.3)
+    void worksAllSeasonsInTheMorningYearRoundAnchor() {
+        // Fisher fishes every morning, every season — the year-round anchor (§4.2.3).
         for (Season s : Season.values()) {
             FishSnapshot snap = new FishSnapshot(s, DayClock.Band.MORNING, 0, 4, true, false);
             assertEquals(FishPlan.Action.FISH, FishPlan.next(snap), "season=" + s);
+        }
+    }
+
+    @Test
+    void winterShortensHoursNoDawnOrMiddayFishing() {
+        // §4.2.3 winter row: late start (no dawn fishing) + midday fire warm-up.
+        FishSnapshot dawn = new FishSnapshot(Season.WINTER, DayClock.Band.DAWN, 0, 4, true, false);
+        FishSnapshot midday = new FishSnapshot(Season.WINTER, DayClock.Band.MIDDAY, 0, 4, true, false);
+        assertEquals(FishPlan.Action.IDLE, FishPlan.next(dawn), "winter dawn is a late start, no fishing");
+        assertEquals(FishPlan.Action.IDLE, FishPlan.next(midday), "winter midday is a fire warm-up, no fishing");
+    }
+
+    @Test
+    void nonWinterStillFishesDawnAndMidday() {
+        for (Season s : new Season[] {Season.SPRING, Season.SUMMER, Season.AUTUMN}) {
+            assertEquals(FishPlan.Action.FISH,
+                    FishPlan.next(new FishSnapshot(s, DayClock.Band.DAWN, 0, 4, true, false)),
+                    "dawn fishing in " + s);
+            assertEquals(FishPlan.Action.FISH,
+                    FishPlan.next(new FishSnapshot(s, DayClock.Band.MIDDAY, 0, 4, true, false)),
+                    "midday fishing in " + s);
         }
     }
 }

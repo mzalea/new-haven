@@ -26,6 +26,13 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  * com.newhaven.hearthfolk.role.farmer.FarmPlan}) attach here in a follow-up pass
  * and land with their own GameTests; this installer establishes the flag and the
  * village record the economy depends on.
+ *
+ * <p>Professions with no working role are handled by the ambient tier, not here
+ * (spec §5.7): {@link com.newhaven.hearthfolk.role.ambient.AmbientBeats} reads
+ * {@link #isWorkingRoleProfession} so the two agree on who the economy owns and
+ * who just gets a watchable beat. Absorbed professions (leatherworker → Shepherd,
+ * weaponsmith/armorer → Tinker) are future mappings; until those roles exist they
+ * fall through to the ambient fallback.
  */
 @EventBusSubscriber(modid = HearthfolkMod.MOD_ID)
 public final class RoleInstaller {
@@ -37,10 +44,27 @@ public final class RoleInstaller {
     public static final ResourceLocation FISHER = HearthfolkMod.rl("fisher");
     public static final int FISHER_VERSION = 1;
 
+    /** §5.1: `minecraft:butcher` carries the role; the smoker POI is untouched. */
+    public static final ResourceLocation BUTCHER = HearthfolkMod.rl("butcher");
+    public static final int BUTCHER_VERSION = 1;
+
     public static final ResourceLocation SHEPHERD = HearthfolkMod.rl("shepherd");
     public static final int SHEPHERD_VERSION = 1;
 
     private RoleInstaller() {}
+
+    /**
+     * True if this profession maps to a Hearthfolk working role (economy-bearing).
+     * The single source of truth the ambient tier (§5.7) checks so it never
+     * double-drives a villager the economy already owns.
+     */
+    public static boolean isWorkingRoleProfession(VillagerProfession profession) {
+        return profession == VillagerProfession.FARMER
+                || profession == VillagerProfession.FISHERMAN
+                || profession == VillagerProfession.SHEPHERD
+                // Leatherworker is absorbed into the Shepherd role (roster ruling).
+                || profession == VillagerProfession.LEATHERWORKER;
+    }
 
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
@@ -61,6 +85,9 @@ public final class RoleInstaller {
         } else if (profession == VillagerProfession.FISHERMAN) {
             roleId = FISHER;
             roleVersion = FISHER_VERSION;
+        } else if (profession == VillagerProfession.BUTCHER) {
+            roleId = BUTCHER;
+            roleVersion = BUTCHER_VERSION;
         } else if (profession == VillagerProfession.SHEPHERD
                 || profession == VillagerProfession.LEATHERWORKER) {
             // Leatherworker is absorbed (roster ruling 2026-07-10): its villagers

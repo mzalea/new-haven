@@ -34,26 +34,92 @@ it outranks dispatching new spike lanes.
 - Delivers: launch-roster Shepherd working role (spec §5.2 / behaviors §3.4) —
   real cap-gated breeding + real shearing in the pen/leash, wool/leather/mutton
   to stores, the absorbed Leatherworker installs the same role; MVP standing
-  beats, every world-feature dependency a predicate with fallbacks.
+  beats, every world-feature dependency a predicate with fallbacks. Ships
+  `data/hearthfolk/stock_tables/shepherd.json` (data-driven dispatch, main's
+  `StockTables`); adds `Village.consumeFromStores` (feed spend), a tag-driven
+  flock scan (`hearthfolk:flock_animals`), and `/hearthfolk shepherd`.
 - Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
-- Evidence: lane-reported 80+ JUnit green (ShepherdPlan + ShepherdBreeding cap
-  property test over 50k states) and 30 GameTests green (8 new: install+absorbed
-  Leatherworker, real shear banks wool, breed-under-cap spawns a lamb + spends
-  feed, breed-refused-at-cap, mixed sheep+cow flock breeds a same-species pair,
-  no-animals degrade to the job-site beat, deposit, fence-pen detect/fallback).
+- Evidence: lane-reported green after merging current main (butcher/stock-data/
+  jobsite/fisher-stagecraft) — see hearthfolk/STATUS.md for the merged counts.
+  8 new Shepherd GameTests (install + absorbed Leatherworker, real shear banks
+  wool, breed-under-cap spawns a lamb + spends feed, breed-refused-at-cap,
+  mixed sheep+cow same-species breed, no-animals degrade, deposit, fence-pen
+  detect/fallback) + ShepherdPlan/ShepherdBreeding JUnit (cap property test).
 - Needs captain: RCON flock smoke (`scripts/hearthfolk-shepherd-smoke.sh`) is
   written + compile-clean but not run — the shared :25900 server is single-tenant
-  and currently held by the butcher lane; run it on an exclusive server (the
-  headless GameTests already cover the same shear/breed/deposit effects).
-  Non-blocking. Ledger reconcile stays Farmer-centric (village-wide production
-  term uses FarmerStock); shepherd deposits are banked honestly on top, same
-  shape as the Fisher — a known pre-existing limitation, not this lane's.
+  and was held by the butcher lane; run it on an exclusive server (the headless
+  GameTests already cover the same shear/breed/deposit effects). Non-blocking.
+  Ledger reconcile stays Farmer-centric (`TheaterDriver` production term is
+  FARMER-only); shepherd deposits bank honestly on top, same shape as Fisher/
+  Butcher — a known pre-existing limitation, not this lane's.
 - Status: queued
 
 
 ## Landed
 
 *(most recent first; keep the last ~20, older history lives in git)*
+
+### feat/hearthfolk-butcher — landed 14f8f03 (2026-07-10)
+- Delivers: 48h launch / ocean-to-plate inside the village — the Butcher
+  (spec §5.1): stores-consuming conversion (`dishYield = min(rawAvailable,
+  cookCap × seasonMult)`, 1:1 conserving), the headline raw-meat-and-fish buy
+  faucet (Farmer's buy machinery reused), six verified mid-tier FD dishes,
+  hearth/market/display beats, `/hearthfolk cook` debug window.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 75 JUnit + 28 GameTests green + live-verified on :25900 2026-07-10.
+- Needs captain: tuning notes only (NEEDS-CAPTAIN.md Butcher entry — Aquaculture
+  buy curation, shared daily buy budget now has two spenders, hardcoded season
+  rows). `ButcherStock`/`ButcherBuy` still back the cook logic; unifying those
+  reads onto `StockTables` is the residual follow-up.
+- Status: landed 14f8f03
+
+### feat/hearthfolk-fisher-stagecraft — landed ba37acf (2026-07-10)
+- Delivers: 48h launch — village living. The Fisher showpiece runs the full
+  §4.2.2 chain (locate → walk → stand at the water's edge → cast → particle/
+  sound loop → catch → ~30-tick reveal → deposit) with v1 particle/sound
+  stagecraft; no bobber entity, no sitting (rulings note §3).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 74 JUnit + 26 GameTest green locally (incl. dock-preferred locate,
+  no-water clean degrade, catch→reveal→bank→deposit chain, clean release). The
+  catch chain banked a real loot-rolled fish on the GameTest server.
+- Needs captain: non-blocking — no generic `SeasonOverride` config machinery
+  yet, so the Fisher's winter rows are hardcoded in `FishPlan` (flagged in
+  NEEDS-CAPTAIN.md). Live-client visual pass + Tidal-Towns dock check are on
+  NEEDS-EYES; the `:25900` smoke was blocked by another lane holding the shared
+  test container (not this lane's to tear down).
+- Status: landed ba37acf
+
+### feat/hearthfolk-jobsite-beat — landed b498941 (2026-07-10)
+- Delivers: 48h launch / village living — the generic job-site ambient beat
+  (VILLAGE_MOD_IDEA.md §5.7) makes every professioned villager without a
+  working role visibly work (commute → swing → data-row particle/sound → held
+  item → dusk MEET), plus Nitwit at-leisure (waterside/work-watch/loiter
+  predicate chain) and the environment-contract degraded cases. No economy in
+  this tier. Server-driven, mixin-free. Also propagates the two captain rulings
+  into §5.7 (no assumed world features; sitting cut from the MVP).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 90 JUnit + 29 GameTests green in this worktree (25 JUnit + 7
+  GameTests new: codec parsing, schedule ranges/windowing, classifier, Nitwit
+  chain; professioned-no-role swings+holds at POI, dusk release, winter
+  fireside, no-POI clean skip, classifier routing, bare-village degraded cases).
+- Needs captain: none blocking. NEEDS-EYES: does a stock vanilla client render
+  a villager's main-hand held item, and how do particle/sound read at distance
+  (NEEDS-EYES.md, new entry). Theater is economy-free so correctness does not
+  depend on the answer.
+- Status: landed b498941
+
+### feat/hearthfolk-stock-data — landed bf5e8c2 (2026-07-10)
+- Delivers: 48h launch / village living — stock & buy tables move from code to
+  datapack (ruling 2026-07-10 §3.2), unblocking the Butcher lane and the
+  Fisher tackle-line decision without mod rebuilds.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 72 JUnit + 23 GameTests green locally; StockLoader logs
+  "loaded 2 stock table(s): [farmer, fisher]"; ported numbers identical to the
+  deleted `FarmerStock`/`FisherStock`/`FarmerBuy` constants.
+- Needs captain: one non-blocking note — schema uses runtime field names
+  (`weight`/`batch_size`/`base_price`) rather than behaviors-note §4's draft
+  names, to preserve the economy exactly (see `hearthfolk/NEEDS-CAPTAIN.md`).
+- Status: landed bf5e8c2
 
 ### feat/hearthfolk-roster-docs — landed ea6ff1b (2026-07-10)
 - Delivers: roster-ruling propagation — VILLAGE_MOD_IDEA.md §5 rebuilt as the

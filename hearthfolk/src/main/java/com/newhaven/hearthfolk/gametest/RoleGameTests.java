@@ -34,6 +34,53 @@ public class RoleGameTests {
         return villager;
     }
 
+    private static Villager fisher(GameTestHelper helper, int x, int y, int z) {
+        Villager villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(x, y, z));
+        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FISHERMAN));
+        return villager;
+    }
+
+    /**
+     * The data-driven cutover (ruling 2026-07-10 §3.2): a role's served offers
+     * come from its {@code data/hearthfolk/stock_tables/<role>.json} file, loaded
+     * on datapack reload — not from a compiled table. Proven cross-role with the
+     * Fisher, whose numbers now live only in {@code fisher.json}: stocking cod
+     * yields a cod offer at that file's batch size, and an item absent from the
+     * file (wheat) never becomes a Fisher offer.
+     */
+    @GameTest(template = "arena")
+    public void offersComeFromDataDrivenStockTable(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
+        ServerLevel level = helper.getLevel();
+        Villager fisher = fisher(helper, 3, 1, 3);
+        RoleInstaller.install(level, fisher);
+        Village village = VillageRegistry.get(level)
+                .findContaining(fisher.blockPosition()).orElseThrow();
+
+        // cod is in fisher.json at batch_size 3; wheat is not in the Fisher file.
+        village.depositToStores("minecraft:cod", 12);
+        village.depositToStores("minecraft:wheat", 20);
+        VillageShop.refreshOffers(level, fisher);
+
+        MerchantOffer codSell = null;
+        boolean wheatOffered = false;
+        for (MerchantOffer o : fisher.getOffers()) {
+            if (o.getResult().is(Items.COD)) {
+                codSell = o;
+            }
+            if (o.getResult().is(Items.WHEAT)) {
+                wheatOffered = true;
+            }
+        }
+        helper.assertTrue(codSell != null, "Fisher served no cod offer from fisher.json");
+        helper.assertValueEqual(codSell.getResult().getCount(), 3,
+                "cod batch size must match fisher.json (batch_size 3)");
+        helper.assertValueEqual(codSell.getMaxUses(), 4, "remaining uses = stock 12 / batch 3");
+        helper.assertTrue(!wheatOffered,
+                "wheat is absent from the Fisher's data table and must not be offered");
+        helper.succeed();
+    }
+
     @GameTest(template = "arena")
     public void farmerRoleInstallsOnJoinButOtherProfessionsStayVanilla(GameTestHelper helper) {
         VillageRegistry.get(helper.getLevel()).reset();
@@ -268,7 +315,7 @@ public class RoleGameTests {
                 new com.newhaven.hearthfolk.economy.EnvironmentSurvey(64, 1, 1),
                 com.newhaven.hearthfolk.economy.Season.SPRING,
                 com.newhaven.hearthfolk.economy.LedgerConfig.DEFAULT,
-                com.newhaven.hearthfolk.role.farmer.FarmerStock.TABLE);
+                com.newhaven.hearthfolk.role.StockTables.sells(RoleInstaller.FARMER.getPath()));
 
         helper.assertValueEqual((int) (village.economy().lastSimulatedDay() - start), 5,
                 "wake did not advance the ledger by the elapsed days");

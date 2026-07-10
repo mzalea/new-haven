@@ -1,5 +1,7 @@
 package com.newhaven.hearthfolk.role.fisher;
 
+import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.village.Village;
 import java.util.HashSet;
 import java.util.Set;
@@ -23,8 +25,6 @@ public final class FishWork {
     /** Carry this many fish before an early deposit run fires. */
     public static final int DEPOSIT_THRESHOLD = 4;
 
-    private static final Set<String> SELLABLE = sellableIds();
-
     private FishWork() {}
 
     /**
@@ -33,6 +33,7 @@ public final class FishWork {
      */
     public static int deposit(Villager villager, Village village) {
         SimpleContainer inv = villager.getInventory();
+        Set<String> sellable = sellableIds();
         int deposited = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
@@ -40,7 +41,7 @@ public final class FishWork {
                 continue;
             }
             String id = itemId(stack);
-            if (!SELLABLE.contains(id)) {
+            if (!sellable.contains(id)) {
                 continue;
             }
             int count = stack.getCount();
@@ -54,10 +55,11 @@ public final class FishWork {
     /** Sellable fish in inventory — the deposit-ready count. */
     public static int carriedCatch(Villager villager) {
         SimpleContainer inv = villager.getInventory();
+        Set<String> sellable = sellableIds();
         int total = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
-            if (!stack.isEmpty() && SELLABLE.contains(itemId(stack))) {
+            if (!stack.isEmpty() && sellable.contains(itemId(stack))) {
                 total += stack.getCount();
             }
         }
@@ -68,9 +70,11 @@ public final class FishWork {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
+    /** The Fisher's sellable item ids, read live from the data-driven stock table. */
     private static Set<String> sellableIds() {
         Set<String> ids = new HashSet<>();
-        FisherStock.TABLE.entries().forEach(e -> ids.add(e.itemId()));
+        StockTables.sells(RoleInstaller.FISHER.getPath()).entries()
+                .forEach(e -> ids.add(e.itemId()));
         return Set.copyOf(ids);
     }
 }

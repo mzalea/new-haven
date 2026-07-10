@@ -223,6 +223,23 @@ public final class Village {
     }
 
     /**
+     * The Butcher's hearth conversion (§5.1.2): up to {@code n} units of a raw
+     * item become the same number of dish items, in place. The stores' total —
+     * and with it the ledger's aggregate food stock — never moves, so the
+     * conversion conserves items by construction; only the composition (and
+     * thus the emerald value the stock table assigns it) changes. Returns the
+     * count actually converted, limited by the raw units on hand — no raw
+     * input, no dishes.
+     */
+    public int convertInStores(String rawId, String dishId, int n) {
+        int removed = stores.remove(rawId, n);
+        if (removed > 0) {
+            stores.add(dishId, removed);
+        }
+        return removed;
+    }
+
+    /**
      * A completed player trade (§3.4): pull the sold items from the stores and
      * credit the emeralds paid to the treasury. Returns the count actually
      * removed (less than asked if stock ran low — offers self-correct on the

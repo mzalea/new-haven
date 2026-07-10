@@ -5,11 +5,7 @@ import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.role.StockTable;
-import com.newhaven.hearthfolk.role.farmer.FarmerBuy;
-import com.newhaven.hearthfolk.role.farmer.FarmerStock;
-import com.newhaven.hearthfolk.role.fisher.FisherStock;
-import com.newhaven.hearthfolk.role.shepherd.ShepherdBuy;
-import com.newhaven.hearthfolk.role.shepherd.ShepherdStock;
+import com.newhaven.hearthfolk.role.StockTables;
 import java.util.ArrayList;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -73,17 +69,19 @@ public final class VillageShop {
         }
         LedgerConfig config = LedgerConfig.DEFAULT;
         int stockCap = config.stockCap(village.economy().tier());
-        StockTable table = tableFor(state.role().orElse(RoleInstaller.FARMER));
+        String rolePath = state.role().orElse(RoleInstaller.FARMER).getPath();
+        StockTable table = StockTables.sells(rolePath);
         List<OfferSpec> specs = new ArrayList<>(OfferBuilder.build(
                 village.stores().view(), table, stockCap, village.economy().tier()));
-        // Buy-offers are role-specific: the Farmer buys crops (§4.1.1), the
-        // Shepherd buys a little wheat as flock feed (behaviors §3.4). Producer
-        // roles like the Fisher sell only.
-        ResourceLocation role = state.role().orElse(null);
-        if (RoleInstaller.FARMER.equals(role)) {
-            specs.addAll(OfferBuilder.buildBuys(FarmerBuy.TABLE, village.buyBudgetToday(config)));
-        } else if (RoleInstaller.SHEPHERD.equals(role)) {
-            specs.addAll(OfferBuilder.buildBuys(ShepherdBuy.TABLE, village.buyBudgetToday(config)));
+        // Buy-offers are role-specific and data-driven: a role's file supplies a
+        // treasury-funded emerald faucet (§4.1.1) only if it has a buy list. The
+        // Farmer buys crops and the Butcher buys raw meats and fish — the
+        // headline faucet (§5.1.1); producer roles like the Fisher sell only
+        // (empty buys). All buy lists draw on the same treasury-funded daily
+        // budget, so the village-level cap holds however many roles buy.
+        StockTable buys = StockTables.buys(rolePath);
+        if (!buys.entries().isEmpty()) {
+            specs.addAll(OfferBuilder.buildBuys(buys, village.buyBudgetToday(config)));
         }
 
         MerchantOffers offers = villager.getOffers();
@@ -109,12 +107,5 @@ public final class VillageShop {
             offers.add(offer);
         }
         return specs;
-    }
-
-    private static StockTable tableFor(net.minecraft.resources.ResourceLocation role) {
-        if (RoleInstaller.FARMER.equals(role)) return FarmerStock.TABLE;
-        if (RoleInstaller.FISHER.equals(role)) return FisherStock.TABLE;
-        if (RoleInstaller.SHEPHERD.equals(role)) return ShepherdStock.TABLE;
-        return FarmerStock.TABLE;
     }
 }

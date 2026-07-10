@@ -1,6 +1,8 @@
 package com.newhaven.hearthfolk.role.shepherd;
 
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import java.util.HashSet;
@@ -38,9 +40,6 @@ public final class ShepherdWork {
 
     /** Carry this much wool past which an early deposit run fires (behaviors §3.4). */
     public static final int DEPOSIT_THRESHOLD = 6;
-
-    /** Items the Shepherd banks on deposit: table sellables plus any wool colour. */
-    private static final Set<String> SELLABLE = sellableIds();
 
     private ShepherdWork() {}
 
@@ -129,6 +128,7 @@ public final class ShepherdWork {
      */
     public static int deposit(Villager villager, Village village) {
         SimpleContainer inv = villager.getInventory();
+        Set<String> sellable = sellableIds();
         int deposited = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
@@ -136,7 +136,7 @@ public final class ShepherdWork {
                 continue;
             }
             String id = itemId(stack);
-            if (!SELLABLE.contains(id)) {
+            if (!sellable.contains(id)) {
                 continue;
             }
             int count = stack.getCount();
@@ -150,10 +150,11 @@ public final class ShepherdWork {
     /** Sellable husbandry goods in inventory — the deposit-ready count. */
     public static int carriedWool(Villager villager) {
         SimpleContainer inv = villager.getInventory();
+        Set<String> sellable = sellableIds();
         int total = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
-            if (!stack.isEmpty() && SELLABLE.contains(itemId(stack))) {
+            if (!stack.isEmpty() && sellable.contains(itemId(stack))) {
                 total += stack.getCount();
             }
         }
@@ -170,10 +171,16 @@ public final class ShepherdWork {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
+    /**
+     * The Shepherd's deposit-eligible ids, read live from the data-driven stock
+     * table (like {@code FishWork}), plus every dyed wool colour — the flock
+     * grows whatever fleece it grows, and all of it banks and sells even though
+     * the table lists only white as the distribution target.
+     */
     private static Set<String> sellableIds() {
         Set<String> ids = new HashSet<>();
-        ShepherdStock.TABLE.entries().forEach(e -> ids.add(e.itemId()));
-        // Any dyed wool the flock actually grows banks and sells, not just white.
+        StockTables.sells(RoleInstaller.SHEPHERD.getPath()).entries()
+                .forEach(e -> ids.add(e.itemId()));
         for (DyeColor color : DyeColor.values()) {
             ids.add("minecraft:" + color.getName() + "_wool");
         }
