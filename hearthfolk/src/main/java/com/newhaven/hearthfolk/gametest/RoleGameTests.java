@@ -268,7 +268,7 @@ public class RoleGameTests {
                 new com.newhaven.hearthfolk.economy.EnvironmentSurvey(64, 1, 1),
                 com.newhaven.hearthfolk.economy.Season.SPRING,
                 com.newhaven.hearthfolk.economy.LedgerConfig.DEFAULT,
-                com.newhaven.hearthfolk.role.farmer.FarmerStock.TABLE);
+                com.newhaven.hearthfolk.role.StockTables.sells(RoleInstaller.FARMER.getPath()));
 
         helper.assertValueEqual((int) (village.economy().lastSimulatedDay() - start), 5,
                 "wake did not advance the ledger by the elapsed days");

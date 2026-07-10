@@ -5,9 +5,7 @@ import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.role.StockTable;
-import com.newhaven.hearthfolk.role.farmer.FarmerBuy;
-import com.newhaven.hearthfolk.role.farmer.FarmerStock;
-import com.newhaven.hearthfolk.role.fisher.FisherStock;
+import com.newhaven.hearthfolk.role.StockTables;
 import java.util.ArrayList;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -71,13 +69,16 @@ public final class VillageShop {
         }
         LedgerConfig config = LedgerConfig.DEFAULT;
         int stockCap = config.stockCap(village.economy().tier());
-        StockTable table = tableFor(state.role().orElse(RoleInstaller.FARMER));
+        String rolePath = state.role().orElse(RoleInstaller.FARMER).getPath();
+        StockTable table = StockTables.sells(rolePath);
         List<OfferSpec> specs = new ArrayList<>(OfferBuilder.build(
                 village.stores().view(), table, stockCap, village.economy().tier()));
-        // Buy-offers are role-specific: only the Farmer has a treasury-funded
-        // emerald faucet (§4.1.1). Producer roles like the Fisher sell only.
-        if (RoleInstaller.FARMER.equals(state.role().orElse(null))) {
-            specs.addAll(OfferBuilder.buildBuys(FarmerBuy.TABLE, village.buyBudgetToday(config)));
+        // Buy-offers are role-specific and data-driven: a role's file supplies a
+        // treasury-funded emerald faucet (§4.1.1) only if it has a buy list. The
+        // Farmer does; producer roles like the Fisher sell only (empty buys).
+        StockTable buys = StockTables.buys(rolePath);
+        if (!buys.entries().isEmpty()) {
+            specs.addAll(OfferBuilder.buildBuys(buys, village.buyBudgetToday(config)));
         }
 
         MerchantOffers offers = villager.getOffers();
@@ -103,11 +104,5 @@ public final class VillageShop {
             offers.add(offer);
         }
         return specs;
-    }
-
-    private static StockTable tableFor(net.minecraft.resources.ResourceLocation role) {
-        if (RoleInstaller.FARMER.equals(role)) return FarmerStock.TABLE;
-        if (RoleInstaller.FISHER.equals(role)) return FisherStock.TABLE;
-        return FarmerStock.TABLE;
     }
 }

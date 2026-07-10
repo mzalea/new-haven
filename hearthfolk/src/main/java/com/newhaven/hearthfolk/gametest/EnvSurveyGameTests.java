@@ -5,8 +5,8 @@ import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.role.farmer.FarmlandSurvey;
-import com.newhaven.hearthfolk.role.farmer.FarmerStock;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
 import net.minecraft.core.BlockPos;
@@ -127,7 +127,8 @@ public class EnvSurveyGameTests {
                 "32 planted blocks expected from survey");
 
         long targetDay = startDay + 5;
-        village.reconcileTo(targetDay, survey, Season.SPRING, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+        village.reconcileTo(targetDay, survey, Season.SPRING, LedgerConfig.DEFAULT,
+                StockTables.sells(RoleInstaller.FARMER.getPath()));
 
         helper.assertValueEqual((int) (village.economy().lastSimulatedDay() - startDay), 5,
                 "live reconcile must advance the ledger by the elapsed days");
@@ -162,7 +163,8 @@ public class EnvSurveyGameTests {
         // harvest — say 10 wheat — and the rollover must settle consumption
         // without adding the formula's 32 on top.
         village.depositToStores("minecraft:wheat", 10);
-        village.reconcileAwakeTo(startDay + 1, survey, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+        village.reconcileAwakeTo(startDay + 1, survey, LedgerConfig.DEFAULT,
+                StockTables.sells(RoleInstaller.FARMER.getPath()));
 
         int consumed = survey.population() * LedgerConfig.DEFAULT.consumptionPerVillager();
         helper.assertValueEqual(village.economy().foodStock(), 10 - consumed,

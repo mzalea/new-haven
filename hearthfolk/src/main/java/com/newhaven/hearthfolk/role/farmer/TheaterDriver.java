@@ -5,6 +5,8 @@ import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -93,11 +95,13 @@ public final class TheaterDriver {
                     // Watched day rolled over: production was banked live by the
                     // deposit beat below — settle the rest of the day without the
                     // closed-form production term (ruling 2026-07-10 §1).
-                    village.reconcileAwakeTo(currentDay, survey, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+                    village.reconcileAwakeTo(currentDay, survey, LedgerConfig.DEFAULT,
+                            StockTables.sells(RoleInstaller.FARMER.getPath()));
                 } else {
                     // Waking from hibernation: fast-forward the unwatched gap in
                     // closed form (§3.6), then switch to theater fidelity.
-                    village.reconcileTo(currentDay, survey, season, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+                    village.reconcileTo(currentDay, survey, season, LedgerConfig.DEFAULT,
+                            StockTables.sells(RoleInstaller.FARMER.getPath()));
                     village.setAwake(true);
                 }
                 if (village.economy().lastSimulatedDay() > dayBefore) {

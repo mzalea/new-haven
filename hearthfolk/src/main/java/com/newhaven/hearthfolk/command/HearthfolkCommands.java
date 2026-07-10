@@ -10,8 +10,9 @@ import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.role.farmer.FarmPlan;
 import com.newhaven.hearthfolk.role.farmer.FarmSnapshot;
+import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.role.farmer.FarmWork;
-import com.newhaven.hearthfolk.role.farmer.FarmerStock;
 import com.newhaven.hearthfolk.role.farmer.SeasonBridge;
 import com.newhaven.hearthfolk.shop.OfferSpec;
 import com.newhaven.hearthfolk.shop.VillageShop;
@@ -138,7 +139,8 @@ public final class HearthfolkCommands {
         }
         int days = IntegerArgumentType.getInteger(ctx, "days");
         long targetDay = village.economy().lastSimulatedDay() + days;
-        village.reconcileTo(targetDay, DEBUG_SURVEY, Season.SPRING, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+        village.reconcileTo(targetDay, DEBUG_SURVEY, Season.SPRING, LedgerConfig.DEFAULT,
+                StockTables.sells(RoleInstaller.FARMER.getPath()));
         VillageRegistry.get(source.getLevel()).setDirty();
         reply(source, String.format("simulated %d day(s): day=%d treasury=%d stores total=%d",
                 days, village.economy().lastSimulatedDay(), village.economy().treasury(),
