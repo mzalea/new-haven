@@ -2,6 +2,34 @@
 
 Escalations per the unattended-lane standing rules. Newest first.
 
+## 2026-07-10 — Butcher lane: tuning calls, none blocking
+
+1. **Aquaculture buy-list curation.** No `#aquaculture:fish` tag exists
+   (verified against Aquaculture-1.21.1-2.7.21; the jar ships
+   `#c:foods/raw_fish` with 27 species) and `MerchantOffer` costs are
+   per-item, so the buy list enumerates. Full enumeration would split the
+   8-emerald daily budget into zero-use offers, so `ButcherBuy` carries the 6
+   vanilla staples (weight 2) + 6 curated Aquaculture common staples
+   (atlantic_cod, atlantic_herring, rainbow_trout, carp, perch, catfish,
+   weight 1). Which species deserve the faucet is a catch-matrix/roster call —
+   revisit when Lane 02's fish-pool curation locks, or raise `dailyBuyCap`.
+2. **The shared daily buy budget now has two spenders.** Farmer and Butcher
+   buy lists both draw on `Village#buyBudgetToday` (dailyBuyCap = 8/day,
+   §8.2 placeholder). One village with both roles halves each faucet's
+   effective volume. Fine at HAMLET; probably wants a bigger cap or per-role
+   budgets once the headline faucet should feel generous. Playtest first.
+3. **Butcher season rows are hardcoded** (`ButcherCook.seasonMultPercent`:
+   autumn 120 / winter 80), same shape as the Fisher's winter handling — both
+   port to `SeasonOverride` config when that machinery gets built.
+4. **No-smoker fallback is deferred by design.** A butcher without a claimed
+   smoker runs no hearth theater and cooks nothing (production honestly
+   zero). The behaviors note's "falls back to the ambient furnace row" needs
+   the generic job-site beat from feat/hearthfolk-jobsite-beat (queued ahead);
+   wire the fallback in a follow-up once both lanes are on main.
+5. **MarketWalk targets the Fisher/Farmer villager, not `FISHING_SPOT`.**
+   The spot memory lives in feat/hearthfolk-fisher-stagecraft (queued ahead).
+   Walking to the Fisher himself reads the same from 20 blocks; upgrade to
+   the real spot in the same follow-up as (4).
 ## 2026-07-10 — no generic SeasonOverride machinery yet (Fisher winter rows hardcoded)
 
 The behaviors note §5 assumes all seasonal overrides ride "existing

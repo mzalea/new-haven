@@ -30,7 +30,39 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### feat/hearthfolk-fisher-stagecraft — queued 2026-07-10
+### feat/hearthfolk-butcher — queued 2026-07-10
+- Delivers: 48h launch / ocean-to-plate inside the village — the Butcher
+  (spec §5.1): stores-consuming conversion (`dishYield = min(rawAvailable,
+  cookCap × seasonMult)`, 1:1 conserving, same closed form at both
+  fidelities), the headline raw-meat-and-fish buy faucet (Farmer's buy
+  machinery reused, not forked), six verified mid-tier FD dishes,
+  hearth/market/display beats with environment-contract fallbacks,
+  `/hearthfolk cook` debug window.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 75 JUnit + 28 GameTests green in this worktree; live-verified on
+  the :25900 test server 2026-07-10 (32 raw sold through real trades, buy
+  offers rebuilt to zero at exactly the 8-emerald daily budget, cook day
+  converted 8 dishes with stores total conserved, dish sell offers appeared)
+  — recorded in hearthfolk/STATUS.md.
+- Needs captain: tuning notes only (hearthfolk/NEEDS-CAPTAIN.md 2026-07-10
+  Butcher entry: Aquaculture buy curation, shared daily buy budget now has
+  two spenders, hardcoded season rows, no-smoker/market-walk follow-ups that
+  want feat/hearthfolk-jobsite-beat + feat/hearthfolk-fisher-stagecraft on
+  main first) — non-blocking.
+- **Land after feat/hearthfolk-stock-data** — done: the merge resolving this
+  landing ships `data/hearthfolk/stock_tables/butcher.json` (written from the
+  in-code tables, which the stale draft json under-counted) so offers ride
+  main's data-driven `StockTables` dispatch. `ButcherStock`/`ButcherBuy`
+  remain as the cook-logic's internal tables; unifying those reads onto
+  `StockTables` is the residual follow-up (flagged in NEEDS-CAPTAIN.md).
+- Status: queued
+
+
+## Landed
+
+*(most recent first; keep the last ~20, older history lives in git)*
+
+### feat/hearthfolk-fisher-stagecraft — landed ba37acf (2026-07-10)
 - Delivers: 48h launch — village living. The Fisher showpiece runs the full
   §4.2.2 chain (locate → walk → stand at the water's edge → cast → particle/
   sound loop → catch → ~30-tick reveal → deposit) with v1 particle/sound
@@ -44,12 +76,7 @@ it outranks dispatching new spike lanes.
   NEEDS-CAPTAIN.md). Live-client visual pass + Tidal-Towns dock check are on
   NEEDS-EYES; the `:25900` smoke was blocked by another lane holding the shared
   test container (not this lane's to tear down).
-- Status: queued
-
-
-## Landed
-
-*(most recent first; keep the last ~20, older history lives in git)*
+- Status: landed ba37acf
 
 ### feat/hearthfolk-jobsite-beat — landed b498941 (2026-07-10)
 - Delivers: 48h launch / village living — the generic job-site ambient beat

@@ -231,6 +231,67 @@ no `makeBrain` surgery, same means `FarmWork` uses.
   NEEDS-EYES.md. The economy-free theater is correct regardless; only the
   visual payoff needs a real client.
 
+## Butcher — built (§5.1)
+
+The first stores-consuming producer: raw meat and fish in the village stores
+convert into Farmer's Delight dishes, `dishYield = min(rawAvailable, cookCap ×
+seasonMult)`; no raw input → no dishes.
+
+- **Conversion core** (`role/butcher/ButcherCook` + `Village#convertInStores`)
+  — pure, deterministic day planner: each dish declares its honest raw inputs
+  (a grilled salmon needs salmon); a day round-robins the dish list consuming
+  one raw unit per dish until `cookCap × seasonMult` (spring/summer 100%,
+  autumn 120% glut, winter 80% — hardcoded rows like the Fisher's until
+  `SeasonOverride` machinery exists) or the raw runs out. Conversion is 1:1
+  and stores-atomic, so `stores.total() == foodStock` holds at every instant —
+  conservation by construction, property-tested over 500 random stores.
+- **Both fidelities, same arithmetic** — awake days convert one dish per
+  hearth cycle as the theater performs it (`ButcherWork.cookOne`); on wake,
+  `TheaterDriver` settles the hibernation gap with the identical closed form
+  (`ButcherWork.resolveAsleepDays`), gated on butchers with a claimed smoker.
+- **The headline buy faucet** (`role/butcher/ButcherBuy` via the Farmer's
+  `OfferBuilder#buildBuys` machinery, not forked) — vanilla
+  cod/salmon/beef/porkchop/mutton/chicken plus a curated Aquaculture
+  common-staple subset (no `#aquaculture:fish` tag exists, and
+  `MerchantOffer` costs are per-item anyway — verified against
+  Aquaculture-1.21.1-2.7.21; full 27-species enumeration would shred the
+  daily budget split). Same village-level daily budget as the Farmer's list.
+- **Sell table** (`role/butcher/ButcherStock`) — six mid-tier FD dishes
+  (fish_stew, baked_cod_stew, grilled_salmon, barbecue_stick, bacon_and_eggs,
+  mutton_wrap), ids verified against FarmersDelight-1.21.1-1.3.2. No
+  signature/buff dishes (TABLE_SPEC: the cook is a player role).
+- **Beats** (`role/butcher/ButcherTheater` + `ButcherDriver`, FisherDriver
+  pattern) — dawn `MarketWalk` (to the Fisher, else the Farmer, alternating
+  by day parity; else meeting point; else skip and start the hearth early),
+  morning/afternoon `HearthLoop` (stand at the claimed smoker: swings, cosy
+  smoke, smoker sizzle with per-villager jitter, raw-in/cooked-out held-item
+  honesty from what the stores actually hold, one conversion per ~400t
+  cycle), midday `MealDisplay` (carry the latest dish to the meeting point,
+  else beside the smoker, else skip — displayed, never offered). Deposit is
+  implicit: the conversion is stores-atomic, so there is no carry-home leg.
+  Degradations per the environment contract: no smoker → no hearth theater
+  and no cooking (the generic ambient fallback row is the job-site-beat
+  lane's to install when it lands); empty stores → stand at the cold smoker,
+  no swings, hand empty.
+- **Tests** — 13 new JUnit (conversion invariants + conservation property +
+  plan/schedule fallbacks; 75 total green) and 6 new GameTests (role install,
+  sell-raw→dishes-in-offers end to end through a real `notifyTrade`, buy
+  payout ≤ budget, hearth beat converts with honest held item + clean
+  release, empty-stores skip, no-meeting-point display fallback; 28 total
+  green). FD/Aquaculture are not on the test classpath, so dish offers assert
+  at the registry-free `OfferSpec` layer.
+- **Verified live** (2026-07-10, :25900 test server, hearthfolk-only jar) —
+  summoned butcher → village discovered (treasury 16, budget 8) → 8 buy
+  offers totalling exactly the budget → sold 32 raw over real trades →
+  **buy offers rebuilt to zero at exactly 8 emeralds spent** →
+  `/hearthfolk cook` day cooked 8 dishes (spring cap), stores total conserved
+  at 32 → offers rebuilt with 5 dish sells at scarcity pricing. Stores and
+  conversion are string-keyed, so the FD-less server exercises the full chain;
+  dish `MerchantOffer`s themselves need the full pack (ids verified against
+  the pack's jars). Test server left running for a feel pass.
+- **`/hearthfolk cook`** — debug command running one closed-form butcher
+  cook-day at the caller's village, the RCON window past the proximity gate.
+
 ## Next up (resume here)
 
 1. **WORK theater — visual beats** (Farmer) — walk/tend/fireside pathfinding.

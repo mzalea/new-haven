@@ -44,6 +44,10 @@ public final class RoleInstaller {
     public static final ResourceLocation FISHER = HearthfolkMod.rl("fisher");
     public static final int FISHER_VERSION = 1;
 
+    /** §5.1: `minecraft:butcher` carries the role; the smoker POI is untouched. */
+    public static final ResourceLocation BUTCHER = HearthfolkMod.rl("butcher");
+    public static final int BUTCHER_VERSION = 1;
+
     private RoleInstaller() {}
 
     /**
@@ -75,6 +79,9 @@ public final class RoleInstaller {
         } else if (profession == VillagerProfession.FISHERMAN) {
             roleId = FISHER;
             roleVersion = FISHER_VERSION;
+        } else if (profession == VillagerProfession.BUTCHER) {
+            roleId = BUTCHER;
+            roleVersion = BUTCHER_VERSION;
         } else {
             return; // professions without a role stay pure vanilla (§3.2)
         }

@@ -7,6 +7,8 @@ import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.role.StockTables;
+import com.newhaven.hearthfolk.role.butcher.ButcherTheater;
+import com.newhaven.hearthfolk.role.butcher.ButcherWork;
 import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -100,9 +102,20 @@ public final class TheaterDriver {
                 } else {
                     // Waking from hibernation: fast-forward the unwatched gap in
                     // closed form (§3.6), then switch to theater fidelity.
+                    long gapDays = currentDay - dayBefore;
                     village.reconcileTo(currentDay, survey, season, LedgerConfig.DEFAULT,
                             StockTables.sells(RoleInstaller.FARMER.getPath()));
                     village.setAwake(true);
+                    // The Butcher's asleep days resolve the same stores-consuming
+                    // conversion the awake hearth performs, closed-form (§5.1.2).
+                    // Gated on a claimed smoker, matching the awake theater's gate.
+                    if (gapDays > 0) {
+                        int butchers = countWorkingButchers(level, village);
+                        if (butchers > 0 && ButcherWork.resolveAsleepDays(
+                                village, season, gapDays, butchers) > 0) {
+                            dirty = true;
+                        }
+                    }
                 }
                 if (village.economy().lastSimulatedDay() > dayBefore) {
                     dirty = true;
@@ -124,6 +137,20 @@ public final class TheaterDriver {
         if (dirty) {
             registry.setDirty();
         }
+    }
+
+    /** Butchers in the leash with a claimed smoker — the asleep cook capacity. */
+    private static int countWorkingButchers(ServerLevel level, Village village) {
+        int count = 0;
+        AABB leash = new AABB(village.center()).inflate(village.radius());
+        for (Villager villager : level.getEntitiesOfClass(Villager.class, leash)) {
+            if (villager.getData(HearthfolkAttachments.ROLE_STATE)
+                    .isInstalled(RoleInstaller.BUTCHER, RoleInstaller.BUTCHER_VERSION)
+                    && ButcherTheater.jobSite(level, villager).isPresent()) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static boolean hasNearbyPlayer(ServerLevel level, Village village) {

@@ -1,0 +1,25 @@
+{
+  "role": "butcher",
+  "sells": [
+    { "item": "farmersdelight:fish_stew",      "weight": 2, "batch_size": 1, "base_price": 4 },
+    { "item": "farmersdelight:baked_cod_stew", "weight": 2, "batch_size": 1, "base_price": 4 },
+    { "item": "farmersdelight:grilled_salmon", "weight": 2, "batch_size": 1, "base_price": 3 },
+    { "item": "farmersdelight:barbecue_stick", "weight": 1, "batch_size": 1, "base_price": 3 },
+    { "item": "farmersdelight:bacon_and_eggs", "weight": 1, "batch_size": 1, "base_price": 4 },
+    { "item": "farmersdelight:mutton_wrap",    "weight": 1, "batch_size": 1, "base_price": 4 }
+  ],
+  "buys": [
+    { "item": "minecraft:cod",      "weight": 2, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:salmon",   "weight": 2, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:beef",     "weight": 2, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:porkchop", "weight": 2, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:mutton",   "weight": 2, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:chicken",  "weight": 2, "batch_size": 4, "base_price": 1 },
+    { "item": "aquaculture:atlantic_cod",     "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "aquaculture:atlantic_herring", "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "aquaculture:rainbow_trout",    "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "aquaculture:carp",             "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "aquaculture:perch",            "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "aquaculture:catfish",          "weight": 1, "batch_size": 4, "base_price": 1 }
+  ]
+}

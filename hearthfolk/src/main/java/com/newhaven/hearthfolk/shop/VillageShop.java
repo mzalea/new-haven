@@ -75,7 +75,10 @@ public final class VillageShop {
                 village.stores().view(), table, stockCap, village.economy().tier()));
         // Buy-offers are role-specific and data-driven: a role's file supplies a
         // treasury-funded emerald faucet (§4.1.1) only if it has a buy list. The
-        // Farmer does; producer roles like the Fisher sell only (empty buys).
+        // Farmer buys crops and the Butcher buys raw meats and fish — the
+        // headline faucet (§5.1.1); producer roles like the Fisher sell only
+        // (empty buys). All buy lists draw on the same treasury-funded daily
+        // budget, so the village-level cap holds however many roles buy.
         StockTable buys = StockTables.buys(rolePath);
         if (!buys.entries().isEmpty()) {
             specs.addAll(OfferBuilder.buildBuys(buys, village.buyBudgetToday(config)));
