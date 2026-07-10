@@ -30,7 +30,25 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-*(empty — nothing waiting)*
+### feat/hearthfolk-shepherd — queued 2026-07-10
+- Delivers: launch-roster Shepherd working role (spec §5.2 / behaviors §3.4) —
+  real cap-gated breeding + real shearing in the pen/leash, wool/leather/mutton
+  to stores, the absorbed Leatherworker installs the same role; MVP standing
+  beats, every world-feature dependency a predicate with fallbacks.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: lane-reported 80+ JUnit green (ShepherdPlan + ShepherdBreeding cap
+  property test over 50k states) and 30 GameTests green (8 new: install+absorbed
+  Leatherworker, real shear banks wool, breed-under-cap spawns a lamb + spends
+  feed, breed-refused-at-cap, mixed sheep+cow flock breeds a same-species pair,
+  no-animals degrade to the job-site beat, deposit, fence-pen detect/fallback).
+- Needs captain: RCON flock smoke (`scripts/hearthfolk-shepherd-smoke.sh`) is
+  written + compile-clean but not run — the shared :25900 server is single-tenant
+  and currently held by the butcher lane; run it on an exclusive server (the
+  headless GameTests already cover the same shear/breed/deposit effects).
+  Non-blocking. Ledger reconcile stays Farmer-centric (village-wide production
+  term uses FarmerStock); shepherd deposits are banked honestly on top, same
+  shape as the Fisher — a known pre-existing limitation, not this lane's.
+- Status: queued
 
 
 ## Landed
