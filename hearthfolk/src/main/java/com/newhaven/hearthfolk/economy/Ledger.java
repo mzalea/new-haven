@@ -3,8 +3,12 @@ package com.newhaven.hearthfolk.economy;
 /**
  * The conserved daily ledger (spec §3.5). One pure function resolves one day;
  * {@link #resolveDays} fast-forwards a hibernation gap in closed form (§3.6).
- * The same code path runs whether the day was performed as visible theater or
- * resolved abstractly — that identity is the honesty guarantee (§9.1).
+ * Both fidelities settle through the same day arithmetic and read the same
+ * real input (the planted-field survey); they differ only in where production
+ * comes from — abstract days compute the expected value in closed form, while
+ * theater days ({@link #resolveTheaterDay}) take production as the crops the
+ * workers actually harvested and banked. Consistent numbers from the same
+ * real fields is the honesty guarantee (§3.6/§9.1).
  *
  * <p>Order of a day: traveler trickle → production → consumption → surplus to
  * stands (capped, full stock halts production) → deficit covered from stock then
@@ -25,6 +29,25 @@ public final class Ledger {
 
     public static DayResult resolveDay(VillageEconomy econ, EnvironmentSurvey survey,
                                        Season season, LedgerConfig config) {
+        int produced = CapacityCurve.dailyYield(survey, season.yieldMultPercent(), config);
+        return resolveDayProducing(econ, survey, config, produced);
+    }
+
+    /**
+     * Resolve one day at theater fidelity (§3.6): production already happened
+     * for real — the deposit beat banked actual harvests into the stores as
+     * they occurred — so the closed-form production term is zero here. The
+     * trickle, consumption, imports, and caps settle exactly as on an abstract
+     * day. Running the formula on top of live deposits would count the same
+     * harvest twice.
+     */
+    public static DayResult resolveTheaterDay(VillageEconomy econ, EnvironmentSurvey survey,
+                                              LedgerConfig config) {
+        return resolveDayProducing(econ, survey, config, 0);
+    }
+
+    private static DayResult resolveDayProducing(VillageEconomy econ, EnvironmentSurvey survey,
+                                                 LedgerConfig config, int produced) {
         int stockCap = config.stockCap(econ.tier());
 
         // 1. Traveler trickle — a top-up toward the floor, not an emerald pump.
@@ -36,8 +59,8 @@ public final class Ledger {
         }
         int treasury = econ.treasury() + trickleIn;
 
-        // 2. Production and 3. consumption.
-        int produced = CapacityCurve.dailyYield(survey, season.yieldMultPercent(), config);
+        // 2. Production (caller-supplied: closed-form or already-banked) and
+        // 3. consumption.
         int consumed = survey.population() * config.consumptionPerVillager();
 
         int food = econ.foodStock();

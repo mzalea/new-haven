@@ -40,6 +40,27 @@ it outranks dispatching new spike lanes.
   spring, known keys, FALL alias, unknown)
 - Needs captain: none
 - Status: queued
+### feat/hearthfolk-env-survey — queued 2026-07-10
+- Delivers: §3.5 real environment survey + live on-wake reconcile (Farmer)
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 53 JUnit green, 21 GameTests green (4 new EnvSurveyGameTests)
+- Key changes: FarmlandSurvey scanner, Village survey cache (NBT-persisted),
+  TheaterDriver wires survey refresh + reconcileTo on wake; stale after 7 days
+- Needs captain: none
+- Status: queued
+
+### feat/hearthfolk-harvest-coupling — queued 2026-07-10
+- Delivers: the 2026-07-10 farming ruling — capacity gated on planted crops,
+  awake days bank real harvests (no closed-form double count), §3.6 honesty
+  wording + client-posture docs propagated. **Land after
+  feat/hearthfolk-env-survey** (this branch contains it).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 60 JUnit green, 22 GameTests green (planted-gate + awake-day
+  banking tests added)
+- Needs captain: fidelity-divergence flags in `hearthfolk/NEEDS-CAPTAIN.md`
+  (uncapped awake deposits vs stockCap; awake rate vs perWorkerYieldCap) —
+  playtest observations, non-blocking
+- Status: queued
 
 ## Landed
 

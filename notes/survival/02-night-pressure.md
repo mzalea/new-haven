@@ -15,7 +15,7 @@ the failure mode to avoid is adding a tuning mod before we have evidence vanilla
 **The lever, when we need one, is data-driven scope — not global density.** Order of escalation:
 
 1. **NeoForge `biome_modifier` datapack** (built-in, zero mods): add/remove spawns per biome —
-   e.g. thin monsters near spawn-region coastal biomes, thicken them in Terralith cave biomes.
+   e.g. thin monsters near spawn-region coastal biomes, thicken them in final cave biomes.
 2. **In Control** (confirmed NeoForge 1.21.1, `1.21-10.2.x`): rule-based JSON conditions on
    light level, height, biome, distance-to-spawn — the surgical tool if we want "settled land is
    safe, wilderness/depth is not." Server-side, config-only.

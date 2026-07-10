@@ -45,6 +45,27 @@ public final class Village {
     private int buySpentToday;
     private long buyTrackingDay = Long.MIN_VALUE;
 
+    /**
+     * Cached environment survey (§3.5): refreshed on village wake and every
+     * {@value #SURVEY_INTERVAL_DAYS} days. Null until the first scan runs.
+     */
+    @Nullable
+    private EnvironmentSurvey cachedSurvey;
+    private long lastSurveyDay = Long.MIN_VALUE;
+
+    /** Days between scheduled re-surveys (weekly, spec §3.5). */
+    public static final int SURVEY_INTERVAL_DAYS = 7;
+
+    /**
+     * True while the village is at theater fidelity (§3.6): a player is inside
+     * the wake bubble and the deposit beat is banking real harvests, so day
+     * rollovers must not add closed-form production on top. Deliberately not
+     * persisted — after a restart the downtime is reconciled as a hibernation
+     * gap, which is the honest reading (no theater ran while the server was
+     * down).
+     */
+    private boolean awake;
+
     public Village(UUID id, BlockPos center, int radius, VillageEconomy economy) {
         this.id = id;
         this.center = center;
@@ -136,6 +157,33 @@ public final class Village {
     }
 
     /**
+     * Advance the ledger to {@code targetDay} at theater fidelity (§3.6): a
+     * player has been watching, so production was banked live by the deposit
+     * beat ({@link #depositToStores}) and each rolled day settles only the
+     * trickle, consumption, imports, and caps — no closed-form production
+     * (that would double-count the real harvest). No-op if already current.
+     */
+    public void reconcileAwakeTo(long targetDay, EnvironmentSurvey survey,
+                                 LedgerConfig config, StockTable table) {
+        long behind = targetDay - economy.lastSimulatedDay();
+        for (long i = 0; i < behind; i++) {
+            economy = Ledger.resolveTheaterDay(economy, survey, config).economy();
+        }
+        if (behind > 0) {
+            settleStores(table);
+        }
+    }
+
+    /** See {@link #awake} — theater-fidelity flag maintained by the driver. */
+    public boolean isAwake() {
+        return awake;
+    }
+
+    public void setAwake(boolean awake) {
+        this.awake = awake;
+    }
+
+    /**
      * Make the per-item stores agree with the ledger's aggregate food stock:
      * surplus is distributed into items by the role's table, deficit is drained
      * deepest-pile-first. Conservation: after this, {@code stores.total() ==
@@ -199,6 +247,26 @@ public final class Village {
         return Math.max(0, Math.min(economy.treasury(), capRemaining));
     }
 
+    // --- environment survey (§3.5) ------------------------------------------
+
+    /** True if the cached survey is absent or more than {@value #SURVEY_INTERVAL_DAYS} days old. */
+    public boolean isSurveyStale(long currentDay) {
+        return cachedSurvey == null || currentDay - lastSurveyDay >= SURVEY_INTERVAL_DAYS;
+    }
+
+    /** Store a freshly-scanned survey and record the day it was taken. */
+    public void updateSurvey(EnvironmentSurvey survey, long day) {
+        this.cachedSurvey = survey;
+        this.lastSurveyDay = day;
+    }
+
+    @Nullable
+    public EnvironmentSurvey cachedSurvey() {
+        return cachedSurvey;
+    }
+
+    // --- internal helpers ---------------------------------------------------
+
     /** Zero the daily buy spend when the ledger has rolled to a new day. */
     private void rollBuyDayIfNeeded() {
         long day = economy.lastSimulatedDay();
@@ -220,6 +288,14 @@ public final class Village {
         tag.putLong("lastDay", economy.lastSimulatedDay());
         tag.putInt("buySpent", buySpentToday);
         tag.putLong("buyDay", buyTrackingDay);
+        if (cachedSurvey != null) {
+            CompoundTag s = new CompoundTag();
+            s.putInt("capacity", cachedSurvey.producerCapacity());
+            s.putInt("workers", cachedSurvey.workers());
+            s.putInt("population", cachedSurvey.population());
+            tag.put("survey", s);
+            tag.putLong("surveyDay", lastSurveyDay);
+        }
         CompoundTag storesTag = new CompoundTag();
         for (Map.Entry<String, Integer> e : stores.view().entrySet()) {
             storesTag.putInt(e.getKey(), e.getValue());
@@ -241,6 +317,12 @@ public final class Village {
                 new VillageEconomy(tag.getInt("treasury"), tag.getInt("food"), tag.getLong("lastDay")));
         village.buySpentToday = tag.getInt("buySpent");
         village.buyTrackingDay = tag.contains("buyDay") ? tag.getLong("buyDay") : Long.MIN_VALUE;
+        if (tag.contains("survey")) {
+            CompoundTag s = tag.getCompound("survey");
+            village.cachedSurvey = new EnvironmentSurvey(
+                    s.getInt("capacity"), s.getInt("workers"), s.getInt("population"));
+            village.lastSurveyDay = tag.getLong("surveyDay");
+        }
         CompoundTag storesTag = tag.getCompound("stores");
         for (String itemId : storesTag.getAllKeys()) {
             int count = storesTag.getInt(itemId);

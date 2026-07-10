@@ -181,7 +181,7 @@ rare/exotic catch ─▶ only she can turn it into a signature buff dish
 ## 6. Seasons — the clock
 
 Serene Seasons runs the calendar. Season length, crop severity, launch timing, and
-the Better Days interaction are settled below; the Terralith biome-mapping pass is
+the Better Days interaction are settled below; the Still Life biome-mapping pass is
 the one open config job (blocked on lane 01).
 
 ### 6.1 Season length
@@ -259,7 +259,7 @@ the whole point of an ocean-to-plate pack.
 | Duplicate-food pass + raw→cooked gap (§3) | config / recipe tweaks / JEI hide | recipe sets |
 | Frost-kill (if no native toggle) (§6.2) | small custom datapack | Serene Seasons crop hooks |
 | Crop severity + Greenhouse Glass off (§6.2) | Serene Seasons config | Serene Seasons |
-| Serene Seasons Terralith biome mapping (§6.5) | season-mapping datapack | Serene Seasons, Terralith |
+| Serene Seasons Still Life biome mapping (§6.5) | season-mapping datapack | Serene Seasons, Still Life |
 | Better Days 25/10 day, `SEASON` mode off (§6.3) | Better Days config | Better Days |
 | Starting season = last day of winter (§6.4) | world-creation / RCON step | Serene Seasons |
 | Fish cook direct (no fillet) | KubeJS / config (shared w/ SEA_SPEC §8) | FD, Ocean's Delight |
@@ -306,7 +306,7 @@ the whole point of an ocean-to-plate pack.
 4. **Recipe book contract:** keep [RECIPE_BOOK.md](RECIPE_BOOK.md)
    aligned with SEA_SPEC's rare/`deep`/`exotic`/`cave`/`crate` cells so a hard-to-catch
    fish is also a worth-cooking gate. (Cross-lane authoring contract.)
-5. **Terralith season mapping:** blocked on lane 01 delivering the final seed/biome
+5. **Still Life season mapping:** blocked on lane 01 delivering the final seed/biome
    set before the §6.5 mapping pass can be finalized.
 6. **Duplicate-food scope:** decide which FD vs Let's Do (incl. Vinery) duplicates to
    hide/ignore for JEI without collapsing the raw→cooked value gap (§3).
