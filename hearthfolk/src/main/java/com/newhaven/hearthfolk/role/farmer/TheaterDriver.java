@@ -6,6 +6,7 @@ import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.role.butcher.ButcherTheater;
 import com.newhaven.hearthfolk.role.butcher.ButcherWork;
 import com.newhaven.hearthfolk.village.DayClock;
@@ -96,12 +97,14 @@ public final class TheaterDriver {
                     // Watched day rolled over: production was banked live by the
                     // deposit beat below — settle the rest of the day without the
                     // closed-form production term (ruling 2026-07-10 §1).
-                    village.reconcileAwakeTo(currentDay, survey, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+                    village.reconcileAwakeTo(currentDay, survey, LedgerConfig.DEFAULT,
+                            StockTables.sells(RoleInstaller.FARMER.getPath()));
                 } else {
                     // Waking from hibernation: fast-forward the unwatched gap in
                     // closed form (§3.6), then switch to theater fidelity.
                     long gapDays = currentDay - dayBefore;
-                    village.reconcileTo(currentDay, survey, season, LedgerConfig.DEFAULT, FarmerStock.TABLE);
+                    village.reconcileTo(currentDay, survey, season, LedgerConfig.DEFAULT,
+                            StockTables.sells(RoleInstaller.FARMER.getPath()));
                     village.setAwake(true);
                     // The Butcher's asleep days resolve the same stores-consuming
                     // conversion the awake hearth performs, closed-form (§5.1.2).
@@ -121,8 +124,9 @@ public final class TheaterDriver {
 
             AABB leash = new AABB(village.center()).inflate(village.radius());
             for (Villager villager : level.getEntitiesOfClass(Villager.class, leash)) {
-                if (villager.getData(HearthfolkAttachments.ROLE_STATE).role().isEmpty()) {
-                    continue; // vanilla villager — no custom theater
+                if (!villager.getData(HearthfolkAttachments.ROLE_STATE)
+                        .isInstalled(RoleInstaller.FARMER, RoleInstaller.FARMER_VERSION)) {
+                    continue; // only the Farmer runs the farm beat; other roles drive themselves
                 }
                 FarmPlan.Action action = FarmPlan.next(FarmWork.snapshot(villager, level, season));
                 if (FarmWork.run(villager, village, action) > 0) {

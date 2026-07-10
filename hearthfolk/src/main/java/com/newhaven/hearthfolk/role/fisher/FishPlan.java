@@ -1,5 +1,6 @@
 package com.newhaven.hearthfolk.role.fisher;
 
+import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.village.DayClock;
 
 /**
@@ -11,7 +12,13 @@ import com.newhaven.hearthfolk.village.DayClock;
  *
  * <p>Schedule (spec §4.2.1): dawn/morning/midday = fish, afternoon = deposit,
  * dusk = vanilla MEET, night = REST. Thunder overrides to go-home regardless of
- * time (§4.2.2). The Fisher is the year-round anchor — no winter idle.
+ * time (§4.2.2). The Fisher is the year-round anchor.
+ *
+ * <p>Winter override (§4.2.3): shorter hours — no dawn fishing (a late start)
+ * and a midday fire warm-up (idle, no fishing) — but he still works the MORNING
+ * and AFTERNOON bands, so the anchor keeps producing all winter. This is
+ * hardcoded here for now; when the generic {@code SeasonOverride} config
+ * machinery (behaviors note §5) lands, these winter rows lift into data.
  */
 public final class FishPlan {
 
@@ -37,13 +44,16 @@ public final class FishPlan {
         if (s.thunderstorm()) {
             return s.band() == DayClock.Band.NIGHT ? Action.REST : Action.IDLE;
         }
+        boolean winter = s.season() == Season.WINTER;
         return switch (s.band()) {
             case NIGHT -> Action.REST;
             case DUSK -> Action.GO_MEET;
             // Late afternoon is the scheduled deposit window.
             case AFTERNOON -> s.carriedCatch() > 0 ? Action.DEPOSIT_CATCH : Action.IDLE;
-            // Dawn, morning, midday: fish — or deposit early if the pack is full.
-            default -> workingHoursAction(s);
+            // Winter shortens hours: no dawn fishing, midday fire warm-up (§4.2.3).
+            case DAWN, MIDDAY -> winter ? Action.IDLE : workingHoursAction(s);
+            // Morning: fish year-round — or deposit early if the pack is full.
+            case MORNING -> workingHoursAction(s);
         };
     }
 

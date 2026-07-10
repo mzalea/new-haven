@@ -30,6 +30,53 @@ Escalations per the unattended-lane standing rules. Newest first.
    The spot memory lives in feat/hearthfolk-fisher-stagecraft (queued ahead).
    Walking to the Fisher himself reads the same from 20 blocks; upgrade to
    the real spot in the same follow-up as (4).
+## 2026-07-10 — no generic SeasonOverride machinery yet (Fisher winter rows hardcoded)
+
+The behaviors note §5 assumes all seasonal overrides ride "existing
+`SeasonOverride` config rows, not new code." That machinery does not exist — the
+codebase has only `SeasonBridge` (a season *read*), no override config system.
+The Fisher-stagecraft lane needed winter rows (§4.2.3: shorter hours + midday
+fire warm-up), so they are **hardcoded in `FishPlan`** for now: no dawn fishing,
+midday idle, still fishes morning + afternoon. Two things for the captain:
+
+1. **When to build the generic machinery.** Every role's winter row (§5 matrix)
+   wants it; building it once and lifting the Fisher's rows into data is the
+   clean path, but it's a chassis-level task nobody has scoped. Flag: do it as
+   its own lane before the next seasonal role, or keep hardcoding per role?
+2. **"Midday fire warm-up" has no real beat.** A campfire/fire POI is not
+   guaranteed (environment contract), so the warm-up is modeled as plain idle,
+   not a heat-seek to a fire. A real fireside beat is shared infrastructure
+   (Farmer winter, ambient/nitwit fireside-first also want it) — same "build it
+   once" question.
+
+Neither blocks launch: the Fisher still reads as the year-round anchor and
+production stays honest.
+## 2026-07-10 — stock-table JSON field names diverge from behaviors note §4
+
+The data-driven stock-table lane shipped a schema whose row fields are
+`{ item, weight, batch_size, base_price }` for both `sells` and `buys` — not
+the draft names in `notes/hearthfolk-behaviors-2026-07-10.md` §4
+(`sells: {item, price, restock_per_day}`, `buys: {item, price_each, daily_cap}`).
+
+Why: the runtime `StockTable.Entry` is `(itemId, weight, batchSize,
+baseBatchPrice)`, and the buy list (`FarmerBuy`) already reused that same
+four-field shape. The note's draft names predate looking at the real type and
+can't express `weight`/`batch_size`, so using them would have dropped numbers
+and changed the economy — which the lane brief forbids ("same numbers", "data
+files construct StockTable"). The faithful port therefore mirrors the actual
+runtime fields 1:1. `restock_per_day`/`daily_cap`/`price_each` have no runtime
+home today (restock is the deposit beat; the daily buy cap is enforced at the
+ledger via `buyBudgetToday`, not per item).
+
+`season_mult` is parsed and validated but **not applied** to the economy yet
+(applying it would change numbers, out of this lane's scope) — the schema
+carries it so future roles can express seasonal skew without a mod rebuild.
+
+No decision blocks anything; flagging because the shipped schema is the one the
+Butcher/future lanes will write against, and it differs from the cited note. If
+the captain wants the note's names (and a per-item `daily_cap` / `restock`
+semantics built to back them), that is a follow-up — say so and it's a small
+change to `StockCodec` plus the two data files.
 
 ## 2026-07-10 — fidelity divergences under the harvest-coupling ruling
 
