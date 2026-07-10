@@ -1,0 +1,20 @@
+{
+  "role": "butcher",
+  "sells": [
+    { "item": "farmersdelight:fish_stew",     "weight": 2, "batch_size": 1, "base_price": 4 },
+    { "item": "farmersdelight:baked_cod_stew", "weight": 2, "batch_size": 1, "base_price": 4 },
+    { "item": "farmersdelight:grilled_salmon", "weight": 2, "batch_size": 1, "base_price": 3 },
+    { "item": "farmersdelight:barbecue_stick", "weight": 1, "batch_size": 1, "base_price": 3 },
+    { "item": "farmersdelight:bacon_and_eggs", "weight": 1, "batch_size": 1, "base_price": 4 },
+    { "item": "farmersdelight:mutton_wrap",    "weight": 1, "batch_size": 1, "base_price": 4 }
+  ],
+  "buys": [
+    { "item": "minecraft:cod",      "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:salmon",   "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:beef",     "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:porkchop", "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:mutton",   "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:chicken",  "weight": 1, "batch_size": 4, "base_price": 1 }
+  ],
+  "season_mult": { "winter": 0.8 }
+}

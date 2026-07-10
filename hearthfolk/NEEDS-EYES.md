@@ -74,3 +74,40 @@ Op yourself if needed: `OPS=<yourname> docker compose -f compose.hearthfolk-test
   `VillagerBobberEntity` + client renderer reusing the vanilla bobber model — a
   separate follow-up lane, not a mixin. v1 ships particles + sound and does not
   need it; no eyes required until that lane is built.
+### Ambient job-site beat reads on a stock client — ready now
+- **Server half verified:** `AmbientBeatGameTests` (7/7 — swing, held item,
+  dusk release, winter fireside, POI skip, classifier, degraded cases) +
+  `AmbientBeatCodecTest`/`BeatScheduleTest`/`NitwitLeisureTest` (25 JUnit).
+- **Setup:** `./dev.sh deploy`, join `localhost:25900`, op yourself, then
+  spawn a professioned villager that has no working role and let it claim a
+  job site — e.g. a librarian (needs a lectern) or a mason (needs a
+  stonecutter). Stand a player within 48 blocks so the beat's driver runs.
+- **Look for two things, both unverified headless:**
+  1. **Held item** — does a *vanilla* villager render the row's main-hand item
+     (book for librarian, brick for mason) during its work band? Vanilla
+     villagers do not normally render hand items; this may show nothing on a
+     stock client. If it doesn't render, the swing+particle+sound still read —
+     flag it and we decide whether the held item is worth a client component.
+  2. **Particle + sound cadence** — enchant/page-turn (librarian), crit/
+     grindstone (mason), or the furnace-crackle fallback for anything else —
+     emitted at the job-site block, swing every 60–100 ticks, sound jittered
+     per villager. Two of the same profession must **not** clang in phase.
+- **Nitwit at-leisure:** with surface water nearby, a nitwit should loiter
+  facing the water (standing, no seat); near a working villager it should walk
+  over and watch. In a bare flat village it just wanders — verify nothing
+  errors or freezes.
+- **Known risk:** medium on the held-item render (see above); low on
+  particle/sound (plain server-side primitives).
+
+### Villager-owned fishing bobber renders — pending Fisher milestone
+- **Server half:** spike done (see spec §4.2.2) — a villager owner makes vanilla
+  discard the hook on tick 1, so it needs an owner-type mixin. Not built yet
+  (Fisher is milestone 2; Farmer is current).
+- **Setup (once the Fisher bobber lands):** `./dev.sh deploy`, join a stock
+  client, find a Fisher on a dock mid-cast.
+- **Look for:** the bobber entity + line rendering over the water.
+- **Known risk:** high. Prior art (Create Deployer) fails client-side with
+  "null is not a valid owner" → expect an invisible hook + a logged error, not a
+  crash. If it renders, that's the win; if not, we ship the fallback.
+- **If it fails:** the §4.2.2 particle/sound stagecraft ships regardless and
+  reads correctly from any dock-watching distance.

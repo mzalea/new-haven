@@ -51,6 +51,38 @@ it outranks dispatching new spike lanes.
 
 *(most recent first; keep the last ~20, older history lives in git)*
 
+### feat/hearthfolk-jobsite-beat — landed b498941 (2026-07-10)
+- Delivers: 48h launch / village living — the generic job-site ambient beat
+  (VILLAGE_MOD_IDEA.md §5.7) makes every professioned villager without a
+  working role visibly work (commute → swing → data-row particle/sound → held
+  item → dusk MEET), plus Nitwit at-leisure (waterside/work-watch/loiter
+  predicate chain) and the environment-contract degraded cases. No economy in
+  this tier. Server-driven, mixin-free. Also propagates the two captain rulings
+  into §5.7 (no assumed world features; sitting cut from the MVP).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 90 JUnit + 29 GameTests green in this worktree (25 JUnit + 7
+  GameTests new: codec parsing, schedule ranges/windowing, classifier, Nitwit
+  chain; professioned-no-role swings+holds at POI, dusk release, winter
+  fireside, no-POI clean skip, classifier routing, bare-village degraded cases).
+- Needs captain: none blocking. NEEDS-EYES: does a stock vanilla client render
+  a villager's main-hand held item, and how do particle/sound read at distance
+  (NEEDS-EYES.md, new entry). Theater is economy-free so correctness does not
+  depend on the answer.
+- Status: landed b498941
+
+### feat/hearthfolk-stock-data — landed bf5e8c2 (2026-07-10)
+- Delivers: 48h launch / village living — stock & buy tables move from code to
+  datapack (ruling 2026-07-10 §3.2), unblocking the Butcher lane and the
+  Fisher tackle-line decision without mod rebuilds.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 72 JUnit + 23 GameTests green locally; StockLoader logs
+  "loaded 2 stock table(s): [farmer, fisher]"; ported numbers identical to the
+  deleted `FarmerStock`/`FisherStock`/`FarmerBuy` constants.
+- Needs captain: one non-blocking note — schema uses runtime field names
+  (`weight`/`batch_size`/`base_price`) rather than behaviors-note §4's draft
+  names, to preserve the economy exactly (see `hearthfolk/NEEDS-CAPTAIN.md`).
+- Status: landed bf5e8c2
+
 ### feat/hearthfolk-roster-docs — landed ea6ff1b (2026-07-10)
 - Delivers: roster-ruling propagation — VILLAGE_MOD_IDEA.md §5 rebuilt as the
   locked two-tier roster with fleshed-out behaviors (Butcher/Shepherd/
