@@ -1,8 +1,11 @@
 # Spec — New Haven Villagers (working name: Hearthfolk)
 
 Server-driven NeoForge 1.21.1 mod (custom — not yet in [modlist.md](modlist.md)).
-**v1 is fully server-side — no client component** (see Law 6); the shop-stand
-block is parked on the deferred **Farmer's Market** branch (§6).
+**Predominantly server-side** (see Law 6; captain ruling
+[notes/hearthfolk-rulings-2026-07-10.md](notes/hearthfolk-rulings-2026-07-10.md) §2):
+the simulation core is server-side by nature and v1 ships no client content,
+but client-side additions are a legitimate spend when a beat earns them. The
+shop-stand block is parked on the deferred **Farmer's Market** branch (§6).
 Villagers with real daily work, visible stock, seasonal rhythm, and usefulness
 that scales with patronage rather than obligation. Downstream of
 [vision.md](vision.md); when a call is unclear, the vision is the tiebreaker.
@@ -42,19 +45,24 @@ These are hard rules. A feature that violates one gets cut or restructured.
    fully functional village: fair shops, lit streets, ambient life. Nothing
    decays or accrues negatively from being ignored.
 3. **Theater over ledger — but the ledger never lies.** Work near players is
-   visible: walking, sitting, placing, particles. Away from players, the same
-   economy resolves abstractly (§3.5–3.6) — lower fidelity, identical numbers.
+   visible and real: the tend beat actually harvests, the deposit beat banks
+   what was harvested. Away from players, the same economy resolves abstractly
+   (§3.5–3.6) — lower fidelity, consistent numbers from the same planted
+   fields (awake exact, asleep expected value; ruling 2026-07-10 §1).
    Simulation no one could witness is waste; arithmetic is free.
 4. **No death spirals.** Nothing breaks from a loop failing. Empty stores =
    thinner stock, never village decline. Nothing decays.
 5. **Convenient, never free.** The village makes tedious things convenient. It
    never beats player effort at valuable things. Prosperity plateaus by design.
-6. **Server-driven, server-only (v1).** All logic, tuning, economy math, and
-   behaviors live server-side; v1 registers **no client content at all**, so
-   the mod updates without touching clients. Everything visible rides vanilla
-   (poses, particles, anims, the vanilla trading screen). The one planned
-   exception — the shop-stand block, content-registration only — arrives with
-   the Farmer's Market branch (§6).
+6. **Server-driven, predominantly server-side** (ruling 2026-07-10 §2). The
+   simulation core — ledger, schedules, hibernation, reconcile — is
+   server-side by nature. Vanilla-client-safe theater primitives (poses,
+   particles, anims, the vanilla trading screen) stay the **default** because
+   they are cheap, not because client content is forbidden: the pack ships to
+   every client, so custom poses, models, UI, or sounds are legitimate options
+   when a beat earns them. Spend deliberately, and never require a client mod
+   for economic correctness. v1 happens to register no client content; the
+   shop-stand block arrives with the Farmer's Market branch (§6).
 7. **Tick budget is architecture.** Villages hibernate without a player audience.
    Custom AI runs only near players. Perf floor per config.md: GTX 1070 · Skylake
    quad-core (i5-6600K/i7-6700K) · 16 GB, with Create + Distant Horizons already
@@ -200,13 +208,15 @@ claim, and offer code. **Nothing in v1 may depend on a stand existing.**
 
 ### 3.5 Economy — ledger, treasury, prosperity
 
-The economy is a **conserved ledger**, not a simulation. Theater (§3.6) is how
-the ledger looks when someone is watching; absence resolves the same numbers
-in closed form. Honest input/output either way.
+The economy is a **conserved ledger**, not a simulation. When someone is
+watching, the day's production really happens — crops harvested, deposits
+banked (§3.6); absence resolves the expected value of the same fields in
+closed form. Honest input/output either way.
 
 **Daily ledger** (resolved at dawn, or per elapsed day on wake):
-- **Production:** each producer role contributes its capacity-derived
-  `dailyYield` (see Environment capacity below).
+- **Production:** watched, it is what the workers actually harvested and
+  deposited (ruling 2026-07-10 §1); unwatched, each producer role contributes
+  its capacity-derived `dailyYield` (see Environment capacity below).
 - **Consumption:** each villager consumes food units/day from village stores.
 - **Net surplus** → village stores (§3.3), capped by stock depth. **Full stock halts
   production** — the honest cap, performed as visible leisure days when
@@ -217,7 +227,9 @@ in closed form. Honest input/output either way.
 
 **Environment capacity — scarcity is real.** Daily yields are derived from a
 cached **environment survey** of actual world state, not constants:
-- Farmer capacity = hydrated farmland blocks within the village radius.
+- Farmer capacity = **planted** farmland blocks (a crop growing on the
+  farmland) within the village radius — a tilled-but-empty field is worth
+  zero (ruling 2026-07-10 §1).
 - Fisher capacity = open-water area/depth near the fishing spot.
 - Forester capacity = mature trees in grove memory within the leash.
 - `dailyYield = f(capacity) × seasonMult × workers`. Poor terrain = genuinely
@@ -264,14 +276,19 @@ custom breeding code.
 - Gate: custom activities require a player within **128 blocks** of village
   center (check cached per village, refreshed every ~100 ticks, not per
   villager). Outside it, villagers run pure vanilla AI.
-- **Two fidelities, one economy:** near players, villagers perform the day's
-  ledger entries as visible work (theater fidelity). Without an audience, the
-  ledger (§3.5) resolves per elapsed day in closed form (abstract fidelity) —
-  same production, consumption, caps, and treasury math. On wake, world state
-  (stores, food distribution) is set to what the ledger says, and
-  `lastSimulatedDay` advances.
-- The numbers are identical at both fidelities — that is the honesty
-  guarantee. Only the tick cost differs.
+- **Two fidelities, one economy:** near players, the day's production really
+  happens — the tend beat harvests and replants, the deposit beat banks the
+  actual haul, and the day settles with no closed-form production term on top
+  (theater fidelity). Without an audience, the ledger (§3.5) resolves per
+  elapsed day in closed form (abstract fidelity) — expected-value production
+  from the surveyed planted fields, same consumption, caps, and treasury
+  math. On wake, world state (stores, food distribution) is set to what the
+  ledger says, and `lastSimulatedDay` advances.
+- The two fidelities produce **consistent** numbers from the same real input
+  (the planted fields): awake is exact, asleep is the expected value — that is
+  the honesty guarantee (ruling 2026-07-10 §1). No crops planted → nothing
+  harvested and nothing yielded, at either fidelity. Only the tick cost
+  differs.
 
 ### 3.7 Seasons integration (Serene Seasons)
 
@@ -365,8 +382,14 @@ other roles are downhill.
    than rewriting; our layer adds the stores deposit, seasonal gating, and
    yield accounting on top.
 2. **`TendCrops`** — walk-target the memory, harvest into villager inventory
-   (vanilla behavior largely covers this; verify replant works for carrots/
-   potatoes/beetroot, extend if not), swing arm.
+   (vanilla behavior covers this; verified against the 21.1.235
+   `HarvestFarmland` sources: it replants from any inventory item tagged
+   `minecraft:villager_plantable_seeds` — wheat/beetroot seeds, carrots,
+   potatoes — needing only seeds in stock and `mobGriefing` on), swing arm.
+   Replanting — including spring replant after a frost-kill winter — is a
+   Farmer-role responsibility discharged by this reused behavior (ruling
+   2026-07-10 §1); a seedless village stays at zero until replanted, which is
+   acceptable (spring planting matters — verify in playtest).
 3. **`DepositToStores`** — inventory ≥ threshold or schedule slot ends → path
    to the job site, work anim, transfer sellables to village stores (keep seed
    reserve).
@@ -669,8 +692,10 @@ as property tests** (seeded/randomized operation sequences):
 - Items conserved: nothing created or destroyed outside production/consumption.
 - Zero-player village reaches steady state and holds it indefinitely.
 - No input sequence yields negative stock, dead villagers, or decay.
-- Four-seasons year resolves identically at theater vs. abstract fidelity
-  given the same event log (the honesty guarantee, executable).
+- Theater and abstract fidelities stay consistent: a harvest banked live plus
+  a theater-day settle lands on the same economy as the closed-form day that
+  computes the same production (the honesty guarantee, executable —
+  `liveDepositPlusTheaterDayMatchesAbstractDay`).
 
 ### 9.2 Integration — GameTests (headless server, CI gate)
 

@@ -9,10 +9,13 @@ flow in [DEV.md](DEV.md) + [TESTING.md](TESTING.md). Touches New Haven lanes 05
 
 v1 players buy from the villager's vanilla trading screen, backed by real
 per-village stores — offers rebuilt from stock on interact, remaining uses =
-stock/batch, items visibly sell out and restock (RuneScape-shop simple). v1 is
-fully server-side: **zero client content registers** (Law 6); the shop-stand
-chassis is parked in-tree behind `FarmersMarket.ENABLED` (always false in v1)
-for the Farmer's Market branch (spec §6).
+stock/batch, items visibly sell out and restock (RuneScape-shop simple). The
+posture is **predominantly server-side** (Law 6, ruling
+[notes/hearthfolk-rulings-2026-07-10.md](../notes/hearthfolk-rulings-2026-07-10.md)
+§2): v1 registers zero client content, but client-side additions are a
+legitimate deliberate spend when a beat earns them. The shop-stand chassis is
+parked in-tree behind `FarmersMarket.ENABLED` (always false in v1) for the
+Farmer's Market branch (spec §6).
 
 ## Built & verified
 
@@ -61,29 +64,43 @@ for the Farmer's Market branch (spec §6).
   (force one WORK eval past the proximity gate),
   `/hearthfolk offers <villager>`, `/hearthfolk trade <villager> <index>`
   (real `notifyTrade` path). These are the RCON smoke's window into the loop.
-- **Real environment survey** (`role/farmer/FarmlandSurvey`) — scans hydrated
-  farmland blocks (moisture=7) within the village radius (server-side, sync,
-  never per-tick). `Village` caches the result with a `lastSurveyDay` field
-  (persisted to NBT); `isSurveyStale()` triggers on first wake and every 7
-  days. `TheaterDriver` now refreshes the survey on wake and calls
-  `reconcileTo` with the live numbers, wiring the live on-wake reconcile
-  that was deliberately deferred until the survey was real (§3.5/§3.6).
-- **Tests green** — **53 JUnit tests** (`./dev.sh test`): ledger conservation
-  invariants (incl. `withBuy` food-in/emeralds-out clamp), `VillageStores` item
-  conservation under random op sequences, `OfferBuilder` never-oversell + price
-  monotonicity + buy-payout-never-exceeds-budget, FarmPlan, DayClock, FishPlan
-  (all §4.2 decision branches including thunder override + year-round anchor),
-  `EnvSurveyTest` (6 tests: capacity→yield pipeline, zero-capacity scarcity,
-  season scaling, survey validation).
+- **Real environment survey** (`role/farmer/FarmlandSurvey`) — scans
+  **planted** farmland blocks (a `minecraft:crops`-tagged crop on the
+  farmland; moisture irrelevant, ruling 2026-07-10 §1) within the village
+  radius (server-side, sync, never per-tick). A tilled-but-empty field is
+  worth zero capacity. `Village` caches the result with a `lastSurveyDay`
+  field (persisted to NBT); `isSurveyStale()` triggers on first wake and
+  every 7 days. `TheaterDriver` refreshes the survey on wake and reconciles
+  the ledger with the live numbers (§3.5/§3.6).
+- **Harvest-fed awake days** (ruling 2026-07-10 §1) — while a village is at
+  theater fidelity, production is what the tend beat actually harvested: the
+  deposit beat banks real inventory into the stores, and day rollovers settle
+  through `Ledger.resolveTheaterDay` / `Village.reconcileAwakeTo` (trickle,
+  consumption, imports, caps — **no closed-form production term**, which
+  would double-count the live deposits). `TheaterDriver` tracks the
+  fidelity with a non-persisted `Village.awake` flag: waking from hibernation
+  fast-forwards the gap in closed form, then switches to theater settling;
+  restarts reconcile downtime as hibernation (honest — no theater ran).
+  Awake is exact, asleep is expected value, both fed by the same planted
+  fields — the §3.6 honesty guarantee.
+- **Tests green** — **60 JUnit tests** (`./dev.sh test`): ledger conservation
+  invariants (incl. `withBuy` food-in/emeralds-out clamp, theater-day
+  no-formula-production, live-deposit + theater-day == abstract-day parity),
+  `VillageStores` item conservation under random op sequences, `OfferBuilder`
+  never-oversell + price monotonicity + buy-payout-never-exceeds-budget,
+  FarmPlan, DayClock, FishPlan (all §4.2 decision branches including thunder
+  override + year-round anchor), `EnvSurveyTest` (capacity→yield pipeline,
+  zero-capacity scarcity, season scaling, survey validation).
 - **§4.1 acceptance — automated** (`gametest/RoleGameTests`) — 8 tests: farmer
   death leaves the stores intact and a replacement joins the same village (no
   orphaned state, §4.1.5); cured (zombify round-trip) farmer reinstalls into the
   same village, no duplicate; wake reconciliation fast-forwards the ledger and
   settles `stores.total() == foodStock`; buy-offer faucet works and debits
-  treasury; deposit keeps seed reserve. **21/21 GameTests green** including the
-  3 Fisher tests and 4 new `EnvSurveyGameTests` (hydrated-farmland scan,
-  dry-farmland exclusion, live reconcile with real survey, stale-cache logic).
-  The death→replacement path is also in the RCON smoke.
+  treasury; deposit keeps seed reserve. **22/22 GameTests green** including the
+  3 Fisher tests and 5 `EnvSurveyGameTests` (planted-farmland scan,
+  bare-farmland zero capacity, live reconcile with real survey, awake-day
+  banking without formula yield, stale-cache logic). The death→replacement
+  path is also in the RCON smoke.
 - **Verified live** — `scripts/hearthfolk-smoke.sh` (RCON) **21/21**: summon
   farmer → village + empty stores discovered → 5 simulated ledger days stock
   the stores per the stock table → sell+buy offers rebuild (uses = stock/batch;
@@ -144,8 +161,8 @@ Pure decision core, stock table, deposit executor, role install, GameTests:
 
 ```sh
 cd hearthfolk
-./dev.sh test                 # 53 JUnit tests (economy, stores, offers, buys, FarmPlan, FishPlan, EnvSurvey)
-./dev.sh gametest             # 21 GameTests (Harness + RoleGameTests + FisherGameTests + EnvSurveyGameTests)
+./dev.sh test                 # 60 JUnit tests (economy, stores, offers, buys, FarmPlan, FishPlan, EnvSurvey)
+./dev.sh gametest             # 22 GameTests (Harness + RoleGameTests + FisherGameTests + EnvSurveyGameTests)
 ./dev.sh deploy               # build jar + start test server on :25900
 ./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
 ```
