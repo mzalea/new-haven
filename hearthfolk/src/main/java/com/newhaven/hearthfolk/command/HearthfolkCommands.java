@@ -13,6 +13,11 @@ import com.newhaven.hearthfolk.role.farmer.FarmSnapshot;
 import com.newhaven.hearthfolk.role.farmer.FarmWork;
 import com.newhaven.hearthfolk.role.farmer.FarmerStock;
 import com.newhaven.hearthfolk.role.farmer.SeasonBridge;
+import com.newhaven.hearthfolk.role.shepherd.FlockSurvey;
+import com.newhaven.hearthfolk.role.shepherd.ShepherdBreeding;
+import com.newhaven.hearthfolk.role.shepherd.ShepherdPlan;
+import com.newhaven.hearthfolk.role.shepherd.ShepherdSnapshot;
+import com.newhaven.hearthfolk.role.shepherd.ShepherdWork;
 import com.newhaven.hearthfolk.shop.OfferSpec;
 import com.newhaven.hearthfolk.shop.VillageShop;
 import com.newhaven.hearthfolk.village.Village;
@@ -88,7 +93,10 @@ public final class HearthfolkCommands {
                                                 .executes(HearthfolkCommands::carry)))))
                 .then(Commands.literal("work")
                         .then(Commands.argument("villager", EntityArgument.entity())
-                                .executes(HearthfolkCommands::runWork)));
+                                .executes(HearthfolkCommands::runWork)))
+                .then(Commands.literal("shepherd")
+                        .then(Commands.argument("villager", EntityArgument.entity())
+                                .executes(HearthfolkCommands::runShepherd)));
         event.getDispatcher().register(root);
     }
 
@@ -255,6 +263,64 @@ public final class HearthfolkCommands {
                 "work band=%s season=%s action=%s deposited=%d stores total=%d",
                 snapshot.band(), season, action, deposited, village.stores().total()));
         return deposited;
+    }
+
+    /**
+     * Run one Shepherd flock beat for a villager, bypassing the hibernation
+     * proximity gate and the driver's shear/breed cooldowns (RCON has no player
+     * entity). Surveys the flock in the leash (detecting a fence pen if present),
+     * evaluates the {@link ShepherdPlan}, and executes the shear/breed/deposit
+     * effect — the RCON window into the §5.2 flock loop.
+     */
+    private static int runShepherd(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        Villager villager = villagerArg(ctx);
+        if (villager == null) {
+            return 0;
+        }
+        Village village = VillageRegistry.get(level)
+                .findContaining(villager.blockPosition()).orElse(null);
+        if (village == null) {
+            source.sendFailure(Component.literal("[hearthfolk] villager is in no village"));
+            return 0;
+        }
+        Season season = SeasonBridge.current(level);
+        BlockPos jobSite = villager.blockPosition();
+        FlockSurvey.Flock flock = FlockSurvey.scan(level, jobSite, 16,
+                FlockSurvey.detectPen(level, jobSite, FlockSurvey.PEN_MAX_RADIUS));
+        ShepherdSnapshot snapshot = ShepherdWork.snapshot(villager, level, season, flock);
+        ShepherdPlan.Action action = ShepherdPlan.next(snapshot);
+
+        String effect;
+        boolean dirty = false;
+        switch (action) {
+            case SHEAR_FLOCK -> {
+                int wool = ShepherdWork.shearNearest(villager, flock, level);
+                dirty = wool > 0;
+                effect = "sheared wool=" + wool;
+            }
+            case TEND_FLOCK -> {
+                boolean bred = ShepherdWork.tryBreed(villager, village, flock, level, season,
+                        ShepherdBreeding.DEFAULT_CAP);
+                dirty = bred;
+                effect = "bred=" + bred + " feed=" + village.stores().count("minecraft:wheat");
+            }
+            case DEPOSIT -> {
+                int deposited = ShepherdWork.deposit(villager, village);
+                dirty = deposited > 0;
+                effect = "deposited=" + deposited;
+            }
+            default -> effect = "(no economy effect)";
+        }
+        if (dirty) {
+            VillageRegistry.get(level).setDirty();
+        }
+        reply(source, String.format(
+                "shepherd band=%s season=%s flock=%d penned=%b action=%s %s stores total=%d",
+                snapshot.band(), season, flock.count(), flock.penned(), action, effect,
+                village.stores().total()));
+        return dirty ? 1 : 0;
     }
 
     // --- helpers -------------------------------------------------------------
