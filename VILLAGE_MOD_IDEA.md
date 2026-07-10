@@ -27,7 +27,7 @@ Later sections remain design, not commitment.
   vanilla-`MerchantOffers`-based.
 - **Structure-mod villages already curated.** Tidal Towns, Towns & Towers,
   Villages & Pillages, Ribbits, and Repurposed Structures settlements exist and are
-  density-tuned down via Lithostitched (config.md). The mod must work in all of them
+  density-tuned down via pack config/datapack (config.md). The mod must work in all of them
   with zero per-mod integration.
 
 ---
@@ -600,16 +600,15 @@ including existing saves and unfiltered structure-mod villages.
   hamlet, bluff refuge).
 - **MVP is filtering, not generating:** widen structure-set spacing (rarity —
   partially a pack-config task already) + a site-quality filter on existing
-  village structure sets, ideally via Lithostitched placement modification so
-  Tidal Towns / Towns and Towers / Villages & Pillages pass through the same
-  scoring. No custom structures in v1.
+  village structure sets so Tidal Towns / Towns and Towers / Villages & Pillages
+  pass through the same scoring. No custom structures in v1.
 - **Rejection-extinction guard:** `random_spread` cells that fail the filter
   spawn nothing — no free retry. Mitigate: rejection *is* the rarity knob
   (tune spacing so post-filter density lands right), within-cell candidate
   scan (score several positions, take best), relaxing threshold (barely-
   viable hamlet beats an empty cell). Watch `/locate` / explorer-map cost
   with sparse sets.
-- **Terrain is the defense system:** scoring harvests Tectonic's ridges,
+- **Terrain is the defense system:** scoring harvests the final worldgen's ridges,
   fjords, and bluffs — the structural answer to the no-guards cut.
 - **Later, not now:** settlement archetypes (site score weights which village
   variant spawns), custom structures, road/travel-logic scoring.

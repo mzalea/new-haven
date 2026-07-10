@@ -50,14 +50,10 @@ them, but survival decisions depend on them.
 | No Night Skip | Lane 03 Cooking & Seasons | Nights retain time pressure | Good fit if nights are tense but not oppressive |
 | Better Days | Lane 03 / Lane 11 | Day-length lever: travel budget, workday rhythm, night pressure | Lane 03 owns season compatibility; Lane 11 owns pacing target |
 | AppleSkin | Lane 09 Client Performance / UX | Hunger/saturation visibility | Load-bearing for §5.3: saturation visibility is the entire UI of the food system |
-| Tectonic | Lane 01 Worldgen & Seed | Terrain as survival pressure: mountains, coasts, distance, caves | Do not add survival mods that flatten the need to read terrain |
-| Terralith | Lane 01 Worldgen & Seed | Biome variety, cave/terrain flavor, climate context | Survival tuning must respect Terralith biome mapping |
-| Terratonic | Lane 01 Worldgen & Seed | Makes Terralith fit Tectonic elevations | Relevant because terrain shape drives travel and exposure |
-| Climate Rivers | Lane 01 Worldgen & Seed | Climate-matched rivers and water routes | Supports navigation, fishing context, and biome believability |
-| Lithostitched / Biolith | Lane 01 Worldgen & Seed | Worldgen modifier and biome-placement foundation | Structure/biome tuning should use these instead of ad hoc hacks |
+| Still Life + Lithosphere | Lane 01 Worldgen & Seed | Terrain as survival pressure: mountains, coasts, distance, caves, climate-readable regions | Do not add survival mods that flatten the need to read terrain |
+| New Haven worldgen overlay | Lane 01 Worldgen & Seed | Final continent/island/climate tuning for the launch seed | Survival tuning must respect the frozen final seed/biome map |
 | Dynamic Trees | Lane 01 Worldgen & Seed | **Staple survival foundation:** living forests, growth, spread, whole-tree felling | Bread-and-butter world feel; owns forest recovery outright (§2.1) |
 | Dynamic Trees Plus | Lane 01 Worldgen & Seed | Dynamic cacti/mushrooms | Same compatibility check as Dynamic Trees |
-| Dynamic Trees - Terralith | Lane 01 Worldgen & Seed | Dynamic trees in Terralith biomes | Required for Dynamic Trees to stay foundational across the real biome set |
 | Distant Horizons | Lane 09 Client Performance / Lane 01 | Scale and exposure: players can see voyages, mountains, coasts, and weather coming | Survival pressure should use distance/terrain, not teleport friction |
 | Realistic Bees | World & Time | Light wilderness consequence | Already adds small natural danger without becoming combat content |
 | YUNG's Better Dungeons | Lane 05 Structures & Loot | PvE destination pressure | Keep as destination content, not constant overworld pressure |
@@ -99,9 +95,8 @@ Relevant worldgen survival shape:
 
 | Worldgen piece | Survival pressure it already provides |
 |----------------|----------------------------------------|
-| Tectonic | Real distance, ridges, coasts, caves, exposed travel |
-| Terralith / Terratonic | Biome mood, cave destinations, climate-readable terrain |
-| Climate Rivers | Navigation routes and climate-believable water |
+| Still Life + Lithosphere | Real distance, ridges, coasts, caves, exposed travel, biome mood, climate-readable terrain |
+| New Haven worldgen overlay | Tuned continent scale, island density, and launch-region climate |
 | Dynamic Trees stack | Living forests, meaningful woodcutting, settlement memory |
 | Serene Seasons | Seasonal pressure and winter scarcity |
 | Distant Horizons | The world reads as large enough that preparation matters |

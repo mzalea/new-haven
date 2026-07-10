@@ -1,6 +1,7 @@
 # New Haven Agent Guide
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-10: Lane 01 cleanup — retired the old Tectonic/Terralith/Terratonic launch guidance from active docs; current worldgen path is Still Life + Lithosphere with `zz_new_haven_still_life_tuning` as the only seed-hunt tuning overlay.
 > 2026-07-08: Added VillageEconomyTest.java — four named unit tests (plus negativeFoodSoldIsIgnored) verifying withTrade() guards: normal trade, oversell clamp, negative pay ignore, zero-trade identity, negative food-sold ignore. All 28 tests green.
 > 2026-07-07: Hearthfolk — fired the overnight Farmer brief on `feat/hearthfolk-farmer`: implemented buy-offers (§3.4/§4.1.1), the WORK deposit beat (FarmPlan-driven, hibernation-gated, §4.1.2), and §4.1 acceptance automation (farmer death / cure round-trip / wake reconcile). Smoke 21/21, 38 JUnit, GameTests compile-clean. Remaining Farmer work: visual theater (real-client pass) and the live on-wake reconcile trigger, both blocked on the unbuilt §3.5 environment survey — see hearthfolk/STATUS.md.
 > 2026-07-06: Hearthfolk — promoted a treasury-funded Farmer buy list (wheat/carrots/potatoes/beetroot) into v1 as the early-game emerald faucet (VILLAGE_MOD_IDEA.md §3.4/§4.1.1); buy volume capped by treasury, bought goods become resellable store stock.
