@@ -438,6 +438,14 @@ mixin-free, predominantly server-side:
   skip, brew credits stores, no-flora brews nothing, night-vision offer serves
   and trades back with the store id intact, potion store-id round-trip). Full
   suite green: 61 GameTests after merging current main.
+- **Deferred — glow-berry gather line.** The pack is cave-heavy (Alex's Caves,
+  Spelunkery) and behaviors §3.6 flags glow berries as a candidate, so a second
+  regrowing target (berrying cave vines, `CaveVines.BERRIES` → false on pick,
+  the vine intact and re-berrying) is warranted and its production shape is a
+  clean mirror of the sweet-berry path. Held back because the only honest test
+  places a persistent cave vine that bleeds across the radius-48 GameTest
+  arenas into the exact-zero `noFloraBrewsNothing` assertion — the cross-arena
+  isolation debt noted below. Land it together with a test-only leash bound.
 
 ## Next up (resume here)
 
