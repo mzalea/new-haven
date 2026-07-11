@@ -195,6 +195,37 @@ public class HomePairingGameTests {
     }
 
     /**
+     * The bed is killed out from under him: with the home POI gone the
+     * resident counts as bedless, so the pass re-pairs him onto whatever free
+     * bed remains instead of comparing distances against a phantom.
+     */
+    @GameTest(template = "arena")
+    public void destroyedBedRePairsToTheRemainingFreeBed(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
+        ServerLevel level = helper.getLevel();
+        Villager farmer = farmerWithJob(helper);
+        BlockPos farAbs = placeBed(helper, FAR_BED);
+        BlockPos nearAbs = placeBed(helper, NEAR_BED);
+        claimBed(helper, farmer, nearAbs);
+        RoleInstaller.install(level, farmer);
+        Village village = VillageRegistry.get(level)
+                .findContaining(farmer.blockPosition()).orElseThrow();
+        quarantineForeignBeds(level, village, Set.of(farAbs));
+
+        helper.setBlock(NEAR_BED, Blocks.AIR.defaultBlockState());
+
+        helper.assertValueEqual(BedPairingPass.run(level, village), 1, "re-paired residents");
+        helper.assertTrue(soleResident(helper, village).bedPos()
+                        .filter(farAbs::equals).isPresent(),
+                "resident with a destroyed bed did not re-pair to the remaining bed");
+        helper.assertTrue(farmer.getBrain().getMemory(MemoryModuleType.HOME)
+                        .map(GlobalPos::pos).filter(farAbs::equals).isPresent(),
+                "brain home memory did not move off the destroyed bed");
+        helper.assertTrue(poiOccupied(level, farAbs), "new bed's POI ticket not taken");
+        helper.succeed();
+    }
+
+    /**
      * The pairing survives the census/respawn (design §3 + §5): a re-paired
      * resident who dies comes back at the bed the pass chose, not the one he
      * was enrolled with.

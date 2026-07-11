@@ -75,9 +75,14 @@ public final class BedPairingPass {
                 continue;
             }
             entities.put(resident.residentId(), villager);
+            // A rostered bed only counts while its home POI still exists — a
+            // destroyed bed makes the resident bedless, so the pass re-pairs
+            // him instead of comparing distances against a phantom.
+            Optional<BlockPos> ownBed = resident.bedPos().filter(pos ->
+                    level.getPoiManager().exists(pos, type -> type.is(PoiTypes.HOME)));
             sleepers.add(new BedPairing.Sleeper(resident.residentId(),
                     toPos(resident.jobSitePos().get()),
-                    resident.bedPos().map(BedPairingPass::toPos)));
+                    ownBed.map(BedPairingPass::toPos)));
         }
 
         Optional<Double> meanBefore = meanBedToJobDistance(village);
