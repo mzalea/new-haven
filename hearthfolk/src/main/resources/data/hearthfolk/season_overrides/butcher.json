@@ -1,0 +1,7 @@
+{
+  "role": "butcher",
+  "seasons": {
+    "autumn": { "work_mult_percent": 120 },
+    "winter": { "work_mult_percent": 80 }
+  }
+}
