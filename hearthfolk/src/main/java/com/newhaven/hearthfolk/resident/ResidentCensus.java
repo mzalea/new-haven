@@ -17,6 +17,7 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.VillagerType;
 
 /**
  * The dawn/wake census (residents design §3): the synchronization pass that
@@ -188,6 +189,14 @@ public final class ResidentCensus {
                 BuiltInRegistries.VILLAGER_PROFESSION.get(resident.professionId());
         if (profession != null) {
             fresh.setVillagerData(fresh.getVillagerData().setProfession(profession));
+        }
+        // Appearance carry-over: the recast wears the enrolled biome-type skin
+        // (else the biome here decides, matching vanilla spawns).
+        VillagerType appearance = resident.appearanceType()
+                .map(BuiltInRegistries.VILLAGER_TYPE::get)
+                .orElseGet(() -> VillagerType.byBiome(level.getBiome(at)));
+        if (appearance != null) {
+            fresh.setVillagerData(fresh.getVillagerData().setType(appearance));
         }
 
         Resident recast = resident.respawned(fresh.getUUID());

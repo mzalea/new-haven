@@ -36,10 +36,11 @@ public final class ResidentRoster {
 
     /** Enroll a new resident at generation 1 and return the entry. */
     public Resident enroll(UUID entityUuid, ResourceLocation professionId,
+                           Optional<ResourceLocation> appearanceType,
                            ResourceLocation roleId, int roleVersion,
                            Optional<BlockPos> bedPos, Optional<BlockPos> jobSitePos) {
         Resident resident = Resident.enroll(UUID.randomUUID(), entityUuid,
-                professionId, roleId, roleVersion, bedPos, jobSitePos);
+                professionId, appearanceType, roleId, roleVersion, bedPos, jobSitePos);
         residents.put(resident.residentId(), resident);
         return resident;
     }

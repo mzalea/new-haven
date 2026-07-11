@@ -21,6 +21,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -47,7 +48,10 @@ public class ResidentGameTests {
 
     private static Villager roledFarmer(GameTestHelper helper, int x, int y, int z) {
         Villager villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(x, y, z));
-        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FARMER));
+        villager.setVillagerData(villager.getVillagerData()
+                .setProfession(VillagerProfession.FARMER)
+                // A non-default skin, so appearance carry-over is observable.
+                .setType(VillagerType.DESERT));
         return villager;
     }
 
@@ -100,6 +104,8 @@ public class ResidentGameTests {
         helper.assertValueEqual(fresh.blockPosition(), bedAbs.above(), "respawn position");
         helper.assertValueEqual(RoleInstaller.professionKey(fresh),
                 enrolled.professionId(), "respawn profession");
+        helper.assertValueEqual(fresh.getVillagerData().getType(), VillagerType.DESERT,
+                "respawn must carry the enrolled appearance type");
         helper.assertTrue(fresh.getData(HearthfolkAttachments.ROLE_STATE)
                         .isInstalled(RoleInstaller.FARMER, RoleInstaller.FARMER_VERSION),
                 "role not reinstalled on the respawned resident");

@@ -189,6 +189,8 @@ public final class RoleInstaller {
                 state = state.withResident(adopted.residentId(), adopted.generation());
             } else {
                 Resident enrolled = roster.enroll(villager.getUUID(), professionKey(villager),
+                        Optional.ofNullable(BuiltInRegistries.VILLAGER_TYPE
+                                .getKey(villager.getVillagerData().getType())),
                         roleId, roleVersion,
                         brainPos(villager, MemoryModuleType.HOME),
                         brainPos(villager, MemoryModuleType.JOB_SITE));
