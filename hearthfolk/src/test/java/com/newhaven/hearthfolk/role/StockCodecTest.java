@@ -102,6 +102,18 @@ class StockCodecTest {
     }
 
     @Test
+    void roleFieldMismatchFlagsOnlyARealDisagreement() {
+        // The loader keys by filename; a disagreeing `role` field is flagged.
+        assertEquals("farmer",
+                StockCodec.roleFieldMismatch(json("{ \"role\": \"farmer\" }"), "butcher").orElseThrow());
+        // Agreement, an absent field, and a mistyped field are all silent —
+        // structure errors are the row parser's business, not this check's.
+        assertTrue(StockCodec.roleFieldMismatch(json("{ \"role\": \"butcher\" }"), "butcher").isEmpty());
+        assertTrue(StockCodec.roleFieldMismatch(json("{ \"sells\": [] }"), "butcher").isEmpty());
+        assertTrue(StockCodec.roleFieldMismatch(json("{ \"role\": 7 }"), "butcher").isEmpty());
+    }
+
+    @Test
     void parsesAndValidatesSeasonMult() {
         RoleStock stock = StockCodec.parse(json("""
                 { "sells": [], "season_mult": { "winter": 0.8, "summer": -1 } }

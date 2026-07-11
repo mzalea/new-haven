@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,6 +50,22 @@ public final class StockCodec {
             Pattern.compile("(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+(?:#(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+)?");
 
     private StockCodec() {}
+
+    /**
+     * The loader keys tables by filename, not by the informational {@code role}
+     * field — a file whose field disagrees with its name is an authoring error
+     * about to feed the wrong villager. Returns the declared role when it is
+     * present and differs from {@code fileKey}; an absent or non-string field is
+     * not this check's business.
+     */
+    public static Optional<String> roleFieldMismatch(JsonObject root, String fileKey) {
+        JsonElement role = root.get("role");
+        if (role == null || !role.isJsonPrimitive() || !role.getAsJsonPrimitive().isString()) {
+            return Optional.empty();
+        }
+        return role.getAsString().equals(fileKey) ? Optional.empty()
+                : Optional.of(role.getAsString());
+    }
 
     /**
      * Parse one role stock file. {@code source} is a human-readable id used only

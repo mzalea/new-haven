@@ -9,6 +9,7 @@ import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -76,6 +77,19 @@ public final class RoleInstaller {
      */
     public static final ResourceLocation TINKER = HearthfolkMod.rl("tinker");
     public static final int TINKER_VERSION = 1;
+
+    /**
+     * Every installed role's path — the keys {@code stock_tables/<role>.json}
+     * files must use to be served ({@code StockLoader} warns on strays). Extend
+     * this alongside the role constant when a new role lands.
+     */
+    private static final Set<String> ROLE_PATHS = Set.of(
+            FARMER.getPath(), FISHER.getPath(), BUTCHER.getPath(), HERBALIST.getPath(),
+            SHEPHERD.getPath(), LUMBERJACK.getPath(), TINKER.getPath());
+
+    public static Set<String> rolePaths() {
+        return ROLE_PATHS;
+    }
 
     /**
      * Pathfinding range for roled residents (residents design §4): vanilla's

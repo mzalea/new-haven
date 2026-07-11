@@ -200,8 +200,9 @@ public final class ButcherTheater {
                               Season season, int elapsedTicks) {
         Optional<BlockPos> site = jobSite(level, butcher);
         if (site.isEmpty()) {
-            // No claimed smoker: no hearth theater, no cooking — the ambient
-            // fallback row is the job-site-beat lane's to install (§3.3).
+            // No claimed smoker: no hearth theater, no cooking. The generic
+            // JobSiteBeat can't stand in either — it anchors on the same
+            // JOB_SITE memory that is missing here (NEEDS-CAPTAIN Butcher 4).
             release(butcher);
             return false;
         }
