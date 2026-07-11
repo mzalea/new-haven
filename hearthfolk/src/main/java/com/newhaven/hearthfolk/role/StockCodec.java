@@ -4,9 +4,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,6 +54,22 @@ public final class StockCodec {
     private StockCodec() {}
 
     /**
+     * The loader keys tables by filename, not by the informational {@code role}
+     * field — a file whose field disagrees with its name is an authoring error
+     * about to feed the wrong villager. Returns the declared role when it is
+     * present and differs from {@code fileKey}; an absent or non-string field is
+     * not this check's business.
+     */
+    public static Optional<String> roleFieldMismatch(JsonObject root, String fileKey) {
+        JsonElement role = root.get("role");
+        if (role == null || !role.isJsonPrimitive() || !role.getAsJsonPrimitive().isString()) {
+            return Optional.empty();
+        }
+        return role.getAsString().equals(fileKey) ? Optional.empty()
+                : Optional.of(role.getAsString());
+    }
+
+    /**
      * Parse one role stock file. {@code source} is a human-readable id used only
      * in log messages (e.g. {@code "hearthfolk:farmer"}).
      */
@@ -72,9 +91,16 @@ public final class StockCodec {
             return out;
         }
         JsonArray rows = section.getAsJsonArray();
+        Set<String> seenItems = new HashSet<>();
         for (int i = 0; i < rows.size(); i++) {
             StockTable.Entry entry = parseRow(rows.get(i), key, i, source);
             if (entry != null) {
+                if (!seenItems.add(entry.itemId())) {
+                    // Kept, not skipped: two rows for one item may one day be a
+                    // real design; today it is almost certainly a copy-paste.
+                    LOGGER.warn("stock table {}: {}[{}] repeats item '{}'; both rows will serve",
+                            source, key, i, entry.itemId());
+                }
                 out.add(entry);
             }
         }

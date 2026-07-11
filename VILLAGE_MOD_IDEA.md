@@ -303,8 +303,11 @@ custom breeding code.
 - Soft dependency: reflect/`ModList.isLoaded` guard; without the mod, all
   season hooks resolve to a fixed "spring".
 - `SeasonHelper.getSeasonState(level)` read once per village per wake/day-roll,
-  cached. Roles consume via `SeasonOverride { scheduleSwap?, yieldMult,
-  behaviorSwaps[] }`.
+  cached. Roles consume the season-override data rows
+  (`data/hearthfolk/season_overrides/<role>.json`: `idle_bands` schedule
+  overrides + `work_mult_percent` production multiplier, read via
+  `SeasonOverrides` — behaviors note §5 has the schema). Seasonal logic beyond
+  that shape (action ordering, cooldown scaling) stays in role plan code.
 - **Day length:** the pack ships Better Days at 25-min day / 10-min night
   (SURVIVAL_SPEC §5.1), so schedules do not run on vanilla ticks. Route all
   schedule constants through one `DayClock` helper mapping

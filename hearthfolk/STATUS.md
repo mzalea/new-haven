@@ -43,8 +43,27 @@ Farmer's Market branch (spec §6).
   is still checked at offer-build time. A role with no file gets an empty table
   plus a logged warning — the village still runs, offers just absent. Each JSON
   row maps 1:1 onto `StockTable.Entry` (`item`/`weight`/`batch_size`/`base_price`),
-  so the file **is** the runtime table. Ships `farmer.json` (sells + buys) and
-  `fisher.json` (sells).
+  so the file **is** the runtime table. Ships all seven working-role files
+  (farmer, fisher, butcher, shepherd, lumberjack, herbalist, tinker) — no
+  in-code stock table remains. Authoring tripwires at load: a `role` field
+  disagreeing with the filename key, a file matching no installed role
+  (`RoleInstaller.rolePaths()`), and duplicate item rows all warn loudly.
+- **Data-driven season overrides** (`role/season/`, behaviors note §5) —
+  per-role seasonal rows live in `data/hearthfolk/season_overrides/<role>.json`,
+  loaded on the same reload lifecycle as the stock tables. Two expressible
+  override kinds: `idle_bands` (schedule — bands the role sits out that season)
+  and `work_mult_percent` (production multiplier, positive integer). Pure
+  `SeasonOverrideCodec` parser, bad row = logged + skipped; a role with no file
+  runs flat with one logged warning; role logic reads via
+  `SeasonOverrides.idles(...)` / `workMultPercent(...)`. Ships `fisher.json`
+  (winter: no dawn, idle midday), `butcher.json` (autumn 120 / winter 80 cook
+  mult), `herbalist.json` (spring 120 brew mult) — all pure lifts of the
+  previously hardcoded rows, parity-tested identical
+  (`SeasonOverrideParityTest`). Lumberjack/Shepherd seasonal logic stays in
+  plan code by design (action ordering / cooldown halving, not this shape).
+  The stock-table `season_mult` field remains dormant and separate: it is
+  typed for seasonal *stock/economy* skew, and giving it a second production
+  meaning would overload one field — the stock-table schema owns that axis.
 - **Buy-offers** (`shop/OfferBuilder#buildBuys`, buy list in `farmer.json`) — the
   §3.4/§4.1.1 emerald faucet: the Farmer's buy list (wheat/carrot/potato/beetroot)
   joins the same interact-time rebuild as items-for-emeralds offers. Uses are
@@ -181,11 +200,11 @@ the live-client visual pass are **deferred to NEEDS-EYES** — the shared
 `new-haven-hearthfolk-test` container was in use by another lane
 (`hearthfolk-farmer`) and is not this lane's to tear down.
 
-**Flagged (NEEDS-CAPTAIN):** the generic `SeasonOverride` config machinery
-(behaviors note §5) does not exist yet — the winter Fisher rows are hardcoded in
-`FishPlan` for now, to lift into data when that machinery lands. The "midday
-fire warm-up" is modeled as idle (no fire POI is guaranteed — environment
-contract); a real heat-seek awaits a shared fireside beat.
+The winter Fisher rows ride the season-override data
+(`data/hearthfolk/season_overrides/fisher.json`, see the season-overrides
+entry under Built & verified). The "midday fire warm-up" is modeled as idle
+(no fire POI is guaranteed — environment contract); a real heat-seek awaits a
+shared fireside beat (still flagged in NEEDS-CAPTAIN).
 
 ## Ambient tier — built (§5.7 generic job-site beat)
 
@@ -241,25 +260,28 @@ seasonMult)`; no raw input → no dishes.
   — pure, deterministic day planner: each dish declares its honest raw inputs
   (a grilled salmon needs salmon); a day round-robins the dish list consuming
   one raw unit per dish until `cookCap × seasonMult` (spring/summer 100%,
-  autumn 120% glut, winter 80% — hardcoded rows like the Fisher's until
-  `SeasonOverride` machinery exists) or the raw runs out. Conversion is 1:1
+  autumn 120% glut, winter 80% — rows ride
+  `data/hearthfolk/season_overrides/butcher.json`) or the raw runs out. Conversion is 1:1
   and stores-atomic, so `stores.total() == foodStock` holds at every instant —
   conservation by construction, property-tested over 500 random stores.
 - **Both fidelities, same arithmetic** — awake days convert one dish per
   hearth cycle as the theater performs it (`ButcherWork.cookOne`); on wake,
   `TheaterDriver` settles the hibernation gap with the identical closed form
   (`ButcherWork.resolveAsleepDays`), gated on butchers with a claimed smoker.
-- **The headline buy faucet** (`role/butcher/ButcherBuy` via the Farmer's
-  `OfferBuilder#buildBuys` machinery, not forked) — vanilla
+- **The headline buy faucet** (`stock_tables/butcher.json` buys, served via the
+  Farmer's `OfferBuilder#buildBuys` machinery, not forked) — vanilla
   cod/salmon/beef/porkchop/mutton/chicken plus a curated Aquaculture
   common-staple subset (no `#aquaculture:fish` tag exists, and
   `MerchantOffer` costs are per-item anyway — verified against
   Aquaculture-1.21.1-2.7.21; full 27-species enumeration would shred the
   daily budget split). Same village-level daily budget as the Farmer's list.
-- **Sell table** (`role/butcher/ButcherStock`) — six mid-tier FD dishes
+- **Sell table** (`stock_tables/butcher.json` sells) — six mid-tier FD dishes
   (fish_stew, baked_cod_stew, grilled_salmon, barbecue_stick, bacon_and_eggs,
   mutton_wrap), ids verified against FarmersDelight-1.21.1-1.3.2. No
-  signature/buff dishes (TABLE_SPEC: the cook is a player role).
+  signature/buff dishes (TABLE_SPEC: the cook is a player role). Both tables
+  are data-driven like every other stocked role: `ButcherStockParityTest`
+  pins the file's rows to the ported numbers, and a GameTest proves the
+  tables arrive through the real datapack reload.
 - **Beats** (`role/butcher/ButcherTheater` + `ButcherDriver`, FisherDriver
   pattern) — dawn `MarketWalk` (to the Fisher, else the Farmer, alternating
   by day parity; else meeting point; else skip and start the hearth early),
@@ -318,8 +340,9 @@ at the stump. Proves the Day Trip chassis and DT integration.
   `LocateGrove` survey → pure `LumberjackPlan` → execute.
 - **Seasonal schedule** (`LumberjackPlan`, §4.3.3) — spring plants first, autumn
   fells first, summer splits morning-fell/afternoon-plant, winter plants nothing
-  and only rare fells. Hardcoded like the Fisher's winter rows until the
-  `SeasonOverride` machinery (behaviors note §5) lands.
+  and only rare fells. Stays in plan code even now that the season-override
+  data machinery exists: this is action ordering, not the idle-band/multiplier
+  shape the data deliberately limits itself to.
 - **Honest awake/asleep split** (farming ruling §1) — awake deposits bank
   exactly the logs the real fell trip put in inventory; the asleep gap resolves
   closed-form in `TheaterDriver` (`LumberWork.resolveAsleepDays`), gated on the
@@ -559,6 +582,104 @@ mixin-free, predominantly server-side:
 - **Not this lane** — mourning/treasury consequences, home pairing (Lane B),
   brain schedules/panic (Lane C).
 
+## Cartographer — built (§5.5, sea charts — giving boats destinations)
+
+- **Role** — `minecraft:cartographer` carries it (`RoleInstaller`); one job:
+  sell sea charts. Buys nothing, produces nothing into stores — `VillageShop`
+  skips the stock-table path and builds chart offers live at interact.
+- **Chart targets are data** (`role/cartographer/ChartTarget`, `…Codec`,
+  `…Loader`, `…Targets`; `data/hearthfolk/chart_targets/*.json`) — structure
+  tag, emerald price, distance tier (`near`/`mid`/`far` → 50/100/150-chunk
+  default search radius, per-row override), decoration id, name key. Same
+  reload-listener doctrine as the stock tables. Launch rows: shipwrecks (8em,
+  near), coastal ocean ruins (14em, mid), ocean monuments (22em, far) — all
+  vanilla structure sets, present in the current worldgen.
+- **Offers** (`SeaChartOffers`) — vanilla exploration-map chain
+  (`findNearestMapStructure` → `MapItem.create` → `renderBiomePreviewMap` →
+  target decoration + name), so charts are real player-usable maps. Malformed
+  tag or nothing-in-range omits the offer cleanly — never an error.
+- **§5.5.2 locate cost — measured on :25900** (fresh natural-terrain world,
+  hearthfolk-only jar, vanilla structure spacing; RCON round-trip baseline
+  ~50 ms included in all numbers):
+  - Cold interact (3 locates + 3 map renders, synchronous): **~0.8–1.1 s** on
+    the server thread — locates ~100–200 ms each on first touch of an area,
+    map biome render ~145 ms per chart.
+  - Repeat locates after structure-start data caches: **~0 ms** over baseline.
+  - Warm interact: **~45 ms ≈ baseline** (zero measurable server cost).
+  - Consequences built in: `ChartLocateCache` memoizes the **built chart
+    stack** per village per target (found *and* not-found) — locate and render
+    run once, repeat interacts resell copies of the one cached map (no map-id
+    minting into world storage per interact). The remaining one-time cold cost
+    is amortized by `CartographerDriver`: one target pre-warmed per 10-tick
+    sample while a player is inside the wake bubble, so the trade screen never
+    pays it all at once. Pre-warm is GameTested (RCON has no nearby player, so
+    the live smoke exercises the interact-time fallback instead).
+  - **Caveat:** the pack's widened structure spacing is Lane 05's density
+    pass, which hasn't landed — these numbers are vanilla spacing. Re-measure
+    cold locate when Lane 05 lands; if it degrades badly the next lever is
+    pre-warming at village load instead of wake.
+- **Far-islands target set — verified, deferred** — current worldgen ships no
+  island-adjacent structure set beyond the ocean-ruin rows (the pack's
+  structure mods are Lane 05 plans, not landed data). Chart targets are data,
+  so adding the set later is a datapack row, no mod rebuild.
+- **`SurveyIdle` (MORNING)** — predicate chain (behaviors §1b): waterside
+  standing spot (Fisher's shape, no depth gate) → highest claimed job-site
+  perch → clean skip. Holds `minecraft:map`, horizon LookTarget, standing
+  only; spot cached per day per villager; winter reroutes to the job-site
+  beat. MIDDAY/AFTERNOON ride the shared ambient `JobSiteBeat` at the
+  cartography table (`ambient_beats/cartographer.json`: sparse `crit`,
+  `ui.cartography_table.take_result` — id verified in 1.21.1 registries).
+- **Verified** — 12 JUnit (codec shape + tier defaults, cache bounding) +
+  9 GameTests (role install, offer decorates a located structure with the
+  row's icon at the structure's coordinates, cache bounds repeat locates and
+  keeps one map id, missing/malformed set omits cleanly, pre-warm amortizes
+  one target per call, survey chain a/b/c + held-map hygiene). Live on
+  :25900: all three charts resolve on a fresh world (shipwreck 620 blocks,
+  ruin 604, monument 1680), decorated + named, cold/warm numbers above.
+  The two dry-village survey GameTests build a small direct `Village` so the
+  waterside scan stays inside the arena (cross-arena bleed, see Open threads).
+
+## Home pairing — built (residents design §5, Lane B)
+
+- **Pure core** (`resident/BedPairing`) — deterministic greedy sweep in roster
+  order: each resident with a job site takes the free bed nearest it, moving
+  only when the new bed is ≥ `IMPROVEMENT_THRESHOLD_BLOCKS` (4) closer than
+  his own — the anti-thrash bar. Vacated beds return to the pool mid-pass so
+  improvements cascade; the sweep repeats until quiescent and provably
+  terminates (every move beds a bedless sleeper once or shortens a bed→job
+  distance by ≥ the threshold). Exact ties (integer squared distances) break
+  toward the meeting point (bell POI, else village center), then lowest bed
+  position. Same input, same pairing; re-running plans nothing.
+- **Applier** (`resident/BedPairingPass`) — free pool = `PoiManager` HOME POIs
+  with `HAS_SPACE` in the leash, minus rostered beds: an ambient villager's
+  ticketed bed is never in the pool, so ambient claims are never evicted. Only
+  loaded, living residents re-pair (absent/zombified would be healed backwards
+  by the census). A rostered bed whose home POI is gone counts as bedless —
+  the kill-the-bed case re-pairs instead of comparing against a phantom. Moves
+  update roster + brain HOME memory + POI tickets together (old ticket
+  released, new one taken). Logs mean bed→job distance before/after per
+  village — the pairing quality metric.
+- **Hook** — census-adjacent in `TheaterDriver`, right after
+  `ResidentCensus.run` under the same once-per-ledger-day DAWN/wake gate, so
+  the census heals claims first and the pairing reconciles on healed truth.
+  Debug window: `/hearthfolk pair` (reports re-pair count + mean distances).
+- **Environment contract** — purely behavioral, no worldgen or structure
+  edits; works in whatever layout generated. No free beds or none meaningfully
+  closer → clean skip, sleeps where he already does.
+- **Verified** — 11 JUnit (nearest-bed, threshold boundary, convergence /
+  fixed point, no swap-loops, determinism + tie order, cascade, never-assign
+  claimed beds, clean skips, meeting-point tiebreak) + 5 GameTests (re-pair
+  moves roster/brain/POI together and is a fixed point, ambient bed never
+  evicted, bedless claims nearest, destroyed bed re-pairs to remaining bed,
+  pairing survives census respawn). **:25900 smoke (2026-07-11, fresh jar):**
+  natural claim adoption → baseline pair 0 re-paired (mean 3.0); bed
+  destroyed → re-pairs to remaining bed (3.0 → 11.3); bed rebuilt by the job
+  → re-pairs back (11.3 → 3.0); second pass 0 (fixed point); census after
+  pairing takes 0 corrective actions; kill → gen-2 respawn lands on the
+  paired bed.
+- **Not this lane** — house/structure concept, brain schedules (Lane C),
+  consequence layer.
+
 ## Next up (resume here)
 
 1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:
@@ -603,7 +724,7 @@ mixin-free, predominantly server-side:
 ```sh
 cd hearthfolk
 ./dev.sh test                 # JUnit (StockCodec, economy, stores, offers, buys, Farm/Fish/ButcherPlan, EnvSurvey, ShepherdPlan/Breeding, LumberjackPlan, LumberWork, TinkerForge)
-./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack + Tinker)
+./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack + Tinker + Residents + HomePairing)
 ./dev.sh deploy               # build jar + start test server on :25900
 ./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
 ```

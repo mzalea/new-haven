@@ -3,6 +3,7 @@ package com.newhaven.hearthfolk.role.butcher;
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.village.Village;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -199,8 +200,9 @@ public final class ButcherTheater {
                               Season season, int elapsedTicks) {
         Optional<BlockPos> site = jobSite(level, butcher);
         if (site.isEmpty()) {
-            // No claimed smoker: no hearth theater, no cooking — the ambient
-            // fallback row is the job-site-beat lane's to install (§3.3).
+            // No claimed smoker: no hearth theater, no cooking. The generic
+            // JobSiteBeat can't stand in either — it anchors on the same
+            // JOB_SITE memory that is missing here (NEEDS-CAPTAIN Butcher 4).
             release(butcher);
             return false;
         }
@@ -361,7 +363,7 @@ public final class ButcherTheater {
         if (lastDishId != null && village.stores().count(lastDishId) > 0) {
             return lastDishId;
         }
-        for (var entry : ButcherStock.TABLE.entries()) {
+        for (var entry : StockTables.sells(RoleInstaller.BUTCHER.getPath()).entries()) {
             if (village.stores().count(entry.itemId()) > 0) {
                 return entry.itemId();
             }

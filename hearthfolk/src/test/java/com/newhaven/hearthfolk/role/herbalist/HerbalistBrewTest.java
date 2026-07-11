@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.season.ShippedSeasonOverrides;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -13,6 +15,13 @@ import org.junit.jupiter.api.Test;
  * nothing combat.
  */
 class HerbalistBrewTest {
+
+    @BeforeAll
+    static void seedShippedSeasonData() {
+        // The spring mult rides data now (behaviors note §5); load the shipped
+        // file so these tests assert the rows the mod actually ships.
+        ShippedSeasonOverrides.seed("herbalist");
+    }
 
     @Test
     void zeroFloraBrewsNothingRegardlessOfSeason() {

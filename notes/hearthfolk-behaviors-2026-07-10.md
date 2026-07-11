@@ -71,8 +71,8 @@ professioned villager that has no working role; working roles override it.
    two smiths don't clang in phase.
 3. Hold the row's `held_item` for the whole band (equipment sync; restore
    empty hand outside WORK).
-4. Winter (via `SeasonOverride`): replace one work band with the shared
-   fireside idle. Dusk: release to vanilla MEET.
+4. Winter (via the §5 season-override data): replace one work band with the
+   shared fireside idle. Dusk: release to vanilla MEET.
 
 **Data row** (`data/hearthfolk/ambient_beats/<profession>.json`):
 
@@ -286,8 +286,39 @@ don't buy at all; too many faucets dilute the read of who-buys-what.
 
 ## 5. Seasonal override matrix (consolidated)
 
-All via `SeasonOverride` config rows, not new code. Serene Seasons through
+All via season-override data rows, not new code. Serene Seasons through
 `SeasonBridge` (null/unknown → SPRING).
+
+Schema (`data/hearthfolk/season_overrides/<role>.json`, loaded on server
+start and `/reload` like the stock tables; parsed by `SeasonOverrideCodec`,
+read via `SeasonOverrides`). A file states only its exceptions — an absent
+season means no idle bands and 100%:
+
+```json
+{
+  "role": "fisher",
+  "seasons": {
+    "winter": { "idle_bands": ["dawn", "midday"], "work_mult_percent": 80 }
+  }
+}
+```
+
+- `idle_bands` — lowercase `DayClock.Band` names the role sits out that
+  season (schedule overrides: the Fisher's shorter winter hours). Role logic
+  asks `SeasonOverrides.idles(role, season, band)`.
+- `work_mult_percent` — positive integer production multiplier (the
+  Butcher's autumn 120 / winter 80 cook mult). Role logic asks
+  `SeasonOverrides.workMultPercent(role, season)`; 100 = no override.
+- Malformed rows/bands/mults are logged and skipped, the rest of the file
+  survives; a role with no file runs flat with one logged warning.
+- New seasonal rows for the matrix below are data files plus a
+  `SeasonOverrides` read in the role's plan — not a mod rebuild. Shipped so
+  far: `fisher.json` (winter idle bands), `butcher.json` (cook mult),
+  `herbalist.json` (spring brew mult). The Lumberjack/Shepherd winter rows
+  stay in their plan code: their seasonal behavior is action ordering and
+  cooldown halving, which this shape deliberately does not express.
+- Distinct from the stock-table `season_mult` field, which is reserved for
+  seasonal *stock/economy* skew and stays dormant until something applies it.
 
 | Role | Spring | Summer | Autumn | Winter |
 |---|---|---|---|---|

@@ -6,6 +6,7 @@ import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.role.StockTable;
 import com.newhaven.hearthfolk.role.StockTables;
+import com.newhaven.hearthfolk.role.cartographer.SeaChartOffers;
 import java.util.ArrayList;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -70,6 +71,18 @@ public final class VillageShop {
         LedgerConfig config = LedgerConfig.DEFAULT;
         int stockCap = config.stockCap(village.economy().tier());
         String rolePath = state.role().orElse(RoleInstaller.FARMER).getPath();
+
+        // The Cartographer is a service, not a stores producer (spec §5.5): it
+        // sells no stored items, so it skips the stock-table path entirely (which
+        // would only warn on an empty table) and offers sea charts built live from
+        // structure locates instead. Buys nothing.
+        if (RoleInstaller.CARTOGRAPHER.getPath().equals(rolePath)) {
+            MerchantOffers cartOffers = villager.getOffers();
+            cartOffers.clear();
+            cartOffers.addAll(SeaChartOffers.build(level, villager, village));
+            return List.of();
+        }
+
         StockTable table = StockTables.sells(rolePath);
         List<OfferSpec> specs = new ArrayList<>(OfferBuilder.build(
                 village.stores().view(), table, stockCap, village.economy().tier()));

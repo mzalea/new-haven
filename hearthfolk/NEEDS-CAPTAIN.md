@@ -2,13 +2,28 @@
 
 Escalations per the unattended-lane standing rules. Newest first.
 
+## 2026-07-11 — Cartographer lane: tuning calls, none blocking
+
+1. **Chart prices vs. distance.** Launch rows: shipwreck 8em (found at 620
+   blocks on the test seed), coastal ruin 14em (604 blocks), monument 22em
+   (1680 blocks). Near/mid resolved at similar real distances, so the near/mid
+   price split is currently paying for structure kind more than voyage length.
+   Data-only tune (`data/hearthfolk/chart_targets/*.json`); suggest deciding in
+   the feel pass with Small Ships travel time in hand.
+2. **Locate-cost re-measure is chained to Lane 05.** Cold chart building
+   measured cheap-enough on vanilla spacing (~1 s once per village per session,
+   pre-warm amortized; STATUS.md has numbers). Lane 05's structure-spacing
+   density pass will widen ocean-structure spacing — re-measure then; the next
+   lever (pre-warm at village load) is noted in STATUS.md.
+
 ## 2026-07-10 — Butcher lane: tuning calls, none blocking
 
 1. **Aquaculture buy-list curation.** No `#aquaculture:fish` tag exists
    (verified against Aquaculture-1.21.1-2.7.21; the jar ships
    `#c:foods/raw_fish` with 27 species) and `MerchantOffer` costs are
    per-item, so the buy list enumerates. Full enumeration would split the
-   8-emerald daily budget into zero-use offers, so `ButcherBuy` carries the 6
+   8-emerald daily budget into zero-use offers, so the butcher buy list
+   (`stock_tables/butcher.json`) carries the 6
    vanilla staples (weight 2) + 6 curated Aquaculture common staples
    (atlantic_cod, atlantic_herring, rainbow_trout, carp, perch, catfish,
    weight 1). Which species deserve the faucet is a catch-matrix/roster call —
@@ -18,36 +33,40 @@ Escalations per the unattended-lane standing rules. Newest first.
    §8.2 placeholder). One village with both roles halves each faucet's
    effective volume. Fine at HAMLET; probably wants a bigger cap or per-role
    budgets once the headline faucet should feel generous. Playtest first.
-3. **Butcher season rows are hardcoded** (`ButcherCook.seasonMultPercent`:
-   autumn 120 / winter 80), same shape as the Fisher's winter handling — both
-   port to `SeasonOverride` config when that machinery gets built.
-4. **No-smoker fallback is deferred by design.** A butcher without a claimed
-   smoker runs no hearth theater and cooks nothing (production honestly
-   zero). The behaviors note's "falls back to the ambient furnace row" needs
-   the generic job-site beat from feat/hearthfolk-jobsite-beat (queued ahead);
-   wire the fallback in a follow-up once both lanes are on main.
+3. **Butcher season rows** — resolved 2026-07-11: the season-override lane
+   built the generic machinery and `ButcherCook.seasonMultPercent` now reads
+   `data/hearthfolk/season_overrides/butcher.json` (autumn 120 / winter 80,
+   parity-tested identical).
+4. **No-smoker fallback cannot be wired as specified** (verified 2026-07-11,
+   stock-unify lane, both prerequisite lanes on main). A butcher without a
+   claimed smoker has an empty `JOB_SITE` memory — and the generic
+   `JobSiteBeat` anchors its stand/swing/particles on that same `JOB_SITE`
+   memory, clean-skipping when it is absent (its own §1b contract). Routing
+   the no-smoker butcher through the fallback furnace row is therefore a
+   structural no-op: neither theater has an anchor. Making the behaviors
+   note's "falls back to ambient furnace row" real would need new anchor
+   semantics (e.g. scanning for an unclaimed smoker/furnace block), which is
+   a design call, not a wiring follow-up. Until then the honest behavior
+   stands: no smoker → vanilla AI, production zero.
 5. **MarketWalk targets the Fisher/Farmer villager, not `FISHING_SPOT`.**
    The spot memory lives in feat/hearthfolk-fisher-stagecraft (queued ahead).
    Walking to the Fisher himself reads the same from 20 blocks; upgrade to
    the real spot in the same follow-up as (4).
 ## 2026-07-10 — no generic SeasonOverride machinery yet (Fisher winter rows hardcoded)
 
-The behaviors note §5 assumes all seasonal overrides ride "existing
-`SeasonOverride` config rows, not new code." That machinery does not exist — the
-codebase has only `SeasonBridge` (a season *read*), no override config system.
-The Fisher-stagecraft lane needed winter rows (§4.2.3: shorter hours + midday
-fire warm-up), so they are **hardcoded in `FishPlan`** for now: no dawn fishing,
-midday idle, still fishes morning + afternoon. Two things for the captain:
-
-1. **When to build the generic machinery.** Every role's winter row (§5 matrix)
-   wants it; building it once and lifting the Fisher's rows into data is the
-   clean path, but it's a chassis-level task nobody has scoped. Flag: do it as
-   its own lane before the next seasonal role, or keep hardcoding per role?
-2. **"Midday fire warm-up" has no real beat.** A campfire/fire POI is not
-   guaranteed (environment contract), so the warm-up is modeled as plain idle,
-   not a heat-seek to a fire. A real fireside beat is shared infrastructure
-   (Farmer winter, ambient/nitwit fireside-first also want it) — same "build it
-   once" question.
+1. **Resolved 2026-07-11 (season-override lane):** the generic machinery
+   exists — `data/hearthfolk/season_overrides/<role>.json` (behaviors note §5
+   documents the schema), parsed by `SeasonOverrideCodec`, read via
+   `SeasonOverrides`, reloaded with the datapack. The Fisher's winter rows
+   (no dawn fishing, midday idle) and the Butcher's cook mult were lifted
+   into data at identical behavior (`SeasonOverrideParityTest` sweeps the
+   full matrix against the deleted constants). New seasonal rows are data
+   files plus a `SeasonOverrides` read in the role's plan.
+2. **Still open — "midday fire warm-up" has no real beat.** A campfire/fire
+   POI is not guaranteed (environment contract), so the warm-up is modeled as
+   plain idle, not a heat-seek to a fire. A real fireside beat is shared
+   infrastructure (Farmer winter, ambient/nitwit fireside-first also want it)
+   — build-it-once when a lane is scoped for it.
 
 Neither blocks launch: the Fisher still reads as the year-round anchor and
 production stays honest.

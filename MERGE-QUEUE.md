@@ -30,6 +30,84 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/hearthfolk-season-override — queued 2026-07-11
+
+- Delivers: launch roster / data-driven economy — the generic season-override
+  machinery (NEEDS-CAPTAIN 2026-07-10 flag, item 1). Per-role
+  `data/hearthfolk/season_overrides/<role>.json` rows (`idle_bands` schedule
+  overrides + `work_mult_percent` production mult), pure codec (bad row =
+  logged + skipped), datapack-reload lifecycle, read via `SeasonOverrides`.
+  Pure lift at identical behavior: Fisher winter bands (no dawn, idle midday),
+  Butcher cook mult (autumn 120 / winter 80), and Herbalist spring brew mult
+  (120) moved from constants to shipped data; `SeasonOverrideParityTest`
+  sweeps every season × band × carry/spot/thunder combination against the
+  deleted constants. Schema documented in behaviors note §5 + spec §3.7.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: full JUnit suite green (incl. 8 new codec tests + 3 parity
+  matrices); all 78 required GameTests passed, twice (after the core port and
+  after the Herbalist stretch).
+- Needs captain: none blocking. Notes: stock-table `season_mult` left dormant
+  on purpose (stock-skew semantics; stock-unify lane owns that schema);
+  Lumberjack/Shepherd seasonal logic stays in plan code (action ordering /
+  cooldown halving — not expressible in this shape without behavior change);
+  the brief expected feat/hearthfolk-stock-unify to land ahead of this lane
+  but it had not landed when this lane ran — built on merged main 271ec72,
+  expect a small Butcher-adjacent merge when both land.
+- Status: queued
+
+### feat/hearthfolk-stock-unify — queued 2026-07-11
+- Delivers: launch roster / data-driven economy — the Butcher, last in-code
+  holdout, now sells/buys from `data/hearthfolk/stock_tables/butcher.json`
+  through `StockTables` dispatch; `ButcherStock`/`ButcherBuy` deleted (closes
+  the residual follow-up from the Butcher landing 14f8f03). Same numbers:
+  `ButcherStockParityTest` pins the shipped file row-for-row to the deleted
+  constants; a new GameTest proves the tables arrive through the real datapack
+  reload (loader counts 7). Stretch: stock-table authoring tripwires
+  (StockLoader warns on a `role` field disagreeing with the filename key, on a
+  file matching no installed role, and on duplicate item rows — row-level
+  malformed-row logging already existed in StockCodec); spent
+  `notes/stock_tables_draft/` removed (both drafts superseded by loaded files).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 171 JUnit + 74 GameTests green. :25900 live smoke on this branch's
+  jar: summoned butcher → 8 buy offers from butcher.json (vanilla staples
+  weight-2 first, aquaculture staples after) → `stores add cod 8` → `cook`
+  converted 8 conserving totals → offers rebuilt with fish_stew/baked_cod_stew
+  sells at scarcity pricing. Test server left running on this jar.
+- Needs captain: stretch (a) refuted, not wired — a butcher without a claimed
+  smoker has an empty `JOB_SITE` memory and `JobSiteBeat` anchors on that same
+  memory, so the "ambient furnace row fallback" is structurally a no-op;
+  design call recorded in `hearthfolk/NEEDS-CAPTAIN.md` Butcher item 4. Also:
+  `.lane-brief.md` keeps leaking onto main (each lane commits its own brief
+  over the last — this lane hit a merge collision with it); consider
+  gitignoring it or moving briefs out of the tree.
+- Status: landed 68fad1f
+
+### feat/hearthfolk-cartographer — queued 2026-07-11
+- Delivers: launch roster working role — Cartographer sells sea charts
+  (spec §5.5, behaviors §3.8). Data-driven chart targets
+  (`data/hearthfolk/chart_targets/*.json`: structure tag, price, distance
+  tier → search radius) resolve through the vanilla exploration-map chain to
+  real decorated maps; launch rows shipwrecks/ocean-ruins/monuments (all
+  verified present in current worldgen). §5.5.2 locate cost bounded:
+  per-village cache memoizes the built chart stack (locate + ~145 ms biome
+  render run once, no per-interact map-id minting) and `CartographerDriver`
+  pre-warms one target per sample inside the wake bubble so the cold ~1 s
+  build never lands on trade-screen open. Missing/malformed sets omit the
+  offer cleanly. `SurveyIdle` MORNING beat (waterside → job-site perch →
+  clean skip, standing only, held map) + cartography-table ambient row;
+  `minecraft:cartographer` carries the role; buys nothing.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 179 JUnit + 81 GameTests green in this worktree after merging
+  current main (herbalist + tinker + residents) — 12 JUnit + 9 GameTests new
+  (chart decoration to the located coordinates, cache/map-id bounding,
+  degradation, pre-warm amortization, survey chain). Live on :25900 (fresh
+  natural-terrain world): all three charts resolve decorated + named; cold
+  interact ~0.8–1.1 s, warm ~45 ms ≈ RCON baseline; numbers + Lane 05
+  re-measure caveat in `hearthfolk/STATUS.md`.
+- Needs captain: none blocking — chart-price feel pass and Lane 05 locate
+  re-measure noted in `hearthfolk/NEEDS-CAPTAIN.md` (2026-07-11).
+- Status: landed d52686f
+
 ### feat/hearthfolk-residents — queued 2026-07-11
 - Delivers: day-one goal, residents arc (captain-ratified 2026-07-11) — working-
   role villagers become persistent named residents. Roster in `Village`
@@ -64,7 +142,37 @@ it outranks dispatching new spike lanes.
 - Needs captain: none blocking. Feel pass rides the existing real-client pass
   (respawned resident should read as "he's back", not "a new guy": appearance
   carries, name/gossip don't — names are post-launch).
-- Status: queued
+- Status: landed c2fd339
+
+### feat/hearthfolk-home-pairing — queued 2026-07-11
+- Delivers: day-one goal, residents arc Lane B (captain-ratified 2026-07-11) —
+  the mason sleeps by his workshop. Nightly bed↔job reconciliation: pure
+  `BedPairing` core (deterministic greedy sweep in roster order, 4-block
+  anti-thrash improvement threshold, sweeps to a provable fixed point, exact
+  ties break toward the bell/meeting point then lowest position) applied by
+  `BedPairingPass` — free pool is `PoiManager` HAS_SPACE home POIs in the
+  leash minus rostered beds, so ambient claims are never evicted; only loaded
+  living residents re-pair; a destroyed bed counts as bedless (kill-the-bed
+  re-pairs instead of comparing against a phantom); moves update roster +
+  brain HOME memory + POI tickets together. Hooked census-adjacent in
+  `TheaterDriver` (after `ResidentCensus.run`, same once-per-ledger-day gate).
+  Purely behavioral, no worldgen — works in whatever layout generated. Logs
+  mean bed→job distance before/after per village; debug `/hearthfolk pair`.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: full suite green in this worktree on merged main (c2fd339) — 11 new
+  JUnit (`BedPairingTest`: nearest-bed, threshold boundary, fixed point, no
+  swap-loops, determinism/ties, cascade, never-assign-claimed, clean skips,
+  meeting-point tiebreak) + 5 new GameTests (`HomePairingGameTests`: re-pair
+  moves roster/brain/POI together and re-run is a no-op, ambient bed never
+  evicted, bedless claims nearest, destroyed-bed re-pair, pairing survives
+  census respawn). **All 78 GameTests pass.** :25900 live smoke 2026-07-11:
+  natural claim adoption → pair 0; kill the bed → re-pairs to remaining bed
+  (mean 3.0→11.3); rebuild by the job → re-pairs back (11.3→3.0); fixed point;
+  census takes 0 actions after pairing; kill villager → gen-2 respawn lands on
+  the paired bed (stamp in `hearthfolk/STATUS.md`).
+- Needs captain: none blocking. `IMPROVEMENT_THRESHOLD_BLOCKS = 4` is a feel
+  tunable (a room's width) — revisit after the real-client village pass.
+- Status: landed 271ec72
 
 ## Landed
 

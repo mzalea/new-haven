@@ -1,6 +1,6 @@
 package com.newhaven.hearthfolk.role.fisher;
 
-import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.season.SeasonOverrides;
 import com.newhaven.hearthfolk.village.DayClock;
 
 /**
@@ -16,9 +16,9 @@ import com.newhaven.hearthfolk.village.DayClock;
  *
  * <p>Winter override (§4.2.3): shorter hours — no dawn fishing (a late start)
  * and a midday fire warm-up (idle, no fishing) — but he still works the MORNING
- * and AFTERNOON bands, so the anchor keeps producing all winter. This is
- * hardcoded here for now; when the generic {@code SeasonOverride} config
- * machinery (behaviors note §5) lands, these winter rows lift into data.
+ * and AFTERNOON bands, so the anchor keeps producing all winter. The winter
+ * rows ride {@code data/hearthfolk/season_overrides/fisher.json} via
+ * {@link SeasonOverrides} (behaviors note §5), not code.
  */
 public final class FishPlan {
 
@@ -37,6 +37,9 @@ public final class FishPlan {
         IDLE
     }
 
+    /** Role key into the season-override data, = {@code RoleInstaller.FISHER.getPath()}. */
+    private static final String ROLE = "fisher";
+
     private FishPlan() {}
 
     public static Action next(FishSnapshot s) {
@@ -44,16 +47,16 @@ public final class FishPlan {
         if (s.thunderstorm()) {
             return s.band() == DayClock.Band.NIGHT ? Action.REST : Action.IDLE;
         }
-        boolean winter = s.season() == Season.WINTER;
         return switch (s.band()) {
             case NIGHT -> Action.REST;
             case DUSK -> Action.GO_MEET;
             // Late afternoon is the scheduled deposit window.
             case AFTERNOON -> s.carriedCatch() > 0 ? Action.DEPOSIT_CATCH : Action.IDLE;
-            // Winter shortens hours: no dawn fishing, midday fire warm-up (§4.2.3).
-            case DAWN, MIDDAY -> winter ? Action.IDLE : workingHoursAction(s);
-            // Morning: fish year-round — or deposit early if the pack is full.
-            case MORNING -> workingHoursAction(s);
+            // Working bands, unless the season's data rows sit this one out —
+            // winter's late start and midday fire warm-up (§4.2.3) live there.
+            case DAWN, MORNING, MIDDAY ->
+                    SeasonOverrides.idles(ROLE, s.season(), s.band())
+                            ? Action.IDLE : workingHoursAction(s);
         };
     }
 
