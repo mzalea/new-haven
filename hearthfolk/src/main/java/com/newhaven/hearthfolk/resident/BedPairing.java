@@ -72,10 +72,18 @@ public final class BedPairing {
     /**
      * Plan the night's re-pairings. {@code sleepers} must be in roster order
      * (the deterministic visit order); {@code freeBeds} are beds claimed by
-     * nobody. Returns one coalesced move per resident whose bed changed —
-     * empty when the current pairing is already a fixed point.
+     * nobody. {@code meetingPoint} breaks exact distance ties toward the
+     * village's social center (bell, else village center) — of two equally
+     * close beds, the resident prefers the one nearer the square. Returns one
+     * coalesced move per resident whose bed changed — empty when the current
+     * pairing is already a fixed point.
      */
     public static List<Move> plan(List<Sleeper> sleepers, Collection<Pos> freeBeds) {
+        return plan(sleepers, freeBeds, Optional.empty());
+    }
+
+    public static List<Move> plan(List<Sleeper> sleepers, Collection<Pos> freeBeds,
+                                  Optional<Pos> meetingPoint) {
         TreeSet<Pos> pool = new TreeSet<>(freeBeds);
         Map<UUID, Optional<Pos>> current = new LinkedHashMap<>();
         Map<UUID, Pos> jobs = new LinkedHashMap<>();
@@ -89,7 +97,7 @@ public final class BedPairing {
             moved = false;
             for (Map.Entry<UUID, Optional<Pos>> entry : current.entrySet()) {
                 Pos job = jobs.get(entry.getKey());
-                Pos best = nearest(pool, job);
+                Pos best = nearest(pool, job, meetingPoint);
                 if (best == null) {
                     continue; // no free beds: clean skip, sleeps where he already does
                 }
@@ -115,17 +123,31 @@ public final class BedPairing {
         return moves;
     }
 
-    /** The pool bed nearest the job; ties break toward the lowest position. */
-    private static Pos nearest(TreeSet<Pos> pool, Pos job) {
+    /**
+     * The pool bed nearest the job. Exact ties (integer squared distances)
+     * break toward the meeting point when one is known, then toward the
+     * lowest bed position — deterministic either way.
+     */
+    private static Pos nearest(TreeSet<Pos> pool, Pos job, Optional<Pos> meetingPoint) {
         Pos best = null;
-        double bestDist = Double.POSITIVE_INFINITY;
+        long bestDistSq = Long.MAX_VALUE;
         for (Pos bed : pool) {
-            double d = bed.dist(job);
-            if (d < bestDist) {
+            long d = distSq(bed, job);
+            if (d < bestDistSq
+                    || (d == bestDistSq && meetingPoint.isPresent()
+                            && distSq(bed, meetingPoint.get())
+                                    < distSq(best, meetingPoint.get()))) {
                 best = bed;
-                bestDist = d;
+                bestDistSq = d;
             }
         }
         return best;
+    }
+
+    private static long distSq(Pos a, Pos b) {
+        long dx = a.x() - b.x();
+        long dy = a.y() - b.y();
+        long dz = a.z() - b.z();
+        return dx * dx + dy * dy + dz * dz;
     }
 }

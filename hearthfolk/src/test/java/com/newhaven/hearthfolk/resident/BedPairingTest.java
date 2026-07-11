@@ -154,6 +154,23 @@ class BedPairingTest {
     }
 
     @Test
+    void meetingPointBreaksExactDistanceTies() {
+        // Two beds exactly 5 blocks from the job; the meeting point sits by
+        // (5,0), so the social side wins over the plain lowest-position rule.
+        List<Move> moves = BedPairing.plan(
+                List.of(new Sleeper(A, p(0, 0), Optional.empty())),
+                List.of(p(0, 5), p(5, 0)),
+                Optional.of(p(6, 0)));
+        assertEquals(1, moves.size());
+        assertEquals(p(5, 0), moves.get(0).to(),
+                "the tie must break toward the meeting point");
+        // Without a meeting point the same tie breaks toward the lowest position.
+        assertEquals(p(0, 5), BedPairing.plan(
+                List.of(new Sleeper(A, p(0, 0), Optional.empty())),
+                List.of(p(0, 5), p(5, 0))).get(0).to());
+    }
+
+    @Test
     void residentKeepsHisBedWhenItIsAlreadyTheBest() {
         assertTrue(BedPairing.plan(
                 List.of(new Sleeper(A, p(0, 0), Optional.of(p(1, 0)))),

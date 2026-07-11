@@ -17,6 +17,8 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.Villager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The nightly home-pairing pass (residents design §5): applies the pure
@@ -37,6 +39,8 @@ import net.minecraft.world.entity.npc.Villager;
  * clean skip, everyone sleeps where they already do.
  */
 public final class BedPairingPass {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(BedPairingPass.class);
 
     private BedPairingPass() {}
 
@@ -76,7 +80,9 @@ public final class BedPairingPass {
                     resident.bedPos().map(BedPairingPass::toPos)));
         }
 
-        List<BedPairing.Move> moves = BedPairing.plan(sleepers, freeBeds);
+        Optional<Double> meanBefore = meanBedToJobDistance(village);
+        List<BedPairing.Move> moves = BedPairing.plan(sleepers, freeBeds,
+                meetingPoint(level, village));
         for (BedPairing.Move move : moves) {
             Resident resident = village.roster().byId(move.residentId()).orElseThrow();
             BlockPos to = toBlockPos(move.to());
@@ -89,8 +95,30 @@ public final class BedPairingPass {
         }
         if (!moves.isEmpty()) {
             VillageRegistry.get(level).setDirty();
+            // The pairing quality metric: mean bed→job distance, before → after.
+            LOGGER.info("home pairing village {}: {} resident(s) re-paired, mean bed->job {} -> {}",
+                    village.id().toString().substring(0, 8), moves.size(),
+                    format(meanBefore), format(meanBedToJobDistance(village)));
         }
         return moves.size();
+    }
+
+    /**
+     * The tiebreak anchor for equidistant beds (§5 stretch): the nearest bell
+     * POI when the layout has one, else the village center — the environment
+     * contract's predicate-plus-fallback chain.
+     */
+    private static Optional<BedPairing.Pos> meetingPoint(ServerLevel level, Village village) {
+        return Optional.of(level.getPoiManager()
+                .findClosest(type -> type.is(PoiTypes.MEETING), village.center(),
+                        village.radius(), PoiManager.Occupancy.ANY)
+                .map(BlockPos::immutable)
+                .map(BedPairingPass::toPos)
+                .orElseGet(() -> toPos(village.center())));
+    }
+
+    private static String format(Optional<Double> mean) {
+        return mean.map(d -> String.format("%.1f", d)).orElse("n/a");
     }
 
     /**
