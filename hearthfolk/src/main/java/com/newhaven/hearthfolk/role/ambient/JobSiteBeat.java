@@ -42,7 +42,7 @@ import net.minecraft.world.item.Items;
 public final class JobSiteBeat {
 
     /** Emit particles/sound only once the villager is actually at its POI. */
-    static final int AT_POI_RANGE_SQ = 6 * 6;
+    public static final int AT_POI_RANGE_SQ = 6 * 6;
 
     private JobSiteBeat() {}
 
@@ -59,7 +59,7 @@ public final class JobSiteBeat {
      * row (that system isn't built) — winter simply drops this band's swings so
      * the villager idles by vanilla, no error.
      */
-    static boolean isWinterFiresideBand(DayClock.Band band) {
+    public static boolean isWinterFiresideBand(DayClock.Band band) {
         return band == DayClock.Band.AFTERNOON;
     }
 
