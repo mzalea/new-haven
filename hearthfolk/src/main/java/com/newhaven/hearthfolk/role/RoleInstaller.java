@@ -68,6 +68,10 @@ public final class RoleInstaller {
     public static final ResourceLocation LUMBERJACK = HearthfolkMod.rl("lumberjack");
     public static final int LUMBERJACK_VERSION = 1;
 
+    /** §5.5: `minecraft:cartographer` carries the role; the cartography-table POI is untouched. */
+    public static final ResourceLocation CARTOGRAPHER = HearthfolkMod.rl("cartographer");
+    public static final int CARTOGRAPHER_VERSION = 1;
+
     /**
      * §5.4: `minecraft:toolsmith` carries the Tinker; **weaponsmith and armorer
      * are absorbed** into the same role and stock table (roster ruling
@@ -100,6 +104,7 @@ public final class RoleInstaller {
                 // Leatherworker is absorbed into the Shepherd role (roster ruling).
                 || profession == VillagerProfession.LEATHERWORKER
                 || profession == VillagerProfession.FLETCHER
+                || profession == VillagerProfession.CARTOGRAPHER
                 || profession == VillagerProfession.TOOLSMITH
                 // Weaponsmith and Armorer are absorbed into the Tinker (roster ruling).
                 || profession == VillagerProfession.WEAPONSMITH
@@ -141,6 +146,9 @@ public final class RoleInstaller {
         } else if (profession == VillagerProfession.FLETCHER) {
             roleId = LUMBERJACK;
             roleVersion = LUMBERJACK_VERSION;
+        } else if (profession == VillagerProfession.CARTOGRAPHER) {
+            roleId = CARTOGRAPHER;
+            roleVersion = CARTOGRAPHER_VERSION;
         } else if (profession == VillagerProfession.TOOLSMITH
                 || profession == VillagerProfession.WEAPONSMITH
                 || profession == VillagerProfession.ARMORER) {

@@ -559,6 +559,63 @@ mixin-free, predominantly server-side:
 - **Not this lane** — mourning/treasury consequences, home pairing (Lane B),
   brain schedules/panic (Lane C).
 
+## Cartographer — built (§5.5, sea charts — giving boats destinations)
+
+- **Role** — `minecraft:cartographer` carries it (`RoleInstaller`); one job:
+  sell sea charts. Buys nothing, produces nothing into stores — `VillageShop`
+  skips the stock-table path and builds chart offers live at interact.
+- **Chart targets are data** (`role/cartographer/ChartTarget`, `…Codec`,
+  `…Loader`, `…Targets`; `data/hearthfolk/chart_targets/*.json`) — structure
+  tag, emerald price, distance tier (`near`/`mid`/`far` → 50/100/150-chunk
+  default search radius, per-row override), decoration id, name key. Same
+  reload-listener doctrine as the stock tables. Launch rows: shipwrecks (8em,
+  near), coastal ocean ruins (14em, mid), ocean monuments (22em, far) — all
+  vanilla structure sets, present in the current worldgen.
+- **Offers** (`SeaChartOffers`) — vanilla exploration-map chain
+  (`findNearestMapStructure` → `MapItem.create` → `renderBiomePreviewMap` →
+  target decoration + name), so charts are real player-usable maps. Malformed
+  tag or nothing-in-range omits the offer cleanly — never an error.
+- **§5.5.2 locate cost — measured on :25900** (fresh natural-terrain world,
+  hearthfolk-only jar, vanilla structure spacing; RCON round-trip baseline
+  ~50 ms included in all numbers):
+  - Cold interact (3 locates + 3 map renders, synchronous): **~0.8–1.1 s** on
+    the server thread — locates ~100–200 ms each on first touch of an area,
+    map biome render ~145 ms per chart.
+  - Repeat locates after structure-start data caches: **~0 ms** over baseline.
+  - Warm interact: **~45 ms ≈ baseline** (zero measurable server cost).
+  - Consequences built in: `ChartLocateCache` memoizes the **built chart
+    stack** per village per target (found *and* not-found) — locate and render
+    run once, repeat interacts resell copies of the one cached map (no map-id
+    minting into world storage per interact). The remaining one-time cold cost
+    is amortized by `CartographerDriver`: one target pre-warmed per 10-tick
+    sample while a player is inside the wake bubble, so the trade screen never
+    pays it all at once. Pre-warm is GameTested (RCON has no nearby player, so
+    the live smoke exercises the interact-time fallback instead).
+  - **Caveat:** the pack's widened structure spacing is Lane 05's density
+    pass, which hasn't landed — these numbers are vanilla spacing. Re-measure
+    cold locate when Lane 05 lands; if it degrades badly the next lever is
+    pre-warming at village load instead of wake.
+- **Far-islands target set — verified, deferred** — current worldgen ships no
+  island-adjacent structure set beyond the ocean-ruin rows (the pack's
+  structure mods are Lane 05 plans, not landed data). Chart targets are data,
+  so adding the set later is a datapack row, no mod rebuild.
+- **`SurveyIdle` (MORNING)** — predicate chain (behaviors §1b): waterside
+  standing spot (Fisher's shape, no depth gate) → highest claimed job-site
+  perch → clean skip. Holds `minecraft:map`, horizon LookTarget, standing
+  only; spot cached per day per villager; winter reroutes to the job-site
+  beat. MIDDAY/AFTERNOON ride the shared ambient `JobSiteBeat` at the
+  cartography table (`ambient_beats/cartographer.json`: sparse `crit`,
+  `ui.cartography_table.take_result` — id verified in 1.21.1 registries).
+- **Verified** — 12 JUnit (codec shape + tier defaults, cache bounding) +
+  9 GameTests (role install, offer decorates a located structure with the
+  row's icon at the structure's coordinates, cache bounds repeat locates and
+  keeps one map id, missing/malformed set omits cleanly, pre-warm amortizes
+  one target per call, survey chain a/b/c + held-map hygiene). Live on
+  :25900: all three charts resolve on a fresh world (shipwreck 620 blocks,
+  ruin 604, monument 1680), decorated + named, cold/warm numbers above.
+  The two dry-village survey GameTests build a small direct `Village` so the
+  waterside scan stays inside the arena (cross-arena bleed, see Open threads).
+
 ## Home pairing — built (residents design §5, Lane B)
 
 - **Pure core** (`resident/BedPairing`) — deterministic greedy sweep in roster
