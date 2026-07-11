@@ -4,10 +4,20 @@ import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.VillagerRoleState;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
+import com.newhaven.hearthfolk.resident.Resident;
+import com.newhaven.hearthfolk.resident.ResidentRoster;
 import com.newhaven.hearthfolk.village.DayClock;
+import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -53,6 +63,13 @@ public final class RoleInstaller {
     /** §4.3: `minecraft:fletcher` skins the Lumberjack; the fletching-table POI is untouched. */
     public static final ResourceLocation LUMBERJACK = HearthfolkMod.rl("lumberjack");
     public static final int LUMBERJACK_VERSION = 1;
+
+    /**
+     * Pathfinding range for roled residents (residents design §4): vanilla's
+     * 48 is the real cap on how far a villager will path; raised so beats and
+     * the walk home always cover the village leash (max radius 96).
+     */
+    public static final double RESIDENT_FOLLOW_RANGE = 96.0;
 
     private RoleInstaller() {}
 
@@ -106,13 +123,74 @@ public final class RoleInstaller {
             return; // professions without a role stay pure vanilla (§3.2)
         }
         VillagerRoleState state = villager.getData(HearthfolkAttachments.ROLE_STATE);
-        if (!state.isInstalled(roleId, roleVersion)) {
-            villager.setData(HearthfolkAttachments.ROLE_STATE, state.withRole(roleId, roleVersion));
+        if (state.released()) {
+            return; // released by the stolen-villager rule — frozen ambient forever (§3)
         }
         // Lazy village discovery (§3.1): a role-bearing villager activating is
         // what brings a village record — and with it stores + ledger — to life.
         long today = level.getDayTime() / DayClock.TICKS_PER_DAY;
-        VillageRegistry.get(level)
+        VillageRegistry registry = VillageRegistry.get(level);
+        Village village = registry
                 .getOrCreateAround(villager.blockPosition(), LedgerConfig.DEFAULT, today);
+
+        // Resident enrollment (residents design §1): the roster is authoritative.
+        ResidentRoster roster = village.roster();
+        if (state.residentId().isPresent()) {
+            Resident entry = roster.byId(state.residentId().get()).orElse(null);
+            if (entry == null || state.generation() < entry.generation()) {
+                // The role was recast while this copy was away (boated off, then
+                // replaced) or the roster dropped him — stale duplicate. Strip to
+                // ambient; his offers freeze on the entity (§3).
+                villager.setData(HearthfolkAttachments.ROLE_STATE, state.strippedReleased());
+                registry.setDirty();
+                return;
+            }
+            if (!entry.entityUuid().equals(villager.getUUID())) {
+                // Same generation, new UUID (conversion round-trip) — relink.
+                roster.put(entry.withEntityUuid(villager.getUUID()));
+                registry.setDirty();
+            }
+        } else {
+            Resident adopted = roster.byEntity(villager.getUUID()).orElse(null);
+            if (adopted != null) {
+                // The roster already tracks this entity (cure relink updated the
+                // UUID before this join) — re-bind the attachment to the entry.
+                state = state.withResident(adopted.residentId(), adopted.generation());
+            } else {
+                Resident enrolled = roster.enroll(villager.getUUID(), professionKey(villager),
+                        roleId, roleVersion,
+                        brainPos(villager, MemoryModuleType.HOME),
+                        brainPos(villager, MemoryModuleType.JOB_SITE));
+                state = state.withResident(enrolled.residentId(), enrolled.generation());
+            }
+            villager.setData(HearthfolkAttachments.ROLE_STATE, state);
+            registry.setDirty();
+        }
+
+        state = villager.getData(HearthfolkAttachments.ROLE_STATE);
+        if (!state.isInstalled(roleId, roleVersion)) {
+            villager.setData(HearthfolkAttachments.ROLE_STATE, state.withRole(roleId, roleVersion));
+        }
+        raiseFollowRange(villager);
+    }
+
+    /** The registry key of the villager's current profession. */
+    public static ResourceLocation professionKey(Villager villager) {
+        return BuiltInRegistries.VILLAGER_PROFESSION
+                .getKey(villager.getVillagerData().getProfession());
+    }
+
+    /** Raise the pathfinding cap for roled residents (design §4). Idempotent. */
+    public static void raiseFollowRange(Villager villager) {
+        AttributeInstance range = villager.getAttribute(Attributes.FOLLOW_RANGE);
+        if (range != null && range.getBaseValue() < RESIDENT_FOLLOW_RANGE) {
+            range.setBaseValue(RESIDENT_FOLLOW_RANGE);
+        }
+    }
+
+    /** A claimed POI position from the villager's brain, if it has one. */
+    private static Optional<BlockPos> brainPos(Villager villager,
+                                               MemoryModuleType<GlobalPos> memory) {
+        return villager.getBrain().getMemory(memory).map(GlobalPos::pos).map(BlockPos::immutable);
     }
 }
