@@ -54,6 +54,10 @@ public final class RoleInstaller {
     public static final ResourceLocation LUMBERJACK = HearthfolkMod.rl("lumberjack");
     public static final int LUMBERJACK_VERSION = 1;
 
+    /** §5.5: `minecraft:cartographer` carries the role; the cartography-table POI is untouched. */
+    public static final ResourceLocation CARTOGRAPHER = HearthfolkMod.rl("cartographer");
+    public static final int CARTOGRAPHER_VERSION = 1;
+
     private RoleInstaller() {}
 
     /**
@@ -67,7 +71,8 @@ public final class RoleInstaller {
                 || profession == VillagerProfession.SHEPHERD
                 // Leatherworker is absorbed into the Shepherd role (roster ruling).
                 || profession == VillagerProfession.LEATHERWORKER
-                || profession == VillagerProfession.FLETCHER;
+                || profession == VillagerProfession.FLETCHER
+                || profession == VillagerProfession.CARTOGRAPHER;
     }
 
     @SubscribeEvent
@@ -102,6 +107,9 @@ public final class RoleInstaller {
         } else if (profession == VillagerProfession.FLETCHER) {
             roleId = LUMBERJACK;
             roleVersion = LUMBERJACK_VERSION;
+        } else if (profession == VillagerProfession.CARTOGRAPHER) {
+            roleId = CARTOGRAPHER;
+            roleVersion = CARTOGRAPHER_VERSION;
         } else {
             return; // professions without a role stay pure vanilla (§3.2)
         }
