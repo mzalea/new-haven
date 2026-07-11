@@ -30,6 +30,35 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/hearthfolk-herbalist — queued 2026-07-11
+- Delivers: launch roster / diving-support — the Herbalist (spec §5.3) on a
+  `minecraft:cleric` skin. DAWN berry round (perimeter walk over regrowing
+  targets only: ripe sweet-berry bushes picked for real → bush drops to age 1,
+  flower stops pure flavour with nothing taken); MORNING + AFTERNOON brew loop
+  at the claimed brewing-stand POI (bubble/witch particles, brew sound, held
+  glass-bottle → potion swap), one flora-gated batch credited to stores per
+  band, asleep days resolved closed-form on wake. Sells night-vision +
+  water-breathing potions and sweet berries via data-driven
+  `stock_tables/herbalist.json` — convenience tier only, no combat power
+  (Law 5); buys nothing. `shop/StoreItems` keeps the two potion variants
+  distinct through stores/offers/trade (`minecraft:potion#<brew>`). Zero
+  qualifying flora → round skips cleanly; no brewing-stand POI → generic
+  job-site beat. No real stand inventory (the batch is a ledger credit with
+  theater), no custom potions, no world-stripping (§ scope boundary).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 156 JUnit + 61 GameTests green in this worktree after merging
+  current main (shepherd + lumberjack). 8 new Herbalist GameTests (install,
+  berry pick + regrow, no-flora round skip, brew credits stores, no-flora
+  brews nothing, night-vision offer serves + trades back with store id intact,
+  potion store-id round-trip); `HerbalistPlanTest` + `HerbalistBrewTest` JUnit.
+  Merge also swaps the Lumberjack install test's vanilla control cleric →
+  librarian (cleric is now the Herbalist).
+- Needs captain: :25900 smoke of a gather+brew day (not headless-covered — the
+  round/brew theater is standing beats); seasonal rows beyond the winter
+  brew-from-stores case are stretch, not built. Flaky EnvSurvey exact-count
+  GameTests under arena packing noted in STATUS.md (pre-existing, deferred).
+- Status: queued
+
 ### feat/hearthfolk-lumberjack — queued 2026-07-10
 - Delivers: launch roster / forests-grow-back — the Lumberjack (spec §4.3) on a
   `minecraft:fletcher` skin: real DT saplings planted at the village edge, one
@@ -51,6 +80,30 @@ it outranks dispatching new spike lanes.
   Aquaculture); then the feel pass — non-blocking. Deferred (flagged in
   STATUS.md): full §3.8 breadcrumb/teleport Day Trip failsafe, grove memory,
   seed-from-inventory consumption, biome-aware species pick.
+- Status: queued
+
+### feat/hearthfolk-tinker — queued 2026-07-11
+- Delivers: launch roster / working roles — the Tinker (spec §5.4), the smallest
+  working role: one merged smith on a `minecraft:toolsmith` skin with
+  **weaponsmith and armorer absorbed** (all three install the one role, share one
+  stock table). The anvil beat reuses the generic `JobSiteBeat` (crit sparks +
+  `block.anvil.use`) with a thin `TinkerTheater` overlay for the rotating tool
+  display, a rare `block.anvil.land` strike, and a daily-capped `TinkerForge` that
+  deposits iron-tier tools into the stores (abstract, awake-fidelity — mining is
+  not the pack's loop). Sells iron tools / buys modest coal+raw_iron data-driven
+  (`stock_tables/tinker.json`) on the existing unforked buy machinery. Repair-by-
+  trade dropped per the captain directive (durability × offer-rebuild fought back;
+  writeup in STATUS.md).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: full suite green in this worktree — 5 new JUnit (`TinkerForge` pick
+  policy + cap) and 6 new GameTests (all three smiths install the role; beat
+  forges + dresses the hand at each of the three smith POIs; forged tools become
+  sell offers; forge stops at the daily cap; buy volume stops at the treasury cap;
+  off-band releases the hand). **All 60 GameTests pass.**
+- Needs captain: feel pass on a live client (the clang carry + tool display read).
+  Deferred (flagged in STATUS.md): repair-by-trade, closed-form asleep forging
+  (tools accrue only while watched), consuming bought coal/iron as a real forge
+  input (v1 buys are a decoupled demand faucet).
 - Status: queued
 
 ## Landed

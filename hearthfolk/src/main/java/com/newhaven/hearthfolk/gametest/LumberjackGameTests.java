@@ -56,11 +56,11 @@ public class LumberjackGameTests {
         helper.assertTrue(VillageRegistry.get(level).findContaining(l.blockPosition()).isPresent(),
                 "no village registered around the installed lumberjack");
 
-        Villager cleric = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(6, 1, 4));
-        cleric.setVillagerData(cleric.getVillagerData().setProfession(VillagerProfession.CLERIC));
-        RoleInstaller.install(level, cleric);
-        helper.assertTrue(cleric.getData(HearthfolkAttachments.ROLE_STATE).role().isEmpty(),
-                "cleric was given a role");
+        Villager librarian = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(6, 1, 4));
+        librarian.setVillagerData(librarian.getVillagerData().setProfession(VillagerProfession.LIBRARIAN));
+        RoleInstaller.install(level, librarian);
+        helper.assertTrue(librarian.getData(HearthfolkAttachments.ROLE_STATE).role().isEmpty(),
+                "librarian was given a role");
         helper.succeed();
     }
 

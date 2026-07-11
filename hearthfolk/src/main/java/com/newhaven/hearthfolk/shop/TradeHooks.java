@@ -62,8 +62,10 @@ public final class TradeHooks {
                 village.applyBuy(itemId, crop.getCount(), result.getCount());
             }
         } else {
-            // Sell-offer: the player bought crops from the stores.
-            String itemId = BuiltInRegistries.ITEM.getKey(result.getItem()).toString();
+            // Sell-offer: the player bought goods from the stores. Map back
+            // through StoreItems so a potion variant (§5.3) credits the exact
+            // store entry it was sold from, not the shared potion item.
+            String itemId = StoreItems.toStoreId(result);
             village.applyTrade(itemId, result.getCount(), emeraldsPaid(offer));
         }
         registry.setDirty();

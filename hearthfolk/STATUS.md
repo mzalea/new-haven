@@ -397,6 +397,114 @@ beats, mixin-free, predominantly server-side):
   the flock loop; `scripts/hearthfolk-shepherd-smoke.sh` is written but unrun
   (shared test server contention — see MERGE-QUEUE.md).
 
+## Tinker — built (§5.4, the smallest working role)
+
+One merged smith on a `minecraft:toolsmith` skin — the theater alone earns the
+slot: the anvil clang carries 20+ blocks. **Weaponsmith and armorer are
+absorbed** (roster ruling 2026-07-10): all three install the one Tinker role and
+share one stock table, so a structure village's extra smiths read as one working
+smith at whichever workstation (smithing table / grindstone / blast furnace)
+anchors the beat.
+
+- **Anvil beat = generic `JobSiteBeat` + a thin overlay** (behaviors §3.7, least
+  code wins). `TinkerDriver` (ambient-driver pattern: near-player scan, throttled
+  10t, `(from,to]` window) feeds the shared beat an in-code `ANVIL_ROW` — `crit`
+  sparks + `block.anvil.use` on a ~160t ±25% jittered interval — for the swing +
+  spark + clang. The Tinker is a working role, so `AmbientBeats` deliberately
+  skips it; this driver runs the same job-site behavior for it directly (reuse
+  over a parallel implementation).
+- **`TinkerTheater` overlay** — the smith's own three beats on top of the clang:
+  `ToolDisplay` rotates the tool "being worked" (iron pickaxe→axe→shovel→shears,
+  ~1200t), a rare heavy `block.anvil.land` strike (~640t, jittered), and the
+  daily forge. Its "working now" predicate **is** `JobSiteBeat`'s (same work
+  bands, same winter-fireside drop of the afternoon band, same claimed-POI and
+  at-POI gates via the shared public helpers) so display/strike/forge start and
+  stop in lockstep with the clang. No claimed smith POI → clean skip (§1b);
+  `release` restores an empty hand every non-work tick / unload / death, so a
+  tool is never orphaned in a saved Tinker's hand.
+- **Forge production** (`role/tinker/TinkerForge`) — the smith forges a small
+  daily-capped trickle of iron tools into the stores so the shopfront has tools
+  to sell. Mining is not the pack's loop (captain), so there is no harvested
+  input: forging is abstract like the Fisher's catch, deposited straight to the
+  stores via `depositToStores`, bounded by `DAILY_FORGE_CAP` (6, §8.2). The pick
+  policy restocks the line furthest below its fair share (`stock/weight`), so the
+  shelf stays broad. **Awake-fidelity only** — tools accrue while a player is
+  watching (the whole point of the role is the watched clang); there is no
+  closed-form asleep resolution, so an unvisited Tinker's shelf simply starts the
+  day empty and fills as it works. Deliberate scope call, not an oversight.
+- **Stock** (`stock_tables/tinker.json`, data-driven) — **sells** iron-tier
+  convenience tools (pickaxe/axe/shovel/hoe/shears — never enchanted, never
+  diamond, Law 5); **buys** modest coal/raw_iron on the shared village buy faucet
+  (§5.4.1 "keep tiny or skip"), a decoupled demand line, not a production input
+  in v1. Buy volume rides the existing `buildBuys` machinery unchanged, so the
+  village-level daily cap holds.
+- **Repair-by-trade: dropped for v1** (captain directive, watch-scoped). Timeboxed
+  investigation: repair offers are where the "simple role" hides real work. A
+  repair trade would take a damaged tool as the cost slot and return a
+  less-damaged one — but the stores-driven offer model is item-and-count only
+  (`StockTable.Entry` has no durability axis), `MerchantOffer`/`ItemCost` matches
+  on item + components, and a repaired result's damage value must be computed per
+  incoming stack at interact time, outside the pure `OfferBuilder` path. That is
+  a durability-math × offer-rebuild interaction the directive explicitly said to
+  drop if it fought back; it does. Deferred to a post-launch pass — the anvil
+  clang + tool stock is the shipped role.
+- **Tests** — 5 JUnit (`TinkerForge` pick policy: empty→first, thinnest-first,
+  weight-scaled threshold, round-robins the whole shelf, empty-table no-op) + 6
+  GameTests (all three smiths install the one role; the beat forges + dresses the
+  hand at each of the three smith POIs; forged tools become real sell offers;
+  forge stops exactly at the daily cap; buy volume stops at the treasury cap;
+  off-band releases the hand). Full gate green: **all 60 GameTests pass**.
+
+## Herbalist role — built (§5.3, behaviors §3.6)
+
+The diving-support role (Cleric skin) — comfort brews sold from stores,
+convenience tier only, **never combat power** (Law 5). MVP standing beats,
+mixin-free, predominantly server-side:
+
+- `data/hearthfolk/stock_tables/herbalist.json` — data-driven: sells
+  night-vision + water-breathing potions (the named launch dive rewards) and
+  `minecraft:sweet_berries`. Buys nothing (pure producer).
+- `role/herbalist/HerbalistFlora` — the world scan (mirror of `FarmlandSurvey` /
+  `LocateFishingSpot`): pickable sweet-berry bushes (age ≥ 2, the regrowing
+  target) and `minecraft:flowers` stops, plus a capped capacity count for the
+  §3.5 asleep survey. A village with no bushes and no flowers scans empty →
+  production honestly zero. `pickBush` drops a ripe bush to age 1 (berries gone,
+  plant intact, regrows) and only credits when it was still ripe on arrival.
+- `role/herbalist/HerbalistPlan` + `HerbalistWork` — pure decision + math:
+  DAWN berry round (3–5 stops), MORNING + AFTERNOON brew bands, one
+  flora-gated batch credited per work band; `resolveAsleepDays` is the
+  closed-form the awake stand would have brewed.
+- `role/herbalist/HerbalistBrew` — the two brew variants (`BREWS`), keyed by
+  potion id; `brewCapacity` caps batch yield well below the flora scan cap.
+- `role/herbalist/HerbalistTheater` + `HerbalistDriver` — the live beats: the
+  DAWN perimeter walk (`happy_villager` poof at each stop, berries actually
+  picked at bushes, nothing taken at flowers — the world is never stripped);
+  the brew stand beat at the claimed brewing-stand POI (`bubble` + occasional
+  `witch` particles, `block.brewing_stand.brew` sound, held `glass_bottle`
+  swapping to the potion late in the band). No brewing-stand POI → generic
+  job-site beat fallback; zero qualifying flora → the round skips cleanly and
+  the brew loop credits nothing (honest zero).
+- `shop/StoreItems` — the boundary helper encoding potion variants as
+  `minecraft:potion#<brew>` so two brews stay distinct through
+  stores/offers/trade; `VillageShop` + `TradeHooks` route potion sells through
+  it, and `StockCodec` accepts the id suffix.
+- `RoleInstaller` installs the role on `minecraft:cleric` (the brewing-stand POI
+  stays vanilla); `TheaterDriver` resolves the Herbalist's asleep brewing on
+  wake alongside the Butcher/Lumberjack closed forms.
+- Tests: JUnit (`HerbalistPlanTest` schedule, `HerbalistBrewTest` batch math) +
+  GameTests (role install, berry round picks + bush regrows, no-flora round
+  skip, brew credits stores, no-flora brews nothing, night-vision offer serves
+  and trades back with the store id intact, potion store-id round-trip). Full
+  suite green: 61 GameTests after merging current main.
+- **Deferred — glow-berry gather line.** The pack is cave-heavy (Alex's Caves,
+  Spelunkery) and behaviors §3.6 flags glow berries as a candidate, so a second
+  regrowing target (berrying cave vines, `CaveVines.BERRIES` → false on pick,
+  the vine intact and re-berrying) is warranted and its production shape is a
+  clean mirror of the sweet-berry path. Held back because the only honest test
+  places a persistent cave vine that bleeds across the radius-48 GameTest
+  arenas into the exact-zero `noFloraBrewsNothing` assertion — the cross-arena
+  isolation debt noted below. Land it together with a test-only leash bound.
+
 ## Next up (resume here)
 
 1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:
@@ -423,6 +531,14 @@ beats, mixin-free, predominantly server-side):
   unaffected, but all schedule constants must keep routing through it.
 - **Ledger numbers are placeholders** (§8.2) — tune once the Farmer loop is
   playable for "steady state without players, growth with them."
+- **GameTest cross-arena bleed (latent flakiness)** — role surveys scan the
+  full village radius (48) via `AABB.inflate` / block sweep, which reaches into
+  neighbouring GameTest arenas placed within range. Exact-count assertions in
+  `EnvSurveyGameTests` (`wakeReconcile…`, `awakeDayBanks…`) can intermittently
+  see a neighbour's planted farmland or villager and go red; a re-run passes.
+  Not introduced here — adding roles just packs more arenas together and raises
+  the odds. Real fix is a test-only smaller leash or per-file GameTest batches;
+  deferred (touches every role's tests, out of this lane's scope).
 - **Village rarity pairs with this** — controlled village count in the 40k×40k
   world is HavenGen's job (spec §6b: spacing + site-quality filter); rare
   villages make per-village shops matter. Village arrival title cards
@@ -432,8 +548,8 @@ beats, mixin-free, predominantly server-side):
 
 ```sh
 cd hearthfolk
-./dev.sh test                 # JUnit (StockCodec, economy, stores, offers, buys, Farm/Fish/ButcherPlan, EnvSurvey, ShepherdPlan/Breeding, LumberjackPlan, LumberWork)
-./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack)
+./dev.sh test                 # JUnit (StockCodec, economy, stores, offers, buys, Farm/Fish/ButcherPlan, EnvSurvey, ShepherdPlan/Breeding, LumberjackPlan, LumberWork, TinkerForge)
+./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack + Tinker)
 ./dev.sh deploy               # build jar + start test server on :25900
 ./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
 ```
