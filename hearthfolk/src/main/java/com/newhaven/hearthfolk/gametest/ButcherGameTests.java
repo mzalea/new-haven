@@ -4,8 +4,8 @@ import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.role.RoleInstaller;
-import com.newhaven.hearthfolk.role.butcher.ButcherBuy;
-import com.newhaven.hearthfolk.role.butcher.ButcherStock;
+import com.newhaven.hearthfolk.role.StockTable;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.role.butcher.ButcherTheater;
 import com.newhaven.hearthfolk.role.butcher.ButcherWork;
 import com.newhaven.hearthfolk.shop.OfferSpec;
@@ -78,6 +78,30 @@ public class ButcherGameTests {
     }
 
     /**
+     * The data-driven cutover (ruling 2026-07-10 §3.2), Butcher edition: the
+     * loader counted {@code butcher.json} on datapack reload, so the served
+     * tables carry that file's six dishes and twelve raw buys — no compiled
+     * table left. Full row-by-row parity against the deleted
+     * {@code ButcherStock}/{@code ButcherBuy} constants is the
+     * {@code ButcherStockParityTest} JUnit gate; this proves the same file
+     * arrives through the real reload path.
+     */
+    @GameTest(template = "arena")
+    public void butcherTablesLoadFromDataFile(GameTestHelper helper) {
+        StockTable sells = StockTables.sells(RoleInstaller.BUTCHER.getPath());
+        StockTable buys = StockTables.buys(RoleInstaller.BUTCHER.getPath());
+        helper.assertValueEqual(sells.entries().size(), 6,
+                "butcher.json sells did not load through the datapack reload");
+        helper.assertValueEqual(buys.entries().size(), 12,
+                "butcher.json buys did not load through the datapack reload");
+        helper.assertTrue(sells.entryFor(DISH_STEW).isPresent(),
+                "loaded sell table is missing the headline stew");
+        helper.assertTrue(buys.entryFor("minecraft:cod").isPresent(),
+                "loaded buy table is missing the vanilla cod staple");
+        helper.succeed();
+    }
+
+    /**
      * The acceptance chain (§5.1.4): player sells raw fish through a real buy
      * offer → raw lands in stores → a hearth day converts it → dishes appear
      * in the rebuilt offers — and the conversion conserved items exactly.
@@ -125,7 +149,8 @@ public class ButcherGameTests {
         // the test classpath, so the registry-backed MerchantOffer is skipped).
         List<OfferSpec> specs = VillageShop.refreshOffers(level, b);
         boolean dishOffered = specs.stream()
-                .anyMatch(s -> !s.buy() && ButcherStock.TABLE.entryFor(s.itemId()).isPresent());
+                .anyMatch(s -> !s.buy() && StockTables.sells(RoleInstaller.BUTCHER.getPath())
+                        .entryFor(s.itemId()).isPresent());
         helper.assertTrue(dishOffered, "no dish sell offer after the hearth day");
         helper.succeed();
     }
@@ -147,7 +172,8 @@ public class ButcherGameTests {
         int maxPayout = 0;
         for (OfferSpec spec : specs) {
             if (spec.buy()) {
-                helper.assertTrue(ButcherBuy.TABLE.entryFor(spec.itemId()).isPresent(),
+                helper.assertTrue(StockTables.buys(RoleInstaller.BUTCHER.getPath())
+                                .entryFor(spec.itemId()).isPresent(),
                         "buy offer for an item not on the butcher buy list: " + spec.itemId());
                 maxPayout += spec.emeraldCost() * spec.uses();
             }

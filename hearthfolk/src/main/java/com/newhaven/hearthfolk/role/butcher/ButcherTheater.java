@@ -3,6 +3,7 @@ package com.newhaven.hearthfolk.role.butcher;
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.village.Village;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -361,7 +362,7 @@ public final class ButcherTheater {
         if (lastDishId != null && village.stores().count(lastDishId) > 0) {
             return lastDishId;
         }
-        for (var entry : ButcherStock.TABLE.entries()) {
+        for (var entry : StockTables.sells(RoleInstaller.BUTCHER.getPath()).entries()) {
             if (village.stores().count(entry.itemId()) > 0) {
                 return entry.itemId();
             }

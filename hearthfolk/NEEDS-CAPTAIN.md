@@ -8,7 +8,8 @@ Escalations per the unattended-lane standing rules. Newest first.
    (verified against Aquaculture-1.21.1-2.7.21; the jar ships
    `#c:foods/raw_fish` with 27 species) and `MerchantOffer` costs are
    per-item, so the buy list enumerates. Full enumeration would split the
-   8-emerald daily budget into zero-use offers, so `ButcherBuy` carries the 6
+   8-emerald daily budget into zero-use offers, so the butcher buy list
+   (`stock_tables/butcher.json`) carries the 6
    vanilla staples (weight 2) + 6 curated Aquaculture common staples
    (atlantic_cod, atlantic_herring, rainbow_trout, carp, perch, catfish,
    weight 1). Which species deserve the faucet is a catch-matrix/roster call —
