@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.RoleStock;
 import com.newhaven.hearthfolk.role.season.ShippedSeasonOverrides;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,6 +33,9 @@ class ButcherCookTest {
     private static final Set<String> DISH_IDS = dishIds();
     private static final List<String> ALL_RAW = allRawInputs();
 
+    /** The shipped butcher.json — the tables the recipes must stay coupled to. */
+    private static final RoleStock TABLES = ButcherStockParityTest.loadButcherJson();
+
     @Test
     void emptyStoresCookNothing() {
         assertTrue(ButcherCook.planDay(Map.of(), ButcherCook.COOK_CAP).isEmpty(),
@@ -55,7 +59,7 @@ class ButcherCookTest {
 
     @Test
     void everyBuyListItemHasAConsumingDish() {
-        for (var entry : ButcherBuy.TABLE.entries()) {
+        for (var entry : TABLES.buys().entries()) {
             List<ButcherCook.Conversion> plan =
                     ButcherCook.planDay(Map.of(entry.itemId(), 8), 8);
             assertTrue(!plan.isEmpty(),
@@ -69,7 +73,7 @@ class ButcherCookTest {
     @Test
     void everyRecipeDishIsOnTheSellTableAndInputsAreNeverDishes() {
         for (ButcherCook.Recipe recipe : ButcherCook.RECIPES) {
-            assertTrue(ButcherStock.TABLE.entryFor(recipe.dishId()).isPresent(),
+            assertTrue(TABLES.sells().entryFor(recipe.dishId()).isPresent(),
                     "recipe cooks a dish the Butcher does not sell: " + recipe.dishId());
             for (String raw : recipe.rawInputs()) {
                 assertTrue(!DISH_IDS.contains(raw),
@@ -77,7 +81,7 @@ class ButcherCookTest {
             }
         }
         // And the sell table only lists dishes the hearth can actually produce.
-        for (var entry : ButcherStock.TABLE.entries()) {
+        for (var entry : TABLES.sells().entries()) {
             assertTrue(ButcherCook.RECIPES.stream()
                             .anyMatch(r -> r.dishId().equals(entry.itemId())),
                     "sell table lists a dish no recipe produces: " + entry.itemId());

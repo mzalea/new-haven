@@ -48,9 +48,18 @@ public final class ButcherCook {
             "aquaculture:perch", "aquaculture:catfish");
 
     /**
-     * Dish → raw-input mapping, in {@link ButcherStock} table order. Every item
-     * on the {@link ButcherBuy} list has at least one dish that consumes it, so
-     * bought raw stock never sits inert.
+     * Dish → raw-input mapping, in {@code butcher.json} sell-table order. Every
+     * item on that file's buy list has at least one dish that consumes it, so
+     * bought raw stock never sits inert — {@code ButcherCookTest} asserts that
+     * coupling against the shipped file.
+     *
+     * <p>Aquaculture subset (behaviors note §4/§6, verified against
+     * Aquaculture-1.21.1-2.7.21): there is no {@code #aquaculture:fish} tag,
+     * and {@code MerchantOffer} costs are per-item so a tag couldn't drive buy
+     * offers anyway; enumerating all 27 species would shred the daily budget's
+     * largest-remainder split into zero-use offers. The buy list carries the
+     * vanilla staples plus this curated common-staple subset (SEA_SPEC §4
+     * roster doctrine), and these recipes consume exactly that subset.
      */
     public static final List<Recipe> RECIPES = List.of(
             new Recipe("farmersdelight:fish_stew", ANY_RAW_FISH),

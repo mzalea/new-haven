@@ -43,8 +43,11 @@ Farmer's Market branch (spec §6).
   is still checked at offer-build time. A role with no file gets an empty table
   plus a logged warning — the village still runs, offers just absent. Each JSON
   row maps 1:1 onto `StockTable.Entry` (`item`/`weight`/`batch_size`/`base_price`),
-  so the file **is** the runtime table. Ships `farmer.json` (sells + buys) and
-  `fisher.json` (sells).
+  so the file **is** the runtime table. Ships all seven working-role files
+  (farmer, fisher, butcher, shepherd, lumberjack, herbalist, tinker) — no
+  in-code stock table remains. Authoring tripwires at load: a `role` field
+  disagreeing with the filename key, a file matching no installed role
+  (`RoleInstaller.rolePaths()`), and duplicate item rows all warn loudly.
 - **Data-driven season overrides** (`role/season/`, behaviors note §5) —
   per-role seasonal rows live in `data/hearthfolk/season_overrides/<role>.json`,
   loaded on the same reload lifecycle as the stock tables. Two expressible
@@ -60,8 +63,7 @@ Farmer's Market branch (spec §6).
   plan code by design (action ordering / cooldown halving, not this shape).
   The stock-table `season_mult` field remains dormant and separate: it is
   typed for seasonal *stock/economy* skew, and giving it a second production
-  meaning would overload one field — plus the in-flight stock-unify lane owns
-  that schema.
+  meaning would overload one field — the stock-table schema owns that axis.
 - **Buy-offers** (`shop/OfferBuilder#buildBuys`, buy list in `farmer.json`) — the
   §3.4/§4.1.1 emerald faucet: the Farmer's buy list (wheat/carrot/potato/beetroot)
   joins the same interact-time rebuild as items-for-emeralds offers. Uses are
@@ -266,17 +268,20 @@ seasonMult)`; no raw input → no dishes.
   hearth cycle as the theater performs it (`ButcherWork.cookOne`); on wake,
   `TheaterDriver` settles the hibernation gap with the identical closed form
   (`ButcherWork.resolveAsleepDays`), gated on butchers with a claimed smoker.
-- **The headline buy faucet** (`role/butcher/ButcherBuy` via the Farmer's
-  `OfferBuilder#buildBuys` machinery, not forked) — vanilla
+- **The headline buy faucet** (`stock_tables/butcher.json` buys, served via the
+  Farmer's `OfferBuilder#buildBuys` machinery, not forked) — vanilla
   cod/salmon/beef/porkchop/mutton/chicken plus a curated Aquaculture
   common-staple subset (no `#aquaculture:fish` tag exists, and
   `MerchantOffer` costs are per-item anyway — verified against
   Aquaculture-1.21.1-2.7.21; full 27-species enumeration would shred the
   daily budget split). Same village-level daily budget as the Farmer's list.
-- **Sell table** (`role/butcher/ButcherStock`) — six mid-tier FD dishes
+- **Sell table** (`stock_tables/butcher.json` sells) — six mid-tier FD dishes
   (fish_stew, baked_cod_stew, grilled_salmon, barbecue_stick, bacon_and_eggs,
   mutton_wrap), ids verified against FarmersDelight-1.21.1-1.3.2. No
-  signature/buff dishes (TABLE_SPEC: the cook is a player role).
+  signature/buff dishes (TABLE_SPEC: the cook is a player role). Both tables
+  are data-driven like every other stocked role: `ButcherStockParityTest`
+  pins the file's rows to the ported numbers, and a GameTest proves the
+  tables arrive through the real datapack reload.
 - **Beats** (`role/butcher/ButcherTheater` + `ButcherDriver`, FisherDriver
   pattern) — dawn `MarketWalk` (to the Fisher, else the Farmer, alternating
   by day parity; else meeting point; else skip and start the hearth early),
@@ -576,6 +581,63 @@ mixin-free, predominantly server-side:
   trader chunk-loading at a player's base spawns no bogus village there.
 - **Not this lane** — mourning/treasury consequences, home pairing (Lane B),
   brain schedules/panic (Lane C).
+
+## Cartographer — built (§5.5, sea charts — giving boats destinations)
+
+- **Role** — `minecraft:cartographer` carries it (`RoleInstaller`); one job:
+  sell sea charts. Buys nothing, produces nothing into stores — `VillageShop`
+  skips the stock-table path and builds chart offers live at interact.
+- **Chart targets are data** (`role/cartographer/ChartTarget`, `…Codec`,
+  `…Loader`, `…Targets`; `data/hearthfolk/chart_targets/*.json`) — structure
+  tag, emerald price, distance tier (`near`/`mid`/`far` → 50/100/150-chunk
+  default search radius, per-row override), decoration id, name key. Same
+  reload-listener doctrine as the stock tables. Launch rows: shipwrecks (8em,
+  near), coastal ocean ruins (14em, mid), ocean monuments (22em, far) — all
+  vanilla structure sets, present in the current worldgen.
+- **Offers** (`SeaChartOffers`) — vanilla exploration-map chain
+  (`findNearestMapStructure` → `MapItem.create` → `renderBiomePreviewMap` →
+  target decoration + name), so charts are real player-usable maps. Malformed
+  tag or nothing-in-range omits the offer cleanly — never an error.
+- **§5.5.2 locate cost — measured on :25900** (fresh natural-terrain world,
+  hearthfolk-only jar, vanilla structure spacing; RCON round-trip baseline
+  ~50 ms included in all numbers):
+  - Cold interact (3 locates + 3 map renders, synchronous): **~0.8–1.1 s** on
+    the server thread — locates ~100–200 ms each on first touch of an area,
+    map biome render ~145 ms per chart.
+  - Repeat locates after structure-start data caches: **~0 ms** over baseline.
+  - Warm interact: **~45 ms ≈ baseline** (zero measurable server cost).
+  - Consequences built in: `ChartLocateCache` memoizes the **built chart
+    stack** per village per target (found *and* not-found) — locate and render
+    run once, repeat interacts resell copies of the one cached map (no map-id
+    minting into world storage per interact). The remaining one-time cold cost
+    is amortized by `CartographerDriver`: one target pre-warmed per 10-tick
+    sample while a player is inside the wake bubble, so the trade screen never
+    pays it all at once. Pre-warm is GameTested (RCON has no nearby player, so
+    the live smoke exercises the interact-time fallback instead).
+  - **Caveat:** the pack's widened structure spacing is Lane 05's density
+    pass, which hasn't landed — these numbers are vanilla spacing. Re-measure
+    cold locate when Lane 05 lands; if it degrades badly the next lever is
+    pre-warming at village load instead of wake.
+- **Far-islands target set — verified, deferred** — current worldgen ships no
+  island-adjacent structure set beyond the ocean-ruin rows (the pack's
+  structure mods are Lane 05 plans, not landed data). Chart targets are data,
+  so adding the set later is a datapack row, no mod rebuild.
+- **`SurveyIdle` (MORNING)** — predicate chain (behaviors §1b): waterside
+  standing spot (Fisher's shape, no depth gate) → highest claimed job-site
+  perch → clean skip. Holds `minecraft:map`, horizon LookTarget, standing
+  only; spot cached per day per villager; winter reroutes to the job-site
+  beat. MIDDAY/AFTERNOON ride the shared ambient `JobSiteBeat` at the
+  cartography table (`ambient_beats/cartographer.json`: sparse `crit`,
+  `ui.cartography_table.take_result` — id verified in 1.21.1 registries).
+- **Verified** — 12 JUnit (codec shape + tier defaults, cache bounding) +
+  9 GameTests (role install, offer decorates a located structure with the
+  row's icon at the structure's coordinates, cache bounds repeat locates and
+  keeps one map id, missing/malformed set omits cleanly, pre-warm amortizes
+  one target per call, survey chain a/b/c + held-map hygiene). Live on
+  :25900: all three charts resolve on a fresh world (shipwreck 620 blocks,
+  ruin 604, monument 1680), decorated + named, cold/warm numbers above.
+  The two dry-village survey GameTests build a small direct `Village` so the
+  waterside scan stays inside the arena (cross-arena bleed, see Open threads).
 
 ## Home pairing — built (residents design §5, Lane B)
 

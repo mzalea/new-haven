@@ -9,6 +9,7 @@ import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -68,6 +69,10 @@ public final class RoleInstaller {
     public static final ResourceLocation LUMBERJACK = HearthfolkMod.rl("lumberjack");
     public static final int LUMBERJACK_VERSION = 1;
 
+    /** §5.5: `minecraft:cartographer` carries the role; the cartography-table POI is untouched. */
+    public static final ResourceLocation CARTOGRAPHER = HearthfolkMod.rl("cartographer");
+    public static final int CARTOGRAPHER_VERSION = 1;
+
     /**
      * §5.4: `minecraft:toolsmith` carries the Tinker; **weaponsmith and armorer
      * are absorbed** into the same role and stock table (roster ruling
@@ -76,6 +81,19 @@ public final class RoleInstaller {
      */
     public static final ResourceLocation TINKER = HearthfolkMod.rl("tinker");
     public static final int TINKER_VERSION = 1;
+
+    /**
+     * Every installed role's path — the keys {@code stock_tables/<role>.json}
+     * files must use to be served ({@code StockLoader} warns on strays). Extend
+     * this alongside the role constant when a new role lands.
+     */
+    private static final Set<String> ROLE_PATHS = Set.of(
+            FARMER.getPath(), FISHER.getPath(), BUTCHER.getPath(), HERBALIST.getPath(),
+            SHEPHERD.getPath(), LUMBERJACK.getPath(), TINKER.getPath());
+
+    public static Set<String> rolePaths() {
+        return ROLE_PATHS;
+    }
 
     /**
      * Pathfinding range for roled residents (residents design §4): vanilla's
@@ -100,6 +118,7 @@ public final class RoleInstaller {
                 // Leatherworker is absorbed into the Shepherd role (roster ruling).
                 || profession == VillagerProfession.LEATHERWORKER
                 || profession == VillagerProfession.FLETCHER
+                || profession == VillagerProfession.CARTOGRAPHER
                 || profession == VillagerProfession.TOOLSMITH
                 // Weaponsmith and Armorer are absorbed into the Tinker (roster ruling).
                 || profession == VillagerProfession.WEAPONSMITH
@@ -141,6 +160,9 @@ public final class RoleInstaller {
         } else if (profession == VillagerProfession.FLETCHER) {
             roleId = LUMBERJACK;
             roleVersion = LUMBERJACK_VERSION;
+        } else if (profession == VillagerProfession.CARTOGRAPHER) {
+            roleId = CARTOGRAPHER;
+            roleVersion = CARTOGRAPHER_VERSION;
         } else if (profession == VillagerProfession.TOOLSMITH
                 || profession == VillagerProfession.WEAPONSMITH
                 || profession == VillagerProfession.ARMORER) {

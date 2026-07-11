@@ -1,6 +1,7 @@
 package com.newhaven.hearthfolk.role;
 
 import com.newhaven.hearthfolk.HearthfolkMod;
+import com.newhaven.hearthfolk.role.cartographer.ChartTargetLoader;
 import com.newhaven.hearthfolk.role.season.SeasonOverrideLoader;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,6 +20,7 @@ public final class HearthfolkReloadListeners {
     @SubscribeEvent
     public static void onAddReloadListeners(AddReloadListenerEvent event) {
         event.addListener(new StockLoader());
+        event.addListener(new ChartTargetLoader());
         event.addListener(new SeasonOverrideLoader());
     }
 }
