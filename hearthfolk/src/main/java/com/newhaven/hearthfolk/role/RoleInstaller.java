@@ -48,6 +48,10 @@ public final class RoleInstaller {
     public static final ResourceLocation BUTCHER = HearthfolkMod.rl("butcher");
     public static final int BUTCHER_VERSION = 1;
 
+    /** §4.3: `minecraft:fletcher` skins the Lumberjack; the fletching-table POI is untouched. */
+    public static final ResourceLocation LUMBERJACK = HearthfolkMod.rl("lumberjack");
+    public static final int LUMBERJACK_VERSION = 1;
+
     private RoleInstaller() {}
 
     /**
@@ -57,7 +61,8 @@ public final class RoleInstaller {
      */
     public static boolean isWorkingRoleProfession(VillagerProfession profession) {
         return profession == VillagerProfession.FARMER
-                || profession == VillagerProfession.FISHERMAN;
+                || profession == VillagerProfession.FISHERMAN
+                || profession == VillagerProfession.FLETCHER;
     }
 
     @SubscribeEvent
@@ -82,6 +87,9 @@ public final class RoleInstaller {
         } else if (profession == VillagerProfession.BUTCHER) {
             roleId = BUTCHER;
             roleVersion = BUTCHER_VERSION;
+        } else if (profession == VillagerProfession.FLETCHER) {
+            roleId = LUMBERJACK;
+            roleVersion = LUMBERJACK_VERSION;
         } else {
             return; // professions without a role stay pure vanilla (§3.2)
         }
