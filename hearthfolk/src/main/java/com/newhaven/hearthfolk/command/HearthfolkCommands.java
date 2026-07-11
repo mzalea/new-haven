@@ -8,6 +8,8 @@ import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.resident.Resident;
+import com.newhaven.hearthfolk.resident.ResidentCensus;
 import com.newhaven.hearthfolk.role.butcher.ButcherWork;
 import com.newhaven.hearthfolk.role.farmer.FarmPlan;
 import com.newhaven.hearthfolk.role.farmer.FarmSnapshot;
@@ -103,7 +105,11 @@ public final class HearthfolkCommands {
                                 .executes(HearthfolkCommands::runFish)))
                 .then(Commands.literal("shepherd")
                         .then(Commands.argument("villager", EntityArgument.entity())
-                                .executes(HearthfolkCommands::runShepherd)));
+                                .executes(HearthfolkCommands::runShepherd)))
+                .then(Commands.literal("roster")
+                        .executes(ctx -> reportRoster(ctx.getSource())))
+                .then(Commands.literal("census")
+                        .executes(ctx -> runCensus(ctx.getSource())));
         event.getDispatcher().register(root);
     }
 
@@ -391,6 +397,39 @@ public final class HearthfolkCommands {
                 snapshot.band(), season, flock.count(), flock.penned(), action, effect,
                 village.stores().total()));
         return dirty ? 1 : 0;
+    }
+
+    // --- residents -------------------------------------------------------------
+
+    /** Print the village roster here — the RCON window into the residents design §1. */
+    private static int reportRoster(CommandSourceStack source) {
+        Village village = villageAt(source);
+        if (village == null) {
+            return 0;
+        }
+        List<Resident> residents = village.roster().all();
+        reply(source, String.format("village %s roster: %d resident(s), lastCensusDay=%d",
+                shortId(village), residents.size(), village.lastCensusDay()));
+        for (Resident resident : residents) {
+            reply(source, ResidentCensus.describe(resident));
+        }
+        return residents.size();
+    }
+
+    /**
+     * Force one census over the village here, bypassing the dawn gate and the
+     * hibernation bubble (RCON has no player entity) — the window into the §3
+     * synchronization pass.
+     */
+    private static int runCensus(CommandSourceStack source) {
+        Village village = villageAt(source);
+        if (village == null) {
+            return 0;
+        }
+        int actions = ResidentCensus.run(source.getLevel(), village);
+        reply(source, String.format("census over %d resident(s): %d corrective action(s)",
+                village.roster().count(), actions));
+        return actions;
     }
 
     // --- helpers -------------------------------------------------------------

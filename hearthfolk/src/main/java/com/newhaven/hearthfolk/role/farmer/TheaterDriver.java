@@ -9,6 +9,10 @@ import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.role.butcher.ButcherTheater;
 import com.newhaven.hearthfolk.role.butcher.ButcherWork;
+import com.newhaven.hearthfolk.role.herbalist.HerbalistFlora;
+import com.newhaven.hearthfolk.role.herbalist.HerbalistTheater;
+import com.newhaven.hearthfolk.role.herbalist.HerbalistWork;
+import com.newhaven.hearthfolk.resident.ResidentCensus;
 import com.newhaven.hearthfolk.role.lumberjack.LocateGrove;
 import com.newhaven.hearthfolk.role.lumberjack.LumberWork;
 import com.newhaven.hearthfolk.village.DayClock;
@@ -83,6 +87,7 @@ public final class TheaterDriver {
                 village.setAwake(false);
                 continue;
             }
+            boolean waking = !village.isAwake();
             Season season = SeasonBridge.current(level); // one read per village (§3.7)
 
             // On first wake and weekly: refresh the environment survey from actual
@@ -117,6 +122,16 @@ public final class TheaterDriver {
                                 village, season, gapDays, butchers) > 0) {
                             dirty = true;
                         }
+                        // The Herbalist's asleep days brew the same flora-gated
+                        // yield the awake stand credits, closed-form (§5.3).
+                        int herbalists = countWorkingHerbalists(level, village);
+                        if (herbalists > 0) {
+                            int flora = HerbalistFlora.surveyCapacity(level, village);
+                            if (HerbalistWork.resolveAsleepDays(
+                                    village, season, gapDays, herbalists, flora) > 0) {
+                                dirty = true;
+                            }
+                        }
                         // The Lumberjack's asleep days resolve the same fell
                         // production closed-form (lane brief §3), gated on the
                         // surveyed real tree count — survey what exists, not what
@@ -134,6 +149,16 @@ public final class TheaterDriver {
                 if (village.economy().lastSimulatedDay() > dayBefore) {
                     dirty = true;
                 }
+            }
+
+            // Resident census (residents design §3): the DAWN tick for awake
+            // villages plus this wake-reconcile makes the roster true again —
+            // events were the fast path, this is the truth. Once per ledger day.
+            if ((waking || DayClock.bandAt(level.getDayTime()) == DayClock.Band.DAWN)
+                    && village.lastCensusDay() < currentDay) {
+                ResidentCensus.run(level, village);
+                village.setLastCensusDay(currentDay);
+                dirty = true;
             }
 
             AABB leash = new AABB(village.center()).inflate(village.radius());
@@ -161,6 +186,20 @@ public final class TheaterDriver {
             if (villager.getData(HearthfolkAttachments.ROLE_STATE)
                     .isInstalled(RoleInstaller.BUTCHER, RoleInstaller.BUTCHER_VERSION)
                     && ButcherTheater.jobSite(level, villager).isPresent()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** Herbalists in the leash with a claimed brewing stand — the asleep brew capacity. */
+    private static int countWorkingHerbalists(ServerLevel level, Village village) {
+        int count = 0;
+        AABB leash = new AABB(village.center()).inflate(village.radius());
+        for (Villager villager : level.getEntitiesOfClass(Villager.class, leash)) {
+            if (villager.getData(HearthfolkAttachments.ROLE_STATE)
+                    .isInstalled(RoleInstaller.HERBALIST, RoleInstaller.HERBALIST_VERSION)
+                    && HerbalistTheater.jobSite(level, villager).isPresent()) {
                 count++;
             }
         }
