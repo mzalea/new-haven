@@ -344,6 +344,15 @@ at the stump. Proves the Day Trip chassis and DT integration.
   that runs the actual DT 1.7.2 jar; this is deliberate — adding modded content
   jars to the moddev runtime is out of scope and risky. Same posture the Butcher
   took for FD/Aquaculture dish ids.
+- **Pack generates DT trees, not vanilla** (verified in
+  `server/data/config/dynamictrees-server.toml` + `-common.toml`):
+  `worldGen = true` (worldgen produces Dynamic Trees instead of vanilla) and
+  `cancelVanillaVillageTrees = true` (vanilla village trees are cancelled). So a
+  village's standing trees ARE DT trees — DT-only felling is the correct and
+  complete target for this pack, and the "vanilla-generated trees but no DT
+  trees" fallback the lane brief floated as a stretch is **moot** (no vanilla
+  trees to fall back to). Felling a stray vanilla log is still a clean no-op
+  (GameTested) so a player-placed vanilla log is never mistaken for a tree.
 - **Deferred (flagged, not built)** — full Day Trip §3.8 breadcrumb/teleport
   failsafe (trip travel is vanilla navigation bounded to the leash); grove memory
   / discovered-sites (§6); seed-from-inventory consumption (planting places the
