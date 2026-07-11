@@ -16,6 +16,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -27,6 +28,7 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 
@@ -42,6 +44,34 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 public class HerbalistGameTests {
 
     private static final String NIGHT_VISION = "minecraft:potion#minecraft:night_vision";
+
+    /**
+     * The no-flora test's precondition is a property of the whole village leash,
+     * which is much larger than this arena — berry bushes and flowers planted by
+     * neighboring GameTest arenas fall inside it, and the batch layout (and so
+     * the neighbors) varies with class-scan order. The test owns its
+     * precondition instead of assuming isolation: sweep the same bounds
+     * {@code HerbalistFlora.scan} reads (center ± radius, y ± 16) and clear
+     * anything that would count.
+     */
+    private static void clearFloraInLeash(ServerLevel level, Village village) {
+        BlockPos center = village.center();
+        int r = village.radius();
+        int minY = Math.max(level.getMinBuildHeight(), center.getY() - 16);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + 16);
+        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
+        for (int x = center.getX() - r; x <= center.getX() + r; x++) {
+            for (int z = center.getZ() - r; z <= center.getZ() + r; z++) {
+                for (int y = minY; y <= maxY; y++) {
+                    mutable.set(x, y, z);
+                    BlockState state = level.getBlockState(mutable);
+                    if (state.is(Blocks.SWEET_BERRY_BUSH) || state.is(BlockTags.FLOWERS)) {
+                        level.setBlockAndUpdate(mutable.immutable(), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+        }
+    }
 
     private static Villager herbalist(GameTestHelper helper, int x, int y, int z) {
         Villager villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(x, y, z));
@@ -172,6 +202,7 @@ public class HerbalistGameTests {
         Village village = VillageRegistry.get(level)
                 .findContaining(h.blockPosition()).orElseThrow();
         claimStand(helper, h, 4, 1, 5);
+        clearFloraInLeash(level, village);
 
         HerbalistTheater theater = new HerbalistTheater();
         theater.rollDay(0);
