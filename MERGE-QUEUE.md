@@ -30,6 +30,35 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/hearthfolk-herbalist — queued 2026-07-11
+- Delivers: launch roster / diving-support — the Herbalist (spec §5.3) on a
+  `minecraft:cleric` skin. DAWN berry round (perimeter walk over regrowing
+  targets only: ripe sweet-berry bushes picked for real → bush drops to age 1,
+  flower stops pure flavour with nothing taken); MORNING + AFTERNOON brew loop
+  at the claimed brewing-stand POI (bubble/witch particles, brew sound, held
+  glass-bottle → potion swap), one flora-gated batch credited to stores per
+  band, asleep days resolved closed-form on wake. Sells night-vision +
+  water-breathing potions and sweet berries via data-driven
+  `stock_tables/herbalist.json` — convenience tier only, no combat power
+  (Law 5); buys nothing. `shop/StoreItems` keeps the two potion variants
+  distinct through stores/offers/trade (`minecraft:potion#<brew>`). Zero
+  qualifying flora → round skips cleanly; no brewing-stand POI → generic
+  job-site beat. No real stand inventory (the batch is a ledger credit with
+  theater), no custom potions, no world-stripping (§ scope boundary).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 156 JUnit + 61 GameTests green in this worktree after merging
+  current main (shepherd + lumberjack). 8 new Herbalist GameTests (install,
+  berry pick + regrow, no-flora round skip, brew credits stores, no-flora
+  brews nothing, night-vision offer serves + trades back with store id intact,
+  potion store-id round-trip); `HerbalistPlanTest` + `HerbalistBrewTest` JUnit.
+  Merge also swaps the Lumberjack install test's vanilla control cleric →
+  librarian (cleric is now the Herbalist).
+- Needs captain: :25900 smoke of a gather+brew day (not headless-covered — the
+  round/brew theater is standing beats); seasonal rows beyond the winter
+  brew-from-stores case are stretch, not built. Flaky EnvSurvey exact-count
+  GameTests under arena packing noted in STATUS.md (pre-existing, deferred).
+- Status: queued
+
 ### feat/hearthfolk-lumberjack — queued 2026-07-10
 - Delivers: launch roster / forests-grow-back — the Lumberjack (spec §4.3) on a
   `minecraft:fletcher` skin: real DT saplings planted at the village edge, one

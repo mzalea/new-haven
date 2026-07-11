@@ -397,6 +397,48 @@ beats, mixin-free, predominantly server-side):
   the flock loop; `scripts/hearthfolk-shepherd-smoke.sh` is written but unrun
   (shared test server contention — see MERGE-QUEUE.md).
 
+## Herbalist role — built (§5.3, behaviors §3.6)
+
+The diving-support role (Cleric skin) — comfort brews sold from stores,
+convenience tier only, **never combat power** (Law 5). MVP standing beats,
+mixin-free, predominantly server-side:
+
+- `data/hearthfolk/stock_tables/herbalist.json` — data-driven: sells
+  night-vision + water-breathing potions (the named launch dive rewards) and
+  `minecraft:sweet_berries`. Buys nothing (pure producer).
+- `role/herbalist/HerbalistFlora` — the world scan (mirror of `FarmlandSurvey` /
+  `LocateFishingSpot`): pickable sweet-berry bushes (age ≥ 2, the regrowing
+  target) and `minecraft:flowers` stops, plus a capped capacity count for the
+  §3.5 asleep survey. A village with no bushes and no flowers scans empty →
+  production honestly zero. `pickBush` drops a ripe bush to age 1 (berries gone,
+  plant intact, regrows) and only credits when it was still ripe on arrival.
+- `role/herbalist/HerbalistPlan` + `HerbalistWork` — pure decision + math:
+  DAWN berry round (3–5 stops), MORNING + AFTERNOON brew bands, one
+  flora-gated batch credited per work band; `resolveAsleepDays` is the
+  closed-form the awake stand would have brewed.
+- `role/herbalist/HerbalistBrew` — the two brew variants (`BREWS`), keyed by
+  potion id; `brewCapacity` caps batch yield well below the flora scan cap.
+- `role/herbalist/HerbalistTheater` + `HerbalistDriver` — the live beats: the
+  DAWN perimeter walk (`happy_villager` poof at each stop, berries actually
+  picked at bushes, nothing taken at flowers — the world is never stripped);
+  the brew stand beat at the claimed brewing-stand POI (`bubble` + occasional
+  `witch` particles, `block.brewing_stand.brew` sound, held `glass_bottle`
+  swapping to the potion late in the band). No brewing-stand POI → generic
+  job-site beat fallback; zero qualifying flora → the round skips cleanly and
+  the brew loop credits nothing (honest zero).
+- `shop/StoreItems` — the boundary helper encoding potion variants as
+  `minecraft:potion#<brew>` so two brews stay distinct through
+  stores/offers/trade; `VillageShop` + `TradeHooks` route potion sells through
+  it, and `StockCodec` accepts the id suffix.
+- `RoleInstaller` installs the role on `minecraft:cleric` (the brewing-stand POI
+  stays vanilla); `TheaterDriver` resolves the Herbalist's asleep brewing on
+  wake alongside the Butcher/Lumberjack closed forms.
+- Tests: JUnit (`HerbalistPlanTest` schedule, `HerbalistBrewTest` batch math) +
+  GameTests (role install, berry round picks + bush regrows, no-flora round
+  skip, brew credits stores, no-flora brews nothing, night-vision offer serves
+  and trades back with the store id intact, potion store-id round-trip). Full
+  suite green: 61 GameTests after merging current main.
+
 ## Next up (resume here)
 
 1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:
@@ -423,6 +465,14 @@ beats, mixin-free, predominantly server-side):
   unaffected, but all schedule constants must keep routing through it.
 - **Ledger numbers are placeholders** (§8.2) — tune once the Farmer loop is
   playable for "steady state without players, growth with them."
+- **GameTest cross-arena bleed (latent flakiness)** — role surveys scan the
+  full village radius (48) via `AABB.inflate` / block sweep, which reaches into
+  neighbouring GameTest arenas placed within range. Exact-count assertions in
+  `EnvSurveyGameTests` (`wakeReconcile…`, `awakeDayBanks…`) can intermittently
+  see a neighbour's planted farmland or villager and go red; a re-run passes.
+  Not introduced here — adding roles just packs more arenas together and raises
+  the odds. Real fix is a test-only smaller leash or per-file GameTest batches;
+  deferred (touches every role's tests, out of this lane's scope).
 - **Village rarity pairs with this** — controlled village count in the 40k×40k
   world is HavenGen's job (spec §6b: spacing + site-quality filter); rare
   villages make per-village shops matter. Village arrival title cards
