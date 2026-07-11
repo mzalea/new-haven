@@ -30,6 +30,32 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/hearthfolk-cartographer — queued 2026-07-11
+- Delivers: launch roster working role — Cartographer sells sea charts
+  (spec §5.5, behaviors §3.8). Data-driven chart targets
+  (`data/hearthfolk/chart_targets/*.json`: structure tag, price, distance
+  tier → search radius) resolve through the vanilla exploration-map chain to
+  real decorated maps; launch rows shipwrecks/ocean-ruins/monuments (all
+  verified present in current worldgen). §5.5.2 locate cost bounded:
+  per-village cache memoizes the built chart stack (locate + ~145 ms biome
+  render run once, no per-interact map-id minting) and `CartographerDriver`
+  pre-warms one target per sample inside the wake bubble so the cold ~1 s
+  build never lands on trade-screen open. Missing/malformed sets omit the
+  offer cleanly. `SurveyIdle` MORNING beat (waterside → job-site perch →
+  clean skip, standing only, held map) + cartography-table ambient row;
+  `minecraft:cartographer` carries the role; buys nothing.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 179 JUnit + 81 GameTests green in this worktree after merging
+  current main (herbalist + tinker + residents) — 12 JUnit + 9 GameTests new
+  (chart decoration to the located coordinates, cache/map-id bounding,
+  degradation, pre-warm amortization, survey chain). Live on :25900 (fresh
+  natural-terrain world): all three charts resolve decorated + named; cold
+  interact ~0.8–1.1 s, warm ~45 ms ≈ RCON baseline; numbers + Lane 05
+  re-measure caveat in `hearthfolk/STATUS.md`.
+- Needs captain: none blocking — chart-price feel pass and Lane 05 locate
+  re-measure noted in `hearthfolk/NEEDS-CAPTAIN.md` (2026-07-11).
+- Status: queued
+
 ### feat/hearthfolk-residents — queued 2026-07-11
 - Delivers: day-one goal, residents arc (captain-ratified 2026-07-11) — working-
   role villagers become persistent named residents. Roster in `Village`

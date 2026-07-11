@@ -2,6 +2,20 @@
 
 Escalations per the unattended-lane standing rules. Newest first.
 
+## 2026-07-11 — Cartographer lane: tuning calls, none blocking
+
+1. **Chart prices vs. distance.** Launch rows: shipwreck 8em (found at 620
+   blocks on the test seed), coastal ruin 14em (604 blocks), monument 22em
+   (1680 blocks). Near/mid resolved at similar real distances, so the near/mid
+   price split is currently paying for structure kind more than voyage length.
+   Data-only tune (`data/hearthfolk/chart_targets/*.json`); suggest deciding in
+   the feel pass with Small Ships travel time in hand.
+2. **Locate-cost re-measure is chained to Lane 05.** Cold chart building
+   measured cheap-enough on vanilla spacing (~1 s once per village per session,
+   pre-warm amortized; STATUS.md has numbers). Lane 05's structure-spacing
+   density pass will widen ocean-structure spacing — re-measure then; the next
+   lever (pre-warm at village load) is noted in STATUS.md.
+
 ## 2026-07-10 — Butcher lane: tuning calls, none blocking
 
 1. **Aquaculture buy-list curation.** No `#aquaculture:fish` tag exists
