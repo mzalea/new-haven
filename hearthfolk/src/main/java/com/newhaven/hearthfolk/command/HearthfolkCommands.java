@@ -8,6 +8,7 @@ import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.resident.BedPairingPass;
 import com.newhaven.hearthfolk.resident.Resident;
 import com.newhaven.hearthfolk.resident.ResidentCensus;
 import com.newhaven.hearthfolk.role.butcher.ButcherWork;
@@ -109,7 +110,9 @@ public final class HearthfolkCommands {
                 .then(Commands.literal("roster")
                         .executes(ctx -> reportRoster(ctx.getSource())))
                 .then(Commands.literal("census")
-                        .executes(ctx -> runCensus(ctx.getSource())));
+                        .executes(ctx -> runCensus(ctx.getSource())))
+                .then(Commands.literal("pair")
+                        .executes(ctx -> runPairing(ctx.getSource())));
         event.getDispatcher().register(root);
     }
 
@@ -430,6 +433,29 @@ public final class HearthfolkCommands {
         reply(source, String.format("census over %d resident(s): %d corrective action(s)",
                 village.roster().count(), actions));
         return actions;
+    }
+
+    /**
+     * Force one home-pairing pass over the village here, bypassing the nightly
+     * gate — the window into the §5 bed-nearest-job reconciliation. Reports the
+     * mean bed→job distance before and after (the pairing quality metric).
+     */
+    private static int runPairing(CommandSourceStack source) {
+        Village village = villageAt(source);
+        if (village == null) {
+            return 0;
+        }
+        String before = meanDistance(village);
+        int moves = BedPairingPass.run(source.getLevel(), village);
+        reply(source, String.format(
+                "pairing over %d resident(s): %d re-paired, mean bed->job %s -> %s",
+                village.roster().count(), moves, before, meanDistance(village)));
+        return moves;
+    }
+
+    private static String meanDistance(Village village) {
+        return BedPairingPass.meanBedToJobDistance(village)
+                .map(d -> String.format("%.1f", d)).orElse("n/a");
     }
 
     // --- helpers -------------------------------------------------------------
