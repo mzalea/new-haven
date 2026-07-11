@@ -12,6 +12,7 @@ import com.newhaven.hearthfolk.role.butcher.ButcherWork;
 import com.newhaven.hearthfolk.role.herbalist.HerbalistFlora;
 import com.newhaven.hearthfolk.role.herbalist.HerbalistTheater;
 import com.newhaven.hearthfolk.role.herbalist.HerbalistWork;
+import com.newhaven.hearthfolk.resident.ResidentCensus;
 import com.newhaven.hearthfolk.role.lumberjack.LocateGrove;
 import com.newhaven.hearthfolk.role.lumberjack.LumberWork;
 import com.newhaven.hearthfolk.village.DayClock;
@@ -86,6 +87,7 @@ public final class TheaterDriver {
                 village.setAwake(false);
                 continue;
             }
+            boolean waking = !village.isAwake();
             Season season = SeasonBridge.current(level); // one read per village (§3.7)
 
             // On first wake and weekly: refresh the environment survey from actual
@@ -147,6 +149,16 @@ public final class TheaterDriver {
                 if (village.economy().lastSimulatedDay() > dayBefore) {
                     dirty = true;
                 }
+            }
+
+            // Resident census (residents design §3): the DAWN tick for awake
+            // villages plus this wake-reconcile makes the roster true again —
+            // events were the fast path, this is the truth. Once per ledger day.
+            if ((waking || DayClock.bandAt(level.getDayTime()) == DayClock.Band.DAWN)
+                    && village.lastCensusDay() < currentDay) {
+                ResidentCensus.run(level, village);
+                village.setLastCensusDay(currentDay);
+                dirty = true;
             }
 
             AABB leash = new AABB(village.center()).inflate(village.radius());
