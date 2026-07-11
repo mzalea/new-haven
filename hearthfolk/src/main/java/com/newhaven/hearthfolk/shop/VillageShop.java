@@ -87,24 +87,33 @@ public final class VillageShop {
         MerchantOffers offers = villager.getOffers();
         offers.clear();
         for (OfferSpec spec : specs) {
-            ResourceLocation itemId = ResourceLocation.tryParse(spec.itemId());
-            Item item = itemId == null ? Items.AIR : BuiltInRegistries.ITEM.get(itemId);
-            if (item == Items.AIR) {
-                LOGGER.warn("stock table references unknown item '{}'; skipping offer", spec.itemId());
-                continue;
+            if (spec.buy()) {
+                // Buy: player brings crops, village pays emeralds (slots swapped).
+                // Buy lists are plain items (no potion variants), so a bare
+                // registry lookup is enough for the cost slot.
+                ResourceLocation itemId = ResourceLocation.tryParse(spec.itemId());
+                Item item = itemId == null ? Items.AIR : BuiltInRegistries.ITEM.get(itemId);
+                if (item == Items.AIR) {
+                    LOGGER.warn("buy table references unknown item '{}'; skipping offer", spec.itemId());
+                    continue;
+                }
+                offers.add(new MerchantOffer(
+                        new ItemCost(item, spec.batchSize()),
+                        new ItemStack(Items.EMERALD, spec.emeraldCost()),
+                        spec.uses(), /* xp */ 2, /* priceMultiplier */ 0.0f));
+            } else {
+                // Sell: player pays emeralds, village gives the item — resolved
+                // through StoreItems so potion variants (§5.3) carry their brew.
+                ItemStack result = StoreItems.toStack(spec.itemId(), spec.batchSize());
+                if (result.isEmpty()) {
+                    LOGGER.warn("stock table references unknown item '{}'; skipping offer", spec.itemId());
+                    continue;
+                }
+                offers.add(new MerchantOffer(
+                        new ItemCost(Items.EMERALD, spec.emeraldCost()),
+                        result,
+                        spec.uses(), /* xp */ 2, /* priceMultiplier */ 0.0f));
             }
-            MerchantOffer offer = spec.buy()
-                    // Buy: player brings crops, village pays emeralds (slots swapped).
-                    ? new MerchantOffer(
-                            new ItemCost(item, spec.batchSize()),
-                            new ItemStack(Items.EMERALD, spec.emeraldCost()),
-                            spec.uses(), /* xp */ 2, /* priceMultiplier */ 0.0f)
-                    // Sell: player pays emeralds, village gives crops.
-                    : new MerchantOffer(
-                            new ItemCost(Items.EMERALD, spec.emeraldCost()),
-                            new ItemStack(item, spec.batchSize()),
-                            spec.uses(), /* xp */ 2, /* priceMultiplier */ 0.0f);
-            offers.add(offer);
         }
         return specs;
     }

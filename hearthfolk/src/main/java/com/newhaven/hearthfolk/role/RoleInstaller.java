@@ -48,6 +48,10 @@ public final class RoleInstaller {
     public static final ResourceLocation BUTCHER = HearthfolkMod.rl("butcher");
     public static final int BUTCHER_VERSION = 1;
 
+    /** §5.3: `minecraft:cleric` carries the role; the brewing-stand POI is untouched. */
+    public static final ResourceLocation HERBALIST = HearthfolkMod.rl("herbalist");
+    public static final int HERBALIST_VERSION = 1;
+
     private RoleInstaller() {}
 
     /**
@@ -57,7 +61,9 @@ public final class RoleInstaller {
      */
     public static boolean isWorkingRoleProfession(VillagerProfession profession) {
         return profession == VillagerProfession.FARMER
-                || profession == VillagerProfession.FISHERMAN;
+                || profession == VillagerProfession.FISHERMAN
+                || profession == VillagerProfession.BUTCHER
+                || profession == VillagerProfession.CLERIC;
     }
 
     @SubscribeEvent
@@ -82,6 +88,9 @@ public final class RoleInstaller {
         } else if (profession == VillagerProfession.BUTCHER) {
             roleId = BUTCHER;
             roleVersion = BUTCHER_VERSION;
+        } else if (profession == VillagerProfession.CLERIC) {
+            roleId = HERBALIST;
+            roleVersion = HERBALIST_VERSION;
         } else {
             return; // professions without a role stay pure vanilla (§3.2)
         }
