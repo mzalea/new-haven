@@ -102,6 +102,19 @@ class StockCodecTest {
     }
 
     @Test
+    void duplicateItemRowsAreKeptNotSkipped() {
+        // The dup is a logged authoring tripwire, never a rejection — both rows
+        // must keep serving so a deliberate two-price design stays possible.
+        RoleStock stock = StockCodec.parse(json("""
+                { "sells": [
+                  { "item": "minecraft:cod", "weight": 3, "batch_size": 3, "base_price": 1 },
+                  { "item": "minecraft:cod", "weight": 1, "batch_size": 16, "base_price": 4 } ] }
+                """), "test:dup");
+        assertEquals(2, stock.sells().entries().size());
+        assertEquals(16, stock.sells().entries().get(1).batchSize());
+    }
+
+    @Test
     void roleFieldMismatchFlagsOnlyARealDisagreement() {
         // The loader keys by filename; a disagreeing `role` field is flagged.
         assertEquals("farmer",
