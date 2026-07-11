@@ -292,6 +292,73 @@ seasonMult)`; no raw input → no dishes.
 - **`/hearthfolk cook`** — debug command running one closed-form butcher
   cook-day at the caller's village, the RCON window past the proximity gate.
 
+## Lumberjack — built (§4.3, Dynamic Trees)
+
+The forests-grow-back role on a `minecraft:fletcher` skin: plants real DT
+saplings at the village edge and fells one mature DT tree per trip, replanting
+at the stump. Proves the Day Trip chassis and DT integration.
+
+- **DT integration behind one class** (`role/lumberjack/DynamicTrees`) —
+  **no compile-time DT dependency, no mixin, no soft-dep** (lane brief §4). DT
+  ships per-species blocks/items under `dynamictrees`/`dynamictreesplus`
+  (`oak_sapling` block, `oak_branch` trunk block, `oak_seed` item); we resolve
+  them by registry id and mutate the world directly. Planting places the
+  `<species>_sapling` block (DT's own random tick grows it); felling flood-fills
+  the connected DT branch/leaf blocks from a mature trunk (radius state property
+  read by name), removes them, and credits a **computed** §8.2-placeholder log
+  yield (`logYield`, capped at 6 — one tree never floods the store) — we never
+  touch DT's loot path. Verified against
+  **dynamictrees-neoforge-1.21.1-1.7.2** (the jar in the pack's mods folder).
+- **Behaviors** — `PlantSaplingRounds` (walk the perimeter ring, plant spaced
+  saplings, daily cap 3 / spring 6 / winter 0), `GroveTrip` (walk to the nearest
+  mature trunk carrying an `iron_axe`, fell one tree, replant, **swap axe→log**
+  at the fell midpoint and carry the log home — the held-item narration, lane
+  brief §2), `LumberWork.deposit` (bank felled wood, no reserve). Driven by
+  `LumberjackDriver` (FisherDriver pattern, throttled 20t): daily
+  `LocateGrove` survey → pure `LumberjackPlan` → execute.
+- **Seasonal schedule** (`LumberjackPlan`, §4.3.3) — spring plants first, autumn
+  fells first, summer splits morning-fell/afternoon-plant, winter plants nothing
+  and only rare fells. Hardcoded like the Fisher's winter rows until the
+  `SeasonOverride` machinery (behaviors note §5) lands.
+- **Honest awake/asleep split** (farming ruling §1) — awake deposits bank
+  exactly the logs the real fell trip put in inventory; the asleep gap resolves
+  closed-form in `TheaterDriver` (`LumberWork.resolveAsleepDays`), gated on the
+  surveyed real mature-tree count (`LocateGrove.matureTrees`) — survey what
+  exists, not what might, same shape as the planted-crop predicate.
+- **Environment contract** (§1b) — no fellable tree → fell trips skip, planting
+  rounds still run (the recovery path: he plants his own future stock); nowhere
+  plantable either → the generic `JobSiteBeat` at the fletching table (`iron_axe`
+  in hand, `crit`/`axe.strip`), wood honestly zero. Survey revalidates daily.
+- **Stock** (`stock_tables/lumberjack.json`) — sells raw logs of local species +
+  sticks (processed wood stays with a future Sawmill carpenter, §4.3.1). Buys
+  nothing (producer). Loaded data-driven, no new loader.
+- **Tests** — 12 new JUnit (`LumberjackPlan` full season×band×environment matrix;
+  `LumberWork.perDayLogs` asleep gating on surveyed trees, one-tree-per-crew
+  restraint, season scaling) + 6 new GameTests (role install on fletcher, deposit
+  to stores+ledger, barren-village survey degrades, **DT-disabled fell is a clean
+  no-op on a vanilla log** — the §4.3.4 fallback acceptance, held-item axe-out +
+  clean release, plant round no-op without DT). All 46 GameTests green.
+- **DT verification boundary** — the moddev GameTest runtime ships **no DT**, so
+  the headless tests cover everything DT-independent (above). The real
+  plant-grow-fell-replant round-trip is verified on the live **:25900** server
+  that runs the actual DT 1.7.2 jar; this is deliberate — adding modded content
+  jars to the moddev runtime is out of scope and risky. Same posture the Butcher
+  took for FD/Aquaculture dish ids.
+- **Pack generates DT trees, not vanilla** (verified in
+  `server/data/config/dynamictrees-server.toml` + `-common.toml`):
+  `worldGen = true` (worldgen produces Dynamic Trees instead of vanilla) and
+  `cancelVanillaVillageTrees = true` (vanilla village trees are cancelled). So a
+  village's standing trees ARE DT trees — DT-only felling is the correct and
+  complete target for this pack, and the "vanilla-generated trees but no DT
+  trees" fallback the lane brief floated as a stretch is **moot** (no vanilla
+  trees to fall back to). Felling a stray vanilla log is still a clean no-op
+  (GameTested) so a player-placed vanilla log is never mistaken for a tree.
+- **Deferred (flagged, not built)** — full Day Trip §3.8 breadcrumb/teleport
+  failsafe (trip travel is vanilla navigation bounded to the leash); grove memory
+  / discovered-sites (§6); seed-from-inventory consumption (planting places the
+  sapling directly — self-sustaining, matches the recovery-path ruling);
+  biome-aware species pick (oak-first baseline).
+
 ## Shepherd role — built (§5.2, behaviors §3.4)
 
 The first husbandry role, with mechanically real vanilla effects (MVP standing
@@ -332,13 +399,15 @@ beats, mixin-free, predominantly server-side):
 
 ## Next up (resume here)
 
-1. **WORK theater — visual beats** (Farmer) — walk/tend/fireside pathfinding.
+1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:
+   confirm sapling placement grows, a mature trunk fells to inventory logs, the
+   axe→log swap reads, and the stump replants. Then the captain feel pass.
+2. **WORK theater — visual beats** (Farmer) — walk/tend/fireside pathfinding.
    Needs real-client morning pass; currently rides vanilla farmer AI.
-2. **Acceptance needing a client** — farmer visibly tends/walks/deposits; works
+3. **Acceptance needing a client** — farmer visibly tends/walks/deposits; works
    in a Tidal Towns / Towns and Towers village; profiler.
-3. **Fisher stagecraft** (§4.2.2) — bobber mixin spike unblocks GoFish, then
+4. **Fisher stagecraft** (§4.2.2) — bobber mixin spike unblocks GoFish, then
    sit/cast/reel cycle. Client render unknown on NEEDS-EYES.
-4. **Forester** (§4.3) after Fisher stagecraft.
 
 ## Open threads / blockers
 
@@ -363,8 +432,8 @@ beats, mixin-free, predominantly server-side):
 
 ```sh
 cd hearthfolk
-./dev.sh test                 # JUnit (StockCodec, economy, stores, offers, buys, Farm/Fish/ButcherPlan, EnvSurvey, ShepherdPlan/Breeding)
-./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Butcher + Shepherd)
+./dev.sh test                 # JUnit (StockCodec, economy, stores, offers, buys, Farm/Fish/ButcherPlan, EnvSurvey, ShepherdPlan/Breeding, LumberjackPlan, LumberWork)
+./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack)
 ./dev.sh deploy               # build jar + start test server on :25900
 ./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
 ```

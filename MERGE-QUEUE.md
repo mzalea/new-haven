@@ -30,7 +30,34 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### feat/hearthfolk-shepherd — queued 2026-07-10
+### feat/hearthfolk-lumberjack — queued 2026-07-10
+- Delivers: launch roster / forests-grow-back — the Lumberjack (spec §4.3) on a
+  `minecraft:fletcher` skin: real DT saplings planted at the village edge, one
+  mature DT tree felled per trip and replanted at the stump, held-item narration
+  (axe out, log home), honest awake-deposit / asleep-formula split gated on the
+  surveyed real tree count, seasonal schedule, environment-contract fallbacks
+  (no-tree → plant only; barren → job-site beat), data-driven wood stock. DT
+  integration is isolated behind one class (`role/lumberjack/DynamicTrees`) with
+  **no compile-time DT API dependency and no mixin** — pure block/world ops and
+  registry-id lookups, verified against dynamictrees-neoforge-1.21.1-1.7.2.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 131 JUnit + 46 GameTests green in this worktree (12 new JUnit for
+  the plan/asleep-formula matrix; 6 new GameTests: role install, deposit to
+  stores+ledger, barren-village degrade, DT-disabled fell is a clean no-op,
+  held-item axe-out + clean release, plant-round no-op without DT).
+- Needs captain: **:25900 smoke of a full fell-trip day against the real DT jar**
+  (the moddev GameTest runtime ships no DT, so the plant-grow-fell-replant
+  round-trip is not headless-covered — same posture the Butcher took for FD/
+  Aquaculture); then the feel pass — non-blocking. Deferred (flagged in
+  STATUS.md): full §3.8 breadcrumb/teleport Day Trip failsafe, grove memory,
+  seed-from-inventory consumption, biome-aware species pick.
+- Status: queued
+
+## Landed
+
+*(most recent first; keep the last ~20, older history lives in git)*
+
+### feat/hearthfolk-shepherd — landed af4694c (2026-07-10)
 - Delivers: launch-roster Shepherd working role (spec §5.2 / behaviors §3.4) —
   real cap-gated breeding + real shearing in the pen/leash, wool/leather/mutton
   to stores, the absorbed Leatherworker installs the same role; MVP standing
@@ -38,26 +65,6 @@ it outranks dispatching new spike lanes.
   `data/hearthfolk/stock_tables/shepherd.json` (data-driven dispatch, main's
   `StockTables`); adds `Village.consumeFromStores` (feed spend), a tag-driven
   flock scan (`hearthfolk:flock_animals`), and `/hearthfolk shepherd`.
-- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
-- Evidence: lane-reported green after merging current main (butcher/stock-data/
-  jobsite/fisher-stagecraft) — see hearthfolk/STATUS.md for the merged counts.
-  8 new Shepherd GameTests (install + absorbed Leatherworker, real shear banks
-  wool, breed-under-cap spawns a lamb + spends feed, breed-refused-at-cap,
-  mixed sheep+cow same-species breed, no-animals degrade, deposit, fence-pen
-  detect/fallback) + ShepherdPlan/ShepherdBreeding JUnit (cap property test).
-- Needs captain: RCON flock smoke (`scripts/hearthfolk-shepherd-smoke.sh`) is
-  written + compile-clean but not run — the shared :25900 server is single-tenant
-  and was held by the butcher lane; run it on an exclusive server (the headless
-  GameTests already cover the same shear/breed/deposit effects). Non-blocking.
-  Ledger reconcile stays Farmer-centric (`TheaterDriver` production term is
-  FARMER-only); shepherd deposits bank honestly on top, same shape as Fisher/
-  Butcher — a known pre-existing limitation, not this lane's.
-- Status: queued
-
-
-## Landed
-
-*(most recent first; keep the last ~20, older history lives in git)*
 
 ### feat/hearthfolk-butcher — landed 14f8f03 (2026-07-10)
 - Delivers: 48h launch / ocean-to-plate inside the village — the Butcher

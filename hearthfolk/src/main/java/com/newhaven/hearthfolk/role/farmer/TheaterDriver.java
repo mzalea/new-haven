@@ -9,6 +9,8 @@ import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.role.butcher.ButcherTheater;
 import com.newhaven.hearthfolk.role.butcher.ButcherWork;
+import com.newhaven.hearthfolk.role.lumberjack.LocateGrove;
+import com.newhaven.hearthfolk.role.lumberjack.LumberWork;
 import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -115,6 +117,18 @@ public final class TheaterDriver {
                                 village, season, gapDays, butchers) > 0) {
                             dirty = true;
                         }
+                        // The Lumberjack's asleep days resolve the same fell
+                        // production closed-form (lane brief §3), gated on the
+                        // surveyed real tree count — survey what exists, not what
+                        // might (§4.3, mirror of the planted-crop predicate).
+                        int lumberjacks = countWorkingLumberjacks(level, village);
+                        if (lumberjacks > 0) {
+                            int trees = LocateGrove.find(level, village).matureTrees();
+                            if (LumberWork.resolveAsleepDays(
+                                    village, trees, season, gapDays, lumberjacks) > 0) {
+                                dirty = true;
+                            }
+                        }
                     }
                 }
                 if (village.economy().lastSimulatedDay() > dayBefore) {
@@ -147,6 +161,19 @@ public final class TheaterDriver {
             if (villager.getData(HearthfolkAttachments.ROLE_STATE)
                     .isInstalled(RoleInstaller.BUTCHER, RoleInstaller.BUTCHER_VERSION)
                     && ButcherTheater.jobSite(level, villager).isPresent()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** Installed Lumberjacks in the leash — the asleep fell crew (spec §4.3). */
+    private static int countWorkingLumberjacks(ServerLevel level, Village village) {
+        int count = 0;
+        AABB leash = new AABB(village.center()).inflate(village.radius());
+        for (Villager villager : level.getEntitiesOfClass(Villager.class, leash)) {
+            if (villager.getData(HearthfolkAttachments.ROLE_STATE)
+                    .isInstalled(RoleInstaller.LUMBERJACK, RoleInstaller.LUMBERJACK_VERSION)) {
                 count++;
             }
         }

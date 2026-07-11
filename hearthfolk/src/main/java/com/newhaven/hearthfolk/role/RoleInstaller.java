@@ -50,6 +50,9 @@ public final class RoleInstaller {
 
     public static final ResourceLocation SHEPHERD = HearthfolkMod.rl("shepherd");
     public static final int SHEPHERD_VERSION = 1;
+    /** §4.3: `minecraft:fletcher` skins the Lumberjack; the fletching-table POI is untouched. */
+    public static final ResourceLocation LUMBERJACK = HearthfolkMod.rl("lumberjack");
+    public static final int LUMBERJACK_VERSION = 1;
 
     private RoleInstaller() {}
 
@@ -63,7 +66,8 @@ public final class RoleInstaller {
                 || profession == VillagerProfession.FISHERMAN
                 || profession == VillagerProfession.SHEPHERD
                 // Leatherworker is absorbed into the Shepherd role (roster ruling).
-                || profession == VillagerProfession.LEATHERWORKER;
+                || profession == VillagerProfession.LEATHERWORKER
+                || profession == VillagerProfession.FLETCHER;
     }
 
     @SubscribeEvent
@@ -95,6 +99,9 @@ public final class RoleInstaller {
             // stock table already carries the leather line.
             roleId = SHEPHERD;
             roleVersion = SHEPHERD_VERSION;
+        } else if (profession == VillagerProfession.FLETCHER) {
+            roleId = LUMBERJACK;
+            roleVersion = LUMBERJACK_VERSION;
         } else {
             return; // professions without a role stay pure vanilla (§3.2)
         }
