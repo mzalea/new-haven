@@ -1,6 +1,8 @@
 package com.newhaven.hearthfolk.role.butcher;
 
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.RoleInstaller;
+import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.village.Village;
 import java.util.List;
 import java.util.Optional;
@@ -66,7 +68,7 @@ public final class ButcherWork {
 
     /** True if the stores hold any dish the Butcher sells — display stock. */
     public static boolean hasDishInStores(Village village) {
-        for (var entry : ButcherStock.TABLE.entries()) {
+        for (var entry : StockTables.sells(RoleInstaller.BUTCHER.getPath()).entries()) {
             if (village.stores().count(entry.itemId()) > 0) {
                 return true;
             }

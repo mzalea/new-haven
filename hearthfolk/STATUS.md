@@ -43,8 +43,11 @@ Farmer's Market branch (spec §6).
   is still checked at offer-build time. A role with no file gets an empty table
   plus a logged warning — the village still runs, offers just absent. Each JSON
   row maps 1:1 onto `StockTable.Entry` (`item`/`weight`/`batch_size`/`base_price`),
-  so the file **is** the runtime table. Ships `farmer.json` (sells + buys) and
-  `fisher.json` (sells).
+  so the file **is** the runtime table. Ships all seven working-role files
+  (farmer, fisher, butcher, shepherd, lumberjack, herbalist, tinker) — no
+  in-code stock table remains. Authoring tripwires at load: a `role` field
+  disagreeing with the filename key, a file matching no installed role
+  (`RoleInstaller.rolePaths()`), and duplicate item rows all warn loudly.
 - **Buy-offers** (`shop/OfferBuilder#buildBuys`, buy list in `farmer.json`) — the
   §3.4/§4.1.1 emerald faucet: the Farmer's buy list (wheat/carrot/potato/beetroot)
   joins the same interact-time rebuild as items-for-emeralds offers. Uses are
@@ -249,17 +252,20 @@ seasonMult)`; no raw input → no dishes.
   hearth cycle as the theater performs it (`ButcherWork.cookOne`); on wake,
   `TheaterDriver` settles the hibernation gap with the identical closed form
   (`ButcherWork.resolveAsleepDays`), gated on butchers with a claimed smoker.
-- **The headline buy faucet** (`role/butcher/ButcherBuy` via the Farmer's
-  `OfferBuilder#buildBuys` machinery, not forked) — vanilla
+- **The headline buy faucet** (`stock_tables/butcher.json` buys, served via the
+  Farmer's `OfferBuilder#buildBuys` machinery, not forked) — vanilla
   cod/salmon/beef/porkchop/mutton/chicken plus a curated Aquaculture
   common-staple subset (no `#aquaculture:fish` tag exists, and
   `MerchantOffer` costs are per-item anyway — verified against
   Aquaculture-1.21.1-2.7.21; full 27-species enumeration would shred the
   daily budget split). Same village-level daily budget as the Farmer's list.
-- **Sell table** (`role/butcher/ButcherStock`) — six mid-tier FD dishes
+- **Sell table** (`stock_tables/butcher.json` sells) — six mid-tier FD dishes
   (fish_stew, baked_cod_stew, grilled_salmon, barbecue_stick, bacon_and_eggs,
   mutton_wrap), ids verified against FarmersDelight-1.21.1-1.3.2. No
-  signature/buff dishes (TABLE_SPEC: the cook is a player role).
+  signature/buff dishes (TABLE_SPEC: the cook is a player role). Both tables
+  are data-driven like every other stocked role: `ButcherStockParityTest`
+  pins the file's rows to the ported numbers, and a GameTest proves the
+  tables arrive through the real datapack reload.
 - **Beats** (`role/butcher/ButcherTheater` + `ButcherDriver`, FisherDriver
   pattern) — dawn `MarketWalk` (to the Fisher, else the Farmer, alternating
   by day parity; else meeting point; else skip and start the hearth early),

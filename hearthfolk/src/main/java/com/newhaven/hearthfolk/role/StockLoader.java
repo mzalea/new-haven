@@ -41,6 +41,16 @@ public final class StockLoader extends SimpleJsonResourceReloadListener {
             try {
                 RoleStock stock = StockCodec.parse(file.getValue().getAsJsonObject(), id.toString());
                 loaded.put(id.getPath(), stock);
+                // Authoring-error tripwires (row-level errors are StockCodec's):
+                // the map is keyed by filename, and only installed roles serve.
+                StockCodec.roleFieldMismatch(file.getValue().getAsJsonObject(), id.getPath())
+                        .ifPresent(declared -> LOGGER.warn(
+                                "stock table {} declares role '{}' but is keyed by its filename;"
+                                        + " it will serve '{}'", id, declared, id.getPath()));
+                if (!RoleInstaller.rolePaths().contains(id.getPath())) {
+                    LOGGER.warn("stock table {} matches no installed role;"
+                            + " it serves no villager until a role '{}' exists", id, id.getPath());
+                }
             } catch (RuntimeException e) {
                 LOGGER.error("failed to load stock table {}: {}; skipping", id, e.getMessage());
             }

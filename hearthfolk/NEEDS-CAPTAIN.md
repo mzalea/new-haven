@@ -22,7 +22,8 @@ Escalations per the unattended-lane standing rules. Newest first.
    (verified against Aquaculture-1.21.1-2.7.21; the jar ships
    `#c:foods/raw_fish` with 27 species) and `MerchantOffer` costs are
    per-item, so the buy list enumerates. Full enumeration would split the
-   8-emerald daily budget into zero-use offers, so `ButcherBuy` carries the 6
+   8-emerald daily budget into zero-use offers, so the butcher buy list
+   (`stock_tables/butcher.json`) carries the 6
    vanilla staples (weight 2) + 6 curated Aquaculture common staples
    (atlantic_cod, atlantic_herring, rainbow_trout, carp, perch, catfish,
    weight 1). Which species deserve the faucet is a catch-matrix/roster call —
@@ -35,11 +36,17 @@ Escalations per the unattended-lane standing rules. Newest first.
 3. **Butcher season rows are hardcoded** (`ButcherCook.seasonMultPercent`:
    autumn 120 / winter 80), same shape as the Fisher's winter handling — both
    port to `SeasonOverride` config when that machinery gets built.
-4. **No-smoker fallback is deferred by design.** A butcher without a claimed
-   smoker runs no hearth theater and cooks nothing (production honestly
-   zero). The behaviors note's "falls back to the ambient furnace row" needs
-   the generic job-site beat from feat/hearthfolk-jobsite-beat (queued ahead);
-   wire the fallback in a follow-up once both lanes are on main.
+4. **No-smoker fallback cannot be wired as specified** (verified 2026-07-11,
+   stock-unify lane, both prerequisite lanes on main). A butcher without a
+   claimed smoker has an empty `JOB_SITE` memory — and the generic
+   `JobSiteBeat` anchors its stand/swing/particles on that same `JOB_SITE`
+   memory, clean-skipping when it is absent (its own §1b contract). Routing
+   the no-smoker butcher through the fallback furnace row is therefore a
+   structural no-op: neither theater has an anchor. Making the behaviors
+   note's "falls back to ambient furnace row" real would need new anchor
+   semantics (e.g. scanning for an unclaimed smoker/furnace block), which is
+   a design call, not a wiring follow-up. Until then the honest behavior
+   stands: no smoker → vanilla AI, production zero.
 5. **MarketWalk targets the Fisher/Farmer villager, not `FISHING_SPOT`.**
    The spot memory lives in feat/hearthfolk-fisher-stagecraft (queued ahead).
    Walking to the Fisher himself reads the same from 20 blocks; upgrade to
