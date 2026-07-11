@@ -48,6 +48,10 @@ public final class RoleInstaller {
     public static final ResourceLocation BUTCHER = HearthfolkMod.rl("butcher");
     public static final int BUTCHER_VERSION = 1;
 
+    /** §5.3: `minecraft:cleric` carries the role; the brewing-stand POI is untouched. */
+    public static final ResourceLocation HERBALIST = HearthfolkMod.rl("herbalist");
+    public static final int HERBALIST_VERSION = 1;
+
     public static final ResourceLocation SHEPHERD = HearthfolkMod.rl("shepherd");
     public static final int SHEPHERD_VERSION = 1;
     /** §4.3: `minecraft:fletcher` skins the Lumberjack; the fletching-table POI is untouched. */
@@ -73,6 +77,8 @@ public final class RoleInstaller {
     public static boolean isWorkingRoleProfession(VillagerProfession profession) {
         return profession == VillagerProfession.FARMER
                 || profession == VillagerProfession.FISHERMAN
+                || profession == VillagerProfession.BUTCHER
+                || profession == VillagerProfession.CLERIC
                 || profession == VillagerProfession.SHEPHERD
                 // Leatherworker is absorbed into the Shepherd role (roster ruling).
                 || profession == VillagerProfession.LEATHERWORKER
@@ -105,6 +111,9 @@ public final class RoleInstaller {
         } else if (profession == VillagerProfession.BUTCHER) {
             roleId = BUTCHER;
             roleVersion = BUTCHER_VERSION;
+        } else if (profession == VillagerProfession.CLERIC) {
+            roleId = HERBALIST;
+            roleVersion = HERBALIST_VERSION;
         } else if (profession == VillagerProfession.SHEPHERD
                 || profession == VillagerProfession.LEATHERWORKER) {
             // Leatherworker is absorbed (roster ruling 2026-07-10): its villagers

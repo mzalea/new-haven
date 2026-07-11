@@ -38,12 +38,15 @@ public final class StockCodec {
 
     /**
      * A well-formed {@code namespace:path} id (namespace optional, defaults to
-     * minecraft). Mirrors vanilla {@code ResourceLocation}'s character rules so
-     * the parser stays Minecraft-free and unit-testable — real item existence
-     * is still checked against the registry at offer-build time.
+     * minecraft), with an optional {@code #variant} potion suffix — the encoding
+     * {@code StoreItems} uses to tell night-vision from water-breathing while
+     * both stay the one {@code minecraft:potion} item (spec §5.3). Mirrors
+     * vanilla {@code ResourceLocation}'s character rules so the parser stays
+     * Minecraft-free and unit-testable — real item/potion existence is still
+     * checked against the registry at offer-build time.
      */
     private static final Pattern ITEM_ID =
-            Pattern.compile("(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+");
+            Pattern.compile("(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+(?:#(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+)?");
 
     private StockCodec() {}
 

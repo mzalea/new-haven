@@ -142,10 +142,19 @@ public final class FisherGoFish {
     }
 
     private void triggerCatch(ServerLevel level, Villager villager) {
-        List<ItemStack> loot = rollFishLoot(level, bobCenter());
-        ItemStack fish = loot.stream().filter(s -> !s.isEmpty()).findFirst().orElse(ItemStack.EMPTY);
+        // The Fisher keeps only what his stock table can sell (FishWork.sellable);
+        // anything else — vanilla's 13% pufferfish roll, notably — is thrown back
+        // and rolled again, else it would sit in his inventory forever (deposit
+        // moves only sellable ids). Bounded retries keep the catch effectively
+        // deterministic for the GameTest chain.
+        ItemStack fish = ItemStack.EMPTY;
+        for (int roll = 0; roll < 8 && fish.isEmpty(); roll++) {
+            fish = rollFishLoot(level, bobCenter()).stream()
+                    .filter(s -> !s.isEmpty() && FishWork.sellable(s))
+                    .findFirst().orElse(ItemStack.EMPTY);
+        }
         if (fish.isEmpty()) {
-            catchTimer = FishTuning.BASE_CATCH_INTERVAL; // empty roll: try again
+            catchTimer = FishTuning.BASE_CATCH_INTERVAL; // nothing keepable: try again later
             return;
         }
         villager.swing(net.minecraft.world.InteractionHand.MAIN_HAND);

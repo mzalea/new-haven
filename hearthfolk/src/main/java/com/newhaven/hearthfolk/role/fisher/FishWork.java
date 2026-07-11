@@ -71,6 +71,11 @@ public final class FishWork {
     }
 
     /** The Fisher's sellable item ids, read live from the data-driven stock table. */
+    /** True when the Fisher's stock table sells this item — the keepable-catch test. */
+    static boolean sellable(ItemStack stack) {
+        return sellableIds().contains(itemId(stack));
+    }
+
     private static Set<String> sellableIds() {
         Set<String> ids = new HashSet<>();
         StockTables.sells(RoleInstaller.FISHER.getPath()).entries()
