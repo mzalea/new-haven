@@ -108,12 +108,16 @@ public final class ResidentCensus {
         Resident updated = resident;
 
         // Profession lock: vanilla strips a profession when the job-site POI
-        // drops out; the census puts it back.
+        // drops out; the census puts it back. The brain must be rebuilt to
+        // match — setVillagerData alone leaves the old profession's brain
+        // packages running, and a NONE-built ValidateNearbyPoi erases any
+        // job-site claim we re-assert (live-verified failure mode).
         if (!RoleInstaller.professionKey(villager).equals(resident.professionId())) {
             VillagerProfession profession =
                     BuiltInRegistries.VILLAGER_PROFESSION.get(resident.professionId());
             if (profession != null) {
                 villager.setVillagerData(villager.getVillagerData().setProfession(profession));
+                villager.refreshBrain(level);
                 changed = true;
             }
         }
@@ -197,6 +201,9 @@ public final class ResidentCensus {
             return false;
         }
         RoleInstaller.install(level, fresh); // idempotent; covers paths without a join event
+        // Rebuild the brain for the profession set above: EntityType.create built
+        // it for NONE, whose ValidateNearbyPoi would erase the job-site claim.
+        fresh.refreshBrain(level);
         recast.bedPos().ifPresent(pos -> claim(level, fresh, MemoryModuleType.HOME, pos));
         recast.jobSitePos().ifPresent(pos -> claim(level, fresh, MemoryModuleType.JOB_SITE, pos));
         return true;
