@@ -30,37 +30,55 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### feat/hearthfolk-butcher — queued 2026-07-10
-- Delivers: 48h launch / ocean-to-plate inside the village — the Butcher
-  (spec §5.1): stores-consuming conversion (`dishYield = min(rawAvailable,
-  cookCap × seasonMult)`, 1:1 conserving, same closed form at both
-  fidelities), the headline raw-meat-and-fish buy faucet (Farmer's buy
-  machinery reused, not forked), six verified mid-tier FD dishes,
-  hearth/market/display beats with environment-contract fallbacks,
-  `/hearthfolk cook` debug window.
+### feat/hearthfolk-lumberjack — queued 2026-07-10
+- Delivers: launch roster / forests-grow-back — the Lumberjack (spec §4.3) on a
+  `minecraft:fletcher` skin: real DT saplings planted at the village edge, one
+  mature DT tree felled per trip and replanted at the stump, held-item narration
+  (axe out, log home), honest awake-deposit / asleep-formula split gated on the
+  surveyed real tree count, seasonal schedule, environment-contract fallbacks
+  (no-tree → plant only; barren → job-site beat), data-driven wood stock. DT
+  integration is isolated behind one class (`role/lumberjack/DynamicTrees`) with
+  **no compile-time DT API dependency and no mixin** — pure block/world ops and
+  registry-id lookups, verified against dynamictrees-neoforge-1.21.1-1.7.2.
 - Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
-- Evidence: 75 JUnit + 28 GameTests green in this worktree; live-verified on
-  the :25900 test server 2026-07-10 (32 raw sold through real trades, buy
-  offers rebuilt to zero at exactly the 8-emerald daily budget, cook day
-  converted 8 dishes with stores total conserved, dish sell offers appeared)
-  — recorded in hearthfolk/STATUS.md.
-- Needs captain: tuning notes only (hearthfolk/NEEDS-CAPTAIN.md 2026-07-10
-  Butcher entry: Aquaculture buy curation, shared daily buy budget now has
-  two spenders, hardcoded season rows, no-smoker/market-walk follow-ups that
-  want feat/hearthfolk-jobsite-beat + feat/hearthfolk-fisher-stagecraft on
-  main first) — non-blocking.
-- **Land after feat/hearthfolk-stock-data** — done: the merge resolving this
-  landing ships `data/hearthfolk/stock_tables/butcher.json` (written from the
-  in-code tables, which the stale draft json under-counted) so offers ride
-  main's data-driven `StockTables` dispatch. `ButcherStock`/`ButcherBuy`
-  remain as the cook-logic's internal tables; unifying those reads onto
-  `StockTables` is the residual follow-up (flagged in NEEDS-CAPTAIN.md).
+- Evidence: 131 JUnit + 46 GameTests green in this worktree (12 new JUnit for
+  the plan/asleep-formula matrix; 6 new GameTests: role install, deposit to
+  stores+ledger, barren-village degrade, DT-disabled fell is a clean no-op,
+  held-item axe-out + clean release, plant-round no-op without DT).
+- Needs captain: **:25900 smoke of a full fell-trip day against the real DT jar**
+  (the moddev GameTest runtime ships no DT, so the plant-grow-fell-replant
+  round-trip is not headless-covered — same posture the Butcher took for FD/
+  Aquaculture); then the feel pass — non-blocking. Deferred (flagged in
+  STATUS.md): full §3.8 breadcrumb/teleport Day Trip failsafe, grove memory,
+  seed-from-inventory consumption, biome-aware species pick.
 - Status: queued
-
 
 ## Landed
 
 *(most recent first; keep the last ~20, older history lives in git)*
+
+### feat/hearthfolk-shepherd — landed af4694c (2026-07-10)
+- Delivers: launch-roster Shepherd working role (spec §5.2 / behaviors §3.4) —
+  real cap-gated breeding + real shearing in the pen/leash, wool/leather/mutton
+  to stores, the absorbed Leatherworker installs the same role; MVP standing
+  beats, every world-feature dependency a predicate with fallbacks. Ships
+  `data/hearthfolk/stock_tables/shepherd.json` (data-driven dispatch, main's
+  `StockTables`); adds `Village.consumeFromStores` (feed spend), a tag-driven
+  flock scan (`hearthfolk:flock_animals`), and `/hearthfolk shepherd`.
+
+### feat/hearthfolk-butcher — landed 14f8f03 (2026-07-10)
+- Delivers: 48h launch / ocean-to-plate inside the village — the Butcher
+  (spec §5.1): stores-consuming conversion (`dishYield = min(rawAvailable,
+  cookCap × seasonMult)`, 1:1 conserving), the headline raw-meat-and-fish buy
+  faucet (Farmer's buy machinery reused), six verified mid-tier FD dishes,
+  hearth/market/display beats, `/hearthfolk cook` debug window.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 75 JUnit + 28 GameTests green + live-verified on :25900 2026-07-10.
+- Needs captain: tuning notes only (NEEDS-CAPTAIN.md Butcher entry — Aquaculture
+  buy curation, shared daily buy budget now has two spenders, hardcoded season
+  rows). `ButcherStock`/`ButcherBuy` still back the cook logic; unifying those
+  reads onto `StockTables` is the residual follow-up.
+- Status: landed 14f8f03
 
 ### feat/hearthfolk-fisher-stagecraft — landed ba37acf (2026-07-10)
 - Delivers: 48h launch — village living. The Fisher showpiece runs the full
