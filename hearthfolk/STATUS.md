@@ -505,6 +505,60 @@ mixin-free, predominantly server-side:
   arenas into the exact-zero `noFloraBrewsNothing` assertion — the cross-arena
   isolation debt noted below. Land it together with a test-only leash bound.
 
+## Residents — built (persistent village cast, residents design §1–§4)
+
+- **Roster** (`resident/Resident`, `ResidentRoster`, in `Village` SavedData) —
+  per working-role resident: stable `residentId`, entity-UUID pointer,
+  generation counter, profession, role id/version, claimed bed + job-site pos,
+  deceased/zombified marks, absent streak. Enrolled at role install
+  (`RoleInstaller`); ambient tier never enrolled, stays vanilla-mortal.
+- **Event fast path** (`resident/ResidentEvents`) — `LivingDeathEvent` marks
+  deceased + records the damage source (foundation only, no consequence layer);
+  `LivingConversionEvent.Post` tracks zombify and relinks on cure. The UUID
+  spike resolved to the event fallback: `Mob#convertTo` gives the converted
+  mob a **fresh UUID**, so the roster follows the entity by relinking, not by
+  trusting UUID persistence.
+- **Dawn/wake census** (`resident/CensusRules` pure matrix +
+  `ResidentCensus`) — runs on the DAWN band once per ledger day for awake
+  villages and on the `TheaterDriver` wake reconcile. Present → heal drift
+  (profession re-assert IS the profession lock; bed/job claims synced both
+  ways, live brain memory wins). Deceased/vanished-zombie → respawn at the bed
+  (else village center), role reinstalled, claims re-taken via `PoiManager`,
+  generation bumped. Zombified with the zombie alive → wait for the cure.
+  **Stolen-villager rule:** alive-but->500-blocks or unloaded counts an absent
+  streak; 3 consecutive censuses → released (role stripped, trade offers
+  freeze as-is on the entity), replacement recast into the vacant role —
+  absence never respawns over a hauled-away trader. Stale-generation copy
+  chunk-loading later strips to ambient in the join installer.
+- **FOLLOW_RANGE raise** — roled villagers get base 96 (vanilla 48 is the real
+  pathfinding cap; covers the village leash).
+- **Brain-rebuild gotcha (live-verified fix)** — `Villager#setVillagerData`
+  does **not** refresh the brain server-side, so a profession set on a fresh
+  or healed entity leaves profession-NONE brain packages running; their
+  `ValidateNearbyPoi` erases the re-asserted job-site memory and vanilla's
+  `ResetProfession` then strips the profession every tick. Census respawn and
+  heal call `refreshBrain` after any profession change. Single-tick GameTests
+  cannot see this class of bug — it needs the live server.
+- **Verified** — 6 JUnit (decision matrix, release boundary) + 5 GameTests
+  (kill→respawn at bed with role/claims/POI occupancy, zombify-cure relink
+  without double-respawn, stale-generation strip, release with offers intact +
+  replacement, ambient dies dead). **:25900 smoke (2026-07-11):** enroll →
+  kill → `/hearthfolk census` → gen-2 respawn; pen with composter+bed → heal
+  adopts acquired claims into roster; kill → respawn at the bed, farmer
+  profession + HOME/JOB_SITE memories stable 15 s later; roster (gen, claims)
+  survives a server restart. **Release smoke (final jar):** villager hauled
+  600 blocks → three censuses count streak 1, 2, release → replacement recast
+  at the home bed (profession stable), the hauled villager keeps his farmer
+  profession where he stands, and no village record appears at the far end.
+  Debug windows: `/hearthfolk roster`, `/hearthfolk census`.
+- **Village overlap/merge safety** — resident identity resolves across ALL
+  village records, never just the geometrically nearest, so a resident beside
+  a neighboring/overlapping village is not mistaken for a stale duplicate of
+  himself; and known residents never create village records, so a hauled-away
+  trader chunk-loading at a player's base spawns no bogus village there.
+- **Not this lane** — mourning/treasury consequences, home pairing (Lane B),
+  brain schedules/panic (Lane C).
+
 ## Next up (resume here)
 
 1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:

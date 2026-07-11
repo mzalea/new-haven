@@ -121,6 +121,9 @@ public class HerbalistGameTests {
         RoleInstaller.install(level, h);
         Village village = VillageRegistry.get(level)
                 .findContaining(h.blockPosition()).orElseThrow();
+        // Own the leash precondition (see clearFloraInLeash): the round must
+        // have exactly this arena's bush as its target, not a neighbor's.
+        clearFloraInLeash(level, village);
         BlockPos bush = ripeBush(helper, 4, 1, 5);
         BlockPos absBush = helper.absolutePos(bush);
 
@@ -151,6 +154,7 @@ public class HerbalistGameTests {
         RoleInstaller.install(level, h);
         Village village = VillageRegistry.get(level)
                 .findContaining(h.blockPosition()).orElseThrow();
+        clearFloraInLeash(level, village);
 
         HerbalistTheater theater = new HerbalistTheater();
         theater.rollDay(0);

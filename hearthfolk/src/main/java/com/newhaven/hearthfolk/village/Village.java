@@ -5,6 +5,7 @@ import com.newhaven.hearthfolk.economy.Ledger;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.economy.VillageEconomy;
+import com.newhaven.hearthfolk.resident.ResidentRoster;
 import com.newhaven.hearthfolk.role.StockTable;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,6 +36,16 @@ public final class Village {
     private VillageEconomy economy;
     private final VillageStores stores = new VillageStores();
     private final Map<BlockPos, ShopClaim> claims = new HashMap<>();
+
+    /**
+     * The persistent cast (residents design §1): working-role villagers
+     * enrolled at role install. Authoritative over the entities — the census
+     * heals drift toward this roster every dawn.
+     */
+    private final ResidentRoster roster = new ResidentRoster();
+
+    /** Ledger day of the last completed resident census (design §3). */
+    private long lastCensusDay = Long.MIN_VALUE;
 
     /**
      * Emeralds already spent buying player crops on {@link #buyTrackingDay}
@@ -91,6 +102,18 @@ public final class Village {
 
     public VillageStores stores() {
         return stores;
+    }
+
+    public ResidentRoster roster() {
+        return roster;
+    }
+
+    public long lastCensusDay() {
+        return lastCensusDay;
+    }
+
+    public void setLastCensusDay(long day) {
+        this.lastCensusDay = day;
     }
 
     public void setEconomy(VillageEconomy economy) {
@@ -338,6 +361,8 @@ public final class Village {
             claimList.add(claim.save());
         }
         tag.put("claims", claimList);
+        tag.put("residents", roster.save());
+        tag.putLong("censusDay", lastCensusDay);
         return tag;
     }
 
@@ -367,6 +392,9 @@ public final class Village {
             ShopClaim claim = ShopClaim.load(claimList.getCompound(i));
             village.claims.put(claim.stand(), claim);
         }
+        village.roster.load(tag.getList("residents", Tag.TAG_COMPOUND));
+        village.lastCensusDay = tag.contains("censusDay")
+                ? tag.getLong("censusDay") : Long.MIN_VALUE;
         return village;
     }
 }
