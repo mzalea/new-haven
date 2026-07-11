@@ -102,7 +102,7 @@ public final class DynamicTrees {
      * biome-aware pick is deferred (spec §6 grove memory); oak-first is the
      * temperate baseline.
      */
-    static String primarySpecies() {
+    public static String primarySpecies() {
         for (String species : SPECIES) {
             if (saplingBlock(species) != Blocks.AIR) {
                 return species;
@@ -183,7 +183,7 @@ public final class DynamicTrees {
      * yield. No-op (empty yield) if {@code trunkPos} is not a mature trunk. The
      * caller banks the logs and replants — this method only clears the world.
      */
-    static Felled fell(ServerLevel level, BlockPos trunkPos) {
+    public static Felled fell(ServerLevel level, BlockPos trunkPos) {
         if (!isMatureTrunk(level, trunkPos)) {
             return Felled.NONE;
         }
@@ -263,10 +263,10 @@ public final class DynamicTrees {
     }
 
     /** The result of a fell: which species came down and how many logs it yielded. */
-    record Felled(String species, int logs) {
+    public record Felled(String species, int logs) {
         static final Felled NONE = new Felled("oak", 0);
 
-        boolean isEmpty() {
+        public boolean isEmpty() {
             return logs <= 0;
         }
     }
