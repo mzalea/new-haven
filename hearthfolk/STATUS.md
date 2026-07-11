@@ -397,6 +397,64 @@ beats, mixin-free, predominantly server-side):
   the flock loop; `scripts/hearthfolk-shepherd-smoke.sh` is written but unrun
   (shared test server contention — see MERGE-QUEUE.md).
 
+## Tinker — built (§5.4, the smallest working role)
+
+One merged smith on a `minecraft:toolsmith` skin — the theater alone earns the
+slot: the anvil clang carries 20+ blocks. **Weaponsmith and armorer are
+absorbed** (roster ruling 2026-07-10): all three install the one Tinker role and
+share one stock table, so a structure village's extra smiths read as one working
+smith at whichever workstation (smithing table / grindstone / blast furnace)
+anchors the beat.
+
+- **Anvil beat = generic `JobSiteBeat` + a thin overlay** (behaviors §3.7, least
+  code wins). `TinkerDriver` (ambient-driver pattern: near-player scan, throttled
+  10t, `(from,to]` window) feeds the shared beat an in-code `ANVIL_ROW` — `crit`
+  sparks + `block.anvil.use` on a ~160t ±25% jittered interval — for the swing +
+  spark + clang. The Tinker is a working role, so `AmbientBeats` deliberately
+  skips it; this driver runs the same job-site behavior for it directly (reuse
+  over a parallel implementation).
+- **`TinkerTheater` overlay** — the smith's own three beats on top of the clang:
+  `ToolDisplay` rotates the tool "being worked" (iron pickaxe→axe→shovel→shears,
+  ~1200t), a rare heavy `block.anvil.land` strike (~640t, jittered), and the
+  daily forge. Its "working now" predicate **is** `JobSiteBeat`'s (same work
+  bands, same winter-fireside drop of the afternoon band, same claimed-POI and
+  at-POI gates via the shared public helpers) so display/strike/forge start and
+  stop in lockstep with the clang. No claimed smith POI → clean skip (§1b);
+  `release` restores an empty hand every non-work tick / unload / death, so a
+  tool is never orphaned in a saved Tinker's hand.
+- **Forge production** (`role/tinker/TinkerForge`) — the smith forges a small
+  daily-capped trickle of iron tools into the stores so the shopfront has tools
+  to sell. Mining is not the pack's loop (captain), so there is no harvested
+  input: forging is abstract like the Fisher's catch, deposited straight to the
+  stores via `depositToStores`, bounded by `DAILY_FORGE_CAP` (6, §8.2). The pick
+  policy restocks the line furthest below its fair share (`stock/weight`), so the
+  shelf stays broad. **Awake-fidelity only** — tools accrue while a player is
+  watching (the whole point of the role is the watched clang); there is no
+  closed-form asleep resolution, so an unvisited Tinker's shelf simply starts the
+  day empty and fills as it works. Deliberate scope call, not an oversight.
+- **Stock** (`stock_tables/tinker.json`, data-driven) — **sells** iron-tier
+  convenience tools (pickaxe/axe/shovel/hoe/shears — never enchanted, never
+  diamond, Law 5); **buys** modest coal/raw_iron on the shared village buy faucet
+  (§5.4.1 "keep tiny or skip"), a decoupled demand line, not a production input
+  in v1. Buy volume rides the existing `buildBuys` machinery unchanged, so the
+  village-level daily cap holds.
+- **Repair-by-trade: dropped for v1** (captain directive, watch-scoped). Timeboxed
+  investigation: repair offers are where the "simple role" hides real work. A
+  repair trade would take a damaged tool as the cost slot and return a
+  less-damaged one — but the stores-driven offer model is item-and-count only
+  (`StockTable.Entry` has no durability axis), `MerchantOffer`/`ItemCost` matches
+  on item + components, and a repaired result's damage value must be computed per
+  incoming stack at interact time, outside the pure `OfferBuilder` path. That is
+  a durability-math × offer-rebuild interaction the directive explicitly said to
+  drop if it fought back; it does. Deferred to a post-launch pass — the anvil
+  clang + tool stock is the shipped role.
+- **Tests** — 5 JUnit (`TinkerForge` pick policy: empty→first, thinnest-first,
+  weight-scaled threshold, round-robins the whole shelf, empty-table no-op) + 6
+  GameTests (all three smiths install the one role; the beat forges + dresses the
+  hand at each of the three smith POIs; forged tools become real sell offers;
+  forge stops exactly at the daily cap; buy volume stops at the treasury cap;
+  off-band releases the hand). Full gate green: **all 60 GameTests pass**.
+
 ## Herbalist role — built (§5.3, behaviors §3.6)
 
 The diving-support role (Cleric skin) — comfort brews sold from stores,
@@ -490,8 +548,8 @@ mixin-free, predominantly server-side:
 
 ```sh
 cd hearthfolk
-./dev.sh test                 # JUnit (StockCodec, economy, stores, offers, buys, Farm/Fish/ButcherPlan, EnvSurvey, ShepherdPlan/Breeding, LumberjackPlan, LumberWork)
-./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack)
+./dev.sh test                 # JUnit (StockCodec, economy, stores, offers, buys, Farm/Fish/ButcherPlan, EnvSurvey, ShepherdPlan/Breeding, LumberjackPlan, LumberWork, TinkerForge)
+./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack + Tinker)
 ./dev.sh deploy               # build jar + start test server on :25900
 ./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
 ```

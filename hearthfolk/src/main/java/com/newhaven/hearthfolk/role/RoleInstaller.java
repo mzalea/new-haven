@@ -30,9 +30,9 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  * <p>Professions with no working role are handled by the ambient tier, not here
  * (spec §5.7): {@link com.newhaven.hearthfolk.role.ambient.AmbientBeats} reads
  * {@link #isWorkingRoleProfession} so the two agree on who the economy owns and
- * who just gets a watchable beat. Absorbed professions (leatherworker → Shepherd,
- * weaponsmith/armorer → Tinker) are future mappings; until those roles exist they
- * fall through to the ambient fallback.
+ * who just gets a watchable beat. Absorbed professions install the same role as
+ * their host (leatherworker → Shepherd, weaponsmith/armorer → Tinker), so a
+ * structure village's extra smiths all read as one working smith.
  */
 @EventBusSubscriber(modid = HearthfolkMod.MOD_ID)
 public final class RoleInstaller {
@@ -58,6 +58,15 @@ public final class RoleInstaller {
     public static final ResourceLocation LUMBERJACK = HearthfolkMod.rl("lumberjack");
     public static final int LUMBERJACK_VERSION = 1;
 
+    /**
+     * §5.4: `minecraft:toolsmith` carries the Tinker; **weaponsmith and armorer
+     * are absorbed** into the same role and stock table (roster ruling
+     * 2026-07-10) — a smith doing anvil work reads correctly regardless of which
+     * smith POI (smithing table / grindstone / blast furnace) anchors the beat.
+     */
+    public static final ResourceLocation TINKER = HearthfolkMod.rl("tinker");
+    public static final int TINKER_VERSION = 1;
+
     private RoleInstaller() {}
 
     /**
@@ -73,7 +82,11 @@ public final class RoleInstaller {
                 || profession == VillagerProfession.SHEPHERD
                 // Leatherworker is absorbed into the Shepherd role (roster ruling).
                 || profession == VillagerProfession.LEATHERWORKER
-                || profession == VillagerProfession.FLETCHER;
+                || profession == VillagerProfession.FLETCHER
+                || profession == VillagerProfession.TOOLSMITH
+                // Weaponsmith and Armorer are absorbed into the Tinker (roster ruling).
+                || profession == VillagerProfession.WEAPONSMITH
+                || profession == VillagerProfession.ARMORER;
     }
 
     @SubscribeEvent
@@ -111,6 +124,15 @@ public final class RoleInstaller {
         } else if (profession == VillagerProfession.FLETCHER) {
             roleId = LUMBERJACK;
             roleVersion = LUMBERJACK_VERSION;
+        } else if (profession == VillagerProfession.TOOLSMITH
+                || profession == VillagerProfession.WEAPONSMITH
+                || profession == VillagerProfession.ARMORER) {
+            // Weaponsmith and Armorer are absorbed (roster ruling 2026-07-10):
+            // their villagers install the same Tinker role — the extra smith POIs
+            // (grindstone, blast furnace) just work as the anvil-beat anchor and
+            // the one stock table carries the iron-tool line.
+            roleId = TINKER;
+            roleVersion = TINKER_VERSION;
         } else {
             return; // professions without a role stay pure vanilla (§3.2)
         }
