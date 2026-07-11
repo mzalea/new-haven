@@ -92,6 +92,36 @@ it outranks dispatching new spike lanes.
   carries, name/gossip don't — names are post-launch).
 - Status: queued
 
+### feat/hearthfolk-home-pairing — queued 2026-07-11
+- Delivers: day-one goal, residents arc Lane B (captain-ratified 2026-07-11) —
+  the mason sleeps by his workshop. Nightly bed↔job reconciliation: pure
+  `BedPairing` core (deterministic greedy sweep in roster order, 4-block
+  anti-thrash improvement threshold, sweeps to a provable fixed point, exact
+  ties break toward the bell/meeting point then lowest position) applied by
+  `BedPairingPass` — free pool is `PoiManager` HAS_SPACE home POIs in the
+  leash minus rostered beds, so ambient claims are never evicted; only loaded
+  living residents re-pair; a destroyed bed counts as bedless (kill-the-bed
+  re-pairs instead of comparing against a phantom); moves update roster +
+  brain HOME memory + POI tickets together. Hooked census-adjacent in
+  `TheaterDriver` (after `ResidentCensus.run`, same once-per-ledger-day gate).
+  Purely behavioral, no worldgen — works in whatever layout generated. Logs
+  mean bed→job distance before/after per village; debug `/hearthfolk pair`.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: full suite green in this worktree on merged main (c2fd339) — 11 new
+  JUnit (`BedPairingTest`: nearest-bed, threshold boundary, fixed point, no
+  swap-loops, determinism/ties, cascade, never-assign-claimed, clean skips,
+  meeting-point tiebreak) + 5 new GameTests (`HomePairingGameTests`: re-pair
+  moves roster/brain/POI together and re-run is a no-op, ambient bed never
+  evicted, bedless claims nearest, destroyed-bed re-pair, pairing survives
+  census respawn). **All 78 GameTests pass.** :25900 live smoke 2026-07-11:
+  natural claim adoption → pair 0; kill the bed → re-pairs to remaining bed
+  (mean 3.0→11.3); rebuild by the job → re-pairs back (11.3→3.0); fixed point;
+  census takes 0 actions after pairing; kill villager → gen-2 respawn lands on
+  the paired bed (stamp in `hearthfolk/STATUS.md`).
+- Needs captain: none blocking. `IMPROVEMENT_THRESHOLD_BLOCKS = 4` is a feel
+  tunable (a room's width) — revisit after the real-client village pass.
+- Status: queued
+
 ## Landed
 
 *(most recent first; keep the last ~20, older history lives in git)*

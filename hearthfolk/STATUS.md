@@ -616,6 +616,47 @@ mixin-free, predominantly server-side:
   The two dry-village survey GameTests build a small direct `Village` so the
   waterside scan stays inside the arena (cross-arena bleed, see Open threads).
 
+## Home pairing — built (residents design §5, Lane B)
+
+- **Pure core** (`resident/BedPairing`) — deterministic greedy sweep in roster
+  order: each resident with a job site takes the free bed nearest it, moving
+  only when the new bed is ≥ `IMPROVEMENT_THRESHOLD_BLOCKS` (4) closer than
+  his own — the anti-thrash bar. Vacated beds return to the pool mid-pass so
+  improvements cascade; the sweep repeats until quiescent and provably
+  terminates (every move beds a bedless sleeper once or shortens a bed→job
+  distance by ≥ the threshold). Exact ties (integer squared distances) break
+  toward the meeting point (bell POI, else village center), then lowest bed
+  position. Same input, same pairing; re-running plans nothing.
+- **Applier** (`resident/BedPairingPass`) — free pool = `PoiManager` HOME POIs
+  with `HAS_SPACE` in the leash, minus rostered beds: an ambient villager's
+  ticketed bed is never in the pool, so ambient claims are never evicted. Only
+  loaded, living residents re-pair (absent/zombified would be healed backwards
+  by the census). A rostered bed whose home POI is gone counts as bedless —
+  the kill-the-bed case re-pairs instead of comparing against a phantom. Moves
+  update roster + brain HOME memory + POI tickets together (old ticket
+  released, new one taken). Logs mean bed→job distance before/after per
+  village — the pairing quality metric.
+- **Hook** — census-adjacent in `TheaterDriver`, right after
+  `ResidentCensus.run` under the same once-per-ledger-day DAWN/wake gate, so
+  the census heals claims first and the pairing reconciles on healed truth.
+  Debug window: `/hearthfolk pair` (reports re-pair count + mean distances).
+- **Environment contract** — purely behavioral, no worldgen or structure
+  edits; works in whatever layout generated. No free beds or none meaningfully
+  closer → clean skip, sleeps where he already does.
+- **Verified** — 11 JUnit (nearest-bed, threshold boundary, convergence /
+  fixed point, no swap-loops, determinism + tie order, cascade, never-assign
+  claimed beds, clean skips, meeting-point tiebreak) + 5 GameTests (re-pair
+  moves roster/brain/POI together and is a fixed point, ambient bed never
+  evicted, bedless claims nearest, destroyed bed re-pairs to remaining bed,
+  pairing survives census respawn). **:25900 smoke (2026-07-11, fresh jar):**
+  natural claim adoption → baseline pair 0 re-paired (mean 3.0); bed
+  destroyed → re-pairs to remaining bed (3.0 → 11.3); bed rebuilt by the job
+  → re-pairs back (11.3 → 3.0); second pass 0 (fixed point); census after
+  pairing takes 0 corrective actions; kill → gen-2 respawn lands on the
+  paired bed.
+- **Not this lane** — house/structure concept, brain schedules (Lane C),
+  consequence layer.
+
 ## Next up (resume here)
 
 1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:
@@ -660,7 +701,7 @@ mixin-free, predominantly server-side:
 ```sh
 cd hearthfolk
 ./dev.sh test                 # JUnit (StockCodec, economy, stores, offers, buys, Farm/Fish/ButcherPlan, EnvSurvey, ShepherdPlan/Breeding, LumberjackPlan, LumberWork, TinkerForge)
-./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack + Tinker)
+./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack + Tinker + Residents + HomePairing)
 ./dev.sh deploy               # build jar + start test server on :25900
 ./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
 ```

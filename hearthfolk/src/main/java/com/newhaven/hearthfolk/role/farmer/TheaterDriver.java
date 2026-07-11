@@ -12,6 +12,7 @@ import com.newhaven.hearthfolk.role.butcher.ButcherWork;
 import com.newhaven.hearthfolk.role.herbalist.HerbalistFlora;
 import com.newhaven.hearthfolk.role.herbalist.HerbalistTheater;
 import com.newhaven.hearthfolk.role.herbalist.HerbalistWork;
+import com.newhaven.hearthfolk.resident.BedPairingPass;
 import com.newhaven.hearthfolk.resident.ResidentCensus;
 import com.newhaven.hearthfolk.role.lumberjack.LocateGrove;
 import com.newhaven.hearthfolk.role.lumberjack.LumberWork;
@@ -157,6 +158,9 @@ public final class TheaterDriver {
             if ((waking || DayClock.bandAt(level.getDayTime()) == DayClock.Band.DAWN)
                     && village.lastCensusDay() < currentDay) {
                 ResidentCensus.run(level, village);
+                // Home pairing (design §5), census-adjacent: after the census
+                // heals claims, prefer the free bed nearest each job site.
+                BedPairingPass.run(level, village);
                 village.setLastCensusDay(currentDay);
                 dirty = true;
             }
