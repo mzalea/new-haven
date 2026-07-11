@@ -45,6 +45,23 @@ Farmer's Market branch (spec §6).
   row maps 1:1 onto `StockTable.Entry` (`item`/`weight`/`batch_size`/`base_price`),
   so the file **is** the runtime table. Ships `farmer.json` (sells + buys) and
   `fisher.json` (sells).
+- **Data-driven season overrides** (`role/season/`, behaviors note §5) —
+  per-role seasonal rows live in `data/hearthfolk/season_overrides/<role>.json`,
+  loaded on the same reload lifecycle as the stock tables. Two expressible
+  override kinds: `idle_bands` (schedule — bands the role sits out that season)
+  and `work_mult_percent` (production multiplier, positive integer). Pure
+  `SeasonOverrideCodec` parser, bad row = logged + skipped; a role with no file
+  runs flat with one logged warning; role logic reads via
+  `SeasonOverrides.idles(...)` / `workMultPercent(...)`. Ships `fisher.json`
+  (winter: no dawn, idle midday), `butcher.json` (autumn 120 / winter 80 cook
+  mult), `herbalist.json` (spring 120 brew mult) — all pure lifts of the
+  previously hardcoded rows, parity-tested identical
+  (`SeasonOverrideParityTest`). Lumberjack/Shepherd seasonal logic stays in
+  plan code by design (action ordering / cooldown halving, not this shape).
+  The stock-table `season_mult` field remains dormant and separate: it is
+  typed for seasonal *stock/economy* skew, and giving it a second production
+  meaning would overload one field — plus the in-flight stock-unify lane owns
+  that schema.
 - **Buy-offers** (`shop/OfferBuilder#buildBuys`, buy list in `farmer.json`) — the
   §3.4/§4.1.1 emerald faucet: the Farmer's buy list (wheat/carrot/potato/beetroot)
   joins the same interact-time rebuild as items-for-emeralds offers. Uses are
@@ -181,11 +198,11 @@ the live-client visual pass are **deferred to NEEDS-EYES** — the shared
 `new-haven-hearthfolk-test` container was in use by another lane
 (`hearthfolk-farmer`) and is not this lane's to tear down.
 
-**Flagged (NEEDS-CAPTAIN):** the generic `SeasonOverride` config machinery
-(behaviors note §5) does not exist yet — the winter Fisher rows are hardcoded in
-`FishPlan` for now, to lift into data when that machinery lands. The "midday
-fire warm-up" is modeled as idle (no fire POI is guaranteed — environment
-contract); a real heat-seek awaits a shared fireside beat.
+The winter Fisher rows ride the season-override data
+(`data/hearthfolk/season_overrides/fisher.json`, see the season-overrides
+entry under Built & verified). The "midday fire warm-up" is modeled as idle
+(no fire POI is guaranteed — environment contract); a real heat-seek awaits a
+shared fireside beat (still flagged in NEEDS-CAPTAIN).
 
 ## Ambient tier — built (§5.7 generic job-site beat)
 
@@ -241,8 +258,8 @@ seasonMult)`; no raw input → no dishes.
   — pure, deterministic day planner: each dish declares its honest raw inputs
   (a grilled salmon needs salmon); a day round-robins the dish list consuming
   one raw unit per dish until `cookCap × seasonMult` (spring/summer 100%,
-  autumn 120% glut, winter 80% — hardcoded rows like the Fisher's until
-  `SeasonOverride` machinery exists) or the raw runs out. Conversion is 1:1
+  autumn 120% glut, winter 80% — rows ride
+  `data/hearthfolk/season_overrides/butcher.json`) or the raw runs out. Conversion is 1:1
   and stores-atomic, so `stores.total() == foodStock` holds at every instant —
   conservation by construction, property-tested over 500 random stores.
 - **Both fidelities, same arithmetic** — awake days convert one dish per
@@ -318,8 +335,9 @@ at the stump. Proves the Day Trip chassis and DT integration.
   `LocateGrove` survey → pure `LumberjackPlan` → execute.
 - **Seasonal schedule** (`LumberjackPlan`, §4.3.3) — spring plants first, autumn
   fells first, summer splits morning-fell/afternoon-plant, winter plants nothing
-  and only rare fells. Hardcoded like the Fisher's winter rows until the
-  `SeasonOverride` machinery (behaviors note §5) lands.
+  and only rare fells. Stays in plan code even now that the season-override
+  data machinery exists: this is action ordering, not the idle-band/multiplier
+  shape the data deliberately limits itself to.
 - **Honest awake/asleep split** (farming ruling §1) — awake deposits bank
   exactly the logs the real fell trip put in inventory; the asleep gap resolves
   closed-form in `TheaterDriver` (`LumberWork.resolveAsleepDays`), gated on the

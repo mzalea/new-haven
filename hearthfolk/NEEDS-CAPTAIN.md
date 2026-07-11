@@ -18,9 +18,10 @@ Escalations per the unattended-lane standing rules. Newest first.
    §8.2 placeholder). One village with both roles halves each faucet's
    effective volume. Fine at HAMLET; probably wants a bigger cap or per-role
    budgets once the headline faucet should feel generous. Playtest first.
-3. **Butcher season rows are hardcoded** (`ButcherCook.seasonMultPercent`:
-   autumn 120 / winter 80), same shape as the Fisher's winter handling — both
-   port to `SeasonOverride` config when that machinery gets built.
+3. **Butcher season rows** — resolved 2026-07-11: the season-override lane
+   built the generic machinery and `ButcherCook.seasonMultPercent` now reads
+   `data/hearthfolk/season_overrides/butcher.json` (autumn 120 / winter 80,
+   parity-tested identical).
 4. **No-smoker fallback is deferred by design.** A butcher without a claimed
    smoker runs no hearth theater and cooks nothing (production honestly
    zero). The behaviors note's "falls back to the ambient furnace row" needs
@@ -32,22 +33,19 @@ Escalations per the unattended-lane standing rules. Newest first.
    the real spot in the same follow-up as (4).
 ## 2026-07-10 — no generic SeasonOverride machinery yet (Fisher winter rows hardcoded)
 
-The behaviors note §5 assumes all seasonal overrides ride "existing
-`SeasonOverride` config rows, not new code." That machinery does not exist — the
-codebase has only `SeasonBridge` (a season *read*), no override config system.
-The Fisher-stagecraft lane needed winter rows (§4.2.3: shorter hours + midday
-fire warm-up), so they are **hardcoded in `FishPlan`** for now: no dawn fishing,
-midday idle, still fishes morning + afternoon. Two things for the captain:
-
-1. **When to build the generic machinery.** Every role's winter row (§5 matrix)
-   wants it; building it once and lifting the Fisher's rows into data is the
-   clean path, but it's a chassis-level task nobody has scoped. Flag: do it as
-   its own lane before the next seasonal role, or keep hardcoding per role?
-2. **"Midday fire warm-up" has no real beat.** A campfire/fire POI is not
-   guaranteed (environment contract), so the warm-up is modeled as plain idle,
-   not a heat-seek to a fire. A real fireside beat is shared infrastructure
-   (Farmer winter, ambient/nitwit fireside-first also want it) — same "build it
-   once" question.
+1. **Resolved 2026-07-11 (season-override lane):** the generic machinery
+   exists — `data/hearthfolk/season_overrides/<role>.json` (behaviors note §5
+   documents the schema), parsed by `SeasonOverrideCodec`, read via
+   `SeasonOverrides`, reloaded with the datapack. The Fisher's winter rows
+   (no dawn fishing, midday idle) and the Butcher's cook mult were lifted
+   into data at identical behavior (`SeasonOverrideParityTest` sweeps the
+   full matrix against the deleted constants). New seasonal rows are data
+   files plus a `SeasonOverrides` read in the role's plan.
+2. **Still open — "midday fire warm-up" has no real beat.** A campfire/fire
+   POI is not guaranteed (environment contract), so the warm-up is modeled as
+   plain idle, not a heat-seek to a fire. A real fireside beat is shared
+   infrastructure (Farmer winter, ambient/nitwit fireside-first also want it)
+   — build-it-once when a lane is scoped for it.
 
 Neither blocks launch: the Fisher still reads as the year-round anchor and
 production stays honest.

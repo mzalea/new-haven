@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.role.butcher.ButcherCook;
 import com.newhaven.hearthfolk.role.fisher.FishPlan;
+import com.newhaven.hearthfolk.role.herbalist.HerbalistBrew;
 import com.newhaven.hearthfolk.role.fisher.FishSnapshot;
 import com.newhaven.hearthfolk.village.DayClock;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,7 +24,7 @@ class SeasonOverrideParityTest {
 
     @BeforeAll
     static void seedShippedData() {
-        ShippedSeasonOverrides.seed("fisher", "butcher");
+        ShippedSeasonOverrides.seed("fisher", "butcher", "herbalist");
     }
 
     /** The pre-port FishPlan.next, hardcoded winter rows and all. */
@@ -61,6 +62,11 @@ class SeasonOverrideParityTest {
         };
     }
 
+    /** The pre-port HerbalistBrew.seasonMultPercent (herbalist lane, 5176431). */
+    private static int legacyHerbalistMult(Season season) {
+        return season == Season.SPRING ? 120 : 100;
+    }
+
     @Test
     void fisherDataReproducesTheHardcodedScheduleExactly() {
         int threshold = 4;
@@ -89,6 +95,18 @@ class SeasonOverrideParityTest {
             assertEquals(
                     Math.max(0, ButcherCook.COOK_CAP * legacyButcherMult(season) / 100),
                     ButcherCook.dailyCap(ButcherCook.COOK_CAP, season),
+                    "dailyCap drift in " + season);
+        }
+    }
+
+    @Test
+    void herbalistDataReproducesTheHardcodedMultExactly() {
+        for (Season season : Season.values()) {
+            assertEquals(legacyHerbalistMult(season), HerbalistBrew.seasonMultPercent(season),
+                    "seasonMultPercent drift in " + season);
+            assertEquals(
+                    Math.max(0, HerbalistBrew.BREW_CAP * legacyHerbalistMult(season) / 100),
+                    HerbalistBrew.dailyCap(HerbalistBrew.BREW_CAP, season),
                     "dailyCap drift in " + season);
         }
     }

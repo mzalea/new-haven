@@ -81,7 +81,8 @@ to anyone who only sees the return leg.
 | **Chronicler** (Cartographer) | 1. **Survey idle**: walks to the highest in-village POI or dock end, holds a map, looks at the horizon (look-target, free). That's the whole role's stagecraft — see honesty check §6. | Walk target + held item only |
 | **At-leisure** (Nitwit) | 1. **Dock sitter**: seat-entity on dock/bench blocks near water (Sit-mod-adjacent, we already own the seat tech). 2. **Work watcher**: walk to within ~6 blocks of a currently-working role villager, stand and look at them — villagers watching villagers is absurdly cheap and makes *both* look alive. 3. First to the fireside in winter, last to leave. | 100% reuse: SeatManager + walk/look targets + fireside |
 
-**Shared seasonal beats (all roles, via `SeasonOverride`):** winter fireside
+**Shared seasonal beats (all roles, via the season-override data — behaviors
+note §5):** winter fireside
 idle (Farmer's heat-seek, reused everywhere), autumn "rush" scheduling (longer
 work bands, more deposit trips — the village visibly preparing), spring
 planting-priority where relevant. These are config rows, not new code.
@@ -122,7 +123,7 @@ blocks and fighting that violates the zero-integration stance).
 | Ribbits frog villagers | **Out of scope — hard caveat** | Likely not `Villager` entities; the install path (`EntityJoinLevelEvent` → profession check) must gate on `instanceof Villager` so Ribbits keep their own (already charming: group music, water crops) behavior. The chassis never assumes it owns a settlement (spec §2 already says this — restating because the roles table must not tempt anyone). |
 | Wandering Trader | **Vanilla** | Not a village resident; the "traveler trickle" (§3.5) is its economic shadow already. |
 
-### Biome-skin flavor overrides (cheap, all via `SeasonOverride`/biome check)
+### Biome-skin flavor overrides (cheap, all via season-override data/biome check)
 
 | Biome skin | Flavor beat | Cost |
 |---|---|---|
