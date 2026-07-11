@@ -30,6 +30,33 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/hearthfolk-stock-unify — queued 2026-07-11
+- Delivers: launch roster / data-driven economy — the Butcher, last in-code
+  holdout, now sells/buys from `data/hearthfolk/stock_tables/butcher.json`
+  through `StockTables` dispatch; `ButcherStock`/`ButcherBuy` deleted (closes
+  the residual follow-up from the Butcher landing 14f8f03). Same numbers:
+  `ButcherStockParityTest` pins the shipped file row-for-row to the deleted
+  constants; a new GameTest proves the tables arrive through the real datapack
+  reload (loader counts 7). Stretch: stock-table authoring tripwires
+  (StockLoader warns on a `role` field disagreeing with the filename key, on a
+  file matching no installed role, and on duplicate item rows — row-level
+  malformed-row logging already existed in StockCodec); spent
+  `notes/stock_tables_draft/` removed (both drafts superseded by loaded files).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 171 JUnit + 74 GameTests green. :25900 live smoke on this branch's
+  jar: summoned butcher → 8 buy offers from butcher.json (vanilla staples
+  weight-2 first, aquaculture staples after) → `stores add cod 8` → `cook`
+  converted 8 conserving totals → offers rebuilt with fish_stew/baked_cod_stew
+  sells at scarcity pricing. Test server left running on this jar.
+- Needs captain: stretch (a) refuted, not wired — a butcher without a claimed
+  smoker has an empty `JOB_SITE` memory and `JobSiteBeat` anchors on that same
+  memory, so the "ambient furnace row fallback" is structurally a no-op;
+  design call recorded in `hearthfolk/NEEDS-CAPTAIN.md` Butcher item 4. Also:
+  `.lane-brief.md` keeps leaking onto main (each lane commits its own brief
+  over the last — this lane hit a merge collision with it); consider
+  gitignoring it or moving briefs out of the tree.
+- Status: queued
+
 ### feat/hearthfolk-residents — queued 2026-07-11
 - Delivers: day-one goal, residents arc (captain-ratified 2026-07-11) — working-
   role villagers become persistent named residents. Roster in `Village`

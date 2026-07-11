@@ -43,8 +43,11 @@ Farmer's Market branch (spec §6).
   is still checked at offer-build time. A role with no file gets an empty table
   plus a logged warning — the village still runs, offers just absent. Each JSON
   row maps 1:1 onto `StockTable.Entry` (`item`/`weight`/`batch_size`/`base_price`),
-  so the file **is** the runtime table. Ships `farmer.json` (sells + buys) and
-  `fisher.json` (sells).
+  so the file **is** the runtime table. Ships all seven working-role files
+  (farmer, fisher, butcher, shepherd, lumberjack, herbalist, tinker) — no
+  in-code stock table remains. Authoring tripwires at load: a `role` field
+  disagreeing with the filename key, a file matching no installed role
+  (`RoleInstaller.rolePaths()`), and duplicate item rows all warn loudly.
 - **Buy-offers** (`shop/OfferBuilder#buildBuys`, buy list in `farmer.json`) — the
   §3.4/§4.1.1 emerald faucet: the Farmer's buy list (wheat/carrot/potato/beetroot)
   joins the same interact-time rebuild as items-for-emeralds offers. Uses are
