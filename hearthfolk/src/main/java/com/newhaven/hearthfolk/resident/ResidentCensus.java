@@ -2,6 +2,7 @@ package com.newhaven.hearthfolk.resident;
 
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.VillagerRoleState;
+import com.newhaven.hearthfolk.brain.BrainAuthority;
 import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
@@ -213,6 +214,8 @@ public final class ResidentCensus {
         // Rebuild the brain for the profession set above: EntityType.create built
         // it for NONE, whose ValidateNearbyPoi would erase the job-site claim.
         fresh.refreshBrain(level);
+        // That refresh wiped the schedule the install applied — put it back.
+        BrainAuthority.ensure(level, fresh);
         recast.bedPos().ifPresent(pos -> claim(level, fresh, MemoryModuleType.HOME, pos));
         recast.jobSitePos().ifPresent(pos -> claim(level, fresh, MemoryModuleType.JOB_SITE, pos));
         return true;
