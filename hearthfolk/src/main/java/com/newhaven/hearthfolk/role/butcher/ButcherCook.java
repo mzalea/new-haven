@@ -1,6 +1,7 @@
 package com.newhaven.hearthfolk.role.butcher;
 
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.season.SeasonOverrides;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -72,19 +73,18 @@ public final class ButcherCook {
 
     private ButcherCook() {}
 
+    /** Role key into the season-override data, = {@code RoleInstaller.BUTCHER.getPath()}. */
+    private static final String ROLE = "butcher";
+
     /**
      * The Butcher's seasonal cook multiplier in percent (spec §5.1.3): autumn is
      * glut cooking, winter cooks the larder down at reduced pace — never zero,
-     * the hearth IS the fire. Hardcoded rows for now, same as the Fisher's
-     * winter handling — ports to {@code SeasonOverride} config when that
-     * machinery exists.
+     * the hearth IS the fire. The rows ride {@code data/hearthfolk/
+     * season_overrides/butcher.json} via {@link SeasonOverrides} (behaviors
+     * note §5), not code.
      */
     public static int seasonMultPercent(Season season) {
-        return switch (season) {
-            case AUTUMN -> 120;
-            case WINTER -> 80;
-            default -> 100;
-        };
+        return SeasonOverrides.workMultPercent(ROLE, season);
     }
 
     /** {@code cookCap × seasonMult}, integer-only, for one butcher-day. */

@@ -1,6 +1,7 @@
 package com.newhaven.hearthfolk.role.herbalist;
 
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.season.SeasonOverrides;
 import java.util.List;
 
 /**
@@ -40,18 +41,19 @@ public final class HerbalistBrew {
 
     private HerbalistBrew() {}
 
+    /** Role key into the season-override data, = {@code RoleInstaller.HERBALIST.getPath()}. */
+    private static final String ROLE = "herbalist";
+
     /**
      * The Herbalist's seasonal brew multiplier in percent (spec §5.3.3): spring
      * is the flora peak — richest rounds and stock — the rest of the year is
      * flat, and winter still brews stored stock at the base rate (no rounds, but
-     * the stand never goes cold). Hardcoded rows for now, same as the Butcher's
-     * cook mult — ports to {@code SeasonOverride} config when that lands.
+     * the stand never goes cold). The rows ride {@code data/hearthfolk/
+     * season_overrides/herbalist.json} via {@link SeasonOverrides} (behaviors
+     * note §5), not code.
      */
     public static int seasonMultPercent(Season season) {
-        return switch (season) {
-            case SPRING -> 120;
-            default -> 100;
-        };
+        return SeasonOverrides.workMultPercent(ROLE, season);
     }
 
     /** {@code brewCap × seasonMult}, integer-only, for one herbalist-day. */

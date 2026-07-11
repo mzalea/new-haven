@@ -1,12 +1,21 @@
 package com.newhaven.hearthfolk.role.fisher;
 
 import com.newhaven.hearthfolk.economy.Season;
+import com.newhaven.hearthfolk.role.season.ShippedSeasonOverrides;
 import com.newhaven.hearthfolk.village.DayClock;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class FishPlanTest {
+
+    @BeforeAll
+    static void seedShippedSeasonData() {
+        // The winter rows ride data now (behaviors note §5); load the shipped
+        // file so these tests assert the rows the mod actually ships.
+        ShippedSeasonOverrides.seed("fisher");
+    }
 
     private static FishSnapshot snap(DayClock.Band band, int carried, boolean hasSpot) {
         return new FishSnapshot(Season.SPRING, band, carried, FishWork.DEPOSIT_THRESHOLD, hasSpot, false);

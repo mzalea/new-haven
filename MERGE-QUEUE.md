@@ -30,6 +30,31 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/hearthfolk-season-override — queued 2026-07-11
+
+- Delivers: launch roster / data-driven economy — the generic season-override
+  machinery (NEEDS-CAPTAIN 2026-07-10 flag, item 1). Per-role
+  `data/hearthfolk/season_overrides/<role>.json` rows (`idle_bands` schedule
+  overrides + `work_mult_percent` production mult), pure codec (bad row =
+  logged + skipped), datapack-reload lifecycle, read via `SeasonOverrides`.
+  Pure lift at identical behavior: Fisher winter bands (no dawn, idle midday),
+  Butcher cook mult (autumn 120 / winter 80), and Herbalist spring brew mult
+  (120) moved from constants to shipped data; `SeasonOverrideParityTest`
+  sweeps every season × band × carry/spot/thunder combination against the
+  deleted constants. Schema documented in behaviors note §5 + spec §3.7.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: full JUnit suite green (incl. 8 new codec tests + 3 parity
+  matrices); all 78 required GameTests passed, twice (after the core port and
+  after the Herbalist stretch).
+- Needs captain: none blocking. Notes: stock-table `season_mult` left dormant
+  on purpose (stock-skew semantics; stock-unify lane owns that schema);
+  Lumberjack/Shepherd seasonal logic stays in plan code (action ordering /
+  cooldown halving — not expressible in this shape without behavior change);
+  the brief expected feat/hearthfolk-stock-unify to land ahead of this lane
+  but it had not landed when this lane ran — built on merged main 271ec72,
+  expect a small Butcher-adjacent merge when both land.
+- Status: queued
+
 ### feat/hearthfolk-stock-unify — queued 2026-07-11
 - Delivers: launch roster / data-driven economy — the Butcher, last in-code
   holdout, now sells/buys from `data/hearthfolk/stock_tables/butcher.json`
@@ -55,7 +80,7 @@ it outranks dispatching new spike lanes.
   `.lane-brief.md` keeps leaking onto main (each lane commits its own brief
   over the last — this lane hit a merge collision with it); consider
   gitignoring it or moving briefs out of the tree.
-- Status: queued
+- Status: landed 68fad1f
 
 ### feat/hearthfolk-cartographer — queued 2026-07-11
 - Delivers: launch roster working role — Cartographer sells sea charts

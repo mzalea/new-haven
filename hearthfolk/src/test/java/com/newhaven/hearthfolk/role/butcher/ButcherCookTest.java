@@ -5,12 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.role.RoleStock;
+import com.newhaven.hearthfolk.role.season.ShippedSeasonOverrides;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -20,6 +22,13 @@ import org.junit.jupiter.api.Test;
  * moves composition, never totals.
  */
 class ButcherCookTest {
+
+    @BeforeAll
+    static void seedShippedSeasonData() {
+        // The autumn/winter mult rides data now (behaviors note §5); load the
+        // shipped file so seasonRowsMatchTheSpec asserts the rows the mod ships.
+        ShippedSeasonOverrides.seed("butcher");
+    }
 
     private static final Set<String> DISH_IDS = dishIds();
     private static final List<String> ALL_RAW = allRawInputs();
