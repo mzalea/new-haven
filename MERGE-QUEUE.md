@@ -53,6 +53,30 @@ it outranks dispatching new spike lanes.
   seed-from-inventory consumption, biome-aware species pick.
 - Status: queued
 
+### feat/hearthfolk-tinker — queued 2026-07-11
+- Delivers: launch roster / working roles — the Tinker (spec §5.4), the smallest
+  working role: one merged smith on a `minecraft:toolsmith` skin with
+  **weaponsmith and armorer absorbed** (all three install the one role, share one
+  stock table). The anvil beat reuses the generic `JobSiteBeat` (crit sparks +
+  `block.anvil.use`) with a thin `TinkerTheater` overlay for the rotating tool
+  display, a rare `block.anvil.land` strike, and a daily-capped `TinkerForge` that
+  deposits iron-tier tools into the stores (abstract, awake-fidelity — mining is
+  not the pack's loop). Sells iron tools / buys modest coal+raw_iron data-driven
+  (`stock_tables/tinker.json`) on the existing unforked buy machinery. Repair-by-
+  trade dropped per the captain directive (durability × offer-rebuild fought back;
+  writeup in STATUS.md).
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: full suite green in this worktree — 5 new JUnit (`TinkerForge` pick
+  policy + cap) and 6 new GameTests (all three smiths install the role; beat
+  forges + dresses the hand at each of the three smith POIs; forged tools become
+  sell offers; forge stops at the daily cap; buy volume stops at the treasury cap;
+  off-band releases the hand). **All 60 GameTests pass.**
+- Needs captain: feel pass on a live client (the clang carry + tool display read).
+  Deferred (flagged in STATUS.md): repair-by-trade, closed-form asleep forging
+  (tools accrue only while watched), consuming bought coal/iron as a real forge
+  input (v1 buys are a decoupled demand faucet).
+- Status: queued
+
 ## Landed
 
 *(most recent first; keep the last ~20, older history lives in git)*
