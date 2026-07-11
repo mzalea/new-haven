@@ -30,7 +30,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * Drives the Cartographer's day beats (spec §5.5, behaviors §3.8) on the same
  * throttled, mixin-free {@code ServerTickEvent.Post} pattern as the other role
  * drivers — no economy here (charts are built lazily at interact time by {@link
- * SeaChartOffers}), so this driver is pure standing theater:
+ * SeaChartOffers}, with the cold build amortized through {@link
+ * SeaChartOffers#prewarmOne} one target per sample), so this driver is otherwise
+ * pure standing theater:
  *
  * <ul>
  *   <li><b>MORNING</b> — {@link SurveyIdle}: gaze out to sea with a map, standing
@@ -91,10 +93,18 @@ public final class CartographerDriver {
             }
             Season season = SeasonBridge.current(level);
             AABB leash = new AABB(village.center()).inflate(village.radius());
+            boolean prewarmed = false;
             for (Villager villager : level.getEntitiesOfClass(Villager.class, leash)) {
                 if (!villager.getData(HearthfolkAttachments.ROLE_STATE)
                         .isInstalled(RoleInstaller.CARTOGRAPHER, RoleInstaller.CARTOGRAPHER_VERSION)) {
                     continue;
+                }
+                if (!prewarmed) {
+                    // §5.5.2: amortize the cold chart build (locate + render, ~350 ms
+                    // per target) into one target per sample while the player is still
+                    // approaching, so the first interact never pays it all at once.
+                    SeaChartOffers.prewarmOne(level, villager.blockPosition(), village.id());
+                    prewarmed = true;
                 }
                 tickCartographer(level, village, villager, band, season, currentDay, fromTick, toTick);
             }

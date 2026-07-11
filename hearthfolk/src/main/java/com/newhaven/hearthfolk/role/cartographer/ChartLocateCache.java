@@ -47,6 +47,11 @@ public final class ChartLocateCache<K, V> {
         return result;
     }
 
+    /** True if {@code key} is memoized (found or empty) — the pre-warm skip check. */
+    public boolean isCached(K key) {
+        return cache.containsKey(key);
+    }
+
     /** Forget {@code key} so the next {@link #getOrLocate} re-runs the locator. */
     public void invalidate(K key) {
         cache.remove(key);

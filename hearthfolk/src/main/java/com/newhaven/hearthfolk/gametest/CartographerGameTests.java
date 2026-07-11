@@ -2,6 +2,8 @@ package com.newhaven.hearthfolk.gametest;
 
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
+import com.newhaven.hearthfolk.economy.LedgerConfig;
+import com.newhaven.hearthfolk.economy.VillageEconomy;
 import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.role.cartographer.ChartLocateCache;
 import com.newhaven.hearthfolk.role.cartographer.ChartTarget;
@@ -31,6 +33,7 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.component.MapDecorations;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 
@@ -115,8 +118,10 @@ public class CartographerGameTests {
 
     /**
      * The §5.5.2 watch item: however many times the trade screen rebuilds, the
-     * world scan runs at most once per village per target — found and not-found
-     * results are both memoized, and a second village scans independently.
+     * world scan — and the map render behind it — runs at most once per village
+     * per target. Found and not-found results are both memoized (the repeat
+     * offers all sell copies of the one cached map, same map id), and a second
+     * village scans independently.
      */
     @GameTest(template = "arena")
     public void cacheBoundsRepeatLocates(GameTestHelper helper) {
@@ -127,16 +132,23 @@ public class CartographerGameTests {
                 target(0, "hearthfolk:chart_shipwrecks"),
                 target(1, "hearthfolk:chart_monuments"));
 
-        ChartLocateCache<SeaChartOffers.CacheKey, BlockPos> cache = new ChartLocateCache<>();
+        ChartLocateCache<SeaChartOffers.CacheKey, ItemStack> cache = new ChartLocateCache<>();
         SeaChartOffers.Locator locator = (tag, from, chunks, skip) ->
                 tag.location().getPath().contains("shipwrecks")
                         ? Optional.of(origin.offset(64, 0, 0))
                         : Optional.empty(); // monument out of range — the miss memoizes too
 
+        MapId firstMapId = null;
         for (int interact = 0; interact < 3; interact++) {
             List<MerchantOffer> offers =
                     SeaChartOffers.build(level, origin, village, targets, cache, locator);
             helper.assertValueEqual(offers.size(), 1, "only the resolvable target offers a chart");
+            MapId mapId = offers.get(0).getResult().get(DataComponents.MAP_ID);
+            if (firstMapId == null) {
+                firstMapId = mapId;
+            }
+            helper.assertValueEqual(mapId, firstMapId,
+                    "repeat interacts must resell the one cached map, not mint new map ids");
         }
         helper.assertValueEqual(cache.locateCount(), targets.size(),
                 "repeat interacts must not re-run the world scan");
@@ -157,7 +169,7 @@ public class CartographerGameTests {
     public void missingStructureSetOmitsOfferCleanly(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
-        ChartLocateCache<SeaChartOffers.CacheKey, BlockPos> cache = new ChartLocateCache<>();
+        ChartLocateCache<SeaChartOffers.CacheKey, ItemStack> cache = new ChartLocateCache<>();
 
         List<MerchantOffer> offers = SeaChartOffers.build(level, origin, UUID.randomUUID(),
                 List.of(target(0, "hearthfolk:chart_nowhere"), target(1, "not a valid tag id!")),
@@ -166,6 +178,37 @@ public class CartographerGameTests {
         helper.assertValueEqual(offers.size(), 0, "unresolvable targets must omit, not error");
         helper.assertValueEqual(cache.locateCount(), 1,
                 "the malformed tag row must be dropped before the world scan");
+        helper.succeed();
+    }
+
+    /**
+     * §5.5.2 pre-warm: each call warms exactly one uncached target (the driver's
+     * per-sample amortization of the cold build), returns false once everything
+     * is memoized, and leaves nothing for the interact-time build to locate.
+     */
+    @GameTest(template = "arena")
+    public void prewarmAmortizesOneTargetPerCall(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
+        UUID village = UUID.randomUUID();
+        List<ChartTarget> targets = List.of(
+                target(0, "hearthfolk:chart_shipwrecks"),
+                target(1, "hearthfolk:chart_monuments"));
+        ChartLocateCache<SeaChartOffers.CacheKey, ItemStack> cache = new ChartLocateCache<>();
+        SeaChartOffers.Locator locator = (tag, from, chunks, skip) -> Optional.of(origin.offset(64, 0, 0));
+
+        helper.assertTrue(SeaChartOffers.prewarmOne(level, origin, village, targets, cache, locator),
+                "first pre-warm call must warm a target");
+        helper.assertValueEqual(cache.locateCount(), 1, "pre-warm runs exactly one locate per call");
+        helper.assertTrue(SeaChartOffers.prewarmOne(level, origin, village, targets, cache, locator),
+                "second pre-warm call must warm the remaining target");
+        helper.assertTrue(!SeaChartOffers.prewarmOne(level, origin, village, targets, cache, locator),
+                "a fully warmed village must report nothing left to warm");
+        helper.assertValueEqual(cache.locateCount(), 2, "no locate may run once everything is cached");
+
+        List<MerchantOffer> offers = SeaChartOffers.build(level, origin, village, targets, cache, locator);
+        helper.assertValueEqual(offers.size(), 2, "the warmed cache must serve every offer");
+        helper.assertValueEqual(cache.locateCount(), 2, "interact after pre-warm must locate nothing");
         helper.succeed();
     }
 
@@ -196,8 +239,10 @@ public class CartographerGameTests {
         ServerLevel level = helper.getLevel();
         Villager c = cartographer(helper, 3, 1, 3);
         RoleInstaller.install(level, c);
-        Village village = VillageRegistry.get(level)
-                .findContaining(c.blockPosition()).orElseThrow();
+        // Small direct village for the same cross-arena-bleed reason as the
+        // skip test: (b) only wins when the whole leash is genuinely dry.
+        Village village = new Village(UUID.randomUUID(), c.blockPosition(), 3,
+                VillageEconomy.seed(LedgerConfig.DEFAULT, 0));
 
         helper.setBlock(new BlockPos(3, 1, 4), Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
         BlockPos table = helper.absolutePos(new BlockPos(3, 1, 4));
@@ -220,8 +265,11 @@ public class CartographerGameTests {
         ServerLevel level = helper.getLevel();
         Villager c = cartographer(helper, 4, 1, 4);
         RoleInstaller.install(level, c);
-        Village village = VillageRegistry.get(level)
-                .findContaining(c.blockPosition()).orElseThrow();
+        // A small direct village keeps the waterside scan inside this arena —
+        // the registry default radius reaches neighbouring arenas' water (the
+        // documented cross-arena bleed) and would flake this dry-village case.
+        Village village = new Village(UUID.randomUUID(), c.blockPosition(), 3,
+                VillageEconomy.seed(LedgerConfig.DEFAULT, 0));
 
         helper.assertTrue(SurveyIdle.findStandingSpot(level, village, c).isEmpty(),
                 "no water and no job site must skip the band, not invent a spot");

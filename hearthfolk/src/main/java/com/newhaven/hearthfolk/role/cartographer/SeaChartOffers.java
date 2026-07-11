@@ -39,6 +39,12 @@ import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
  * offer rather than re-scanned every interact. A chart the village can't find is
  * cleanly dropped — never a hang, never a broken offer.
  *
+ * <p>The cache memoizes the <em>built chart stack</em>, not just the position:
+ * {@link MapItem#renderBiomePreviewMap} costs ~150 ms per chart on the server
+ * thread (measured on :25900) and {@link MapItem#create} mints a new map id into
+ * world storage — both must run once per village per target, not per interact.
+ * Each rebuilt offer sells a copy of the one cached map.
+ *
  * <p>The world locate is injected as a {@link Locator} so the decoration and
  * caching logic GameTests against a synthetic structure position without needing
  * real worldgen in the test arena.
@@ -52,7 +58,7 @@ public final class SeaChartOffers {
     private static final int VILLAGER_XP = 5;
 
     /** Session-lived cache shared by the interact hook; keyed by village + tag. */
-    private static final ChartLocateCache<CacheKey, BlockPos> SESSION_CACHE = new ChartLocateCache<>();
+    private static final ChartLocateCache<CacheKey, ItemStack> SESSION_CACHE = new ChartLocateCache<>();
 
     private SeaChartOffers() {}
 
@@ -77,13 +83,13 @@ public final class SeaChartOffers {
 
     /**
      * Pure-of-worldgen core: for each target, resolve its structure tag, locate
-     * (cached), and — when a position is found — build the decorated map offer.
-     * Targets whose tag is malformed or resolves to no in-range structure are
-     * omitted, never errored.
+     * and render the chart (cached together — one locate, one map, per village
+     * per target), and sell a copy of the cached map. Targets whose tag is
+     * malformed or resolves to no in-range structure are omitted, never errored.
      */
     public static List<MerchantOffer> build(ServerLevel level, BlockPos origin, UUID villageId,
                                             List<ChartTarget> targets,
-                                            ChartLocateCache<CacheKey, BlockPos> cache, Locator locator) {
+                                            ChartLocateCache<CacheKey, ItemStack> cache, Locator locator) {
         List<MerchantOffer> offers = new ArrayList<>();
         for (ChartTarget target : targets) {
             ResourceLocation tagId = ResourceLocation.tryParse(target.structureTag());
@@ -91,19 +97,15 @@ public final class SeaChartOffers {
                 continue; // malformed tag id — omit cleanly (codec already logged shape)
             }
             TagKey<Structure> tag = TagKey.create(Registries.STRUCTURE, tagId);
-            Optional<BlockPos> found = cache.getOrLocate(
+            Optional<ItemStack> chart = cache.getOrLocate(
                     new CacheKey(villageId, target.structureTag()),
-                    () -> locator.locate(tag, origin, target.searchChunks(), target.skipKnown()));
-            found.ifPresent(pos -> offers.add(chartOffer(level, pos, target)));
+                    () -> locator.locate(tag, origin, target.searchChunks(), target.skipKnown())
+                            .map(pos -> buildChartStack(level, pos, target)));
+            chart.ifPresent(map -> offers.add(new MerchantOffer(
+                    new ItemCost(Items.EMERALD, target.emeraldCost()),
+                    map.copy(), CHART_USES, VILLAGER_XP, 0.0f)));
         }
         return offers;
-    }
-
-    /** One decorated-map sell offer for a located structure. */
-    private static MerchantOffer chartOffer(ServerLevel level, BlockPos pos, ChartTarget target) {
-        ItemStack map = buildChartStack(level, pos, target);
-        return new MerchantOffer(
-                new ItemCost(Items.EMERALD, target.emeraldCost()), map, CHART_USES, VILLAGER_XP, 0.0f);
     }
 
     /**
@@ -131,6 +133,40 @@ public final class SeaChartOffers {
             }
         }
         return MapDecorationTypes.TARGET_POINT;
+    }
+
+    /**
+     * Pre-warm at most one uncached target for this village. The cold build costs
+     * ~1 s on the server thread (3 locates + 3 renders, measured on :25900) —
+     * a visible freeze if paid at trade-screen open. {@link CartographerDriver}
+     * calls this once per sample while a player is in wake radius, so the cost
+     * amortizes into per-target hitches during approach and the first interact
+     * finds a hot cache. Returns true if a locate actually ran.
+     */
+    public static boolean prewarmOne(ServerLevel level, BlockPos origin, UUID villageId) {
+        return prewarmOne(level, origin, villageId, ChartTargets.all(), SESSION_CACHE, worldLocator(level));
+    }
+
+    /** Injectable core of {@link #prewarmOne(ServerLevel, BlockPos, UUID)}. */
+    public static boolean prewarmOne(ServerLevel level, BlockPos origin, UUID villageId,
+                                     List<ChartTarget> targets,
+                                     ChartLocateCache<CacheKey, ItemStack> cache, Locator locator) {
+        for (ChartTarget target : targets) {
+            CacheKey key = new CacheKey(villageId, target.structureTag());
+            if (cache.isCached(key)) {
+                continue;
+            }
+            ResourceLocation tagId = ResourceLocation.tryParse(target.structureTag());
+            if (tagId == null) {
+                continue; // malformed rows never cache; build() skips them the same way
+            }
+            TagKey<Structure> tag = TagKey.create(Registries.STRUCTURE, tagId);
+            cache.getOrLocate(key,
+                    () -> locator.locate(tag, origin, target.searchChunks(), target.skipKnown())
+                            .map(pos -> buildChartStack(level, pos, target)));
+            return true;
+        }
+        return false;
     }
 
     /** The production locator: a real {@code findNearestMapStructure} scan. */
