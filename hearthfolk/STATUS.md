@@ -565,6 +565,104 @@ mixin-free, predominantly server-side:
 - **Not this lane** — mourning/treasury consequences, home pairing (Lane B),
   brain schedules/panic (Lane C).
 
+## Cartographer — built (§5.5, sea charts — giving boats destinations)
+
+- **Role** — `minecraft:cartographer` carries it (`RoleInstaller`); one job:
+  sell sea charts. Buys nothing, produces nothing into stores — `VillageShop`
+  skips the stock-table path and builds chart offers live at interact.
+- **Chart targets are data** (`role/cartographer/ChartTarget`, `…Codec`,
+  `…Loader`, `…Targets`; `data/hearthfolk/chart_targets/*.json`) — structure
+  tag, emerald price, distance tier (`near`/`mid`/`far` → 50/100/150-chunk
+  default search radius, per-row override), decoration id, name key. Same
+  reload-listener doctrine as the stock tables. Launch rows: shipwrecks (8em,
+  near), coastal ocean ruins (14em, mid), ocean monuments (22em, far) — all
+  vanilla structure sets, present in the current worldgen.
+- **Offers** (`SeaChartOffers`) — vanilla exploration-map chain
+  (`findNearestMapStructure` → `MapItem.create` → `renderBiomePreviewMap` →
+  target decoration + name), so charts are real player-usable maps. Malformed
+  tag or nothing-in-range omits the offer cleanly — never an error.
+- **§5.5.2 locate cost — measured on :25900** (fresh natural-terrain world,
+  hearthfolk-only jar, vanilla structure spacing; RCON round-trip baseline
+  ~50 ms included in all numbers):
+  - Cold interact (3 locates + 3 map renders, synchronous): **~0.8–1.1 s** on
+    the server thread — locates ~100–200 ms each on first touch of an area,
+    map biome render ~145 ms per chart.
+  - Repeat locates after structure-start data caches: **~0 ms** over baseline.
+  - Warm interact: **~45 ms ≈ baseline** (zero measurable server cost).
+  - Consequences built in: `ChartLocateCache` memoizes the **built chart
+    stack** per village per target (found *and* not-found) — locate and render
+    run once, repeat interacts resell copies of the one cached map (no map-id
+    minting into world storage per interact). The remaining one-time cold cost
+    is amortized by `CartographerDriver`: one target pre-warmed per 10-tick
+    sample while a player is inside the wake bubble, so the trade screen never
+    pays it all at once. Pre-warm is GameTested (RCON has no nearby player, so
+    the live smoke exercises the interact-time fallback instead).
+  - **Caveat:** the pack's widened structure spacing is Lane 05's density
+    pass, which hasn't landed — these numbers are vanilla spacing. Re-measure
+    cold locate when Lane 05 lands; if it degrades badly the next lever is
+    pre-warming at village load instead of wake.
+- **Far-islands target set — verified, deferred** — current worldgen ships no
+  island-adjacent structure set beyond the ocean-ruin rows (the pack's
+  structure mods are Lane 05 plans, not landed data). Chart targets are data,
+  so adding the set later is a datapack row, no mod rebuild.
+- **`SurveyIdle` (MORNING)** — predicate chain (behaviors §1b): waterside
+  standing spot (Fisher's shape, no depth gate) → highest claimed job-site
+  perch → clean skip. Holds `minecraft:map`, horizon LookTarget, standing
+  only; spot cached per day per villager; winter reroutes to the job-site
+  beat. MIDDAY/AFTERNOON ride the shared ambient `JobSiteBeat` at the
+  cartography table (`ambient_beats/cartographer.json`: sparse `crit`,
+  `ui.cartography_table.take_result` — id verified in 1.21.1 registries).
+- **Verified** — 12 JUnit (codec shape + tier defaults, cache bounding) +
+  9 GameTests (role install, offer decorates a located structure with the
+  row's icon at the structure's coordinates, cache bounds repeat locates and
+  keeps one map id, missing/malformed set omits cleanly, pre-warm amortizes
+  one target per call, survey chain a/b/c + held-map hygiene). Live on
+  :25900: all three charts resolve on a fresh world (shipwreck 620 blocks,
+  ruin 604, monument 1680), decorated + named, cold/warm numbers above.
+  The two dry-village survey GameTests build a small direct `Village` so the
+  waterside scan stays inside the arena (cross-arena bleed, see Open threads).
+
+## Home pairing — built (residents design §5, Lane B)
+
+- **Pure core** (`resident/BedPairing`) — deterministic greedy sweep in roster
+  order: each resident with a job site takes the free bed nearest it, moving
+  only when the new bed is ≥ `IMPROVEMENT_THRESHOLD_BLOCKS` (4) closer than
+  his own — the anti-thrash bar. Vacated beds return to the pool mid-pass so
+  improvements cascade; the sweep repeats until quiescent and provably
+  terminates (every move beds a bedless sleeper once or shortens a bed→job
+  distance by ≥ the threshold). Exact ties (integer squared distances) break
+  toward the meeting point (bell POI, else village center), then lowest bed
+  position. Same input, same pairing; re-running plans nothing.
+- **Applier** (`resident/BedPairingPass`) — free pool = `PoiManager` HOME POIs
+  with `HAS_SPACE` in the leash, minus rostered beds: an ambient villager's
+  ticketed bed is never in the pool, so ambient claims are never evicted. Only
+  loaded, living residents re-pair (absent/zombified would be healed backwards
+  by the census). A rostered bed whose home POI is gone counts as bedless —
+  the kill-the-bed case re-pairs instead of comparing against a phantom. Moves
+  update roster + brain HOME memory + POI tickets together (old ticket
+  released, new one taken). Logs mean bed→job distance before/after per
+  village — the pairing quality metric.
+- **Hook** — census-adjacent in `TheaterDriver`, right after
+  `ResidentCensus.run` under the same once-per-ledger-day DAWN/wake gate, so
+  the census heals claims first and the pairing reconciles on healed truth.
+  Debug window: `/hearthfolk pair` (reports re-pair count + mean distances).
+- **Environment contract** — purely behavioral, no worldgen or structure
+  edits; works in whatever layout generated. No free beds or none meaningfully
+  closer → clean skip, sleeps where he already does.
+- **Verified** — 11 JUnit (nearest-bed, threshold boundary, convergence /
+  fixed point, no swap-loops, determinism + tie order, cascade, never-assign
+  claimed beds, clean skips, meeting-point tiebreak) + 5 GameTests (re-pair
+  moves roster/brain/POI together and is a fixed point, ambient bed never
+  evicted, bedless claims nearest, destroyed bed re-pairs to remaining bed,
+  pairing survives census respawn). **:25900 smoke (2026-07-11, fresh jar):**
+  natural claim adoption → baseline pair 0 re-paired (mean 3.0); bed
+  destroyed → re-pairs to remaining bed (3.0 → 11.3); bed rebuilt by the job
+  → re-pairs back (11.3 → 3.0); second pass 0 (fixed point); census after
+  pairing takes 0 corrective actions; kill → gen-2 respawn lands on the
+  paired bed.
+- **Not this lane** — house/structure concept, brain schedules (Lane C),
+  consequence layer.
+
 ## Next up (resume here)
 
 1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:
@@ -609,7 +707,7 @@ mixin-free, predominantly server-side:
 ```sh
 cd hearthfolk
 ./dev.sh test                 # JUnit (StockCodec, economy, stores, offers, buys, Farm/Fish/ButcherPlan, EnvSurvey, ShepherdPlan/Breeding, LumberjackPlan, LumberWork, TinkerForge)
-./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack + Tinker)
+./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack + Tinker + Residents + HomePairing)
 ./dev.sh deploy               # build jar + start test server on :25900
 ./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
 ```

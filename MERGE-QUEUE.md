@@ -57,6 +57,32 @@ it outranks dispatching new spike lanes.
   gitignoring it or moving briefs out of the tree.
 - Status: queued
 
+### feat/hearthfolk-cartographer — queued 2026-07-11
+- Delivers: launch roster working role — Cartographer sells sea charts
+  (spec §5.5, behaviors §3.8). Data-driven chart targets
+  (`data/hearthfolk/chart_targets/*.json`: structure tag, price, distance
+  tier → search radius) resolve through the vanilla exploration-map chain to
+  real decorated maps; launch rows shipwrecks/ocean-ruins/monuments (all
+  verified present in current worldgen). §5.5.2 locate cost bounded:
+  per-village cache memoizes the built chart stack (locate + ~145 ms biome
+  render run once, no per-interact map-id minting) and `CartographerDriver`
+  pre-warms one target per sample inside the wake bubble so the cold ~1 s
+  build never lands on trade-screen open. Missing/malformed sets omit the
+  offer cleanly. `SurveyIdle` MORNING beat (waterside → job-site perch →
+  clean skip, standing only, held map) + cartography-table ambient row;
+  `minecraft:cartographer` carries the role; buys nothing.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 179 JUnit + 81 GameTests green in this worktree after merging
+  current main (herbalist + tinker + residents) — 12 JUnit + 9 GameTests new
+  (chart decoration to the located coordinates, cache/map-id bounding,
+  degradation, pre-warm amortization, survey chain). Live on :25900 (fresh
+  natural-terrain world): all three charts resolve decorated + named; cold
+  interact ~0.8–1.1 s, warm ~45 ms ≈ RCON baseline; numbers + Lane 05
+  re-measure caveat in `hearthfolk/STATUS.md`.
+- Needs captain: none blocking — chart-price feel pass and Lane 05 locate
+  re-measure noted in `hearthfolk/NEEDS-CAPTAIN.md` (2026-07-11).
+- Status: landed d52686f
+
 ### feat/hearthfolk-residents — queued 2026-07-11
 - Delivers: day-one goal, residents arc (captain-ratified 2026-07-11) — working-
   role villagers become persistent named residents. Roster in `Village`
@@ -91,7 +117,37 @@ it outranks dispatching new spike lanes.
 - Needs captain: none blocking. Feel pass rides the existing real-client pass
   (respawned resident should read as "he's back", not "a new guy": appearance
   carries, name/gossip don't — names are post-launch).
-- Status: queued
+- Status: landed c2fd339
+
+### feat/hearthfolk-home-pairing — queued 2026-07-11
+- Delivers: day-one goal, residents arc Lane B (captain-ratified 2026-07-11) —
+  the mason sleeps by his workshop. Nightly bed↔job reconciliation: pure
+  `BedPairing` core (deterministic greedy sweep in roster order, 4-block
+  anti-thrash improvement threshold, sweeps to a provable fixed point, exact
+  ties break toward the bell/meeting point then lowest position) applied by
+  `BedPairingPass` — free pool is `PoiManager` HAS_SPACE home POIs in the
+  leash minus rostered beds, so ambient claims are never evicted; only loaded
+  living residents re-pair; a destroyed bed counts as bedless (kill-the-bed
+  re-pairs instead of comparing against a phantom); moves update roster +
+  brain HOME memory + POI tickets together. Hooked census-adjacent in
+  `TheaterDriver` (after `ResidentCensus.run`, same once-per-ledger-day gate).
+  Purely behavioral, no worldgen — works in whatever layout generated. Logs
+  mean bed→job distance before/after per village; debug `/hearthfolk pair`.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: full suite green in this worktree on merged main (c2fd339) — 11 new
+  JUnit (`BedPairingTest`: nearest-bed, threshold boundary, fixed point, no
+  swap-loops, determinism/ties, cascade, never-assign-claimed, clean skips,
+  meeting-point tiebreak) + 5 new GameTests (`HomePairingGameTests`: re-pair
+  moves roster/brain/POI together and re-run is a no-op, ambient bed never
+  evicted, bedless claims nearest, destroyed-bed re-pair, pairing survives
+  census respawn). **All 78 GameTests pass.** :25900 live smoke 2026-07-11:
+  natural claim adoption → pair 0; kill the bed → re-pairs to remaining bed
+  (mean 3.0→11.3); rebuild by the job → re-pairs back (11.3→3.0); fixed point;
+  census takes 0 actions after pairing; kill villager → gen-2 respawn lands on
+  the paired bed (stamp in `hearthfolk/STATUS.md`).
+- Needs captain: none blocking. `IMPROVEMENT_THRESHOLD_BLOCKS = 4` is a feel
+  tunable (a room's width) — revisit after the real-client village pass.
+- Status: landed 271ec72
 
 ## Landed
 

@@ -240,8 +240,8 @@ public final class ResidentCensus {
      * already held or the POI is gone, vanilla re-acquires lazily and the next
      * census touch-up corrects (design's verified fallback).
      */
-    private static void claim(ServerLevel level, Villager villager,
-                              MemoryModuleType<GlobalPos> memory, BlockPos pos) {
+    static void claim(ServerLevel level, Villager villager,
+                      MemoryModuleType<GlobalPos> memory, BlockPos pos) {
         villager.getBrain().setMemory(memory, GlobalPos.of(level.dimension(), pos));
         level.getPoiManager().take(
                 type -> true,
