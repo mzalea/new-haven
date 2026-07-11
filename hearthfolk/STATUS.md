@@ -546,8 +546,11 @@ mixin-free, predominantly server-side:
   kill → `/hearthfolk census` → gen-2 respawn; pen with composter+bed → heal
   adopts acquired claims into roster; kill → respawn at the bed, farmer
   profession + HOME/JOB_SITE memories stable 15 s later; roster (gen, claims)
-  survives a server restart. Debug windows: `/hearthfolk roster`,
-  `/hearthfolk census`.
+  survives a server restart. **Release smoke (final jar):** villager hauled
+  600 blocks → three censuses count streak 1, 2, release → replacement recast
+  at the home bed (profession stable), the hauled villager keeps his farmer
+  profession where he stands, and no village record appears at the far end.
+  Debug windows: `/hearthfolk roster`, `/hearthfolk census`.
 - **Village overlap/merge safety** — resident identity resolves across ALL
   village records, never just the geometrically nearest, so a resident beside
   a neighboring/overlapping village is not mistaken for a stale duplicate of
