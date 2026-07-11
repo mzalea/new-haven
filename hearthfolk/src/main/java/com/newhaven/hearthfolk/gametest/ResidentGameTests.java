@@ -275,6 +275,45 @@ public class ResidentGameTests {
         helper.succeed();
     }
 
+    /**
+     * Village overlap/merge safety (stretch c): a resident whose position
+     * resolves to a *different* village record than his home must not be
+     * mistaken for a stale duplicate — identity is looked up across all
+     * villages. And a known resident chunk-loading far from home must not
+     * spawn a bogus village record around himself.
+     */
+    @GameTest(template = "arena")
+    public void residentNearANeighborVillageIsNotStripped(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
+        ServerLevel level = helper.getLevel();
+        VillageRegistry registry = VillageRegistry.get(level);
+        Villager farmer = roledFarmer(helper, 5, 1, 5);
+        RoleInstaller.install(level, farmer);
+        Village home = registry.findContaining(farmer.blockPosition()).orElseThrow();
+        Resident enrolled = soleResident(helper, home);
+
+        // A neighboring village record whose center is the villager's exact
+        // position — the geometrically-nearest record is now NOT his home.
+        long today = level.getDayTime() / 24000L;
+        Village neighbor = registry.getOrCreateAround(
+                farmer.blockPosition().offset(150, 0, 0),
+                com.newhaven.hearthfolk.economy.LedgerConfig.DEFAULT, today);
+        farmer.teleportTo(neighbor.center().getX() + 0.5, farmer.getY(),
+                neighbor.center().getZ() + 0.5);
+
+        RoleInstaller.install(level, farmer); // the chunk-load / join path
+        VillagerRoleState state = farmer.getData(HearthfolkAttachments.ROLE_STATE);
+        helper.assertTrue(!state.released(), "resident stripped beside a neighbor village");
+        helper.assertTrue(state.residentId().filter(enrolled.residentId()::equals).isPresent(),
+                "resident lost his roster identity beside a neighbor village");
+        helper.assertValueEqual(home.roster().count(), 1, "home roster lost the resident");
+        helper.assertValueEqual(neighbor.roster().count(), 0,
+                "the neighbor village enrolled someone else's resident");
+        helper.assertValueEqual(registry.count(), 2,
+                "a known resident must not create a new village record");
+        helper.succeed();
+    }
+
     /** Ambient-tier villagers are crowd, not cast (design §1): death is permanent. */
     @GameTest(template = "arena")
     public void ambientVillagerDiesAndStaysDead(GameTestHelper helper) {

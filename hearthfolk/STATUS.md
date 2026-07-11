@@ -548,8 +548,13 @@ mixin-free, predominantly server-side:
   profession + HOME/JOB_SITE memories stable 15 s later; roster (gen, claims)
   survives a server restart. Debug windows: `/hearthfolk roster`,
   `/hearthfolk census`.
+- **Village overlap/merge safety** — resident identity resolves across ALL
+  village records, never just the geometrically nearest, so a resident beside
+  a neighboring/overlapping village is not mistaken for a stale duplicate of
+  himself; and known residents never create village records, so a hauled-away
+  trader chunk-loading at a player's base spawns no bogus village there.
 - **Not this lane** — mourning/treasury consequences, home pairing (Lane B),
-  brain schedules/panic (Lane C), village-merge census (stretch, not landed).
+  brain schedules/panic (Lane C).
 
 ## Next up (resume here)
 

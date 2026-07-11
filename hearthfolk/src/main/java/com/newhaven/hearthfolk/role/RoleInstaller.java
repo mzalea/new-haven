@@ -5,11 +5,11 @@ import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.VillagerRoleState;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.resident.Resident;
-import com.newhaven.hearthfolk.resident.ResidentRoster;
 import com.newhaven.hearthfolk.village.DayClock;
 import com.newhaven.hearthfolk.village.Village;
 import com.newhaven.hearthfolk.village.VillageRegistry;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -157,17 +157,25 @@ public final class RoleInstaller {
         if (state.released()) {
             return; // released by the stolen-villager rule — frozen ambient forever (§3)
         }
-        // Lazy village discovery (§3.1): a role-bearing villager activating is
-        // what brings a village record — and with it stores + ledger — to life.
-        long today = level.getDayTime() / DayClock.TICKS_PER_DAY;
         VillageRegistry registry = VillageRegistry.get(level);
-        Village village = registry
-                .getOrCreateAround(villager.blockPosition(), LedgerConfig.DEFAULT, today);
 
         // Resident enrollment (residents design §1): the roster is authoritative.
-        ResidentRoster roster = village.roster();
+        // Identity is resolved across ALL villages, never just the geometrically
+        // nearest record — villages overlap and merge as they grow, and a
+        // resident whose position resolves to a neighboring record must not be
+        // mistaken for a stale duplicate of himself.
         if (state.residentId().isPresent()) {
-            Resident entry = roster.byId(state.residentId().get()).orElse(null);
+            UUID residentId = state.residentId().get();
+            Village home = null;
+            Resident entry = null;
+            for (Village v : registry.all()) {
+                Resident r = v.roster().byId(residentId).orElse(null);
+                if (r != null) {
+                    home = v;
+                    entry = r;
+                    break;
+                }
+            }
             if (entry == null || state.generation() < entry.generation()) {
                 // The role was recast while this copy was away (boated off, then
                 // replaced) or the roster dropped him — stale duplicate. Strip to
@@ -178,17 +186,31 @@ public final class RoleInstaller {
             }
             if (!entry.entityUuid().equals(villager.getUUID())) {
                 // Same generation, new UUID (conversion round-trip) — relink.
-                roster.put(entry.withEntityUuid(villager.getUUID()));
+                home.roster().put(entry.withEntityUuid(villager.getUUID()));
                 registry.setDirty();
             }
         } else {
-            Resident adopted = roster.byEntity(villager.getUUID()).orElse(null);
+            Resident adopted = null;
+            for (Village v : registry.all()) {
+                adopted = v.roster().byEntity(villager.getUUID()).orElse(null);
+                if (adopted != null) {
+                    break;
+                }
+            }
             if (adopted != null) {
                 // The roster already tracks this entity (cure relink updated the
                 // UUID before this join) — re-bind the attachment to the entry.
                 state = state.withResident(adopted.residentId(), adopted.generation());
             } else {
-                Resident enrolled = roster.enroll(villager.getUUID(), professionKey(villager),
+                // Lazy village discovery (§3.1): a NEW role-bearing villager is
+                // what brings a village record — stores + ledger — to life.
+                // Known residents never create records, so a hauled-away trader
+                // chunk-loading far from home spawns no bogus village there.
+                long today = level.getDayTime() / DayClock.TICKS_PER_DAY;
+                Village village = registry.getOrCreateAround(
+                        villager.blockPosition(), LedgerConfig.DEFAULT, today);
+                Resident enrolled = village.roster().enroll(
+                        villager.getUUID(), professionKey(villager),
                         Optional.ofNullable(BuiltInRegistries.VILLAGER_TYPE
                                 .getKey(villager.getVillagerData().getType())),
                         roleId, roleVersion,
