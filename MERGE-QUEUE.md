@@ -106,6 +106,42 @@ it outranks dispatching new spike lanes.
   input (v1 buys are a decoupled demand faucet).
 - Status: queued
 
+### feat/hearthfolk-residents — queued 2026-07-11
+- Delivers: day-one goal, residents arc (captain-ratified 2026-07-11) — working-
+  role villagers become persistent named residents. Roster in `Village`
+  SavedData (residentId, entity-UUID pointer, generation, profession, biome-type
+  skin, role id/version, bed + job-site claims); `LivingDeathEvent` marks
+  deceased live with damage source recorded (foundation only);
+  `LivingConversionEvent.Post` tracks zombify/cure (UUID spike resolved: convertTo
+  gives fresh UUIDs, roster relinks by event). Dawn/wake census in
+  `TheaterDriver` heals drift (profession re-assert IS the profession lock,
+  claims synced both ways), respawns dead/vanished residents at the bed with
+  role + claims + appearance and a generation bump, waits on curable zombies,
+  and releases a resident hauled >500 blocks for 3 censuses (offers freeze on
+  the entity, replacement recast; absence never respawns over). Stale-generation
+  copies strip to ambient on join; resident identity resolves across all village
+  records (overlap/merge safety) and known residents never create village
+  records. FOLLOW_RANGE 96 for roled villagers. Debug: `/hearthfolk roster`,
+  `/hearthfolk census`.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 167 JUnit + 73 GameTests green in this worktree after merging
+  current main (herbalist + tinker). 6 new residents GameTests (kill→respawn at
+  bed with role/claims/POI-occupancy/appearance, zombify-cure relink without
+  double-respawn, stale-gen strip, far-resident release with offers intact +
+  replacement, neighbor-village identity safety, ambient dies dead) +
+  `CensusRulesTest` JUnit. :25900 live smoke: kill→respawn day, heal adopts
+  acquired claims, release-at-600-blocks end to end, roster survives restart
+  (details in `hearthfolk/STATUS.md`). Live smoke caught + fixed a real bug:
+  `setVillagerData` doesn't rebuild the brain, so census-spawned villagers lost
+  profession/job-site every tick — respawn/heal now call `refreshBrain`. Merge
+  also gives the two herbalist leash-scan GameTests the e0d546a
+  `clearFloraInLeash` precondition (same cross-arena bleed, surfaced by arena
+  reshuffle).
+- Needs captain: none blocking. Feel pass rides the existing real-client pass
+  (respawned resident should read as "he's back", not "a new guy": appearance
+  carries, name/gossip don't — names are post-launch).
+- Status: queued
+
 ## Landed
 
 *(most recent first; keep the last ~20, older history lives in git)*
