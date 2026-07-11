@@ -48,6 +48,8 @@ public final class RoleInstaller {
     public static final ResourceLocation BUTCHER = HearthfolkMod.rl("butcher");
     public static final int BUTCHER_VERSION = 1;
 
+    public static final ResourceLocation SHEPHERD = HearthfolkMod.rl("shepherd");
+    public static final int SHEPHERD_VERSION = 1;
     /** §4.3: `minecraft:fletcher` skins the Lumberjack; the fletching-table POI is untouched. */
     public static final ResourceLocation LUMBERJACK = HearthfolkMod.rl("lumberjack");
     public static final int LUMBERJACK_VERSION = 1;
@@ -62,6 +64,9 @@ public final class RoleInstaller {
     public static boolean isWorkingRoleProfession(VillagerProfession profession) {
         return profession == VillagerProfession.FARMER
                 || profession == VillagerProfession.FISHERMAN
+                || profession == VillagerProfession.SHEPHERD
+                // Leatherworker is absorbed into the Shepherd role (roster ruling).
+                || profession == VillagerProfession.LEATHERWORKER
                 || profession == VillagerProfession.FLETCHER;
     }
 
@@ -87,6 +92,13 @@ public final class RoleInstaller {
         } else if (profession == VillagerProfession.BUTCHER) {
             roleId = BUTCHER;
             roleVersion = BUTCHER_VERSION;
+        } else if (profession == VillagerProfession.SHEPHERD
+                || profession == VillagerProfession.LEATHERWORKER) {
+            // Leatherworker is absorbed (roster ruling 2026-07-10): its villagers
+            // install the same Shepherd role — the cauldron POI just works and the
+            // stock table already carries the leather line.
+            roleId = SHEPHERD;
+            roleVersion = SHEPHERD_VERSION;
         } else if (profession == VillagerProfession.FLETCHER) {
             roleId = LUMBERJACK;
             roleVersion = LUMBERJACK_VERSION;

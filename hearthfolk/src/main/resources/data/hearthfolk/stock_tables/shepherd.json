@@ -1,0 +1,11 @@
+{
+  "role": "shepherd",
+  "sells": [
+    { "item": "minecraft:white_wool", "weight": 3, "batch_size": 3, "base_price": 1 },
+    { "item": "minecraft:leather",    "weight": 2, "batch_size": 2, "base_price": 1 },
+    { "item": "minecraft:mutton",     "weight": 1, "batch_size": 3, "base_price": 1 }
+  ],
+  "buys": [
+    { "item": "minecraft:wheat", "weight": 1, "batch_size": 4, "base_price": 1 }
+  ]
+}

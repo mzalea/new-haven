@@ -359,6 +359,44 @@ at the stump. Proves the Day Trip chassis and DT integration.
   sapling directly — self-sustaining, matches the recovery-path ruling);
   biome-aware species pick (oak-first baseline).
 
+## Shepherd role — built (§5.2, behaviors §3.4)
+
+The first husbandry role, with mechanically real vanilla effects (MVP standing
+beats, mixin-free, predominantly server-side):
+
+- `data/hearthfolk/stock_tables/shepherd.json` — data-driven (main's
+  `StockTables` dispatch): sells wool (+dyed by fleece colour, banked live),
+  leather, modest mutton; buys a little wheat as feed.
+- `role/shepherd/ShepherdSnapshot` + `ShepherdPlan` — pure decision: dawn/dusk
+  pen-commute, morning shear-then-tend, midday deposit, afternoon tend; **no
+  flock degrades every work band to the generic job-site beat** (honest zero);
+  **winter shelter** suppresses shearing (sells stored).
+- `role/shepherd/ShepherdBreeding` — the load-bearing cap gate: never breed at
+  or above the pen population cap, only with wheat feed surplus, never in winter.
+  Property-tested over 50k randomized states.
+- `role/shepherd/ShepherdWork` — the live effects: real shear (vanilla shear
+  state, `poof` + `entity.sheep.shear`, wool banked to inventory by colour),
+  real vanilla breeding via `spawnChildFromBreeding` under the cap with feed
+  decremented from the stores, deposit of wool/leather/mutton.
+- `role/shepherd/FlockSurvey` — the pen predicate: a bounded fence flood-fill
+  detects an enclosure (cached per shepherd, revalidated daily), else the flock
+  is the animals within the leash radius; **tag-driven scan**
+  (`hearthfolk:flock_animals`) so Lane 07 / modded animals join via data.
+- `role/shepherd/ShepherdDriver` — throttled `ServerTickEvent` inside the §3.6
+  hibernation bubble; one shepherd effect per beat with shear/breed cooldowns.
+  Autumn halves the shear cadence (shearing rush), spring the breed cadence.
+- `RoleInstaller` installs the role on `minecraft:shepherd` and the **absorbed
+  `minecraft:leatherworker`** (roster ruling); `VillageShop` dispatches the
+  stock table and the wheat-feed buy faucet; `Village.consumeFromStores` drains
+  feed while keeping `stores.total() == foodStock`.
+- Tests: 135 JUnit + 48 GameTests green after merging current main (8 new
+  Shepherd GameTests: install +
+  absorbed leatherworker, real shear, breed-under-cap, breed-refused-at-cap,
+  mixed sheep+cow same-species breed, no-animals degrade, deposit, fence-pen
+  detect/fallback). `/hearthfolk shepherd <villager>` is the RCON window into
+  the flock loop; `scripts/hearthfolk-shepherd-smoke.sh` is written but unrun
+  (shared test server contention — see MERGE-QUEUE.md).
+
 ## Next up (resume here)
 
 1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:
@@ -394,8 +432,8 @@ at the stump. Proves the Day Trip chassis and DT integration.
 
 ```sh
 cd hearthfolk
-./dev.sh test                 # 131 JUnit tests (StockCodec, economy, stores, offers, buys, FarmPlan, FishPlan, EnvSurvey, ButcherCook, LumberjackPlan, LumberWork)
-./dev.sh gametest             # 46 GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Lumberjack)
+./dev.sh test                 # JUnit (StockCodec, economy, stores, offers, buys, Farm/Fish/ButcherPlan, EnvSurvey, ShepherdPlan/Breeding, LumberjackPlan, LumberWork)
+./dev.sh gametest             # GameTests (Harness + Role + Fisher + EnvSurvey + Ambient + Butcher + Shepherd + Lumberjack)
 ./dev.sh deploy               # build jar + start test server on :25900
 ./scripts/hearthfolk-smoke.sh # RCON gate — full Farmer loop, 21 assertions
 ```
