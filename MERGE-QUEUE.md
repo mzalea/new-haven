@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-03-food-effects-datapack — queued 2026-07-12
+### lane-03-food-effects-datapack — landed dfbfe19 (2026-07-12)
 
 - Delivers: Lane 03 Cooking & Seasons — TABLE_SPEC §4.2/§4.3 signature-dish effect map
   made live. `foodeffects`' `food_effects.json` filled from `[]` to 11 entries (ten
@@ -49,7 +49,7 @@ it outranks dispatching new spike lanes.
 - Needs captain: non-blocking — 4 vehicle-pick rulings (Sailor's Mess, Trophy Dish,
   Feast Spread, Vintner's Reserve sat-lock drop) + a live drink-consume test card
   (`beachparty:cocoa_cocktail` Haste, `vinery:red_wine` Resistance) in NEEDS-CAPTAIN.md.
-- Status: queued
+- Status: landed dfbfe19
 
 ### lane-03-food-effects-mod — landed c6370fa (2026-07-12)
 
