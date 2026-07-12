@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "farmersdelight:rice",
+    "farmersdelight:rice_panicles",
+    "farmersdelight:onions",
+    "farmersdelight:tomatoes",
+    "farmersdelight:budding_tomatoes",
+    "farmersdelight:tomatoes_on_rope",
+    "farmersdelight:cabbages",
+    "minecraft:wheat",
+    "minecraft:potatoes",
+    "minecraft:carrots",
+    "minecraft:beetroots",
+    "vinery:red_grape_bush",
+    "vinery:white_grape_bush",
+    "vinery:jungle_grape_bush_red",
+    "vinery:jungle_grape_bush_white",
+    "vinery:savanna_grape_bush_red",
+    "vinery:savanna_grape_bush_white",
+    "vinery:taiga_grape_bush_red",
+    "vinery:taiga_grape_bush_white"
+  ]
+}
