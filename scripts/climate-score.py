@@ -4,10 +4,13 @@
 Reads a scanner JSON (with climate_grid) and a markers file, prints a JSON
 score. Used by the pure-noise optimizer loop to rank parameter combinations.
 
-  score = W_MATCH * mean_pin_match + W_NAT * naturalness      (0..1)
+  score = W_MATCH * weighted_pin_match + W_NAT * naturalness + W_COV * coverage
 
 - pin match: cells near each pin that sit in the pin's target temperature band
-  (graded by band distance; land pins want land).
+  (graded by band distance; land pins want land). Pins are distance-weighted:
+  a pin at the scan center (spawn) counts fully, far pins count less
+  (w = 1 / (1 + dist/PIN_HALF_DIST)) — the player lives near spawn, so the
+  hearth pins must be honored before the expedition pins.
 - naturalness: penalizes single-cell speckle and knife-edge extreme adjacencies
   (e.g. frozen touching hot), rewards coherent zones.
 """
@@ -22,8 +25,10 @@ LAND_BANDS = "FCTWH"
 CLASS_BAND = {"frozen": 0, "cold": 1, "temperate": 2, "warm": 3, "desert": 4}
 LAND_CLASSES = {"temperate", "desert", "warm"}
 # with pins: match + naturalness + biome coverage; without pins: naturalness + coverage
-W_MATCH, W_NAT, W_COV = 0.5, 0.25, 0.25
+SCORE_VERSION = 2  # bump when the formula changes; optimizer resets stale state
+W_MATCH, W_NAT, W_COV = 0.6, 0.15, 0.25
 PIN_RADIUS = 2200          # blocks scored around each pin
+PIN_HALF_DIST = 10000      # pin weight halves every this many blocks from center
 
 
 def load_grid(scan_path):
@@ -79,8 +84,12 @@ def pin_match(band, land, n, res, center, markers):
                     s *= 0.7
                 tot += s; w += 1.0
         frac = (tot / w) if w else 0.0
-        per.append({"class": m["class"], "x": m["x"], "z": m["z"], "match": round(frac, 3)})
-    return sum(p["match"] for p in per) / len(per), per
+        dist = math.hypot(m["x"] - center["x"], m["z"] - center["z"])
+        weight = 1.0 / (1.0 + dist / PIN_HALF_DIST)
+        per.append({"class": m["class"], "x": m["x"], "z": m["z"],
+                    "match": round(frac, 3), "weight": round(weight, 3)})
+    wsum = sum(p["weight"] for p in per)
+    return sum(p["match"] * p["weight"] for p in per) / wsum, per
 
 
 def naturalness(band, land, n):
@@ -118,8 +127,10 @@ def naturalness(band, land, n):
             if len(cells) < 12:
                 speckle += len(cells)
     speckle_pen = (speckle / total) if total else 0.0
-    nat = 1.0 - 0.6 * harsh_pen - 0.8 * speckle_pen
-    return max(0.0, nat), round(harsh_pen, 3), round(speckle_pen, 3)
+    # penalties are tiny fractions of a 625x625 grid — scale them up so the
+    # term actually separates candidates instead of sitting at ~1.0 for all
+    nat = 1.0 - 12.0 * harsh_pen - 16.0 * speckle_pen
+    return max(0.0, nat), round(harsh_pen, 4), round(speckle_pen, 4)
 
 
 def coverage(d):
@@ -156,6 +167,7 @@ def main():
     else:
         score = W_MATCH * mean_match + W_NAT * nat + W_COV * cov
     print(json.dumps({
+        "score_version": SCORE_VERSION,
         "score": round(score, 4),
         "match": None if mean_match is None else round(mean_match, 4),
         "naturalness": round(nat, 4),

@@ -107,10 +107,23 @@ def render(scan_path, png):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+SCORE_VERSION = 2  # must match scripts/climate-score.py; stale state is archived
+
+
 def load_state():
     if STATE.exists():
-        return json.loads(STATE.read_text())
-    return {"best_params": dict(BASELINE), "best_score": -1.0, "iters": 0}
+        st = json.loads(STATE.read_text())
+        if st.get("score_version") == SCORE_VERSION:
+            return st
+        # scoring formula changed: old scores are incomparable — archive and restart
+        arch = OUT / f"archive-scorev{st.get('score_version', 1)}"
+        arch.mkdir(parents=True, exist_ok=True)
+        for f in (STATE, LEADER):
+            if f.exists():
+                shutil.move(str(f), arch / f.name)
+        print(f"[state] score formula changed, archived old run to {arch}", flush=True)
+    return {"score_version": SCORE_VERSION, "best_params": dict(BASELINE),
+            "best_score": -1.0, "iters": 0}
 
 
 def perturb(p):
@@ -135,13 +148,22 @@ def main():
         shutil.copy(f, bk / f.name)
     state = load_state()
     leader = json.loads(LEADER.read_text()) if LEADER.exists() else []
+    # climb from a drifting `current`, not the global best: a random restart
+    # that doesn't immediately beat the best still gets explored for a while
+    current = dict(state["best_params"])
+    current_score = -1.0
     stale = 0
     counter = itertools.count() if args.iters <= 0 else range(args.iters)
     try:
         for it in counter:
-            cand = dict(state["best_params"]) if state["best_score"] >= 0 else dict(BASELINE)
-            if state["best_score"] >= 0:
-                cand = perturb(cand) if stale < 4 else {n: clamp(n, random.uniform(BOUNDS[n][0], BOUNDS[n][1])) for n in BOUNDS}
+            if current_score < 0:
+                cand = dict(current)                      # evaluate the start point itself
+            elif stale >= 6:
+                cand = {n: clamp(n, random.uniform(BOUNDS[n][0], BOUNDS[n][1])) for n in BOUNDS}
+                current_score = -1.0                      # restart: adopt wherever we land
+                stale = 0
+            else:
+                cand = perturb(current)
             write_overlay(cand)
             scan = run_scan()
             if not scan:
@@ -163,6 +185,10 @@ def main():
             print(f"[{it}] score={sc['score']} match={sc['match']} nat={sc['naturalness']} "
                   f"cov={sc.get('coverage')} ({sc.get('biomes_present')}/{sc.get('biomes_possible')}) "
                   f"{'** NEW BEST' if improved else ''} params={entry['params']}", flush=True)
+            # accept onto `current` with a small plateau tolerance so the walk can drift
+            if sc["score"] >= current_score - 0.005:
+                current = dict(cand)
+                current_score = sc["score"]
             if improved:
                 state["best_score"] = sc["score"]
                 state["best_params"] = cand
