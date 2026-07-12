@@ -1,0 +1,180 @@
+package com.newhaven.tempo.gametest;
+
+import com.newhaven.tempo.TempoAttachments;
+import com.newhaven.tempo.TempoConfig;
+import com.newhaven.tempo.TempoEvents;
+import com.newhaven.tempo.TempoMod;
+import com.newhaven.tempo.TempoTuning;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.level.block.CropGrowEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+
+/**
+ * Integration gate for the Tempo timers. These prove the wiring the pure {@code TempoRatesTest}
+ * cannot reach: config values flow through {@link TempoTuning} resolution (registry ids + real
+ * block/entity tags) into the live NeoForge event handlers, and gestation state lives on a real
+ * entity and delivers a baby on time.
+ *
+ * <p>These GameTests run in parallel against one process-global config, so no test ever resets
+ * the whole config (that would clobber a sibling mid-flight). Instead each test touches only its
+ * own disjoint knob, and the two directions of a knob (slow vs fast) are proven inside one test
+ * via a category default plus a per-species override rather than in two racing tests.
+ */
+@GameTestHolder(TempoMod.MOD_ID)
+public class TempoGameTests {
+
+    private static final int VANILLA_BREED_COOLDOWN = 6000;
+
+    // --- helpers ---------------------------------------------------------------------------
+
+    /** Run the real crop handler over a freshly-built {@code Pre} event and report its verdict. */
+    private static CropGrowEvent.Pre.Result cropVerdict(GameTestHelper helper, BlockState state) {
+        CropGrowEvent.Pre event = new CropGrowEvent.Pre(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), state);
+        TempoEvents.onCropGrow(event);
+        return event.getResult();
+    }
+
+    private static int babyCount(GameTestHelper helper, Class<? extends Animal> type) {
+        ServerLevel level = helper.getLevel();
+        return level.getEntitiesOfClass(type, new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(6),
+                e -> e.isAlive() && e.isBaby()).size();
+    }
+
+    // --- crop growth -----------------------------------------------------------------------
+
+    /** A frozen crop (multiplier 0) is told DO_NOT_GROW; wheat resolves through the live config. */
+    @GameTest(template = "arena")
+    public void frozenCropIsSuppressed(GameTestHelper helper) {
+        TempoConfig.CROP_DEFAULT.set(0.0);
+        TempoConfig.CROP_OVERRIDES.set(List.of());
+        TempoTuning.reload();
+        helper.assertValueEqual(cropVerdict(helper, Blocks.WHEAT.defaultBlockState()),
+                CropGrowEvent.Pre.Result.DO_NOT_GROW, "frozen crop verdict");
+        helper.succeed();
+    }
+
+    /** At vanilla (1.0) the handler leaves a season-paused crop paused: it never re-grows it. */
+    @GameTest(template = "arena")
+    public void vanillaMultiplierPreservesASeasonPause(GameTestHelper helper) {
+        TempoConfig.CROP_DEFAULT.set(1.0);
+        TempoConfig.CROP_OVERRIDES.set(List.of());
+        TempoTuning.reload();
+        // Simulate Serene Seasons having already voted DO_NOT_GROW this tick.
+        CropGrowEvent.Pre event = new CropGrowEvent.Pre(helper.getLevel(),
+                helper.absolutePos(new BlockPos(1, 1, 1)), Blocks.WHEAT.defaultBlockState());
+        event.setResult(CropGrowEvent.Pre.Result.DO_NOT_GROW);
+        TempoEvents.onCropGrow(event);
+        helper.assertValueEqual(event.getResult(), CropGrowEvent.Pre.Result.DO_NOT_GROW,
+                "tempo must not override a season pause at multiplier 1.0");
+        helper.succeed();
+    }
+
+    /** A tag override beats the category default: #minecraft:crops members thaw, others freeze. */
+    @GameTest(template = "arena")
+    public void cropTagOverrideBeatsDefault(GameTestHelper helper) {
+        TempoConfig.CROP_DEFAULT.set(0.0);                        // default freezes everything
+        TempoConfig.CROP_OVERRIDES.set(List.of("#minecraft:crops=2.0")); // crops tag thaws
+        TempoTuning.reload();
+        // Wheat is in #minecraft:crops → the tag override (2.0) wins over the frozen default,
+        // so it is never suppressed. (>1 gives FORCE-or-DEFAULT, both non-suppressing.)
+        helper.assertFalse(cropVerdict(helper, Blocks.WHEAT.defaultBlockState()) == CropGrowEvent.Pre.Result.DO_NOT_GROW,
+                "crops-tag member should follow the override, not the frozen default");
+        // Bamboo is not in #minecraft:crops → falls to the frozen default.
+        helper.assertValueEqual(cropVerdict(helper, Blocks.BAMBOO.defaultBlockState()),
+                CropGrowEvent.Pre.Result.DO_NOT_GROW, "non-member should follow the frozen default");
+        helper.succeed();
+    }
+
+    // --- baby growth -----------------------------------------------------------------------
+
+    /**
+     * Baby growth, both directions in one test: a frozen default keeps a cow calf a baby, while a
+     * fast per-species override grows a pig piglet up. Proves the aging handler moves real age and
+     * that id overrides resolve live.
+     */
+    @GameTest(template = "arena")
+    public void babyGrowthScalesPerSpecies(GameTestHelper helper) {
+        TempoConfig.BABY_DEFAULT.set(0.0);
+        TempoConfig.BABY_OVERRIDES.set(List.of("minecraft:pig=1000"));
+        TempoTuning.reload();
+        Cow calf = helper.spawn(EntityType.COW, new BlockPos(3, 2, 3));
+        calf.setAge(-100);
+        Pig piglet = helper.spawn(EntityType.PIG, new BlockPos(5, 2, 3));
+        piglet.setAge(-100);
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(calf.isBaby(), "frozen cow calf should still be a baby, age " + calf.getAge());
+            helper.assertFalse(piglet.isBaby(), "accelerated piglet should have grown up, age " + piglet.getAge());
+            helper.succeed();
+        });
+    }
+
+    // --- breed cooldown --------------------------------------------------------------------
+
+    /**
+     * Breed cooldown, both directions in one test: a frozen default keeps a cow mid-cooldown, while
+     * a fast per-species override drains a pig's cooldown to breed-ready (age 0).
+     */
+    @GameTest(template = "arena")
+    public void breedCooldownScalesPerSpecies(GameTestHelper helper) {
+        TempoConfig.COOLDOWN_DEFAULT.set(0.0);
+        TempoConfig.COOLDOWN_OVERRIDES.set(List.of("minecraft:pig=1000"));
+        TempoTuning.reload();
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(3, 2, 3));
+        cow.setAge(100); // mid post-breed cooldown
+        Pig pig = helper.spawn(EntityType.PIG, new BlockPos(5, 2, 3));
+        pig.setAge(100);
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(cow.getAge() >= 95, "frozen cooldown should barely move, was " + cow.getAge());
+            helper.assertValueEqual(pig.getAge(), 0, "accelerated pig cooldown should be cleared");
+            helper.succeed();
+        });
+    }
+
+    // --- gestation -------------------------------------------------------------------------
+
+    /**
+     * Gestation, both cases in one test: a cow (override 20 ticks) breeds into a delayed birth with
+     * the cooldown applied exactly once, while a pig (default 0) keeps the vanilla instant baby.
+     */
+    @GameTest(template = "arena")
+    public void gestationDelaysThenDeliversAndZeroStaysInstant(GameTestHelper helper) {
+        TempoConfig.GESTATION_DEFAULT.set(0.0);
+        TempoConfig.GESTATION_OVERRIDES.set(List.of("minecraft:cow=20"));
+        TempoTuning.reload();
+        ServerLevel level = helper.getLevel();
+
+        Cow mother = helper.spawn(EntityType.COW, new BlockPos(3, 2, 3));
+        Cow father = helper.spawn(EntityType.COW, new BlockPos(4, 2, 3));
+        mother.spawnChildFromBreeding(level, father);
+
+        // Synchronous, before the next tick: no calf yet, mother expecting, cooldown applied once.
+        helper.assertValueEqual(babyCount(helper, Cow.class), 0, "no calf should spawn immediately under gestation");
+        helper.assertTrue(mother.hasData(TempoAttachments.EXPECTING)
+                && mother.getData(TempoAttachments.EXPECTING).isExpecting(), "mother should be expecting");
+        helper.assertValueEqual(mother.getAge(), VANILLA_BREED_COOLDOWN, "breed cooldown should be applied once");
+
+        // A pig pair with gestation 0 keeps the vanilla instant baby.
+        Pig sow = helper.spawn(EntityType.PIG, new BlockPos(6, 2, 3));
+        Pig boar = helper.spawn(EntityType.PIG, new BlockPos(7, 2, 3));
+        sow.spawnChildFromBreeding(level, boar);
+        helper.assertValueEqual(babyCount(helper, Pig.class), 1, "zero-gestation pig should birth instantly");
+        helper.assertFalse(sow.hasData(TempoAttachments.EXPECTING), "no gestation should be recorded at 0 ticks");
+
+        helper.runAfterDelay(30, () -> {
+            helper.assertValueEqual(babyCount(helper, Cow.class), 1, "gestation should have delivered a calf");
+            helper.assertFalse(mother.hasData(TempoAttachments.EXPECTING), "pregnancy should clear after delivery");
+            helper.succeed();
+        });
+    }
+}
