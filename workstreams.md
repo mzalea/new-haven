@@ -2,7 +2,13 @@
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 >
+> 2026-07-11: Lane 01 — moved center-window selection onto the main finalist dashboard: each finalist now has its own draggable 40k window over the 80k render with per-seed browser-local lock/reset.
+> 2026-07-11: Lane 01 — added `preview-shots/worldgen-phase-1/finalists/center.html`, a client-side draggable 40k-window center chooser over planned 80k finalist renders, with localStorage lock/reset.
+> 2026-07-11: Lane 01 — added labeled player-scale frames to finalist 40k renders (`5k local`, `10k voyage`, `15k / 30k border`, `20k / 40k view`) and updated the decision dashboard copy.
+> 2026-07-11: Lane 01 — refreshed finalist decision maps under `preview-shots/worldgen-phase-1/finalists/40k/`: 40k-wide renders for the four finalists with a single 30k guide frame, plus edge-water read on the dashboard.
+> 2026-07-11: Lane 01 — added `preview-shots/worldgen-phase-1/finalists/index.html`, a static finalist dashboard for the Phase 1 closeout / Phase 2 BlueMap decision.
 > 2026-07-10: Lane 01 — cut old Tectonic/Terralith/Terratonic launch guidance from active docs; final seed tuning now targets the Still Life + Lithosphere stack and `zz_new_haven_still_life_tuning` overlay only.
+> 2026-07-11: Lane 01 — archived the broad Phase 1 hunt into the runbook/notes and staged Phase 2 finalist play: top three `36355286185`, `89`, `1856` plus bonus `424015194276`; BlueMap queue now reflects that shortlist.
 > 2026-07-05: Marked Worldgen & Seed as background-running and moved active focus to Fishing & Oceans.
 > 2026-07-06: Updated Worldgen & Seed to use lightweight Phase 1 map previews before BlueMap finalists.
 > 2026-07-06: Hunt live (4 warm slots + watcher + gallery on :8109); added scripts/hunt-ctl.sh control wrapper. 2 seeds kept so far; review is the bottleneck.
@@ -35,7 +41,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 
 | Lane | Status | Current Question | Next Output |
 |------|--------|------------------|-------------|
-| 01 Worldgen & Seed | Testing | final seed / spawn region | Phase 1 map review + BlueMap finalists |
+| 01 Worldgen & Seed | Testing | Phase 2 finalist feel pass | BlueMap finalists + spawn/home-port choice |
 | 02 Fishing & Oceans | Planning | Aquaculture loot-injection surface | author biome catch matrix (SEA_SPEC.md) |
 | 03 Cooking & Seasons | Planning | signature-food surface + Still Life season-mapping | author effect map + demand engine (TABLE_SPEC.md) |
 | 04 Create Infrastructure | Planning | Create 6 addon stability | dedicated-server smoke test |
@@ -51,7 +57,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 
 Active lane: **11 Survival Pressure**
 
-01 Worldgen & Seed is running as a multi-day side process. Do not move active scanner, compose, overlay, cache, or seed-test paths while that process is in flight.
+01 Worldgen & Seed has archived the broad Phase 1 hunt. Do not move scanner, compose, overlay, cache, or seed-test paths; the next active seed work is Phase 2 BlueMap/feel review of the staged finalists.
 
 Do not switch lanes unless the active lane is blocked, a decision is needed from another lane, or launch order changes.
 
@@ -59,7 +65,7 @@ Do not switch lanes unless the active lane is blocked, a decision is needed from
 
 1. Resolve Survival Pressure into keep / cut / defer and identify the small test set.
 2. Return to Fishing & Oceans for the Aquaculture loot-injection surface and catch matrix.
-3. Return to Worldgen & Seed for BlueMap approval, spawn choice, and pregen plan when the side process finishes.
+3. Return to Worldgen & Seed for Phase 2 BlueMap approval, spawn choice, and pregen plan.
 
 ## Status Words
 
@@ -89,19 +95,16 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 |------|-------|-------|
 | Terrain stack | Testing | **Launch path: Still Life + Lithosphere**. Old Tectonic/Terralith/Terratonic path is retired. |
 | Tuning overlay | Testing | `server/datapacks/zz_new_haven_still_life_tuning` is the only active worldgen tuning layer for seed selection |
-| Seed hunt | Testing | 4 warm slots live over `seeds-hunt.txt` (3000 seeds); drive with `scripts/hunt-ctl.sh` |
-| Phase 1 maps | Testing | live gallery at http://localhost:8109; 40k-wide geo tiles into `preview-shots/worldgen-phase-1/live/` |
-| Seed review | Testing | Phase-2 flow replaced hand-rating (keep/maybe/pass retired); legacy keeps (`-334218630934036477`, `618816946189`) both pass the gates |
-| Phase 1 scoring | Testing | Border-scale v2 (ring=15k): connected ring sea, 2k-10k voyage-band islands, natural border, deep band, continental coasts (scripts/REVIEW-PIPELINE.md). Queue re-ranked in place; tiles carry v1/v2 scorer labels; overnight run at keeper bar 85 |
-| Phase 2 gates + AI review | Testing | `scripts/phase2-filter.py` (p2v1): 8 vision gates over 437 keepers → 95-seed shortlist in `live/seed-reviews.json`; 30/95 AI-reviewed (geometry-only rating + 🌡⭐ climate star + dramatic player-facing text); top: `-5763804564142481` (90), `36355286185` (88), `89` (82); 65 to go |
-| Taste tuning | Planned | `scripts/tune-taste.py`: gallery notes (`+`/`-`/🔬) → `--calibrate` (claude -p → notes/seed-taste.md) and `--fit` (taste_score ranking); 0 signed labels so far — needs a browse session |
-| BlueMap finalists | Planned | promote keepers with 🔬 (→ `seed-test/bluemap-queue.txt`); queue empty so far |
+| Phase 1 archive | Archived | Broad hunt stopped at 1806/3000 scanned after producing enough signal: 437 rendered keepers, 95 phase-2 passers, 30 AI-reviewed. Audit trail lives in `scripts/REVIEW-PIPELINE.md` and `notes/seed-scanner-plan.md` |
+| Phase 2 finalist slate | Testing | Top three: `36355286185`, `89`, `1856`; bonus: `424015194276`. Legacy keeps (`-334218630934036477`, `618816946189`) are backups, not active candidates |
+| Taste tuning | Deferred | `scripts/tune-taste.py` remains available if the finalist feel pass stalls; no need to tune taste before BlueMapping the chosen slate |
+| BlueMap finalists | Testing | `seed-test/bluemap-queue.txt`: `36355286185`, `89`, `1856`, `424015194276`. Compare terrain feel, climate transitions, spawn/home-port options, and long-voyage longevity |
 | Spawn / home port | Planned | chosen after seed, not assumed at origin |
 | Pregen plan | Planned | Chunky radius and world border |
 
 ### Questions
 
-- Which seed wins by map, not just score?
+- Which finalist wins in BlueMap and real terrain feel?
 - Where is the home-port spawn?
 - What radius is pregenned before launch?
 
@@ -120,9 +123,8 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 
 ### Smoke Test
 
-- Review low-detail Phase 1 maps.
-- Confirm oceans, continents, and islands by eye before BlueMap.
-- Preview finalists in BlueMap.
+- Preview the staged finalists in BlueMap.
+- Confirm each finalist's ocean shape, climate transitions, and island/coast scale in real terrain.
 - Confirm spawn is a good home-port region.
 - Confirm pregen completes without worldgen crashes.
 
@@ -132,10 +134,11 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 
 ### Notes
 
-- Do not move active scanner, compose, overlay, cache, or `seed-test/` paths while jobs are running.
+- Do not reorganize scanner, compose, overlay, cache, or `seed-test/` paths; they are archived evidence and may be reused if finalists fail.
 - Do not spend more launch time on the retired Tectonic/Terralith/Terratonic stack unless the Still Life path hard-fails.
-- Treat this lane as background-running until the seed process produces reviewable Phase 1 maps.
-- Resume (2026-07-06, phase-2 session): hunt is STOPPED (1806/3000 scanned; resume with `scripts/hunt-ctl.sh start` — backpressure now drains via `phase2-filter.py` runs, since `queue-depth.py` counts phase2-gated tiles as reviewed). Gallery at http://localhost:8109 (start with `python3 scripts/gallery-server.py` if down); default view = 95-seed phase-2 shortlist, AI-best-first, dramatic reviews on 30. Next: (1) human browse + `+`/`-` notes and 🔬 marks, (2) `tune-taste.py --calibrate` once ~5 notes exist, (3) AI-review the remaining 65 (`phase2-filter.py --ai-manifest`; gallery filter "p2 pass, no AI yet"), (4) BlueMap the 🔬 queue — render worker still unbuilt. If phase-1 criteria change: bump `SCORER_VERSION`, `--rerank`, then rerun `phase2-filter.py`. Board leader: `-5763804564142481` (p1 98 / AI 90 / 🌡⭐). Runbook: scripts/REVIEW-PIPELINE.md §Phase 2.
+- Phase 1 is complete enough for launch selection. Do not restart the broad hunt unless the staged finalists fail in BlueMap; use the audit trail in `scripts/REVIEW-PIPELINE.md` if the reasoning needs to be checked.
+- Current finalist read: `36355286185` = best human/AI alignment, fjords/bays/inlets, climate star; `89` = strongest scattered-island expedition slate, climate star; `1856` = skerry-chain water-living candidate; `424015194276` = bonus/dark-horse favorite with crossroads-isle geometry.
+- Resume: hunt/scanner/gallery are stopped; `scripts/hunt-ctl.sh status` is safe if unsure. Start the gallery only for reference (`python3 scripts/gallery-server.py` or `scripts/hunt-ctl.sh start` if restarting the whole pipeline). BlueMap render worker is still unbuilt, so use `seed-test/bluemap-queue.txt` as the handoff list.
 
 ## 02 Fishing & Oceans
 

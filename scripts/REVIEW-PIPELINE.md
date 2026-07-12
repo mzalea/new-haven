@@ -1,9 +1,44 @@
 # Seed Review Pipeline — runbook
 
-Phase-1 geometry hunt with a live browser review gallery.
-Flow: `N warm scan slots → keeper watcher → gallery server (http://localhost:8109)`.
+Active state: Phase 1 is archived; Phase 2 is BlueMap/feel review of the staged
+finalists in `seed-test/bluemap-queue.txt`.
 
-## Scoring (border-scale)
+## Current Handoff
+
+| Seed | Role | Why It Advanced |
+|------|------|-----------------|
+| `36355286185` | Top contender | Fjordlands: best human/AI alignment, bays/inlets/lake detail, climate star |
+| `89` | Top contender | Scattered Crown: strongest island-expedition spread, climate star |
+| `1856` | Top contender | Skerry Chain: water-living/sheltered-strait candidate |
+| `424015194276` | Bonus | Crossroads Isle: dark-horse favorite with strong channel geometry |
+
+Next checks:
+- BlueMap each finalist.
+- Compare real terrain feel, climate transitions, island/coast scale, and long-voyage longevity.
+- Pick the seed, then choose home-port spawn, world border, and pregen radius.
+
+Do not resume the broad hunt unless all finalists fail in BlueMap.
+
+## Phase 1 Audit Trail
+
+| Item | Record |
+|------|--------|
+| Stack evaluated | Still Life + Lithosphere + `zz_new_haven_still_life_tuning` |
+| Retired path | Tectonic/Terralith/Terratonic and related launch guidance |
+| Stop point | Hunt stopped at 1806/3000 seeds scanned |
+| Rendered evidence | 437 low-detail keepers in `preview-shots/worldgen-phase-1/live/` |
+| Phase 2 filter | `scripts/phase2-filter.py` p2v1: 437 keepers → 95 passers |
+| AI review | 30/95 passers reviewed before finalist selection |
+| Output | Four-seed BlueMap slate plus two archived backups |
+
+Why this is enough: Phase 1 produced multiple seeds that satisfy the ocean-forward
+geometry target and have human/AI agreement. More broad scanning is lower-value
+than inspecting real terrain, climate feel, and spawn/home-port options.
+
+Archived backups: `-334218630934036477` and `618816946189`, especially if the
+final world-border target expands beyond the 15k ring.
+
+## Archived Scoring (border-scale)
 
 `scripts/filter-seeds.py` gates and scores each scan INSIDE the playable ring
 (`BORDER_R`, default 15000) rather than the raw ±20k extent — the criteria encode
@@ -31,7 +66,7 @@ shouldn't be trusted at face value, then `--rerank` — existing tiles keep
 their original version label so you can always tell which generation of the
 filter put a map in front of you.
 
-## Phase 2 — vision gates + AI review (`scripts/phase2-filter.py`)
+## Archived Phase 2 Gate + AI Flow (`scripts/phase2-filter.py`)
 
 Phase 1 scores raw geography; phase 2 makes the VISION's requirements hard
 gates over the already-rendered keepers in `live/`, then stores per-seed AI
@@ -177,5 +212,6 @@ Warm scan is ~60s/seed at radius 20000 (~22s at 10000). Boot is paid once per sl
 ## Notes / gaps
 
 - BlueMap render **worker** not built yet — 🔬 only queues seeds.
+- Broad Phase 1 scan stopped at 1806/3000 seeds; do not resume by default.
 - Do NOT `rm` the `live/` folder — it holds tiles + `seed-feedback.json`.
 - Long runs should move to `systemd --user` units (see AGENTS.md) rather than nohup.
