@@ -47,7 +47,7 @@ it outranks dispatching new spike lanes.
   intentionally excluded.
 - Status: queued
 
-### lane-03-food-component-spike — queued 2026-07-12  (--docs-only)
+### lane-03-food-component-spike — landed 669573e (2026-07-12)  (--docs-only) main
 
 - Delivers: Lane 03 Cooking & Seasons — resolves TABLE_SPEC §11 items 1–3 (the three
   blocking open questions for §4/§6.2). (1) SS crop-death toggle: confirmed native,
@@ -67,7 +67,7 @@ it outranks dispatching new spike lanes.
   history.
 - Needs captain: none blocking. The thin food-effects mod is a new build deliverable
   for Lane 03 (author decision: do as standalone mod or fold into an existing mod).
-- Status: queued
+- Status: landed 669573e
 
 ### lane-02-biome-cell-mapping — landed 3231abd (2026-07-12)  (--docs-only)
 
