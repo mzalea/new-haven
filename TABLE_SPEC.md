@@ -198,6 +198,40 @@ rare/exotic catch ─▶ only she can turn it into a signature buff dish
   Author the two matrices against [RECIPE_BOOK.md](RECIPE_BOOK.md) so a fish
   that's rare to catch is also the gate to a dish worth cooking.
 
+### 5.1 The priced demand table (what Lane 06 consumes)
+
+The flywheel above is only real if the "buying: X" ask has a **number**. This table is
+the launch pricing contract: each rare ingredient gets a **buy ask** (what the cook's
+stand pays a player who reels one in) and each finished dish gets a **sell price** (what
+the stand charges for the buff). Lane 06 Hearthfolk reads these as **priced stock**
+(remaining-uses = stock, emerald cost per unit); the numbers are launch starting points,
+tuned after the first economy smoke.
+
+**Pricing invariants (hold these; tune the numbers):**
+- **Cook's margin:** a dish's sell price > the buy cost of its rare ingredient. The cook
+  is paid for the *labor + the buff*, not for hoarding fish.
+- **Scarcity sets the band:** the rarer the catch (SEA_SPEC §4.3 modifiers stacking:
+  `deep`, `structure_near`, `storm`, `night_event`), the higher **both** numbers move.
+- **No best-in-slot tax:** even the premium dishes are cozy edges (§4.1) — a high price
+  buys *prestige and a nice afternoon*, never a required consumable.
+- **Non-fish gates price too:** aged wine and stored seasonal crops carry their own asks,
+  so farming and the vineyard also earn a buyer (keeps §5 from being fish-only).
+
+| Rare ingredient (buy ask) | Rarity source | Buy band → emerald ask | Gates dish → | Dish sell band → price | Stand line |
+|---------------------------|---------------|------------------------|--------------|------------------------|-----------|
+| `#newhaven:deep_fish` (halibut, tuna) | `deep` water class, `open_ocean` | **mid** → 3–5 ea | Deep Seafood Platter | **high** → 8–12 | "buying: deep fish — halibut, tuna" |
+| `#newhaven:reef_fish` (`red_grouper`, `lionfish`) | `reef` warm ocean, careful catch | **mid** → 3–5 ea | Reef Platter | **high** → 8–12 | "buying: reef fish for the platter" |
+| `#newhaven:cave_fish` (`brown_shrooma`, `red_shrooma`) | `cave` water class, underground trip | **mid** → 4–6 ea | Miner's Fry-Up | **high** → 8–12 | "buying: shrooma & cave fish" |
+| `#newhaven:wetland_fish` (`arapaima`, `tambaqui`) | `wetland` warm, expedition | **mid** → 3–5 ea | Wetland Pepperpot | **mid-high** → 6–10 | "buying: swamp catch — arapaima, tambaqui" |
+| Trophy one-of catch (`muskellunge`, named rarity) | Trophy role, `structure_near`/`night_event` boost | **premium** → 10–18 ea | Trophy Dish | **premium** → 24–40 | "buying: your best catch — top emerald" |
+| Aged Vinery wine (`vinery:red_wine`, `cherry_wine`) | vineyard labor + ageing time | **mid** → 4–7 ea | Vintner's Reserve / Feast Spread | **high** → 10–16 | "buying: aged wine for the reserve" |
+| Stored autumn roots + cabbage bundle | out-of-season in winter (§4.4 scarcity) | **low-mid** (winter only) → 2–4/bundle | Hearthfire Stew | **mid** → 5–8 | "buying: winter stores — roots & cabbage" (winter) |
+| Summer→autumn forage (`meadow:cheese_wheel`, berries/honey) | seasonal, stockpiled for winter luxury | **low-mid** → 2–4 | Forager's Board | **mid** → 5–8 | "buying: cheese & summer forage" |
+
+**Everyday floor:** Hearty staples (§3, the Launch Staple Matrix) sell from the same
+stand at a **low band (1–3 ea)** with no ingredient buy-ask — they're the cook's normal
+stock, not the demand engine. The table above is only the *rare* tier that creates trade.
+
 ---
 
 ## 6. Seasons — the clock
