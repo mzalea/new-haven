@@ -5,6 +5,7 @@
 > 2026-07-06: Promoted from rare-ingredient contract to the broader recipe-book assembly point for fish, farming, vineyards, staple meals, signature dishes, and cross-lane integrations.
 > 2026-07-06: Expanded into a practical recipe-planning and balance worksheet: filters, data fields, launch dish matrix, food-value bands, day-length assumptions, and balancing questions.
 > 2026-07-06: Synced balance assumptions with Lane 11 decisions — grave mod is GraveStone/Corail (not Universal Graves), day length is the decided Better Days 25/10.
+> 2026-07-12: Lane 03 — filled the cooking-side sections to launch-real: Farming Inputs + new Farming Gates (launch crop set + Serene Seasons seasonal availability), Vineyard & Drink Inputs, Staple/Non-Fish/Signature matrices aligned to the concrete TABLE_SPEC §4.2 launch effect map and §5.1 prices (effect authority stays in TABLE_SPEC; this book owns recipe shape/inputs). Fish rows untouched (Lane 02).
 
 Shared artifact for the final New Haven recipe book.
 Lane 02 Fishing & Oceans owns what the sea provides and how often. Lane 03 Cooking &
@@ -166,18 +167,44 @@ These are the crop-side gates that keep fish volume from replacing farming.
 | Mushrooms | vanilla, Farmer's Delight colonies, shrooma outputs | cave dishes, wetland comfort meals |
 | Kelp / seagrass | vanilla, Ocean's Delight | coastal rolls, preservation flavor, sea identity |
 
+## Farming Gates
+
+Lane 03 owns **which crops launch, how seasonal availability gates them, and which
+recipe tier each backs** — it does **not** set growth tick rates (the Tempo mod owns
+those, `feat/tempo-mod`). Seasonal columns are Serene Seasons growing windows; winter is
+the §6.2 crop-severity pause (frost-kill / hard-pause floor) so **no row grows in
+winter**. A crop grown and stored in-season stays valid all winter (no spoilage, §2) —
+that stockpile *is* the winter gate (TABLE_SPEC §7).
+
+| Crop (launch set) | Source | Grows in (Serene Seasons) | Winter | Gate role — what it unlocks |
+|-------------------|--------|---------------------------|--------|-----------------------------|
+| Rice | `farmersdelight:rice` | spring–summer | stored only | roll/rice-bowl backbone, portable voyage food, Wetland Pepperpot second gate |
+| Onion | `farmersdelight:onion` | spring–autumn | stored only | savory stew base (Harbor Fish Stew, gumbos) |
+| Tomato → sauce | `farmersdelight:tomato` → `tomato_sauce` | summer–autumn | stored/sauce only | default savory gate for stews, Pepperpot |
+| Cabbage | `farmersdelight:cabbage` | spring–autumn | stored only | wraps, hearty meals, Hearthfire Stew, Feast Spread bundle |
+| Potato | vanilla | spring–autumn | stored only | baked fish meals, Miner's Fry-Up second gate, winter roots |
+| Carrot / beetroot | vanilla | spring–autumn | stored only | winter stores, Root Cellar Stew, Hearthfire Stew |
+| Mushrooms | vanilla / FD colonies | year-round (indoor/cave) | available | cave dishes, wetland comfort; the season-agnostic vegetable |
+| Grapes | `vinery:*_grape` | summer–autumn (biome-varietal) | stored/aged | wine ageing → Vintner's Reserve, Feast Spread prestige (Vineyard Inputs) |
+| Cherry / apple | `vinery:cherry`, apple tree | spring flower → autumn fruit | stored only | cider, seasonal sweets, Forager's Board fruit |
+| Meadow forage (berries/honey) | vanilla `sweet_berries`/`honey_bottle` + `meadow:` dairy | summer–autumn foraged | stored only | Forager's Board, seasonal luxury (TABLE_SPEC §4.4 winter flip) |
+
+**Gate doctrine.** Every Hearty and Signature dish must pass through at least one crop
+gate above so fish volume never fully replaces farming (the "Rule" at the top of this
+book). Fuel and pure-fish staples may skip crop gates — that's what keeps them Fuel.
+
 ## Vineyard And Drink Inputs
 
 Vinery and Beach Party should support social/prestige food, not become a parallel
 mandatory progression system.
 
-| Input family | Source | Recipe-book use |
-|--------------|--------|-----------------|
-| Wine / aged bottles | Vinery | Trophy Dish gate, Feast Spread prestige component, Vintner's Reserve |
-| Grapes / juice | Vinery | seasonal sweets, sauces, non-buff social foods |
-| Cider / mead / specialty drinks | Vinery | tavern goods, feast sideboard |
-| Coconut / cocktails / beach drinks | Beach Party | Sailor's Mess second gate, Work Brew, coastal social food |
-| Coffee / tea if available | Beach Party or future add-on | Work Brew; short Haste, not required automation fuel |
+| Input family | Source (exact) | Recipe-book use |
+|--------------|----------------|-----------------|
+| Aged wine | `vinery:red_wine`, `vinery:cherry_wine`, `vinery:apple_wine` (and the named reserve wines) | Vintner's Reserve gate, Feast Spread prestige component, Trophy Dish prestige input; §5.1 buy ask (mid, 4–7 ea) |
+| Grapes / juice | `vinery:*_grape`, `vinery:apple_juice`, `vinery:melon_juice` | seasonal sweets, sauces, non-buff social foods |
+| Cider / mead | `vinery:apple_cider`, `farmersdelight:apple_cider`, `vinery:mead`, `vinery:kelp_cider` | tavern goods, feast sideboard, coastal cider flavor |
+| Coconut / cocktails / beach drinks | `beachparty:coconut_open`, `beachparty:coconut_cocktail`, `beachparty:honey_cocktail` | Sailor's Mess second gate, Reef Platter, coastal social food |
+| Work drink | `beachparty:cocoa_cocktail` | **Work Brew** (short Haste). No coffee/tea exists in the mod set — the cocoa cocktail is the Haste vehicle; not automation fuel |
 
 ## Named Fish Gates
 
@@ -213,9 +240,11 @@ retag recipes so Aquaculture fish flow into them.
 
 ## Launch Staple Matrix
 
-These are the first recipes or tag-bridges to plan in detail. Prefer retagging existing
-Farmer's Delight / Ocean's Delight foods when the shape already exists; add New Haven
-recipes only where a server role is missing.
+This is the **launch staple set** — the bulk-food backbone the cook's stand sells at the
+§5.1 low band (1–3 ea, no rare-ingredient ask). Prefer retagging existing Farmer's
+Delight / Ocean's Delight foods when the shape already exists; add New Haven recipes only
+where a server role is missing. Every Hearty row passes a Farming Gate (above) so fish
+volume never fully displaces farming.
 
 | Working dish | Output strategy | Core inputs | Food band | Why it exists | Balance notes |
 |--------------|-----------------|-------------|-----------|---------------|---------------|
@@ -245,8 +274,10 @@ center.
 
 ## Launch Non-Fish Matrix
 
-Non-fish foods keep the table from becoming monoculture. They also provide baseline
-prices: if fish meals beat these too cheaply, farming loses its job.
+This is the **launch non-fish set**. Non-fish foods keep the table from becoming
+monoculture, and they anchor baseline prices: if fish meals beat these too cheaply,
+farming loses its job. Each row leans on the Farming Gates (above), so these are also
+the winter-larder backstops (TABLE_SPEC §7, priorities 2 and 4).
 
 | Working dish | Output strategy | Core inputs | Food band | Server role | Balance notes |
 |--------------|-----------------|-------------|-----------|-------------|---------------|
@@ -269,21 +300,31 @@ prices: if fish meals beat these too cheaply, farming loses its job.
 
 ## Launch Signature Matrix
 
-Signature foods are the main custom authoring pass. Start small: 6-8 dishes are enough
-for launch if each has a clean activity, ingredient gate, and shop reason.
+This is the **locked launch set of ten signature dishes** (plus the Feast Spread, below)
+— the recipe-shape side of the concrete effect map in **TABLE_SPEC §4.2**. TABLE_SPEC is
+the single source of truth for the exact effect, duration band, and level; **§5.1 owns
+the buy/sell prices**. This table owns the *inputs and the recipe reason*. Duration bands
+here mirror §4.2: **short ≈ 2:00 / medium ≈ 4:00 / long ≈ 8:00**, level I unless §4.2
+says otherwise.
 
-| Dish | Exact gate candidates | Second gate | Effect target | Duration band | Who buys it | Balance guardrail |
-|------|-----------------------|-------------|---------------|---------------|-------------|-------------------|
-| Deep Seafood Platter | `aquaculture:tuna`, halibut, red grouper, or `#newhaven:deep_fish` | egg + rice + kelp | Water Breathing + Night Vision | short expedition | divers, monument runners | never replaces conduit/potions for long projects |
-| Sailor's Mess | tuna or `#newhaven:ocean_fish` | Beach Party coconut/cocktail input | water travel edge, maybe Speed/Dolphin's Grace | short voyage | ship crews | helpful on water, ordinary on land |
-| Hearthfire Stew | cold-band fish or halibut | stored roots + cabbage/onion | Regen/comfort, maybe brief Fire Resistance | medium winter | everyone in winter | winter useful, not combat meta |
-| Miner's Fry-Up | brown/red shrooma or `#newhaven:cave_fish` | mushroom + potato/rice | Haste + Night Vision | short work trip | miners, Create tunnelers | weaker than beacon/potions; not always-on |
-| Wetland Pepperpot | arapaima/tambaqui/piranha or `#newhaven:wetland_fish` | rice + tomato/onion | comfort + minor Regen | medium | swamp explorers, cooks | piranha remains novelty, not staple |
-| Reef Platter | red grouper/lionfish or `#newhaven:reef_fish` | tropical fruit/coconut + rice | Night Vision or Luck-style edge if available | short | reef/diving trips | lionfish is careful specialty, not broad food |
-| Forager's Board | Meadow cheese/forage/honey | fruit/bread | long saturation/comfort | long casual | builders, decorators | no rare fish; seasonal luxury |
-| Vintner's Reserve | aged/special Vinery bottle | grapes/cheese/bread | prestige comfort, mild Resistance at most | medium social | tavern/feast buyers | avoid Strength meta |
-| Work Brew | coffee/tea/cocoa/cocktail if available | sugar/milk/coconut | short Haste | very short | builders/Create players | drink helper, not automation fuel |
-| Trophy Dish | one named rare fish | Vinery or seasonal prestige input | long comfort/status | long prestige | collectors, market flex | no combat power; high price is the point |
+| Dish | Fish gate | Second gate (exact) | Effect (see §4.2) | Band | Who buys it | Balance guardrail |
+|------|-----------|---------------------|-------------------|------|-------------|-------------------|
+| Deep Seafood Platter | `#newhaven:deep_fish` (`aquaculture:tuna`/`atlantic_halibut`) | egg + `farmersdelight:cooked_rice` + kelp | Water Breathing + Night Vision | short | divers, monument runners | never replaces conduit/potions for long projects |
+| Sailor's Mess | `#newhaven:ocean_fish` | `beachparty:coconut_cocktail` | Dolphin's Grace, on water only | short | ship crews | helpful on water, ordinary on land |
+| Hearthfire Stew *(winter)* | `cold`-band fish (`aquaculture:atlantic_halibut` / cold `#newhaven:freshwater_fish`) | stored roots + `farmersdelight:cabbage`/onion | Fire Resistance + short Regen | medium | everyone in winter | winter useful, not combat meta |
+| Miner's Fry-Up | `#newhaven:cave_fish` (`aquaculture:brown_shrooma`/`red_shrooma`) | mushroom + potato | Haste + Night Vision | medium | miners, Create tunnelers | weaker than beacon/potions; not always-on |
+| Wetland Pepperpot | `#newhaven:wetland_fish` (`aquaculture:arapaima`/`tambaqui`) | `farmersdelight:rice` + `tomato_sauce`/onion | short Regen + comfort | short+medium | swamp explorers, cooks | piranha stays novelty, not staple |
+| Reef Platter | `#newhaven:reef_fish` (`aquaculture:red_grouper`/`upgrade_aquatic:lionfish`) | `beachparty:coconut_open` + rice | Night Vision + Water Breathing | short | reef/diving trips | lionfish is careful specialty, not broad food |
+| Forager's Board *(seasonal)* | none (non-fish) | `meadow:cheese_wheel` + `sweet_berries`/`honey_bottle` | Saturation-lock + slow Regen | long | builders, decorators | no rare fish; seasonal luxury |
+| Vintner's Reserve | none (non-fish) | aged wine (`vinery:red_wine`/`cherry_wine`) + `meadow:cheese_wheel` + bread | Resistance + long comfort | short+long | tavern/feast buyers | avoid Strength meta |
+| Work Brew *(drink)* | none | `beachparty:cocoa_cocktail` | Haste | short | builders/Create players | drink helper, not automation fuel |
+| Trophy Dish | one named one-of catch (`aquaculture:muskellunge`/`arapaima`) | Vinery or seasonal prestige input | long comfort only | long | collectors, market flex | no combat power; high price is the point |
+
+**Feast Spread** (TABLE_SPEC §4.3) is the shared-buff centerpiece: mixed
+`#newhaven:common_fish` + a farm bundle (cabbage + roots + `cooked_rice`) + one prestige
+component (aged wine or `meadow:cheese_wheel`), served from a Farmer's Delight feast
+block; Saturation + Regen to everyone who eats. It is the Harvest Feast quest backbone,
+not a solo daily.
 
 ## Recipe Data Review Workflow
 
