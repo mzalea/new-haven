@@ -715,6 +715,14 @@ Goal: Make the launch reproducible. Keep secrets and runtime data out of git.
 ### Notes
 
 - Runtime data and secrets do not belong in the repo.
+- 2026-07-12 (lane-10-pack-boot): confirmed-core boot smoke DONE. The 111-jar
+  confirmed-core set (109-jar worldgen `server/data/mods` set + gooddog +
+  hearthfolk) co-loads in one NeoForge 21.1.235 JVM and reaches `Done (16.605s)!`
+  on a dedicated server — clean on round 1, nothing quarantined. Deliverables:
+  `notes/pack-boot-smoke.md` + `server/compose.pack-boot.yml` (ports 26100/26110).
+  3 captain lines (Stardew Fishing cut, Tectonic/Terralith-vs-Still-Life worldgen
+  reconciliation is Lane 01, rebuild gooddog/hearthfolk from merged main). The
+  candidate/feel-test mods are an explicit second boot pass, still open.
 
 ## 11 Survival Pressure
 
