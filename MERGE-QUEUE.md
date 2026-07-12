@@ -60,7 +60,7 @@ it outranks dispatching new spike lanes.
   Mob Removal config + Epic Fight feel gate are config/play-test calls, not boot
   calls; two cosmetic data errors (naturalcharcoal recipe, sweety_archaeology
   advancement) for the config-verify lane. Inherited confirmed-core lines stand.
-- Status: landed
+- Status: landed d114eb0
 
 ### lane-05-structures — queued 2026-07-12  (--docs-only)
 
