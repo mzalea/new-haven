@@ -49,6 +49,57 @@ it outranks dispatching new spike lanes.
   future fix lanes.
 - Status: queued
 
+### feat/hearthfolk-final-sweep — queued 2026-07-11
+
+- Delivers: day-one launch readiness — clears the pre-feel-pass leftovers so
+  everything left on Hearthfolk is captain experience. (1) Butcher MarketWalk
+  retargeted from the Fisher villager to the real `FISHING_SPOT`
+  (`LocateFishingSpot.find`, Fisher fallback) — resolves NEEDS-CAPTAIN
+  2026-07-09 item 5. (2) Herbalist glow-berry gather line: berrying cave vines
+  as a second regrowing target (`pickVine` flips `CaveVines.BERRIES` false, vine
+  intact/re-berries), `depositGlowBerries`, sold from `herbalist.json` — cross-
+  arena bleed contained by extending `clearFloraInLeash` to drain cave vines.
+  (3) Lumberjack DT boundary verified headless (mods co-load clean, ids bind);
+  the player-gated/visual fell trip escalated to NEEDS-EYES with a DT-server
+  runbook. (4) `.lane-brief.md` gitignored + `git rm --cached`.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 106 JUnit green; all 90 required GameTests passed (5× for the two
+  new Butcher market tests + the glow-berry test, cross-arena determinism
+  confirmed). Multi-role coexistence smoke (Farmer+Butcher+Fisher, one village)
+  RCON-verified on a throwaway server; DT id-resolution RCON-verified against
+  dynamictrees-1.7.2.
+- Needs captain: none blocking. Escalated to NEEDS-EYES: the Lumberjack
+  fell-trip visual/behavioral pass (needs a DT-bearing server + a real client).
+- Status: landed 970dc70
+
+### feat/hearthfolk-brain-authority — queued 2026-07-11
+
+- Delivers: day-one residents arc Lane C — roled villagers run OUR day, not
+  vanilla's. Per-role registered `Schedule` + a `hearthfolk:day` activity
+  package installed on `villager.getBrain()` via the first-class Brain API (no
+  mixin, no makeBrain rewrite); vanilla WORK/IDLE stay registered but the
+  schedule never selects them, so their wander/socialize can never preempt a
+  beat. `PanicHomeward` overrides `Activity.PANIC` at priority 0: a resident
+  runs home along the bed → meeting-point → village-center chain (environment
+  contract, clean skip when none resolve) instead of vanilla's sprint away
+  from the threat. Rides every brain-rebuild path (install, census heal +
+  respawn, driver awake sweep). Ambient tier untouched.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: full JUnit suite green; all 96 GameTests green, ran 6× with no
+  flake on the 8 new brain-authority tests (registered-schedule/day-table
+  parity every tick, install applies the schedule, WORK/IDLE never active over
+  a live band, panic→bed/bell/center ×3, census-respawn re-applies, vanilla
+  refresh healed by ensure, ambient brain untouched).
+- Needs captain: none blocking. Note: a roled villager stripped of authority
+  by vanilla `ResetProfession` (fires only on an absent JOB_SITE while novice)
+  is re-healed by the census only with a player nearby — fine in production
+  (residents always hold a census-claimed job site, and no player = no one
+  watching), but it means a roled villager whose job site is destroyed while
+  unwatched runs vanilla until the next watched census. Stretch items from the
+  brief (`:25900` full-day observation, per-role dusk variations, data-driven
+  schedule rows) not taken — schedule is one shared shape today.
+- Status: landed 6f077f5
+
 ### feat/hearthfolk-season-override — queued 2026-07-11
 
 - Delivers: launch roster / data-driven economy — the generic season-override

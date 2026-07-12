@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -17,11 +18,15 @@ import net.minecraft.world.level.block.state.BlockState;
  * bushes and no flowers scans empty and the Herbalist's production is honestly
  * zero (mirror of {@code FarmlandSurvey} and {@code LocateFishingSpot}).
  *
- * <p>Two flora classes, deliberately different:
+ * <p>Three flora classes, deliberately different:
  * <ul>
  *   <li><b>Pickable bushes</b> — sweet-berry bushes at age ≥ {@value #PICKABLE_AGE}
  *       (the regrowing target). The round swings here, picks berries for real,
  *       and the bush drops back to age 1 — honest, and it regrows.</li>
+ *   <li><b>Berrying vines</b> — cave vines carrying glow berries ({@code
+ *       CaveVines.BERRIES}), the second regrowing target for this cave-heavy
+ *       pack. Picking flips {@code BERRIES} to false — the vine stays, and it
+ *       re-berries on its own random tick, a clean mirror of the bush path.</li>
  *   <li><b>Flower stops</b> — blocks in {@code minecraft:flowers}. Pure flavor:
  *       the round walks and poofs, nothing is taken, the world is never
  *       stripped (lane brief scope boundary).</li>
@@ -47,15 +52,17 @@ public final class HerbalistFlora {
     static final int CAPACITY_SCAN_CAP = 8;
 
     /** The flora a village offers the Herbalist right now. */
-    public record FloraScan(List<BlockPos> pickableBushes, List<BlockPos> flowerStops, int capacity) {
+    public record FloraScan(List<BlockPos> pickableBushes, List<BlockPos> pickableVines,
+                            List<BlockPos> flowerStops, int capacity) {
         public FloraScan {
             pickableBushes = List.copyOf(pickableBushes);
+            pickableVines = List.copyOf(pickableVines);
             flowerStops = List.copyOf(flowerStops);
         }
 
-        /** True when the round has at least one place to go (bush or flower). */
+        /** True when the round has at least one place to go (bush, vine, or flower). */
         public boolean hasStops() {
-            return !pickableBushes.isEmpty() || !flowerStops.isEmpty();
+            return !pickableBushes.isEmpty() || !pickableVines.isEmpty() || !flowerStops.isEmpty();
         }
     }
 
@@ -74,6 +81,7 @@ public final class HerbalistFlora {
         int maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + SCAN_Y_HALF);
 
         List<BlockPos> bushes = new ArrayList<>();
+        List<BlockPos> vines = new ArrayList<>();
         List<BlockPos> flowers = new ArrayList<>();
         int capacity = 0;
         BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
@@ -93,6 +101,11 @@ public final class HerbalistFlora {
                                 && state.getValue(SweetBerryBushBlock.AGE) >= PICKABLE_AGE) {
                             bushes.add(mutable.immutable());
                         }
+                    } else if (isBerryingVine(state)) {
+                        capacity = Math.min(CAPACITY_SCAN_CAP, capacity + 1);
+                        if (vines.size() < maxStops) {
+                            vines.add(mutable.immutable());
+                        }
                     } else if (state.is(BlockTags.FLOWERS)) {
                         capacity = Math.min(CAPACITY_SCAN_CAP, capacity + 1);
                         if (flowers.size() < maxStops) {
@@ -100,13 +113,19 @@ public final class HerbalistFlora {
                         }
                     }
                 }
-                if (capacity >= CAPACITY_SCAN_CAP
-                        && bushes.size() >= maxStops && flowers.size() >= maxStops) {
-                    return new FloraScan(bushes, flowers, capacity); // bounded: nothing more to learn
+                if (capacity >= CAPACITY_SCAN_CAP && bushes.size() >= maxStops
+                        && vines.size() >= maxStops && flowers.size() >= maxStops) {
+                    return new FloraScan(bushes, vines, flowers, capacity); // bounded: nothing more to learn
                 }
             }
         }
-        return new FloraScan(bushes, flowers, capacity);
+        return new FloraScan(bushes, vines, flowers, capacity);
+    }
+
+    /** A cave vine (tip or plant body) currently carrying glow berries — the pickable state. */
+    private static boolean isBerryingVine(BlockState state) {
+        return (state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT))
+                && state.getValue(CaveVines.BERRIES);
     }
 
     /** Capacity-only survey for the asleep reconcile (§3.5). */
@@ -127,6 +146,22 @@ public final class HerbalistFlora {
             return false; // grew away or was already picked under us — nothing taken
         }
         level.setBlock(pos, state.setValue(SweetBerryBushBlock.AGE, PICKED_AGE), 2);
+        return true;
+    }
+
+    /**
+     * Pick a berrying cave vine for real: {@code CaveVines.BERRIES} flips to
+     * false, the vine block stays put and re-berries on its own random tick.
+     * Returns true only if it was still carrying berries when the round arrived
+     * (grew away / already picked under us → nothing taken), so gather
+     * production stays honest — the exact mirror of {@link #pickBush}.
+     */
+    public static boolean pickVine(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (!isBerryingVine(state)) {
+            return false;
+        }
+        level.setBlock(pos, state.setValue(CaveVines.BERRIES, false), 2);
         return true;
     }
 }

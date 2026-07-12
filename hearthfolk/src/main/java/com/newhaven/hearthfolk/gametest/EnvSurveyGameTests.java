@@ -110,6 +110,10 @@ public class EnvSurveyGameTests {
         Village village = VillageRegistry.get(level)
                 .findContaining(farmer.blockPosition()).orElseThrow();
 
+        // Baseline: any planted farmland already present (other arenas in batch
+        // may be within the village radius). Delta approach isolates our adds.
+        int baseline = FarmlandSurvey.run(level, village).producerCapacity();
+
         // Place 32 planted farmland blocks to give a meaningful capacity.
         for (int i = 0; i < 8; i++) {
             for (int j = 0; j < 4; j++) {
@@ -123,8 +127,8 @@ public class EnvSurveyGameTests {
         EnvironmentSurvey survey = FarmlandSurvey.run(level, village);
         village.updateSurvey(survey, startDay);
 
-        helper.assertTrue(survey.producerCapacity() == 32,
-                "32 planted blocks expected from survey");
+        helper.assertValueEqual(survey.producerCapacity() - baseline, 32,
+                "32 newly-added planted blocks expected from survey");
 
         long targetDay = startDay + 5;
         village.reconcileTo(targetDay, survey, Season.SPRING, LedgerConfig.DEFAULT,

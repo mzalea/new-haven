@@ -94,10 +94,13 @@ not escalated here — they degrade, they don't break.
    semantics (e.g. scanning for an unclaimed smoker/furnace block), which is
    a design call, not a wiring follow-up. Until then the honest behavior
    stands: no smoker → vanilla AI, production zero.
-5. **MarketWalk targets the Fisher/Farmer villager, not `FISHING_SPOT`.**
-   The spot memory lives in feat/hearthfolk-fisher-stagecraft (queued ahead).
-   Walking to the Fisher himself reads the same from 20 blocks; upgrade to
-   the real spot in the same follow-up as (4).
+5. **Resolved 2026-07-11 (final-sweep lane).** `ButcherTheater.resolveMarketTarget`
+   now retargets the Fisher leg of the dawn MarketWalk to the real
+   `FISHING_SPOT` located by `LocateFishingSpot.find`, falling back to the
+   Fisher himself when no spot qualifies (environment contract — no dock/water,
+   walk to the Fisher as before). GameTested both ways
+   (`marketWalkTargetsTheFishingSpotNotTheFisher`,
+   `marketWalkFallsBackToTheFisherWithoutASpot`).
 ## 2026-07-10 — no generic SeasonOverride machinery yet (Fisher winter rows hardcoded)
 
 1. **Resolved 2026-07-11 (season-override lane):** the generic machinery

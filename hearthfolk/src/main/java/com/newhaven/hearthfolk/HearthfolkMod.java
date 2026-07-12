@@ -1,5 +1,6 @@
 package com.newhaven.hearthfolk;
 
+import com.newhaven.hearthfolk.brain.HearthfolkBrains;
 import com.newhaven.hearthfolk.shop.FarmersMarket;
 import com.newhaven.hearthfolk.shop.HearthfolkBlockEntities;
 import com.newhaven.hearthfolk.shop.HearthfolkBlocks;
@@ -8,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
 /**
  * Entry point. The posture is predominantly server-side (Law 6, ruling
@@ -22,6 +24,9 @@ public final class HearthfolkMod {
 
     public HearthfolkMod(IEventBus modBus, ModContainer container) {
         HearthfolkAttachments.ATTACHMENTS.register(modBus);
+        HearthfolkBrains.ACTIVITIES.register(modBus);
+        HearthfolkBrains.SCHEDULES.register(modBus);
+        modBus.addListener((FMLCommonSetupEvent event) -> HearthfolkBrains.buildSchedules());
         if (FarmersMarket.ENABLED) {
             HearthfolkBlocks.BLOCKS.register(modBus);
             HearthfolkItems.ITEMS.register(modBus);

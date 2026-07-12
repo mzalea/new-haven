@@ -17,3 +17,4 @@ scripts/__pycache__/
 .env
 .claude/settings.local.json
 preview-shots/worldgen-phase-1/live/
+/.lane-brief.md

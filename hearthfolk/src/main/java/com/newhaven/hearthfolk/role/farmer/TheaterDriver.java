@@ -2,6 +2,7 @@ package com.newhaven.hearthfolk.role.farmer;
 
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
+import com.newhaven.hearthfolk.brain.BrainAuthority;
 import com.newhaven.hearthfolk.economy.EnvironmentSurvey;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.economy.Season;
@@ -167,6 +168,11 @@ public final class TheaterDriver {
 
             AABB leash = new AABB(village.center()).inflate(village.radius());
             for (Villager villager : level.getEntitiesOfClass(Villager.class, leash)) {
+                // Brain authority heal (Lane C): a vanilla setVillagerData /
+                // age-up refreshBrain wipes the role schedule with no event to
+                // catch it; this sweep re-applies within a second while awake.
+                // A schedule reference compare when already applied — cheap.
+                BrainAuthority.ensure(level, villager);
                 if (!villager.getData(HearthfolkAttachments.ROLE_STATE)
                         .isInstalled(RoleInstaller.FARMER, RoleInstaller.FARMER_VERSION)) {
                     continue; // only the Farmer runs the farm beat; other roles drive themselves
