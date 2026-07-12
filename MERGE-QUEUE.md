@@ -30,6 +30,38 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-10-pack-candidates — queued 2026-07-12  (--docs-only)
+
+- Delivers: Lane 10 Server Packaging — the deferred candidate/feel-test second
+  pass. Resolved 10 candidate rows to NeoForge-1.21.1 jars (Fishing Real, Fish
+  of Thieves, Unusual Fish, Aquaculture Delight, Naturalist, Animal Feeding
+  Trough, Natural Charcoal, Sweety's Archaeology, Alex's Caves Unofficial Port,
+  Epic Fight; Gliders held out design-blocked), layered onto a COPY of the
+  confirmed-core 111-jar set in a NEW gitignored overlay
+  `server/pack-candidates/mods` (confirmed-core `server/pack/mods` untouched),
+  booted via `server/compose.pack-candidates.yml` (pinned ports 26100/26110) to
+  **`Done (39.168s)!`**, RCON responsive, all 122 jars discovered, **nothing
+  quarantined**. Alex's Caves cleared its SEA_SPEC §9 hard boot gate.
+  Deliverables: `notes/pack-boot-candidates.md` (manifest, quarantine log,
+  captain list), `server/compose.pack-candidates.yml`.
+- Verify: `--docs-only` — the note, the compose, this entry, and a `.gitignore`
+  line are the whole tracked diff. The assembled `server/pack-candidates/mods`
+  (jars), world `data`, and `quarantine` are gitignored boot artifacts. Re-boot
+  command lives in the note §2.
+- Evidence: live-observed on a real dedicated server — `Done (39.168s)!` line +
+  `rcon-cli list` reply, container `healthy`, one `Found mod file` per candidate
+  jar, no rejected/duplicate/`ModLoadingException`. Round 1 crashed on
+  `fishofthieves requires cloth_config 15.0` → added Cloth Config
+  (fix-before-quarantine) and re-booted clean. 311 ERROR lines characterized
+  benign (candidates added 2 cosmetic data skips).
+- Needs captain (keep/cut & tuning, none block this landing): Cloth Config
+  becomes a pack dep if Fish of Thieves is kept; Alex's Caves passed its boot
+  gate but is heavy (72 MB) and its keep is a feel/loot call; Naturalist hippo
+  Mob Removal config + Epic Fight feel gate are config/play-test calls, not boot
+  calls; two cosmetic data errors (naturalcharcoal recipe, sweety_archaeology
+  advancement) for the config-verify lane. Inherited confirmed-core lines stand.
+- Status: landed
+
 ### lane-05-structures — queued 2026-07-12  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot milestone — takes the lane from "Planning,
@@ -103,6 +135,7 @@ it outranks dispatching new spike lanes.
   they gate the tuning pass. Dynamic Trees growth + day/night length are out of
   scope by design (pointers only in `tempo/STATUS.md`).
 - Status: landed 61bf4f1
+
 
 
 ### lane-10-pack-boot — queued 2026-07-12  (--docs-only)
