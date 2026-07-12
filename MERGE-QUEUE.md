@@ -30,6 +30,28 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-03-food-component-spike — queued 2026-07-12  (--docs-only)
+
+- Delivers: Lane 03 Cooking & Seasons — resolves TABLE_SPEC §11 items 1–3 (the three
+  blocking open questions for §4/§6.2). (1) SS crop-death toggle: confirmed native,
+  tag-controlled via `sereneseasons:unbreakable_infertile_crops` (hibernate-not-die,
+  no Java needed); unblocks §6.2 crop-death datapack pass. (2) Food-effect component
+  surface: MC 1.21.1 has no datapack item patches; resolved path is a thin custom mod
+  (Tempo pattern) attaching `minecraft:food` from JSON config + `SeasonHelper` on eat;
+  unblocks §4. (3) Season-state exposure: SS Java API only (`SeasonHelper.getSeasonState`);
+  announcement datapack uses `season_sensor` block output; shared resolution with
+  SEA_SPEC §11.3.
+- Verify: `--docs-only` — diff is `TABLE_SPEC.md`, `workstreams.md`, and this queue
+  entry, all `.md`.
+- Evidence: jar inspection of `SereneSeasons-neoforge-1.21.1-10.1.0.3.jar`
+  (confirmed zero `*Condition*`/`*Predicate*` classes, crop tag files present) and
+  `FarmersDelight-1.21.1-1.3.2.jar` (food effects in `FoodValues.class`, no data
+  patches). MC 1.21.1 ≠ 1.21.4 item-component datapack feature confirmed via version
+  history.
+- Needs captain: none blocking. The thin food-effects mod is a new build deliverable
+  for Lane 03 (author decision: do as standalone mod or fold into an existing mod).
+- Status: queued
+
 ### lane-02-biome-cell-mapping — landed 3231abd (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 02 Fishing & Oceans — resolves SEA_SPEC §11.2 from an
