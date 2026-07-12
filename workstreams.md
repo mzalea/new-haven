@@ -55,7 +55,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 08 Quests Onboarding | Planning | launch MVP quest book | first-session flow |
 | 09 Client Performance | Planning | required vs optional client mods | settings profile |
 | 10 Server Packaging | Planning | reproducible install | pack + launch checklist |
-| 11 Survival Pressure | Planning | launch-safe preparedness set | resolve first keep/defer/cut pass from SURVIVAL_SPEC.md |
+| 11 Survival Pressure | Testing | which candidates survive a cozy-gate feel pass | captain play-pass against SURVIVAL_SPEC §6 test cards |
 
 ## Current Focus
 
@@ -67,7 +67,9 @@ Do not switch lanes unless the active lane is blocked, a decision is needed from
 
 ## Next Three Moves
 
-1. Resolve Survival Pressure into keep / cut / defer and identify the small test set.
+1. Captain feel-pass on Survival Pressure: run the SURVIVAL_SPEC §6 test cards
+   (Natural Charcoal → Sweety's Archaeology → Epic Fight; Gliders blocked on Lane 04)
+   and resolve each into keep / cut / defer.
 2. Return to Fishing & Oceans for the Aquaculture loot-injection surface and catch matrix.
 3. Return to Worldgen & Seed for BlueMap approval, spawn choice, and pregen plan when the side process finishes.
 
@@ -863,9 +865,14 @@ Goal: Make the launch reproducible. Keep secrets and runtime data out of git.
 
 ## 11 Survival Pressure
 
-Status: Planning
+Status: Testing
 
 Goal: Add just enough danger, friction, and consequence to make food, shelter, travel, and preparation matter without turning New Haven into a hardcore combat pack.
+
+Boot confirmation is done: all four "Keep testing" candidates co-load and reach
+"Done" on the dedicated server (122-jar pack-candidates pass,
+`notes/pack-boot-candidates.md`). The remaining work is the captain feel pass —
+authored feel-test plan in SURVIVAL_SPEC §6, pending captain play-pass.
 
 ### Scope
 
