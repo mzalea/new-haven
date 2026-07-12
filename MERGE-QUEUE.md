@@ -30,6 +30,27 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-03-food-effects-datapack — queued 2026-07-12
+
+- Delivers: Lane 03 Cooking & Seasons — TABLE_SPEC §4.2/§4.3 signature-dish effect map
+  made live. `foodeffects`' `food_effects.json` filled from `[]` to 11 entries (ten
+  signature dishes + Feast Spread), every dish mapped to an existing FD/OD/Meadow/
+  Vinery/BeachParty item (no invented IDs; mapping table + rationale in
+  `foodeffects/STATUS.md` §4.2 Effect Map). Data + docs only — no Java/Gradle changes.
+  Saturation-lock rows use high `saturation` component overrides (10.0 medium / 14.0
+  long, absolute) instead of the per-tick `minecraft:saturation` effect; drinks carry
+  effects only; seasonal gates via `season_only` (Hearthfire winter; Forager's Board
+  summer+autumn via duplicated effects).
+- Verify: `python3 -c "import json,sys; [json.load(open(f)) for f in sys.argv[1:]]" foodeffects/src/main/resources/data/foodeffects/food_effects.json`
+- Evidence: JSON parses clean (11 entries); all 11 item IDs verified present in
+  `table/catalog/items.csv`; effect semantics (empty-`effects` entries, single-key
+  `season_only`, saturation-only override preserving nutrition) read from
+  `FoodEffectsData`/`FoodEffectsComponents` source.
+- Needs captain: non-blocking — 4 vehicle-pick rulings (Sailor's Mess, Trophy Dish,
+  Feast Spread, Vintner's Reserve sat-lock drop) + a live drink-consume test card
+  (`beachparty:cocoa_cocktail` Haste, `vinery:red_wine` Resistance) in NEEDS-CAPTAIN.md.
+- Status: queued
+
 ### lane-03-food-effects-mod — landed c6370fa (2026-07-12)
 
 - Delivers: Lane 03 Cooking & Seasons — the `foodeffects/` custom mod (Tempo pattern) that
