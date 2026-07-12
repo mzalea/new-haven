@@ -5,6 +5,7 @@
 > 2026-07-06: Added RARE_INGREDIENTS.md to make the Lane 02/03 recipe contract explicit.
 > 2026-07-06: Promoted that contract to RECIPE_BOOK.md as the broader cross-lane cooking artifact.
 > 2026-07-06: Lane 04 row: workspace `create/` on branch `lane-04-create` (catalog workspace being established).
+> 2026-07-12: Lane 05 row: spec `STRUCTURES_SPEC.md` authored (spacing tiers + the loot-pressure contract this lane owns for the Cross-Lane Contracts table).
 
 Navigation map for overlapping lane work. This file is an index, not a second
 status board. `workstreams.md` remains the operating board; `modlist.md` remains
@@ -29,7 +30,7 @@ READMEs so agents know which file owns which decision.
 | 02 Fishing & Oceans | `workstreams.md` §02 | `SEA_SPEC.md` | `sea/` | `modlist.md`, datapack/KubeJS layer | 01, 03, 05, 08, 10 |
 | 03 Cooking & Seasons | `workstreams.md` §03 | `TABLE_SPEC.md` | `table/` | `modlist.md`, datapack/KubeJS layer | 01, 02, 06, 08, 10, 11 |
 | 04 Create Infrastructure | `workstreams.md` §04 | none yet | `create/` (branch `lane-04-create`) | `modlist.md`, `config.md` | 06, 07, 09, 10, 11 |
-| 05 Structures & Loot | `workstreams.md` §05 | none yet | none yet | `modlist.md`, structure/loot configs | 01, 02, 06, 08, 11 |
+| 05 Structures & Loot | `workstreams.md` §05 | `STRUCTURES_SPEC.md` | none yet | `modlist.md`, structure/loot configs | 01, 02, 06, 08, 11 |
 | 06 Multiplayer Economy | `workstreams.md` §06 | `VILLAGE_MOD_IDEA.md`, Hearthfolk code | `hearthfolk/` | `modlist.md`, server config, Hearthfolk mod | 03, 05, 08, 10 |
 | 07 Building Atmosphere | `workstreams.md` §07 | none yet | none yet | `modlist.md`, client/server split | 09, 10 |
 | 08 Quests Onboarding | `workstreams.md` §08 | `quests.md` | none yet | FTB Quests files | 02, 03, 05, 06, 10, 11 |

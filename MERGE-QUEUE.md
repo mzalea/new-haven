@@ -30,6 +30,31 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-05-structures — queued 2026-07-12  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot milestone — takes the lane from "Planning,
+  no spec" to a `STRUCTURES_SPEC.md` (mirrors SEA_SPEC/TABLE_SPEC). Makes the
+  cross-lane **Loot-pressure contract** (LANES.md; owner 05, consumers 02/03/06/11)
+  concrete: the rare-ingredient firewall (`#newhaven:rare_fish` / chef fish /
+  Vinery-Meadow prestige inputs excluded from every structure/archaeology/crate
+  loot table), currency + food caps, and the Lootr per-player-multiplier accounting
+  (§5). Plus the three-tier spacing model — settlement landmark / ocean voyage /
+  dungeon-default (§4) — and keep/cut/defer for the structure/loot mods with
+  evidence (§3). Unblocks Lane 02/03 (loot won't flood the food/shop economy) and
+  Lane 08 quests.
+- Verify: `--docs-only` — tracked diff is `STRUCTURES_SPEC.md` (new) + `workstreams.md`
+  §05 (spec pointer, resolved Decisions/Questions, Status Board) + `LANES.md` (§05
+  spec column + changelog). No build/test/runtime path touched.
+- Evidence: authoring lane; decisions cited to RECIPE_BOOK/SEA_SPEC/LANES/config
+  sections. No live verification (docs).
+- Needs captain (3 escalations, none block this docs landing — STRUCTURES_SPEC §9):
+  (1) settlement spacing final lock needs the 3–5k-block flyaround count;
+  (2) ocean-structure spacing numbers chain to Small Ships travel-feel + the
+  Cartographer locate-cost re-measure (Hearthfolk §5.5 / NEEDS-CAPTAIN 2026-07-11
+  #2) — decide together in a voyage-feel pass;
+  (3) Sweety's Archaeology final keep/cut once its drop tables are inspected.
+- Status: landed
+
 ### lane-03-cooking — queued 2026-07-12  (--docs-only)
 
 - Delivers: Lane 03 Cooking & Seasons — moves the food economy from spec skeleton
@@ -55,7 +80,7 @@ it outranks dispatching new spike lanes.
 - Needs captain: none blocking. Prices in §5.1 are launch starting points for the
   first economy smoke; effect durations/levels await the §11 food-component spike
   (unchanged — this lane authored the map, not the runtime numbers).
-- Status: queued
+- Status: landed 10d7829
 
 ### feat/tempo-mod — queued 2026-07-12
 
@@ -78,6 +103,7 @@ it outranks dispatching new spike lanes.
   they gate the tuning pass. Dynamic Trees growth + day/night length are out of
   scope by design (pointers only in `tempo/STATUS.md`).
 - Status: landed 61bf4f1
+
 
 ### lane-10-pack-boot — queued 2026-07-12  (--docs-only)
 
