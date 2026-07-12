@@ -155,7 +155,7 @@ Spike briefs behind each decision live in `notes/survival/00`–`04`.
 
 | Area | State | Outcome |
 |------|-------|---------|
-| Day length | **Decided** | Better Days, 25-min day / 10-min night, both sides (§5.1) |
+| Day length | **Decided** | Better Days, 25-min day / 5-min night, both sides (§5.1) |
 | Night pressure | **Decided** | Vanilla Normal, no spawn changes at launch; scope-not-density escalation path (§5.2) |
 | Food / stamina | **Decided** | No stamina mod; AppleSkin + Farmer's Delight effects are the system (§5.3) |
 | Death recovery | **Decided** | Grave mod + Xaero death waypoint; Better Respawn shelved with reopen trigger (§5.4) |
@@ -178,16 +178,24 @@ Ownership split:
 
 Decided config (brief: `notes/survival/01-day-length.md`):
 
-- Better Days with `speedMethod = MINUTES`, day = 25 real minutes, night = 10
+- Better Days with `speedMethod = MINUTES`, day = 25 real minutes, night = 5
   (vanilla is ~10/10). Sized so a sail-out/fish/return loop (~8+10+8 min) fits one
-  day without panic, while night pressure still arrives every ~35 real minutes.
+  day without panic, while a short 5-min night keeps darkness present without a long
+  unskippable wait; the day/night cycle turns over about every ~30 real minutes.
+  (Night was shortened from the original 10 to 5 by the Lane 10 config directive —
+  a short night is more pleasant now that No Night Skip makes it unskippable.)
+- Unskippable night is owned by **No Night Skip** (zero-config); Better Days'
+  own sleep feature is turned off (`enableSleepFeature = false`) so the two don't
+  fight. Do not also set `gamerule playersSleepingPercentage 101` — that is the
+  fallback lever only. Sleep still heals, sets spawn, and clears phantoms; it just
+  no longer skips to morning.
 - Ship on server **and** clients; server config is authoritative, but modless
   clients get stuttery skies between time-sync packets.
 - Never use Better Days' `SEASON` speed mode — that is the latitude/day-length
   override that conflicts with Serene Seasons.
-- Serene Seasons 1.21.1 advances seasons by world dayTime delta, so stretched days
-  count correctly: TABLE_SPEC's 24-day seasons need no config change. Set
-  `progressSeasonWhileOffline = false`.
+- Serene Seasons 1.21.1 advances seasons by world dayTime delta (`day_duration =
+  24000`), so stretched days count correctly: TABLE_SPEC's 24-day seasons need no
+  config change. Set `progress_season_while_offline = false`.
 - If pacing feels off, tune night length first; do not use day length to solve
   every pacing problem.
 

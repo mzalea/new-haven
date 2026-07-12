@@ -40,8 +40,13 @@ Side benefits: fewer structures = less free loot flooding the player-stand econo
 
 ## Biomes & seasons
 
-- **Serene Seasons** needs a season-mapping pass for Still Life biomes so seasonal color/temperature read correctly.
-- **Better Days** — `speedMethod = MINUTES`, day 25 / night 10 real minutes, shipped on server **and** clients (SURVIVAL_SPEC §5.1). Never use its `SEASON` speed mode — that latitude/day-length override is what conflicts with Serene Seasons. Serene Seasons advances by world dayTime delta, so stretched days count correctly; set `progressSeasonWhileOffline = false`.
+- **Serene Seasons** needs a season-mapping pass for Still Life biomes so seasonal color/temperature read correctly (Lane 41 dependency; if biome temp/color reads wrong after the day/night config lands, that mapping pass — not the time config — is the fix).
+- **Better Days** — day/night length lever. Shipped on server **and** clients (SURVIVAL_SPEC §5.1). Exact keys in `config/betterdays-common.toml [time]`:
+  - `speedMethod = "MINUTES"` — **never** `"SEASON"` (the latitude/day-length override that conflicts with Serene Seasons) and never `"RATIO"` (the mod default).
+  - `daySpeedMinutes = 25.0`, `nightSpeedMinutes = 5.0` — real-minute day/night length (25/5, RCON-verified `notes/config-verify-daynight.md`).
+  - `enableSleepFeature = false` — hands sleep to No Night Skip so the two mods don't fight over the night (see below). With it `true`, Better Days' `sleepSpeedMax = 110` fast-forwards a single sleeping player through the night, which is exactly the skip No Night Skip exists to prevent.
+- **No Night Skip** is **authoritative** for unskippable night (zero-config mod: sleep still heals, sets spawn, and clears phantoms via vanilla, but does not advance time). Do **not** also set `gamerule playersSleepingPercentage 101` — that vanilla lever is the fallback only if No Night Skip is ever removed; don't ship both.
+- **Serene Seasons** advances by world dayTime delta: `config/sereneseasons/seasons.toml` has `day_duration = 24000`, so one full stretched 25/5 cycle (still 24000 dayTime ticks) counts as exactly one season-day — no season config change is needed for the day-length stretch (RCON-confirmed). `sub_season_duration = 8` keeps TABLE_SPEC's 24-day seasons. Set `progress_season_while_offline = false`.
 
 ## Performance baseline
 

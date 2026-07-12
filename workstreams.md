@@ -258,8 +258,8 @@ Goal: Cooking turns the catch into comfort — and the cook into someone the ser
 | Let's Do: Vinery | Keep | wine as feast/prestige good; enters the season + duplicate passes |
 | Signature food layer | Planned | authored buff-dish datapack — effect map + demand engine (TABLE_SPEC §4–§5) |
 | Serene Seasons | Planned | season clock; runs winter hard on purpose |
-| Better Days | Decided | 25-min day / 10-min night (`MINUTES` mode, SURVIVAL_SPEC §5.1); never its `SEASON` mode — that's the Serene Seasons conflict |
-| No Night Skip | Planned | sleep advances time normally |
+| Better Days | Decided | 25-min day / 5-min night (`MINUTES` mode, SURVIVAL_SPEC §5.1, config.md); never its `SEASON` mode — that's the Serene Seasons conflict; `enableSleepFeature = false` |
+| No Night Skip | Decided | authoritative unskippable night — sleep heals/sets spawn/clears phantoms, does not advance time |
 
 ### Questions
 
@@ -277,7 +277,7 @@ Goal: Cooking turns the catch into comfort — and the cook into someone the ser
 | Winter fairness via launch timing | Decided | Launch on the last day of winter → a full farming year before the first winter, so frost-kill lands taught and telegraphed, not as a blindside. |
 | Season length | Decided | Serene Seasons default sub-season duration (~24-day seasons, ~72 MC days to first winter). Generous runway; shorten after playtest. |
 | Let's Do: Vinery | Keep | Coastal-vineyard flavor; wine is a feast/prestige good; joins season + duplicate passes. |
-| Better Days season interaction | Decided | Ship the Lane 11 25/10 day (`MINUTES` mode); keep the `SEASON` speed mode off — that override is the Serene Seasons conflict (config.md, SURVIVAL_SPEC §5.1). |
+| Better Days season interaction | Decided | Ship the 25/5 day (`MINUTES` mode); keep the `SEASON` speed mode off — that override is the Serene Seasons conflict (config.md, SURVIVAL_SPEC §5.1). |
 | Recipe cleanup level | Open | Keep JEI readable; the duplicate-food pass sets scope and must protect the raw→cooked value gap. |
 
 ### Config Needed
@@ -288,7 +288,7 @@ Full detail in [TABLE_SPEC.md](TABLE_SPEC.md) (§6, §8). Summary:
 - Serene Seasons crop severity: frost-kill (or hard pause as floor) + disable the Greenhouse Glass bypass; frost-kill datapack if no native toggle.
 - Serene Seasons season-mapping pass for Still Life biomes (cross-refs Lane 01; finalize once the biome set is stable).
 - Starting season = last day of winter at world creation (Lane 10 step — after Chunky pregen, before the whitelist).
-- Keep default season length; Better Days at 25/10 `MINUTES` with `SEASON` mode off; `progressSeasonWhileOffline = false`.
+- Keep default season length; Better Days at 25/5 `MINUTES` with `SEASON` mode off; `progress_season_while_offline = false`.
 - Duplicate-food / JEI pass (FD + Let's Do incl. Vinery) that preserves the raw→cooked gap.
 
 ### Smoke Test
@@ -612,12 +612,12 @@ Goal: Atmosphere counts as content. Keep the palette coastal, warm, and lived-in
 ```
 Side-track: sleep-at-dusk
 Lane: 07 Building Atmosphere
-Purpose: Make animals visibly settle at dusk to sell the 25/10 day/night rhythm (Lane 11
+Purpose: Make animals visibly settle at dusk to sell the 25/5 day/night rhythm (Lane 11
          Better Days) and Naturalist's sleep-cycle behaviors. No existing 1.21.1 mod
          covers this gap. Candidate for the Good Dog mod pipeline (shares the NeoForge
          animal AI surface).
 Inputs: Naturalist entity list and any sleep-cycle event hooks it exposes; Better Days
-        time-of-day config (25-min day / 10-min night, SURVIVAL_SPEC §5.1); vanilla animal
+        time-of-day config (25-min day / 5-min night, SURVIVAL_SPEC §5.1); vanilla animal
         entity types (chicken, cow, pig, sheep)
 Outputs: NeoForge 1.21.1 micro-mod or mixin: detects dusk (time-of-day threshold) and
          triggers a settle/pause behavior on eligible passive mobs; candidate entities:
@@ -771,7 +771,7 @@ Use this as Lane 10 input, not a lock. Exact sides still need pack metadata plus
 | No Night Skip | Server | Required if retained | Sleep/time rule, not a client rendering feature | May conflict with Better Days/season pacing | Server pack first; verify client can join without it if metadata allows |
 | Distant Horizons | Both | Provisional required; demote if fragile | Vision/config require true-horizon scale; server serves LODs | Beta behavior, ocean LOD artifacts, stutter, shader interaction | Package both only after live server LOD test; otherwise optional client extras |
 | FerriteCore, ModernFix, Noisium, Clumps | Both | Required performance | Shared performance stack in Lane 09; Noisium/Clumps affect world/server behavior | Startup/worldgen regressions; side-specific metadata varies by mod | Put in both packs unless metadata proves a narrower safe side |
-| Better Days | Both | Required | Lane 11 decision says 25/10 day and both sides; config.md repeats it | `SEASON` mode conflicts with Serene Seasons if misconfigured | Both packs; force `speedMethod = MINUTES`, never `SEASON` |
+| Better Days | Both | Required | Lane 11 decision says 25/5 day and both sides; config.md repeats it | `SEASON` mode conflicts with Serene Seasons if misconfigured | Both packs; force `speedMethod = MINUTES`, never `SEASON` |
 | Plasmo Voice | Both | Optional/required if retained | Multiplayer voice policy still open in Lane 06 | Client mic UX plus server plugin/config need testing | Both packs if retained; make voice optional socially, not mechanically |
 | Tectonic, Terralith, Lithostitched, Terratonic, Climate Rivers, Biolith | Both | Required worldgen | Worldgen core defines New Haven terrain and rivers | Server boot/worldgen only is not enough if clients need registry sync | Conservative both-sided packaging; verify fresh join before narrowing |
 | Dynamic Trees, Dynamic Trees Plus, Dynamic Trees - Terralith | Both | Required world feel | Living forests replace Falling Trees and affect blocks/entities | Entity/tick cost and Terralith integration | Both packs; dedicated-server boot plus forest growth smoke |
@@ -862,7 +862,7 @@ Goal: Add just enough danger, friction, and consequence to make food, shelter, t
 
 | Item | State | Notes |
 |------|-------|-------|
-| Day length / Better Days | Decided | 25-min day / 10-min night, both sides; Serene Seasons verified compatible (SURVIVAL_SPEC §5.1) |
+| Day length / Better Days | Decided | 25-min day / 5-min night, both sides; Serene Seasons verified compatible (SURVIVAL_SPEC §5.1) |
 | Night pressure | Decided | Vanilla Normal, no spawn changes at launch; scope-not-density escalation path (SURVIVAL_SPEC §5.2) |
 | Food / stamina | Decided | No stamina mod; AppleSkin + Farmer's Delight effects are the system (SURVIVAL_SPEC §5.3) |
 | Death recovery | Decided | Grave mod + Xaero death waypoint; Universal Graves is Fabric-only, replace with GraveStone or Corail Tombstone (SURVIVAL_SPEC §5.4) |
@@ -888,7 +888,7 @@ Manuscripts, 3D Muskets — details in SURVIVAL_SPEC §3.
 | Decision | State | Reason |
 |----------|-------|--------|
 | Survival pressure lane | Spike done | Keep/cut/defer pass complete; decisions in SURVIVAL_SPEC §5, briefs in notes/survival/ |
-| Day-length role | Decided | Better Days 25/10; voyages fit a day, night pressure every ~35 real min, Serene Seasons unaffected |
+| Day-length role | Decided | Better Days 25/5; voyages fit a day, cycle turns ~every 30 real min, Serene Seasons unaffected |
 | Night pressure | Decided | Levers the pack already has; measure before tuning, then scope not density |
 | Food value | Decided | Visible saturation + meal effects, no stamina meter; meals buy time and resilience |
 | Death recovery | Decided | Grave mod + waypoint is the loop; grave mod needs the NeoForge swap |
@@ -897,8 +897,9 @@ Manuscripts, 3D Muskets — details in SURVIVAL_SPEC §3.
 
 ### Config Needed
 
-- Better Days: `speedMethod = MINUTES`, day 25 / night 10, `SEASON` mode off;
-  Serene Seasons `progressSeasonWhileOffline = false`.
+- Better Days: `speedMethod = MINUTES`, day 25 / night 5, `SEASON` mode off,
+  `enableSleepFeature = false` (No Night Skip owns the night);
+  Serene Seasons `progress_season_while_offline = false`.
 - Grave mod (GraveStone or Corail Tombstone): owner-only protection, long or no
   expiry with drop-on-expiry, float-to-surface over water.
 - AppleSkin server sync enabled; Farmer's Delight effect durations per SURVIVAL_SPEC §5.3.
