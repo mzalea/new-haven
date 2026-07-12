@@ -283,8 +283,10 @@ seasonMult)`; no raw input → no dishes.
   pins the file's rows to the ported numbers, and a GameTest proves the
   tables arrive through the real datapack reload.
 - **Beats** (`role/butcher/ButcherTheater` + `ButcherDriver`, FisherDriver
-  pattern) — dawn `MarketWalk` (to the Fisher, else the Farmer, alternating
-  by day parity; else meeting point; else skip and start the hearth early),
+  pattern) — dawn `MarketWalk` (to the Fisher's real `FISHING_SPOT`, falling
+  back to the Fisher himself when no spot qualifies; else the Farmer,
+  alternating by day parity; else meeting point; else skip and start the hearth
+  early),
   morning/afternoon `HearthLoop` (stand at the claimed smoker: swings, cosy
   smoke, smoker sizzle with per-villager jitter, raw-in/cooked-out held-item
   honesty from what the stores actually hold, one conversion per ~400t
@@ -485,14 +487,17 @@ convenience tier only, **never combat power** (Law 5). MVP standing beats,
 mixin-free, predominantly server-side:
 
 - `data/hearthfolk/stock_tables/herbalist.json` — data-driven: sells
-  night-vision + water-breathing potions (the named launch dive rewards) and
-  `minecraft:sweet_berries`. Buys nothing (pure producer).
+  night-vision + water-breathing potions (the named launch dive rewards),
+  `minecraft:sweet_berries`, and `minecraft:glow_berries` (the cave-vine
+  gather). Buys nothing (pure producer).
 - `role/herbalist/HerbalistFlora` — the world scan (mirror of `FarmlandSurvey` /
-  `LocateFishingSpot`): pickable sweet-berry bushes (age ≥ 2, the regrowing
-  target) and `minecraft:flowers` stops, plus a capped capacity count for the
-  §3.5 asleep survey. A village with no bushes and no flowers scans empty →
-  production honestly zero. `pickBush` drops a ripe bush to age 1 (berries gone,
-  plant intact, regrows) and only credits when it was still ripe on arrival.
+  `LocateFishingSpot`): pickable sweet-berry bushes (age ≥ 2), berrying cave
+  vines (`CaveVines.BERRIES`, the cave-pack second regrowing target), and
+  `minecraft:flowers` stops, plus a capped capacity count for the §3.5 asleep
+  survey. A village with no flora scans empty → production honestly zero.
+  `pickBush` drops a ripe bush to age 1 and `pickVine` flips `BERRIES` false
+  (both leave the plant intact to regrow), each crediting only when it was still
+  ripe on arrival.
 - `role/herbalist/HerbalistPlan` + `HerbalistWork` — pure decision + math:
   DAWN berry round (3–5 stops), MORNING + AFTERNOON brew bands, one
   flora-gated batch credited per work band; `resolveAsleepDays` is the
@@ -519,14 +524,15 @@ mixin-free, predominantly server-side:
   skip, brew credits stores, no-flora brews nothing, night-vision offer serves
   and trades back with the store id intact, potion store-id round-trip). Full
   suite green: 61 GameTests after merging current main.
-- **Deferred — glow-berry gather line.** The pack is cave-heavy (Alex's Caves,
-  Spelunkery) and behaviors §3.6 flags glow berries as a candidate, so a second
-  regrowing target (berrying cave vines, `CaveVines.BERRIES` → false on pick,
-  the vine intact and re-berrying) is warranted and its production shape is a
-  clean mirror of the sweet-berry path. Held back because the only honest test
-  places a persistent cave vine that bleeds across the radius-48 GameTest
-  arenas into the exact-zero `noFloraBrewsNothing` assertion — the cross-arena
-  isolation debt noted below. Land it together with a test-only leash bound.
+- **Glow-berry gather line — built (2026-07-11).** The second regrowing target
+  for this cave-heavy pack (Alex's Caves, Spelunkery), behaviors §3.6: berrying
+  cave vines join the dawn round as a `Stop.Kind.VINE`, `HerbalistFlora.pickVine`
+  flips `CaveVines.BERRIES` false (vine intact, re-berries on its own tick),
+  `HerbalistWork.depositGlowBerries` banks `minecraft:glow_berries` — a clean
+  mirror of the sweet-berry path. The cross-arena bleed was contained by
+  extending the test's `clearFloraInLeash` precondition (residents merge
+  pattern) to also drain cave vines, so the exact-zero `noFloraBrewsNothing`
+  assertion stays honest. GameTested (`berryRoundPicksGlowBerriesAndVineStays`).
 
 ## Residents — built (persistent village cast, residents design §1–§4)
 
