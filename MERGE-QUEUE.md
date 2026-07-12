@@ -30,6 +30,23 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-03-crop-death-datapack — queued 2026-07-12
+
+- Delivers: Lane 03 §6.2 crop severity — `datapacks/newhaven-crops-v1/` appends launch-set
+  seasonal crops to `sereneseasons:unbreakable_infertile_crops` so FD/vanilla/Vinery crops
+  **hibernate-not-die** out of season (`"replace": false` block-tag override). FD 1.3.2 only
+  protects `farmersdelight:onions`; SS base tag omits vanilla wheat/potato/carrot/beetroot —
+  all now covered.
+- Verify: `python3 -c "import json,sys; [json.load(open(f)) for f in sys.argv[1:]]" datapacks/newhaven-crops-v1/pack.mcmeta datapacks/newhaven-crops-v1/data/sereneseasons/tags/block/unbreakable_infertile_crops.json`
+  (tracked JSON diff — not `--docs-only`)
+- Evidence: JSON-parse of both files passes; all block IDs jar-verified (FD `minecraft:crops`
+  tag + blockstate names, SS base tag read from jar, Vinery blockstate/lang names).
+- Needs captain: non-blocking live-confirm of two rulings in NEEDS-CAPTAIN.md — (a) Vinery
+  grape bushes are a protective no-op until §6.5 season-mapping (SS may not kill them); (b)
+  cherry (tree; `minecraft:cherry_sapling` already protected) and Meadow (no crop block)
+  intentionally excluded.
+- Status: queued
+
 ### lane-03-food-component-spike — queued 2026-07-12  (--docs-only)
 
 - Delivers: Lane 03 Cooking & Seasons — resolves TABLE_SPEC §11 items 1–3 (the three
