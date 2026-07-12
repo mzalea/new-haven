@@ -30,6 +30,28 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/tempo-mod — queued 2026-07-12
+
+- Delivers: launch pacing / survival feel — a third New Haven custom mod
+  (`tempo/`, mod id `tempo`, ports 26000/26010) that gives crop growth, animal
+  baby→adult aging, breed cooldown, and a new gestation delay independently
+  tunable rate multipliers (per-category default + tag/id overrides), replacing
+  the global `randomTickSpeed` trap. Ships at vanilla defaults (every multiplier
+  `1.0`, gestation `0`), so an un-tuned pack behaves exactly like vanilla.
+- Verify: `cd tempo && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 24 JUnit (pure multiplier math + config parse/resolve) green; 6
+  headless GameTests green (`All 6 required tests passed`) — frozen crop
+  suppressed, vanilla multiplier preserves a season pause, crop tag-override
+  beats the category default, baby growth + breed cooldown scale per species,
+  gestation delays-then-delivers with the cooldown applied once (zero-gestation
+  keeps the instant baby).
+- Needs captain: `tempo/NEEDS-CAPTAIN.md` — the actual launch pacing numbers,
+  live Serene Seasons composition eyeball, and the Good Dog wolf-pup / Shepherd
+  breeding exclusion calls. None block this landing (vanilla-neutral defaults);
+  they gate the tuning pass. Dynamic Trees growth + day/night length are out of
+  scope by design (pointers only in `tempo/STATUS.md`).
+- Status: queued
+
 ### feat/hearthfolk-robustness-spike — queued 2026-07-11  (--docs-only)
 
 - Delivers: day-one launch confidence — a thinking spike enumerating the ways a
