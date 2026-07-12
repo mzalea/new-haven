@@ -3,6 +3,7 @@
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 > 2026-07-05: Added edit-log prompt; fishing direction remains pending lane 02 resolution.
 > 2026-07-06: Synced lane decisions — Aquaculture locked as base engine, Stardew Fishing cut, lane 02/11 candidate tables added, Scuba Gear + Dark Waters moved to Deferred, Better Days 25/10 day length, Hearthfolk added under Multiplayer.
+> 2026-07-07: Synced the Engineering table to the grounded Lane 04 workspace versions and compatibility notes (Create 6.0.10, actual addon versions, Navigator beta + DragonLib note, Bells & Whistles planned add).
 
 Loader locked: **NeoForge 1.21.1** throughout. Confirm exact versions + download URLs before packwiz assembly.
 
@@ -236,21 +237,21 @@ Create as **cozy settlement infrastructure** — mills, kitchens, trains, harbor
 **Core:**
 | Mod | Version | Notes |
 |-----|---------|-------|
-| Create | 6.0.2 | Automation and engineering; NeoForge 1.21.1 confirmed |
-| Create: Slice & Dice | latest | Mechanical Farmer's Delight processing |
-| Create: Steam 'n' Rails | latest | Trains; unofficial 1.21.1 port — verify stability before committing quest content to it |
+| Create | 6.0.10 | Automation and engineering; NeoForge 1.21.1 confirmed |
+| Create: Slice & Dice | 4.3.2 | Mechanical Farmer's Delight processing |
+| Create: Steam 'n' Rails | 0.2.1 | Trains; unofficial 1.21.1 port — verify dedicated-server stability before committing quest content to it |
 
 **Cozy additions:**
 | Mod | Version | Notes |
 |-----|---------|-------|
-| Create: Copycats+ | latest | Disguise machinery in any block texture — blends contraptions into builds. Biggest vibe win. |
-| Create Deco | latest | Industrial decoration palettes for dockside/harbor builds |
-| Create: Bells & Whistles | latest | Station signs, posts, lamps, bells — train stations, harbors, squares |
-| Create: Interiors | latest | Furniture matching Create's aesthetic |
-| Create: Central Kitchen | latest | Automates cooking-pot / Farmer's Delight recipes — Create serving the cooking pillar. Complements Slice & Dice (recipe automation vs mechanical prep). |
-| Create Railways Navigator | latest | Train timetables + navigation; pairs with Steam 'n' Rails for the rail questline |
-| Create: Connected | latest | QoL blocks for building contraptions |
-| Create: Power Loader | latest | Chunk loaders to keep routes/mills running when players scatter. Cost is server-side tick (Orchard), not client FPS — cap loaded chunks modestly. |
+| Create: Copycats+ | 3.0.4 | Disguise machinery in any block texture — blends contraptions into builds. Biggest vibe win. |
+| Create Deco | 2.1.3 | Industrial decoration palettes for dockside/harbor builds |
+| Create: Bells & Whistles | 0.4.7 planned add | Station signs, posts, lamps, bells — train stations, harbors, squares |
+| Create: Interiors | 0.6.1 | Furniture matching Create's aesthetic |
+| Create: Central Kitchen | 2.5.0 | Automates cooking-pot / Farmer's Delight recipes — Create serving the cooking pillar. Complements Slice & Dice, but is a reasonable defer if launch trim wins. Requires Create: Dragons Plus. |
+| Create Railways Navigator | beta-0.9.1-C6 | Optional train timetables/navigation. Beta jar; upstream docs say `0.9+` also needs DragonLib, so treat as a live-smoke gate, not a launch assumption. |
+| Create: Connected | 1.3.2 | QoL blocks for building contraptions |
+| Create: Power Loader | 2.0.5 | Chunk loaders to keep routes/mills running when players scatter. Cost is server-side tick (Orchard), not client FPS — prefer admin gating or recipe disable until live cap testing. |
 
 Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: Design n' Decor.
 

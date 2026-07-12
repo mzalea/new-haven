@@ -5,6 +5,7 @@
 > 2026-07-05: Added edit-log prompt; no config directive changes.
 > 2026-07-06: Updated Better Days directive to the decided 25/10 day length (SURVIVAL_SPEC §5.1); clarified the Serene Seasons conflict is the SEASON speed mode, not day length itself.
 > 2026-07-07: Lane 09 split spike — clarified the GTX 1070-class baseline profile and the Distant Horizons/shader posture Lane 10 should package against.
+> 2026-07-07: Added Lane 04 Create launch-trim directives: admin-gate Power Loader, boot-test the unofficial Steam 'n' Rails port, and defer Navigator/Central Kitchen until live smoke proves need.
 
 Assembly-time directives — *how* the pack is tuned, separate from the mod index ([modlist.md](modlist.md)) and the design intent ([vision.md](vision.md)). Versions and URLs still get confirmed at packwiz time.
 
@@ -94,7 +95,10 @@ Do not add further elytra restrictions unless playtesting shows that ordinary gl
 
 Create as cozy settlement infrastructure, not a tech grind ([vision.md](vision.md)).
 - **All addons must target Create 6.x** (the 5→6 update broke the addon API), not just 1.21.1 — confirm per addon.
-- **Config nudge:** modestly raise generator output so small water wheels/windmills power a cozy build without large stress arrays.
+- **Launch trim:** keep base Create, Slice & Dice, Steam 'n' Rails, Copycats+, Create Deco, Interiors, Connected, and Bells & Whistles. Defer Railways Navigator and Central Kitchen until a live smoke test proves they are needed; if Central Kitchen is deferred, remove Dragons Plus too.
+- **Steam 'n' Rails gate:** the in-pack train addon is an unofficial NeoForge 1.21.1 port. It must pass a dedicated-server boot, two-station route, schedule, restart, and reconnect before quests depend on trains.
+- **Power Loader policy:** ship chunk loaders admin-gated or recipe-disabled until a live TPS test proves a safe player-facing cap. Treat loaded chunks as server budget, not convenience QoL.
+- **Config nudge:** modestly raise generator output so small water wheels/windmills power a cozy build without large stress arrays, but only after a booted server emits the real Create config files.
 
 ## Community systems (self-sustaining)
 
