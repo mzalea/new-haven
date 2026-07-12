@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-03-food-effects-mod — queued 2026-07-12
+### lane-03-food-effects-mod — landed c6370fa (2026-07-12)
 
 - Delivers: Lane 03 Cooking & Seasons — the `foodeffects/` custom mod (Tempo pattern) that
   TABLE_SPEC §4 (dish effects), §5.1 (priced demand), §7 (winter food loop) were blocked on.
@@ -48,9 +48,9 @@ it outranks dispatching new spike lanes.
   hearthfolk pattern). Rationale in `foodeffects/STATUS.md`. No live SS install in the
   foodeffects-test env, so the season path is proven against SS-absent (→ spring), not a live
   SS world.
-- Status: queued
+- Status: landed c6370fa
 
-### lane-03-crop-death-datapack — queued 2026-07-12
+### lane-03-crop-death-datapack — landed 334cdf2 (2026-07-12)
 
 - Delivers: Lane 03 §6.2 crop severity — `datapacks/newhaven-crops-v1/` appends launch-set
   seasonal crops to `sereneseasons:unbreakable_infertile_crops` so FD/vanilla/Vinery crops
@@ -65,7 +65,7 @@ it outranks dispatching new spike lanes.
   grape bushes are a protective no-op until §6.5 season-mapping (SS may not kill them); (b)
   cherry (tree; `minecraft:cherry_sapling` already protected) and Meadow (no crop block)
   intentionally excluded.
-- Status: queued
+- Status: landed 334cdf2
 
 ### lane-03-food-component-spike — landed 669573e (2026-07-12)  (--docs-only) main
 
