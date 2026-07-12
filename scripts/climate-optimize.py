@@ -41,12 +41,12 @@ LEADER = OUT / "opt-leaderboard.json"
 
 # param: (lo, hi, step-stddev)
 BOUNDS = {
-    "offset":     (-0.25, 0.25, 0.05),
-    "mult":       (1.00, 2.20, 0.12),
-    "temp_xz":    (0.12, 0.45, 0.05),
-    "veg_offset": (-0.25, 0.25, 0.05),
-    "veg_mult":   (1.00, 2.20, 0.12),
-    "veg_xz":     (0.06, 0.20, 0.03),
+    "offset":     (-0.45, 0.25, 0.05),
+    "mult":       (1.00, 2.60, 0.12),
+    "temp_xz":    (0.12, 0.55, 0.05),
+    "veg_offset": (-0.30, 0.30, 0.05),
+    "veg_mult":   (1.00, 2.60, 0.12),
+    "veg_xz":     (0.04, 0.20, 0.03),
 }
 STOCK_AMPS = [1.25, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
 BASELINE = {"offset": 0.08, "mult": 1.35, "temp_xz": 0.35,
@@ -112,7 +112,7 @@ def render(scan_path, png):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-SCORE_VERSION = 4  # must match scripts/climate-score.py; stale state is archived
+SCORE_VERSION = 5  # must match scripts/climate-score.py; stale state is archived
 
 
 def load_state():
@@ -186,7 +186,8 @@ def main():
                      "score": sc["score"], "match": sc["match"], "naturalness": sc["naturalness"],
                      "coverage": sc.get("coverage"), "snow": sc.get("snow"),
                      "snow_frac": sc.get("snow_frac"), "biomes_present": sc.get("biomes_present"),
-                     "biomes_possible": sc.get("biomes_possible"), "png": png_rel}
+                     "biomes_possible": sc.get("biomes_possible"),
+                     "missing_biomes": sc.get("missing_biomes"), "png": png_rel}
             improved = sc["score"] > state["best_score"]
             print(f"[{it}] score={sc['score']} match={sc['match']} nat={sc['naturalness']} "
                   f"cov={sc.get('coverage')} snow={sc.get('snow')} "

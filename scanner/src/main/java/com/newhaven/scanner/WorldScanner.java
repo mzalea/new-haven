@@ -89,6 +89,7 @@ public final class WorldScanner {
 
         Map<String, Integer> biomeCounts = new HashMap<>();
         Map<String, Integer> biomeColor = new HashMap<>();   // biome name -> display rgb
+        Set<String> undergroundBiomes = new HashSet<>();     // cave-layer biomes under land cells
         int cellsInCircle = 0;
         int oceanCells = 0;
 
@@ -99,7 +100,8 @@ public final class WorldScanner {
                 if (!SQUARE_SCAN && (long) dx * dx + (long) dz * dz > (long) RADIUS * RADIUS) continue;
                 int bx = CENTER_X + dx;
                 int bz = CENTER_Z + dz;
-                Holder<Biome> biome = biomeSource.getNoiseBiome(bx >> 2, SURFACE_QUART_Y, bz >> 2, sampler);
+                int surfY = estimateSurfaceY(sampler, bx >> 2, bz >> 2);
+                Holder<Biome> biome = biomeSource.getNoiseBiome(bx >> 2, surfY >> 2, bz >> 2, sampler);
                 String name = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
                 biomeName[i][j] = name;
                 tBand[i][j] = temperatureBand(sampler, bx >> 2, bz >> 2);
@@ -108,6 +110,11 @@ public final class WorldScanner {
                 biomeCounts.merge(name, 1, Integer::sum);
                 if (!biomeColor.containsKey(name)) {
                     biomeColor.put(name, displayColor(biome.value(), ocean[i][j]));
+                }
+                if (!ocean[i][j]) {
+                    int cy = Math.max(-40, surfY - 60);
+                    biomeSource.getNoiseBiome(bx >> 2, cy >> 2, bz >> 2, sampler)
+                            .unwrapKey().ifPresent(k -> undergroundBiomes.add(k.location().toString()));
                 }
                 cellsInCircle++;
                 if (ocean[i][j]) oceanCells++;
@@ -232,6 +239,12 @@ public final class WorldScanner {
         out.addProperty("possible_biome_count", possible.size());
         out.add("possible_biomes", possible);
 
+        // Cave-layer biomes seen ~60 blocks under land cells; they generate but
+        // never appear in the surface biome_grid, so coverage counts them from here.
+        JsonArray underground = new JsonArray();
+        undergroundBiomes.stream().sorted().forEach(underground::add);
+        out.add("underground_biomes", underground);
+
         JsonObject grid = new JsonObject();
         grid.addProperty("side", n);
         grid.addProperty("legend", "space=outside,D=deep_ocean,O=ocean,C=coast,L=land");
@@ -342,6 +355,21 @@ public final class WorldScanner {
         if (baseTemp < 0.5f)  return 0x91bd59;   // temperate green
         if (baseTemp < 0.9f)  return 0xbfb755;   // dry grass
         return 0xd9a04b;                          // arid tan
+    }
+
+    /**
+     * Estimated surface block-Y for a column from the sampler's depth parameter.
+     * Depth is linear in Y (a clamped gradient plus a 2D terrain offset), so two
+     * samples give the slope and the depth==0 crossing is the surface. Clamped to
+     * sea level so ocean columns keep sampling at y=64, where ocean biomes resolve.
+     */
+    private static int estimateSurfaceY(Climate.Sampler sampler, int quartX, int quartZ) {
+        double d0 = Climate.unquantizeCoord(sampler.sample(quartX, 0, quartZ).depth());
+        double d128 = Climate.unquantizeCoord(sampler.sample(quartX, 32, quartZ).depth());
+        double slopePerBlock = (d128 - d0) / 128.0;
+        if (slopePerBlock >= 0) return 64;   // unexpected router shape: fall back to sea level
+        int y = (int) Math.round(-d0 / slopePerBlock);
+        return Math.max(64, Math.min(319, y));
     }
 
     /**
