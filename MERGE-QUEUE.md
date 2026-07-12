@@ -53,7 +53,7 @@ it outranks dispatching new spike lanes.
   Cartographer locate-cost re-measure (Hearthfolk §5.5 / NEEDS-CAPTAIN 2026-07-11
   #2) — decide together in a voyage-feel pass;
   (3) Sweety's Archaeology final keep/cut once its drop tables are inspected.
-- Status: landed
+- Status: landed f45168f
 
 ### lane-03-cooking — queued 2026-07-12  (--docs-only)
 
