@@ -177,6 +177,10 @@ public class ShepherdGameTests {
     @GameTest(template = "arena")
     public void noAnimalsDegradesToTheJobSiteBeat(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
+        // Pin the clock to a work band (MORNING) — ShepherdPlan reads the world
+        // day-time, so an unpinned clock lands on NIGHT→REST once the growing
+        // test suite drifts it past dusk. The assert below is about the flock, not the hour.
+        level.setDayTime(3000);
         Villager s = shepherd(helper, 4, 1, 4);
 
         // Empty flock (no animals in the leash): every work band collapses to IDLE,
