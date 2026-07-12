@@ -80,7 +80,7 @@ it outranks dispatching new spike lanes.
   before a real pack ships. Candidate/feel-test mods are an explicit second pass.
 - Status: landed e7447bf
 
-### lane-config-verify — queued 2026-07-12  (--docs-only)
+### lane-config-verify — landed 71f9214 (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 10 Server Packaging — turns the clean confirmed-core boot into a
   *tuned* boot. Day/night set to **25-min day / 5-min night** (night shortened
@@ -111,9 +111,9 @@ it outranks dispatching new spike lanes.
   resolve over RCON in this build — season advance verified structurally, not by
   live readout); (3) Still Life season-mapping pass (config.md §Biomes & seasons)
   is the fix if biome color/temp reads wrong, not the time config.
-- Status: queued
+- Status: landed 71f9214
 
-### feat/hearthfolk-robustness-spike — queued 2026-07-11  (--docs-only)
+### feat/hearthfolk-robustness-spike — landed 1e0d33b (2026-07-11)  (--docs-only)
 
 - Delivers: day-one launch confidence — a thinking spike enumerating the ways a
   live village stops working or reads as broken, verified against tested commit
@@ -130,7 +130,7 @@ it outranks dispatching new spike lanes.
   cold-start seeds, `doDaylightCycle`-off economy freeze, immortal census
   resurrection, stale job-site claim. None block *this docs landing*; they gate
   future fix lanes.
-- Status: queued
+- Status: landed 1e0d33b
 
 ### feat/hearthfolk-final-sweep — queued 2026-07-11
 
@@ -183,7 +183,7 @@ it outranks dispatching new spike lanes.
   schedule rows) not taken — schedule is one shared shape today.
 - Status: landed 6f077f5
 
-### feat/hearthfolk-season-override — queued 2026-07-11
+### feat/hearthfolk-season-override — landed 88d53e4 (2026-07-11)
 
 - Delivers: launch roster / data-driven economy — the generic season-override
   machinery (NEEDS-CAPTAIN 2026-07-10 flag, item 1). Per-role
@@ -206,7 +206,7 @@ it outranks dispatching new spike lanes.
   the brief expected feat/hearthfolk-stock-unify to land ahead of this lane
   but it had not landed when this lane ran — built on merged main 271ec72,
   expect a small Butcher-adjacent merge when both land.
-- Status: queued
+- Status: landed 88d53e4
 
 ### feat/hearthfolk-stock-unify — queued 2026-07-11
 - Delivers: launch roster / data-driven economy — the Butcher, last in-code
