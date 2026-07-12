@@ -3,6 +3,7 @@
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 >
 > 2026-07-12: Lane 02 Fishing & Oceans — authored the full catch matrix (`lane-02-catch-matrix`, --docs-only). SEA_SPEC §4.6 fills all 45 `WaterClass × ClimateBand` cells with concrete Food/Junk/Treasure/Crate pools and a `very-low → highest` crate-weight scale (deep+structure_near highest, lake very-low); non-occurring combos (frozen reef, frozen wetland) marked degenerate and folded to the nearest real cell instead of forced. §4.7 is the fish-outlier fix list — saltwater/freshwater never mix, tropical fish `warm`+ only, cold-water fish `cold`/`frozen` only, shroomas mushroom-fields-only, plus the literal no-plains-lake-pufferfish rule — implemented via `aquaculture:biome_tag_check` include/exclude in the §11.1 fish-table override. Species sourced from `sea/catalog` (33 fish); RECIPE_BOOK fish rows untouched (Lane 03 boundary). Status advanced Planning → Authored (docs). Queued in MERGE-QUEUE. Next: §11.1 first-smoke loot-datapack pass + §11.2 biome→cell mapping.
+> 2026-07-12: Lane 02 Fishing & Oceans — v1 loot-datapack smoke authored + boot-verified (`lane-02-loot-datapack-smoke`). `datapacks/newhaven-fishing-v1/` overrides `aquaculture:gameplay/fishing/fish` (red_grouper + jellyfish excluded from `c:is_cold` per §4.7) and empties `neptunium` (§5.1 Neptune swap). Booted Aquaculture-2.7.21-only via `server/compose.aquaculture-smoke.yml` (MC 1.21.1 / NeoForge 21.1.235, ports 26200/26210): reached `Done (2.619s)`, zero ModLoadingException, RCON `datapack list` shows `file/newhaven-fishing-v1` enabled, clean live `reload`. Proves the override surface (SEA_SPEC §11.1 first smoke). Two fixes vs the brief: real table path is `loot_table/` (singular, MC 1.21 rename — plural would silently no-op), and the clownfish/lionfish targets are Upgrade Aquatic (absent from Aquaculture), so restricted the real §4.7 warm-ocean fish instead. Queued in MERGE-QUEUE with a JSON-validation verify (diff isn't .md-only, so `--docs-only` is refused by lane-land's floor). Next: **captain** client fishing verification (test card in `notes/loot-datapack-smoke-2026-07-12.md`) + §11.2 biome→cell mapping.
 > 2026-07-12: Lane 03 Cooking & Seasons — authored the food economy from spec skeleton to launch-real (`lane-03-cooking`, --docs-only). TABLE_SPEC §4.2 is now the concrete ten-dish launch effect map (dish → effect+duration band @ level I → exact fish-role/item gate → season → buyer), §4.3 Feast Spread concrete, §5.1 the priced demand table Lane 06 consumes as stock, §7 the concrete greenhouse-free winter loop composed with §6. RECIPE_BOOK cooking sections filled: new Farming Gates (launch crop set + Serene Seasons seasonal availability), Vineyard & Drink Inputs (Work Brew = cocoa cocktail, no coffee/tea in the set), and Staple/Non-Fish/Signature matrices reframed as locked launch sets. Effect authority lives in TABLE_SPEC, prices in §5.1, recipe shape in RECIPE_BOOK — no divergent copies. Fish rows untouched (Lane 02). Queued in MERGE-QUEUE. Datapack build is the next step, gated on the §11.2 food-component spike.
 > 2026-07-11: Lane 06 / Hearthfolk — final-sweep on `feat/hearthfolk-final-sweep`: cleared the pre-feel-pass leftovers. Butcher MarketWalk retargeted to the real `FISHING_SPOT` (Fisher fallback, NEEDS-CAPTAIN 2026-07-09 item 5 resolved); Herbalist glow-berry gather line (berrying cave vines, `CaveVines.BERRIES` regrowing mirror of the sweet-berry path, sold from `herbalist.json`, cross-arena bleed contained via `clearFloraInLeash`); Lumberjack DT boundary verified headless (mods co-load clean, `oak_sapling`/`_branch`/`oak_seed` ids bind) with the player-gated/visual fell trip escalated to NEEDS-EYES; `.lane-brief.md` gitignored. 106 JUnit + 90 GameTests green; multi-role coexistence smoke (Farmer+Butcher+Fisher, one village) RCON-verified. Queued in MERGE-QUEUE. After this, everything left on Hearthfolk is captain feel passes.
 > 2026-07-10: Lane 01 — cut old Tectonic/Terralith/Terratonic launch guidance from active docs; final seed tuning now targets the Still Life + Lithosphere stack and `zz_new_haven_still_life_tuning` overlay only.
@@ -47,7 +48,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | Lane | Status | Current Question | Next Output |
 |------|--------|------------------|-------------|
 | 01 Worldgen & Seed | Testing | final seed / spawn region | Phase 1 map review + BlueMap finalists |
-| 02 Fishing & Oceans | Authored (docs) | crate-item mechanic + biome→cell mapping (SEA_SPEC §11.2/§11.4) | loot datapack smoke test (SEA_SPEC §11.1 first smoke) |
+| 02 Fishing & Oceans | Authored (docs) | crate-item mechanic + biome→cell mapping (SEA_SPEC §11.2/§11.4) | §11.1 smoke authored + boot-verified — captain client fishing verification next, then §11.2 biome→cell mapping |
 | 03 Cooking & Seasons | Authored (docs) | food-component spike + Still Life season-mapping | build the signature datapack from the authored map (TABLE_SPEC §4.2/§5.1, RECIPE_BOOK) |
 | 04 Create Infrastructure | Planning | live smoke gate for trains, cooking automation, chunk loaders, and generated Create configs | throwaway dedicated-server boot against the recommended trim |
 | 05 Structures & Loot | Planning | ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) | spacing config pass + rare-ingredient firewall datapack |
@@ -71,10 +72,12 @@ Do not switch lanes unless the active lane is blocked, a decision is needed from
 1. Captain feel-pass on Survival Pressure: run the SURVIVAL_SPEC §6 test cards
    (Natural Charcoal → Sweety's Archaeology → Epic Fight; Gliders blocked on Lane 04)
    and resolve each into keep / cut / defer.
-2. Fishing & Oceans catch matrix is authored (SEA_SPEC §4.6/§4.7); next is the §11.1
-   first-smoke loot-datapack pass (override one fish entry + the Neptunium table on an
-   Aquaculture-only dedicated server) and resolving §11.2 biome→cell mapping so the grid
-   can be applied.
+2. Fishing & Oceans §11.1 first-smoke loot-datapack pass is done and boot-verified
+   (`datapacks/newhaven-fishing-v1/` overrides fish + neptunium; booted Aquaculture-only,
+   reached Done, datapack enabled). Next is the **captain** real-client fishing verification
+   (test card in `notes/loot-datapack-smoke-2026-07-12.md` — override wins in warm vs cold
+   water, vanilla fishing intact, Neptunium gone), then resolving §11.2 biome→cell mapping
+   so the full grid can be applied.
 3. Return to Worldgen & Seed for BlueMap approval, spawn choice, and pregen plan when the side process finishes.
 
 ## Status Words
@@ -236,6 +239,7 @@ Full detail in [SEA_SPEC.md](SEA_SPEC.md). Summary:
 
 ### Notes
 
+- v1 loot-datapack smoke done+boot-verified 2026-07-12: `datapacks/newhaven-fishing-v1/` overrides `aquaculture:gameplay/fishing/{fish,neptunium}` and loads on an Aquaculture-only server (`server/compose.aquaculture-smoke.yml`). Details + captain fishing test card in [notes/loot-datapack-smoke-2026-07-12.md](notes/loot-datapack-smoke-2026-07-12.md). Table path is `loot_table/` singular (MC 1.21 rename).
 - Design direction lives in [SEA_SPEC.md](SEA_SPEC.md) (five layers + generative catch matrix). This lane section is the operating summary.
 - Lane workspace: [sea/](sea/) — water-mod jars + scraped item catalog (`sea/catalog/`), mirrors the cooking lane's `table/`.
 - The sea is the heart; ocean content should invite, not punish.

@@ -30,6 +30,38 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-02-loot-datapack-smoke — queued 2026-07-12
+
+- Delivers: Lane 02 §11.1 first-smoke loot-datapack pass — proves the
+  Aquaculture fishing-loot override surface is datapack-editable before any
+  larger catch-table authoring. `datapacks/newhaven-fishing-v1/` overrides
+  `aquaculture:gameplay/fishing/fish` (restricts `red_grouper` + `jellyfish`
+  out of `c:is_cold` per SEA_SPEC §4.7) and empties
+  `aquaculture:gameplay/fishing/neptunium` (§5.1 Neptune swap). Adds
+  `server/compose.aquaculture-smoke.yml` (throwaway Aquaculture-2.7.21-only
+  dedicated server) and the boot note. `workstreams.md` §02 board + Next-Move
+  updated. Two brief corrections baked in: the real table path is `loot_table/`
+  (singular, MC 1.21 registry rename — plural would silently no-op), and
+  clownfish/lionfish are Upgrade Aquatic (not in Aquaculture), so the real §4.7
+  warm-ocean fish were restricted instead.
+- Verify: `python3 -c "import json,sys; [json.load(open(f)) for f in sys.argv[1:]]" datapacks/newhaven-fishing-v1/pack.mcmeta datapacks/newhaven-fishing-v1/data/aquaculture/loot_table/gameplay/fishing/fish.json datapacks/newhaven-fishing-v1/data/aquaculture/loot_table/gameplay/fishing/neptunium.json`
+  — NOTE: **not** `--docs-only`. The tracked diff includes datapack JSON, the
+  compose YAML, and `.gitignore`, so lane-land's `--docs-only` .md-only floor
+  refuses it; this JSON-parse gate is the real check over the substantive
+  tracked artifacts (the override tables). The `server/aquaculture-smoke/`
+  world + hardlinked jar are gitignored boot artifacts, not in the diff.
+- Evidence: booted `server/compose.aquaculture-smoke.yml` (MC 1.21.1 / NeoForge
+  21.1.235, ports 26200/26210) → `Done (2.619s)`, health `healthy`, zero
+  ModLoadingException, no loot-table parse errors; RCON `datapack list` shows
+  `file/newhaven-fishing-v1 (world)` enabled; live `reload` clean. Then shut
+  down. Full log outcome + reproduce steps in
+  `notes/loot-datapack-smoke-2026-07-12.md`.
+- Needs captain: real-client fishing verification (a dedicated server can't
+  fish for itself) — the step-by-step test card is in the note: override wins
+  in warm vs cold water, ordinary vanilla/Aquaculture fishing intact, Neptunium
+  bounty gone. Not blocking the landing (tracked diff is data + compose + note).
+- Status: queued
+
 ### lane-02-catch-matrix — landed fce9025 (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 02 Fishing & Oceans main authoring deliverable — the full
