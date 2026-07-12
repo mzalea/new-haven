@@ -35,3 +35,33 @@
 - SS jar uses the 1.21 singular directory `data/sereneseasons/tags/block/` (not the
   `.../blocks/` the brief wrote). Datapack matches the jar (singular). Confirmed against
   the existing `datapacks/newhaven-fishing-v1` which also uses singular (`loot_table/`).
+
+# Needs captain — lane-03-food-effects-datapack
+
+## §4.2 effect-map item mappings (foodeffects/src/main/resources/data/foodeffects/food_effects.json)
+
+Full mapping table + rationale in `foodeffects/STATUS.md` §4.2 Effect Map. The
+ambiguous calls, proceeding with best guess per standing rules (none blocking):
+
+- **Sailor's Mess → `oceansdelight:cooked_stuffed_cod`.** No FD/OD dish combines
+  ocean fish with the `beachparty:coconut_cocktail` the §4.2 gate names; picked the
+  heartiest OD crew-meal fish dish and left the cocktail as recipe-side flavor.
+  Alternative reading: attach Dolphin's Grace to `beachparty:coconut_cocktail`
+  itself (drink-vehicle, mirroring Work Brew). Confirm which.
+- **Trophy Dish → `oceansdelight:cabbage_wrapped_elder_guardian`.** §4.2 names
+  muskellunge/arapaima trophy catches, but Aquaculture fish cook into generic
+  fillets — there is no muskellunge dish item. The elder-guardian showpiece is the
+  only real one-of trophy dish in the set. Confirm, or commission a custom item later.
+- **Feast Spread → `farmersdelight:stuffed_pumpkin`** (serving item of the feast
+  block). No FD feast block has a fish gate; picked the harvest-bundle centerpiece
+  over `farmersdelight:roast_chicken`. The §4.3 "fish + farm + prestige" gate must
+  come recipe-side later.
+- **Vintner's Reserve loses its Saturation-lock half.** The wine is a placeable
+  drink block-item; writing a `minecraft:food` component onto it is untested
+  surface, so it carries Resistance only. Accept, or re-vehicle the dish onto an
+  edible (e.g. `meadow:cheese_sandwich`) which would carry both halves but reads
+  less prestige.
+- **Live verify needed for drinks:** effects fire on `LivingEntityUseItemEvent.Finish`;
+  Let's Do cocktails/wines use their own consume paths, and whether they emit
+  `Finish` is unverified headless. Test card: drink `beachparty:cocoa_cocktail`
+  (expect Haste 2:00) and `vinery:red_wine` (expect Resistance 2:00) on a live server.
