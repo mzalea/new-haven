@@ -8,6 +8,8 @@ import com.newhaven.hearthfolk.role.StockTable;
 import com.newhaven.hearthfolk.role.StockTables;
 import com.newhaven.hearthfolk.role.butcher.ButcherTheater;
 import com.newhaven.hearthfolk.role.butcher.ButcherWork;
+import com.newhaven.hearthfolk.role.fisher.FishingSpot;
+import com.newhaven.hearthfolk.role.fisher.LocateFishingSpot;
 import com.newhaven.hearthfolk.shop.OfferSpec;
 import com.newhaven.hearthfolk.shop.VillageShop;
 import com.newhaven.hearthfolk.village.Village;
@@ -49,6 +51,38 @@ public class ButcherGameTests {
         Villager villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(x, y, z));
         villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.BUTCHER));
         return villager;
+    }
+
+    private static Villager fisher(GameTestHelper helper, int x, int y, int z) {
+        Villager villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(x, y, z));
+        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FISHERMAN));
+        return villager;
+    }
+
+    /**
+     * {@link LocateFishingSpot} scans the whole village leash (radius 48), which
+     * reaches into neighbouring GameTest arenas — a Fisher test's dock or the
+     * retarget test's pool bleeds in and makes "no spot" unprovable. The market
+     * tests own their precondition (same pattern as the Herbalist's
+     * {@code clearFloraInLeash}): sweep the leash and drain any water, so no spot
+     * qualifies until the test itself places one.
+     */
+    private static void clearFishingSpotsInLeash(ServerLevel level, Village village) {
+        BlockPos center = village.center();
+        int r = village.radius();
+        int minY = Math.max(level.getMinBuildHeight(), center.getY() - 16);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + 8);
+        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
+        for (int x = center.getX() - r; x <= center.getX() + r; x++) {
+            for (int z = center.getZ() - r; z <= center.getZ() + r; z++) {
+                for (int y = minY; y <= maxY; y++) {
+                    mutable.set(x, y, z);
+                    if (level.getFluidState(mutable).is(net.minecraft.tags.FluidTags.WATER)) {
+                        level.setBlockAndUpdate(mutable.immutable(), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+        }
     }
 
     /** Place a smoker and claim it as the butcher's job site (POI untouched, §5.1). */
@@ -269,6 +303,68 @@ public class ButcherGameTests {
         strayTheater.tickDisplay(level, stray, village, 10);
         helper.assertTrue(strayTheater.displayDone(),
                 "display without any target did not skip cleanly");
+        helper.succeed();
+    }
+
+    /**
+     * MarketWalk retarget (NEEDS-CAPTAIN 2026-07-09 item 5): with a Fisher and a
+     * real fishing spot in the village, the dawn walk targets the spot the Fisher
+     * works — not the Fisher entity — so the Butcher visits the dock, not the man.
+     */
+    @GameTest(template = "arena")
+    public void marketWalkTargetsTheFishingSpotNotTheFisher(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
+        ServerLevel level = helper.getLevel();
+        Villager b = butcher(helper, 4, 1, 4);
+        RoleInstaller.install(level, b);
+        Village village = VillageRegistry.get(level)
+                .findContaining(b.blockPosition()).orElseThrow();
+        Villager f = fisher(helper, 6, 1, 3);
+        RoleInstaller.install(level, f);
+        clearFishingSpotsInLeash(level, village); // own the precondition (cross-arena bleed)
+
+        // A 2-deep pool with a plank dock adjacent (the qualifying FISHING_SPOT).
+        helper.setBlock(new BlockPos(5, 2, 5), Blocks.WATER);
+        helper.setBlock(new BlockPos(5, 1, 5), Blocks.WATER);
+        helper.setBlock(new BlockPos(5, 2, 4), Blocks.OAK_PLANKS);
+        FishingSpot spot = LocateFishingSpot.find(level, village).orElseThrow();
+
+        ButcherTheater theater = new ButcherTheater();
+        theater.rollDay(0);
+        helper.assertTrue(theater.hasMarketTarget(level, village, b),
+                "no market target with a Fisher present");
+        helper.assertTrue(spot.stand().equals(theater.marketTargetForTest()),
+                "market walk did not retarget to the located fishing spot");
+        helper.assertTrue(!f.blockPosition().equals(theater.marketTargetForTest()),
+                "market walk still targeted the Fisher entity instead of the spot");
+        helper.succeed();
+    }
+
+    /**
+     * Environment-contract fallback: a Fisher but no qualifying water/spot → the
+     * dawn walk falls back to the Fisher himself, exactly as before the retarget.
+     */
+    @GameTest(template = "arena")
+    public void marketWalkFallsBackToTheFisherWithoutASpot(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
+        ServerLevel level = helper.getLevel();
+        Villager b = butcher(helper, 4, 1, 4);
+        RoleInstaller.install(level, b);
+        Village village = VillageRegistry.get(level)
+                .findContaining(b.blockPosition()).orElseThrow();
+        Villager f = fisher(helper, 6, 1, 3);
+        RoleInstaller.install(level, f);
+        clearFishingSpotsInLeash(level, village); // own the precondition (cross-arena bleed)
+
+        helper.assertTrue(LocateFishingSpot.find(level, village).isEmpty(),
+                "test precondition: the dry village must have no fishing spot");
+
+        ButcherTheater theater = new ButcherTheater();
+        theater.rollDay(0);
+        helper.assertTrue(theater.hasMarketTarget(level, village, b),
+                "no market target with a Fisher present");
+        helper.assertTrue(f.blockPosition().equals(theater.marketTargetForTest()),
+                "no spot did not fall back to the Fisher entity");
         helper.succeed();
     }
 }

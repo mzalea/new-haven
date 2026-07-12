@@ -4,6 +4,8 @@ import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.economy.Season;
 import com.newhaven.hearthfolk.role.RoleInstaller;
 import com.newhaven.hearthfolk.role.StockTables;
+import com.newhaven.hearthfolk.role.fisher.FishingSpot;
+import com.newhaven.hearthfolk.role.fisher.LocateFishingSpot;
 import com.newhaven.hearthfolk.village.Village;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -28,9 +30,10 @@ import net.minecraft.world.phys.Vec3;
  * {@code FisherGoFish}. Three beats:
  *
  * <ul>
- *   <li><b>MarketWalk</b> (dawn) — walk to the Fisher or the Farmer (alternate
+ *   <li><b>MarketWalk</b> (dawn) — walk to the Fisher's real {@code FISHING_SPOT}
+ *       (fall back to the Fisher himself with no spot) or the Farmer (alternate
  *       days when both exist), stand, one swing, done. Pure flavor in v1;
- *       becomes barter theater when v2 barter lands. Neither exists → the
+ *       becomes barter theater when v2 barter lands. Neither role exists → the
  *       meeting point; no meeting point → the beat skips (hearth starts
  *       early).</li>
  *   <li><b>HearthLoop</b> (morning + afternoon) — stand at the claimed smoker
@@ -107,6 +110,11 @@ public final class ButcherTheater {
         return marketDone;
     }
 
+    /** The market-walk target actually resolved (test window; null before resolution). */
+    public BlockPos marketTargetForTest() {
+        return marketTarget;
+    }
+
     public boolean displayDone() {
         return displayDone;
     }
@@ -161,9 +169,12 @@ public final class ButcherTheater {
     }
 
     /**
-     * The §3.3 fallback chain, in order: a Fisher's spot (v1: the Fisher
-     * himself), the Farmer's fields (v1: the Farmer himself) — alternating by
-     * day parity when both exist — then the meeting point, then nothing.
+     * The §3.3 fallback chain, in order: a Fisher's spot, the Farmer's fields
+     * (v1: the Farmer himself) — alternating by day parity when both exist —
+     * then the meeting point, then nothing. The Fisher leg walks to the real
+     * {@link com.newhaven.hearthfolk.role.fisher.FishingSpot} the Fisher works
+     * (located fresh, §4.2.2), falling back to the Fisher himself when no spot
+     * qualifies — the environment contract: no dock/water, walk to the Fisher.
      */
     static Optional<BlockPos> resolveMarketTarget(ServerLevel level, Village village,
                                                   Villager butcher, long day) {
@@ -172,6 +183,11 @@ public final class ButcherTheater {
         Villager host = (fisher != null && farmer != null)
                 ? (day % 2 == 0 ? fisher : farmer)
                 : (fisher != null ? fisher : farmer);
+        if (host == fisher && fisher != null) {
+            return Optional.of(LocateFishingSpot.find(level, village)
+                    .map(FishingSpot::stand)
+                    .orElseGet(fisher::blockPosition));
+        }
         if (host != null) {
             return Optional.of(host.blockPosition());
         }
