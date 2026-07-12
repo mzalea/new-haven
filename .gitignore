@@ -23,3 +23,7 @@ preview-shots/worldgen-phase-1/live/
 server/pack/mods/
 server/pack/data/
 server/pack/quarantine/
+# Lane 10 candidates: same rule for the candidate overlay boot artifacts.
+server/pack-candidates/mods/
+server/pack-candidates/data/
+server/pack-candidates/quarantine/
