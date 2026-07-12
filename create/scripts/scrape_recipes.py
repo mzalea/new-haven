@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Basic recipe catalog scraper for the lane's mods.
+
+Reads every .jar in <lane>/mods/, pulls each recipe JSON under
+data/<modid>/recipe/ (skipping advancement recipe-unlocks), and emits a flat
+inputs -> output catalog:
+
+  <lane>/catalog/recipes.csv   master list (modid, type, output, count, inputs)
+  <lane>/catalog/recipes.md    human-readable per-mod tables
+
+Deliberately basic: it flattens each recipe to its input item/tag ids and its
+result. Item refs are `ns:path`; tag refs are prefixed `#`. It does not model
+shapes, patterns, cook times, or NBT — enough to answer "what turns into what",
+which is what the cross-lane ingredient work needs. Handles vanilla crafting/
+smelting/campfire/smithing and Farmer's-Delight-style cooking/cutting recipes.
+
+No third-party deps; stdlib only. Run from anywhere:
+    python3 <lane>/scripts/scrape_recipes.py
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+LANE_DIR = Path(__file__).resolve().parent.parent
+MODS_DIR = LANE_DIR / "mods"
+CATALOG_DIR = LANE_DIR / "catalog"
+
+# data/<ns>/recipe/....json  — but not the advancement recipe-unlock jsons.
+RECIPE_RE = re.compile(r"^data/([^/]+)/recipe/(?!.*/advancement/).+\.json$")
+
+# Keys under which ingredients live across vanilla + common modded recipe types.
+INPUT_KEYS = ("ingredient", "ingredients", "base", "addition", "template", "input")
+
+
+def flatten_refs(val) -> list[str]:
+    """Collect item/tag ids from an ingredient value (str | dict | list, nested)."""
+    out: list[str] = []
+    if isinstance(val, str):
+        out.append(val)
+    elif isinstance(val, dict):
+        if "item" in val:
+            out.append(str(val["item"]))
+        elif "tag" in val:
+            out.append("#" + str(val["tag"]))
+        elif "id" in val:  # some datapack formats use id for ingredients
+            out.append(str(val["id"]))
+    elif isinstance(val, list):
+        for v in val:
+            out.extend(flatten_refs(v))
+    return out
+
+
+def parse_result(val) -> tuple[str, int]:
+    """Return (output_id, count) from a recipe result value."""
+    if isinstance(val, str):
+        return val, 1
+    if isinstance(val, dict):
+        rid = val.get("id") or val.get("item") or ""
+        return str(rid), int(val.get("count", 1) or 1)
+    return "", 1
+
+
+def parse_recipe(ns: str, name: str, data: dict) -> dict | None:
+    rtype = str(data.get("type", "")).removeprefix("minecraft:")
+    inputs: list[str] = []
+    for k in INPUT_KEYS:
+        if k in data:
+            inputs.extend(flatten_refs(data[k]))
+    if "key" in data and isinstance(data["key"], dict):
+        for v in data["key"].values():
+            inputs.extend(flatten_refs(v))
+    output, count = parse_result(data.get("result", data.get("output", "")))
+    # de-dupe inputs, preserve order
+    seen, uniq = set(), []
+    for i in inputs:
+        if i not in seen:
+            seen.add(i)
+            uniq.append(i)
+    return {
+        "modid": ns,
+        "recipe": f"{ns}:{Path(name).stem}",
+        "type": rtype,
+        "output": output,
+        "count": count,
+        "inputs": uniq,
+    }
+
+
+def scrape_jar(jar_path: Path) -> list[dict]:
+    rows: list[dict] = []
+    with zipfile.ZipFile(jar_path) as zf:
+        for name in zf.namelist():
+            m = RECIPE_RE.match(name)
+            if not m:
+                continue
+            try:
+                data = json.loads(zf.read(name).decode("utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                print(f"  ! skipped {name} in {jar_path.name}: {exc}", file=sys.stderr)
+                continue
+            if not isinstance(data, dict):
+                continue
+            r = parse_recipe(m.group(1), name, data)
+            if r:
+                rows.append(r)
+    return rows
+
+
+def main() -> int:
+    if not MODS_DIR.is_dir():
+        print(f"no mods dir at {MODS_DIR}", file=sys.stderr)
+        return 1
+    jars = sorted(MODS_DIR.glob("*.jar"))
+    if not jars:
+        print(f"no .jar files in {MODS_DIR} — drop the lane's mods there first.")
+        return 1
+
+    CATALOG_DIR.mkdir(parents=True, exist_ok=True)
+    all_rows: list[dict] = []
+    for jar in jars:
+        print(f"scraping recipes from {jar.name} ...")
+        all_rows.extend(scrape_jar(jar))
+
+    all_rows.sort(key=lambda r: (r["modid"], r["output"], r["recipe"]))
+
+    csv_path = CATALOG_DIR / "recipes.csv"
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["modid", "recipe", "type", "output", "count", "inputs"])
+        for r in all_rows:
+            w.writerow([r["modid"], r["recipe"], r["type"], r["output"],
+                        r["count"], ";".join(r["inputs"])])
+
+    # per-mod markdown
+    by_mod: dict[str, list[dict]] = {}
+    for r in all_rows:
+        by_mod.setdefault(r["modid"], []).append(r)
+    md = ["# Recipe catalog", "",
+          "Generated by `scripts/scrape_recipes.py` from the jars in `mods/`.",
+          "Basic flatten: inputs → output. Item ids plain, tags prefixed `#`.", ""]
+    for modid in sorted(by_mod):
+        rows = by_mod[modid]
+        md += [f"## {modid} — {len(rows)} recipes", "",
+               "| output | ×n | type | inputs |", "|--------|----|------|--------|"]
+        for r in rows:
+            ins = ", ".join(x.replace("|", "\\|") for x in r["inputs"]) or "—"
+            md.append(f"| `{r['output']}` | {r['count']} | {r['type']} | {ins} |")
+        md.append("")
+    (CATALOG_DIR / "recipes.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+
+    print(f"\ndone: {len(all_rows)} recipes across {len(by_mod)} mods → {CATALOG_DIR}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

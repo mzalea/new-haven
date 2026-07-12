@@ -52,6 +52,34 @@ it outranks dispatching new spike lanes.
   scope by design (pointers only in `tempo/STATUS.md`).
 - Status: queued
 
+### lane-10-pack-boot — queued 2026-07-12  (--docs-only)
+
+- Delivers: Lane 10 Server Packaging — answers the launch-blocking integration
+  question. The confirmed-core set (the 109-jar worldgen `server/data/mods` set
+  + gooddog + hearthfolk = **111 jars**) co-loads in one NeoForge 21.1.235 JVM
+  and reaches **`Done (16.605s)!`** on a dedicated server, RCON responsive, spawn
+  generated. **Clean on round 1 — nothing quarantined.** Deliverables:
+  `notes/pack-boot-smoke.md` (confirmed-core set, resolved manifest with version
+  drift, characterized ERROR noise, captain decision list),
+  `server/compose.pack-boot.yml` (itzg boot, pinned ports 26100/26110).
+- Verify: `--docs-only` — the note, the compose, this entry, and a `.gitignore`
+  line are the whole tracked diff. The assembled `server/pack/mods` (jars),
+  world `server/pack/data`, and `server/pack/quarantine` are gitignored boot
+  artifacts, not committed. Re-boot command lives in the note §3.
+- Evidence: live-observed on a real dedicated server (not analysis) — `Done`
+  line + `RconThread` line + `rcon-cli list` reply, container `healthy`. The 303
+  ERROR lines characterized as benign (294 = railways/Create-addon compat loot
+  tables for absent TFC/BYG/Twilight items; 4 = DistCleaner client-class blocks;
+  rest = individual recipe/tag/datamap skips). No `ModLoadingException`,
+  missing-dep, or incompatibility.
+- Needs captain (3 decision lines, none block this landing): (1) Stardew Fishing
+  rode in the load-bearing set but modlist marks it CUT — cut from the real pack;
+  (2) worldgen here is the retired Tectonic/Terralith jars, not the active Still
+  Life + Lithosphere datapacks — a Lane 01 reconciliation; (3) gooddog/hearthfolk
+  jars are 2026-07-06 builds (pre-Phase-4/roster) — rebuild from merged main
+  before a real pack ships. Candidate/feel-test mods are an explicit second pass.
+- Status: landed e7447bf
+
 ### feat/hearthfolk-robustness-spike — queued 2026-07-11  (--docs-only)
 
 - Delivers: day-one launch confidence — a thinking spike enumerating the ways a

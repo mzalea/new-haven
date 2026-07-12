@@ -409,9 +409,37 @@ cut.
 
 ## 11. Open questions & spikes
 
-1. **Aquaculture loot-injection surface:** does Aquaculture 2.7.17 expose its catch
-   tables to datapack loot injection cleanly, or do junk/treasure/crate rolls need a
-   KubeJS event wrapper? (Spike before authoring §4.)
+1. **Aquaculture loot-injection surface (spike result):** confirmed on Aquaculture
+   1.21.1-2.7.21: vanilla `minecraft:gameplay/fishing` is injected in code with three
+   Aquaculture loot tables (`aquaculture:gameplay/fishing/fish`, `junk`, `neptunium`),
+   and those tables are datapack-editable and biome-aware through the mod's custom
+   `aquaculture:biome_tag_check` loot condition. Source trail: upstream
+   `AquaLootTables.java` appends those nested tables to the vanilla `main` pool;
+   `data/aquaculture/loot_table/gameplay/fishing/fish.json` and `junk.json` show ordinary
+   loot-table JSON using `aquaculture:biome_tag_check`; `BiomeTagCheck.java` /
+   `BiomeTagPredicate.java` expose include/exclude biome-tag predicates; `AquaConfig.java`
+   only exposes broad options such as fillet JEI visibility, fish spawn depth, Neptunium
+   item/armor recipe toggles, bounty injection, and bounty rarity. NeoForge biome
+   modifiers also place visible Aquaculture fish entities by biome tags, but that is spawn
+   flavor, not the fishing catch roll.
+
+   **Recommended implementation path:** ship v1 as a datapack-first override of
+   `aquaculture:gameplay/fishing/fish`, `junk`, `neptunium`, plus recipe/tag overrides:
+   fix fish outliers, disable or replace Neptunium bounty, direct-cook fish, and author a
+   small curated `junk`/crate baseline. Do **not** try to force the full §4 matrix into
+   Aquaculture's three fixed nested tables. For `WaterClass × ClimateBand` food/junk/
+   treasure/crate rolls, add a thin server-side catch wrapper later (KubeJS if it exposes
+   a reliable fishing-loot event and equipped rod/tackle data; otherwise a small custom
+   mod) that maps biome tags/explicit biome IDs to the catch profile, rolls New Haven's
+   four tables, and can read tackle/season/weather/structure modifiers (§4.3, cross-refs
+   spike 6).
+
+   **First smoke test:** in a dedicated-server prototype with Aquaculture only plus the
+   New Haven datapack, override one obvious fish entry and the Neptunium table, then fish
+   20-30 open-water catches in two contrasting biome tags. Pass if the override wins,
+   ordinary vanilla/Aquaculture fishing still works, Neptunium no longer appears, and no
+   client-only mod is required. Escalate to KubeJS/custom code only after that datapack
+   pass proves the baseline.
 2. **Biome → cell mapping:** how to resolve a Still Life biome to `(WaterClass,
    ClimateBand)` — biome tags vs. an explicit mapping table. Determines how the matrix
    is applied.
