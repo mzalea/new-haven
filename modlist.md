@@ -76,8 +76,8 @@ Base terrain and biomes. Rugged, realistic, ocean-forward — variety comes from
 |-----|---------|-------|
 | Serene Seasons | 10.1.0.3 | Four seasons; farming pauses in winter. Still Life biomes need a season-mapping pass once the final seed/biome set is locked. |
 | Realistic Bees | latest | Bees seek flowers, build wild hives, go hostile when attacked |
-| Better Days | 3.3.5.0 | Day-length lever: `speedMethod = MINUTES`, 25-min day / 10-min night, both sides (SURVIVAL_SPEC §5.1). Never use its `SEASON` speed mode — that's the override that conflicts with Serene Seasons. |
-| No Night Skip | latest | Sleep advances time normally; full HP by dawn |
+| Better Days | 3.3.5.0 | Day-length lever: `speedMethod = MINUTES`, 25-min day / 5-min night, both sides (SURVIVAL_SPEC §5.1, config.md). Never use its `SEASON` speed mode — that's the override that conflicts with Serene Seasons. Set `enableSleepFeature = false` (No Night Skip owns sleep). |
+| No Night Skip | latest | Authoritative unskippable-night mod: sleep heals, sets spawn, clears phantoms but does NOT advance time (zero-config). Don't also ship `gamerule playersSleepingPercentage 101`. |
 
 ### Structures
 

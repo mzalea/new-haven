@@ -80,6 +80,39 @@ it outranks dispatching new spike lanes.
   before a real pack ships. Candidate/feel-test mods are an explicit second pass.
 - Status: landed e7447bf
 
+### lane-config-verify — queued 2026-07-12  (--docs-only)
+
+- Delivers: Lane 10 Server Packaging — turns the clean confirmed-core boot into a
+  *tuned* boot. Day/night set to **25-min day / 5-min night** (night shortened
+  10→5 now that it is unskippable) and RCON-verified live to behave. Shipped
+  config (documented in config.md; the file itself is a runtime path, not
+  committed): `betterdays-common.toml` `speedMethod="MINUTES"`,
+  `daySpeedMinutes=25.0`, `nightSpeedMinutes=5.0`, `enableSleepFeature=false`;
+  Serene Seasons `progress_season_while_offline=false`. Deliverables:
+  `notes/config-verify-daynight.md` (RCON evidence + captain feel checklist) +
+  the 25/10→25/5 decision propagated across config.md, SURVIVAL_SPEC, TABLE_SPEC,
+  modlist, workstreams, VILLAGE_MOD_IDEA + AGENTS.md edit-log.
+- Verify: `--docs-only` — the note, config.md, the propagated specs, this entry,
+  and the AGENTS.md line are the whole tracked diff. No server config file
+  committed (configs live under gitignored `server/pack/data` / the runtime
+  `server/data`); the throwaway `server/pack/` boot artifact was cleaned up.
+  Re-boot + RCON commands live in the note §3.
+- Evidence: live-observed on a real dedicated server (compose.pack-boot.yml,
+  26100/26110), not analysis. Measured `time query daytime` deltas: day
+  **7.99 t/s = 25.0 min**, night **39.99 t/s = 5.0 min** (vanilla 20 t/s), 30-min
+  cycle; `time set` works; `playersSleepingPercentage=101` enforced by No Night
+  Skip (authoritative — its classes touch `GameRules$IntegerValue`);
+  `doSeasonCycle=true` + `day_duration=24000` ⇒ one cycle = one season-day. Clean
+  boot, no ModLoadingException.
+- Needs captain (none block this docs landing): (1) **feel pass** — is a 5-min
+  unskippable night pleasant and a 25-min day satisfying (checklist in note §4,
+  hands-on only); (2) live Serene Seasons season-readout + Still Life biome
+  color/temp check folds into that pass (the `/sereneseasons` command did not
+  resolve over RCON in this build — season advance verified structurally, not by
+  live readout); (3) Still Life season-mapping pass (config.md §Biomes & seasons)
+  is the fix if biome color/temp reads wrong, not the time config.
+- Status: queued
+
 ### feat/hearthfolk-robustness-spike — queued 2026-07-11  (--docs-only)
 
 - Delivers: day-one launch confidence — a thinking spike enumerating the ways a

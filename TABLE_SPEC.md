@@ -202,7 +202,7 @@ the one open config job (blocked on lane 01).
 
 ### 6.3 Better Days interaction
 
-- Better Days ships the decided **25-min day / 10-min night** (`speedMethod =
+- Better Days ships the decided **25-min day / 5-min night** (`speedMethod =
   MINUTES`, SURVIVAL_SPEC §5.1); Lane 11 owns the pacing target, this lane owns
   season compatibility. **Never enable its `SEASON` speed mode** — that
   latitude/day-length override is what conflicts with the Serene Seasons clock
@@ -260,7 +260,7 @@ the whole point of an ocean-to-plate pack.
 | Frost-kill (if no native toggle) (§6.2) | small custom datapack | Serene Seasons crop hooks |
 | Crop severity + Greenhouse Glass off (§6.2) | Serene Seasons config | Serene Seasons |
 | Serene Seasons Still Life biome mapping (§6.5) | season-mapping datapack | Serene Seasons, Still Life |
-| Better Days 25/10 day, `SEASON` mode off (§6.3) | Better Days config | Better Days |
+| Better Days 25/5 day, `SEASON` mode off (§6.3) | Better Days config | Better Days |
 | Starting season = last day of winter (§6.4) | world-creation / RCON step | Serene Seasons |
 | Fish cook direct (no fillet) | KubeJS / config (shared w/ SEA_SPEC §8) | FD, Ocean's Delight |
 
@@ -274,7 +274,7 @@ the whole point of an ocean-to-plate pack.
 | Signature buff-food economy | **Core cook-role pillar** — food does something; top dishes gated on rare/seasonal ingredients (§4–§5) |
 | The cook | **Emergent role**, not appointed — falls out of the food economy |
 | Let's Do: Vinery | **Keep** — coastal-vineyard flavor; wine is a feast/prestige good (§4.2) |
-| Better Days season interaction | **25/10 MINUTES day ships; `SEASON` mode stays off** (§6.3, SURVIVAL_SPEC §5.1) |
+| Better Days season interaction | **25/5 MINUTES day ships; `SEASON` mode stays off** (§6.3, SURVIVAL_SPEC §5.1) |
 | Hearth & Timber | **Moved to lane 07** — it's decor, not food |
 | Recipe cleanup level | Open — duplicate-food pass sets scope; must protect the raw→cooked gap (§3) |
 
