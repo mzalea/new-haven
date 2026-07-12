@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "aquaculture:tuna",
+    "aquaculture:atlantic_halibut",
+    "aquaculture:pacific_halibut",
+    "aquaculture:arapaima",
+    "aquaculture:tambaqui",
+    "aquaculture:piranha",
+    "aquaculture:red_grouper",
+    "upgrade_aquatic:lionfish",
+    "aquaculture:jellyfish",
+    "aquaculture:brown_shrooma",
+    "aquaculture:red_shrooma"
+  ]
+}
