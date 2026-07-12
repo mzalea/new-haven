@@ -1,0 +1,44 @@
+#New Haven Tempo — independently tunable vanilla timers.
+#Each multiplier: 1.0 = vanilla, <1 slows, >1 speeds. Overrides are "key=value"
+#strings; a '#'-prefixed key is a tag, otherwise a concrete registry id.
+#A concrete-id override wins over a tag override, which wins over the default.
+[crops]
+	#Growth-rate multiplier for vanilla CropBlock crops (Farmer's Delight
+	#crops resolve through the same growth event). Composes with, never
+	#overrides, Serene Seasons' winter pause — a paused crop still will not grow.
+	# Default: 1.0
+	# Range: 0.0 ~ 1000.0
+	default_multiplier = 0.25
+	#Per-block overrides, e.g. "minecraft:wheat=0.5" or "#minecraft:crops=0.75".
+	overrides = []
+
+	[animals.baby_growth]
+		#Rate at which baby animals age toward adulthood. <1 = longer childhood.
+		# Default: 1.0
+		# Range: 0.0 ~ 1000.0
+		# New Haven: baby -> adult in ~2 in-game weeks. Vanilla is 20 min (24000t);
+		# at 30 min/in-game-day, 14 days = 420 min, so 20/420 = 0.0476.
+		default_multiplier = 0.0476
+		#Per-entity overrides, e.g. "minecraft:cow=0.5" or "#minecraft:cow=0.5".
+		overrides = []
+
+	[animals.breed_cooldown]
+		#Rate at which the post-breed cooldown elapses. <1 = longer wait before
+		#an animal can breed again (vanilla cooldown is 6000 ticks / 5 minutes).
+		# Default: 1.0
+		# Range: 0.0 ~ 1000.0
+		# New Haven: ~2 in-game weeks before breeding again. Vanilla is 5 min (6000t);
+		# at 30 min/in-game-day, 14 days = 420 min, so 5/420 = 0.0119.
+		default_multiplier = 0.0119
+		#Per-entity overrides, e.g. "minecraft:chicken=0.5".
+		overrides = []
+
+	[animals.gestation]
+		#Gestation delay in TICKS before a bred baby appears (20 ticks = 1 second).
+		#0 = vanilla instant baby. When >0, the successful breed starts the parents'
+		#cooldown immediately and the baby spawns at the mother after the delay.
+		# Default: 0.0
+		# Range: 0.0 ~ 2.4E7
+		default_ticks = 0.0
+		#Per-entity overrides in ticks, e.g. "minecraft:cow=1200".
+		overrides = []
