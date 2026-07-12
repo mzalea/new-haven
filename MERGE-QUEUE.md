@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-02-biome-cell-mapping — queued 2026-07-12  (--docs-only)
+### lane-02-biome-cell-mapping — landed 3231abd (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 02 Fishing & Oceans — resolves SEA_SPEC §11.2 from an
   open-question stub to a complete `biome_id → (WaterClass, ClimateBand)`
@@ -62,7 +62,7 @@ it outranks dispatching new spike lanes.
   brief's rule table, `dry_cold_steppe` → `cold` on the more-specific token) and
   can be re-tuned in a feel pass without changing the table's shape. The cave
   band assignments are convention, not thermometer.
-- Status: queued
+- Status: landed 3231abd
 
 ### lane-02-loot-datapack-smoke — landed 26ec613 (2026-07-12)
 
