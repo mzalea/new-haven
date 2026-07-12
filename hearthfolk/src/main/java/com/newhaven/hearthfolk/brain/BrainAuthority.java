@@ -89,8 +89,9 @@ public final class BrainAuthority {
         }
         brain.setSchedule(ours);
         brain.addActivity(HearthfolkBrains.DAY.get(), dayPackage(rolePath));
-        // Purely additive on PANIC: priority 0 fires before vanilla's
-        // away-setters, which decline whenever a WALK_TARGET already exists.
+        // Purely additive on PANIC at priority 0, ahead of vanilla's
+        // absent-gated away-setters: PanicHomeward owns the walk target for the
+        // panic's duration and re-points it home every tick (see its class doc).
         brain.addActivity(Activity.PANIC,
                 ImmutableList.of(Pair.of(0, new PanicHomeward())));
         // Snap to the slot the new schedule says we are in; the vanilla

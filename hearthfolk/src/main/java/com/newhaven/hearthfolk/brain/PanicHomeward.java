@@ -23,16 +23,20 @@ import net.minecraft.world.entity.npc.Villager;
  * (environment-contract chain) — instead of vanilla's random sprint away from
  * the threat, which is how villagers end up in the sea.
  *
- * <p>Added to {@code Activity.PANIC} at priority 0, ahead of vanilla's
- * {@code SetWalkTargetAwayFrom} pair. The takeover is purely additive: villager
- * panic registers its away-setters with {@code hasTarget=false}, so they
- * decline whenever a {@code WALK_TARGET} already exists — and this behavior
- * fires first, exactly when the target is absent, and keeps it pointed home.
- * {@code VillageBoundRandomStroll} likewise only strolls into an absent
- * target. Vanilla's {@code VillagerCalmDown} still ends the panic, and once
- * the resident is standing at the destination this behavior stands down, so a
- * threat that chased him all the way home hands local dodging back to vanilla
- * rather than pinning him in place.
+ * <p>Added to {@code Activity.PANIC} at priority 0 — ahead of vanilla's
+ * priority-1 {@code SetWalkTargetAwayFrom} pair and priority-3
+ * {@code VillageBoundRandomStroll}, all of which register with
+ * {@code hasTarget=false} / an absent {@code WALK_TARGET} gate, so they decline
+ * whenever a target is already present ({@code Brain} starts behaviors in
+ * ascending priority order, so this one is offered first). Rather than gate its
+ * own entry on the target being absent, this behavior enters on the target
+ * merely being {@code REGISTERED} and <em>owns</em> the walk target for the
+ * panic's duration: it re-points a drifted or erased {@code WALK_TARGET} back
+ * home every running tick, so the away-setters and the stroll never find the
+ * absent gap they need to fire. Vanilla's {@code VillagerCalmDown} still ends
+ * the panic, and once the resident is standing at the destination this behavior
+ * stands down, so a threat that chased him all the way home hands local dodging
+ * back to vanilla rather than pinning him in place.
  *
  * <p>Clean skip (§1b): a resident with no bed claim, no meeting point, and no
  * resolvable village record panics pure vanilla — never an error.
@@ -45,9 +49,15 @@ public final class PanicHomeward extends Behavior<Villager> {
     static final int CLOSE_ENOUGH = 1;
     /** Within this of home the override stands down (local dodging is vanilla's). */
     static final int ARRIVED_DIST_SQ = 3 * 3;
+    /** Long enough to hold the target across any survivable panic. */
+    private static final int MAX_DURATION = 1200;
 
     public PanicHomeward() {
-        super(ImmutableMap.of(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT));
+        // REGISTERED, not VALUE_ABSENT: this behavior owns the walk target for
+        // the whole panic and re-points it every tick, so entry must succeed
+        // even while a target is already present (see class doc).
+        super(ImmutableMap.of(MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED),
+                MAX_DURATION);
     }
 
     @Override
@@ -69,10 +79,23 @@ public final class PanicHomeward extends Behavior<Villager> {
 
     @Override
     protected boolean canStillUse(ServerLevel level, Villager villager, long gameTime) {
-        // Stay RUNNING while the walk target this set is being consumed; when
-        // MoveToTargetSink erases it (arrival or give-up) the entry condition
-        // re-arms the behavior on the next panic tick.
-        return villager.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET);
+        // Keep steering until home is reached or stops resolving; tick()
+        // re-points anything that erased or replaced the walk target.
+        return checkExtraStartConditions(level, villager);
+    }
+
+    @Override
+    protected void tick(ServerLevel level, Villager villager, long gameTime) {
+        destination(level, villager).ifPresent(pos -> {
+            boolean pointedHome = villager.getBrain()
+                    .getMemory(MemoryModuleType.WALK_TARGET)
+                    .map(walk -> walk.getTarget().currentBlockPosition().equals(pos))
+                    .orElse(false);
+            if (!pointedHome) {
+                villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
+                        new WalkTarget(pos, FLEE_SPEED, CLOSE_ENOUGH));
+            }
+        });
     }
 
     /** Bed → meeting point → village center — whichever exists (§1b chain). */
