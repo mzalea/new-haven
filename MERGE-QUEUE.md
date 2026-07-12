@@ -30,6 +30,34 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/hearthfolk-brain-authority — queued 2026-07-11
+
+- Delivers: day-one residents arc Lane C — roled villagers run OUR day, not
+  vanilla's. Per-role registered `Schedule` + a `hearthfolk:day` activity
+  package installed on `villager.getBrain()` via the first-class Brain API (no
+  mixin, no makeBrain rewrite); vanilla WORK/IDLE stay registered but the
+  schedule never selects them, so their wander/socialize can never preempt a
+  beat. `PanicHomeward` overrides `Activity.PANIC` at priority 0: a resident
+  runs home along the bed → meeting-point → village-center chain (environment
+  contract, clean skip when none resolve) instead of vanilla's sprint away
+  from the threat. Rides every brain-rebuild path (install, census heal +
+  respawn, driver awake sweep). Ambient tier untouched.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: full JUnit suite green; all 96 GameTests green, ran 6× with no
+  flake on the 8 new brain-authority tests (registered-schedule/day-table
+  parity every tick, install applies the schedule, WORK/IDLE never active over
+  a live band, panic→bed/bell/center ×3, census-respawn re-applies, vanilla
+  refresh healed by ensure, ambient brain untouched).
+- Needs captain: none blocking. Note: a roled villager stripped of authority
+  by vanilla `ResetProfession` (fires only on an absent JOB_SITE while novice)
+  is re-healed by the census only with a player nearby — fine in production
+  (residents always hold a census-claimed job site, and no player = no one
+  watching), but it means a roled villager whose job site is destroyed while
+  unwatched runs vanilla until the next watched census. Stretch items from the
+  brief (`:25900` full-day observation, per-role dusk variations, data-driven
+  schedule rows) not taken — schedule is one shared shape today.
+- Status: queued
+
 ### feat/hearthfolk-season-override — queued 2026-07-11
 
 - Delivers: launch roster / data-driven economy — the generic season-override

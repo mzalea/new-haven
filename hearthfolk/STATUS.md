@@ -680,6 +680,63 @@ mixin-free, predominantly server-side:
 - **Not this lane** — house/structure concept, brain schedules (Lane C),
   consequence layer.
 
+## Brain authority — built (residents design §Lane C)
+
+Roled villagers run OUR day, not vanilla's — deterministic choreography, part
+of the day-one bar. Mixin-free, first-class Brain API, no makeBrain rewrite.
+
+- **Per-role schedules** (`brain/RoleSchedule`, `HearthfolkBrains`) — one
+  registered `Schedule` per working role, built from the pure day table
+  (DAY from wake, vanilla-shaped MEET at dusk, REST at night). `RoleScheduleTest`
+  pins the table; a GameTest re-checks the registered schedule against it tick
+  for tick across the whole day. All eight working roles share one shape today
+  (the Cartographer is scheduled too though he has no stock table — his beats
+  need the same protection); per-role dusk variation and data-driven rows are
+  the flagged stretch.
+- **`brain/BrainAuthority.ensure`** — idempotent (schedule-reference compare):
+  `setSchedule(ours)` + `addActivity(hearthfolk:day, …)` + the panic override,
+  then snaps to the schedule's current slot. Vanilla WORK/IDLE stay registered
+  but the schedule never selects them, so their wander/socialize can never
+  preempt a beat; CORE + vanilla-shaped MEET/REST are untouched. The
+  `hearthfolk:day` package's own walk writers are absent-gated so a beat's walk
+  target is never overwritten, and the Farmer additionally carries vanilla's
+  real `HarvestFarmland`/`WorkAtComposter` (ruling §1: his harvest IS the
+  mechanism). Rides every brain-rebuild path: role install (join/cure/census
+  heal), census respawn (whose refreshBrain runs after install), and the
+  theater driver's awake sweep. A released villager is never touched.
+- **`brain/PanicHomeward`** — replaces panic for residents: added to
+  `Activity.PANIC` at priority 0, ahead of vanilla's absent-gated away-setters
+  and stroll. Enters on the walk target being REGISTERED and *owns* it for the
+  panic — re-points a drifted/erased `WALK_TARGET` home every tick, so the
+  away-setters never find the absent gap they need. Destination chain
+  bed(HOME) → meeting-point → rostered village center (identity resolved across
+  all village records); no link resolves → clean vanilla panic (§1b). Stands
+  down within the arrival zone so a threat that chased him home hands local
+  dodging back to vanilla.
+- **Tests** — `RoleScheduleTest` (JUnit, the day table) + 8 GameTests
+  (`BrainAuthorityGameTests`): schedule↔table parity every tick, install puts
+  the villager on our schedule, WORK/IDLE never activate over a live 100-tick
+  band (also the free-willed regression guard for the ResetProfession strip
+  below), panic runs to bed / falls back to bell / falls back to village center
+  (husk placed between villager and home, so arriving home is the override's
+  signature not luck), census respawn re-applies the schedule, a vanilla
+  refreshBrain is healed by `ensure`, and the ambient tier keeps its vanilla
+  brain. Full gate green, 6× no flake.
+- **Brain-rebuild / ResetProfession bound (verified in-lane)** — vanilla's CORE
+  `ResetProfession` strips a villager's profession to NONE and rebuilds the
+  brain whenever `JOB_SITE` is absent on a novice (XP 0, level ≤ 1); that wipes
+  the schedule + panic override with no event to catch. Production residents
+  always hold a census-claimed job site, so it never fires for them, and the
+  driver's awake sweep re-heals within a second when a player is near. The
+  hole: a roled villager whose job site is destroyed **while unwatched** runs
+  vanilla until the next watched census — acceptable (no player = no one
+  watching), matching the hibernation-is-abstract philosophy. GameTests have no
+  player (so no sweep), which is why the tests must claim a real job site and
+  refreshBrain after a programmatic profession change, exactly as the
+  census/heal path does.
+- **Not this lane** — mourning/consequence layer, per-role dusk MEET variations,
+  data-driven schedule rows, `:25900` full-day observation (brief stretch).
+
 ## Next up (resume here)
 
 1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:
