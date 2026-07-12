@@ -10,8 +10,9 @@ lane 03 (Cooking), 05 (Structures & Loot), 08 (Quests).
 **Status:** design direction, greenlit. **Base engine leaning locked: Aquaculture 2,
 ultra-customized** by this layer, ringed by specialist "clutch" mods that each do the
 one job Aquaculture can't (§3.5). No datapack authored yet. The biome-by-biome catch
-matrix (§4) and the tackle system (§5.3) are the two main authoring jobs; the matrix
-is deliberately generative so it can be filled in bulk.
+matrix (§4) is **authored in full** — the 9×5 grid is filled in §4.6 with per-cell
+junk/treasure/crate pools and the fish-outlier fix list in §4.7 — leaving the tackle
+system (§5.3) as the remaining major authoring job before the loot datapack build.
 
 **Pack fit (hard constraints this layer respects):**
 - **The sea is cozy by default.** Ordinary dock fishing and early sailing are always
@@ -206,9 +207,296 @@ Full matrix is generated from these patterns. Examples:
 - Crate: **highest** base weight — the deep is where the big hauls live, and it's
   opt-in danger by the contract (§7).
 
-> **Fill task:** populate the full `WaterClass × ClimateBand` grid (with per-cell
-> junk/treasure/crate pools and outlier fish fixes) from these patterns. This is the
-> bulk-authorable matrix and the reason the biome-by-biome ambition is tractable.
+The full grid is authored in §4.6; the fish-outlier curation pass is §4.7.
+
+### 4.6 The full matrix (9 × 5)
+
+Every cell rolls four pools (Food · Junk · Treasure · Crate) as defined in §4.4.
+**Food** rides Aquaculture's biome assignment (curated by the §4.7 outlier pass), so
+it names the species that *belong* here; **Junk / Treasure / Crate** are authored from
+scratch via loot injection (§11.1). Crate weights use one scale:
+`very-low < low < low-moderate < moderate < moderate-high < high < highest`, and every
+listed weight is the **base**: `structure_near`, `storm`, and `night_event` push it up
+a tier (§4.3, §7). Item ids are given where a concrete pack item exists; the rest are
+flavor targets for the datapack lane to bind.
+
+Some `WaterClass × ClimateBand` combinations do not occur in generated terrain (a coral
+`reef` is never `frozen`). Those cells are marked **degenerate** and fold to the nearest
+real cell rather than being forced into an unnatural place — honest coverage over filler.
+
+#### coast — everyday, social, safe
+
+- **`coast · frozen`** (ice shelf, snowy beach, floe edge):
+  - Food: pacific halibut, atlantic herring, pollock, pink salmon; minnow as tiny bycatch. No warm-water fish.
+  - Junk: frost-brittle driftwood (`aquaculture:driftwood`), a cracked sea-ice shard, snow-crusted rope (`minecraft:string`), a lost mitten.
+  - Treasure: a seal-scratched map corner (nearby-shipwreck lead), a cold-blue pearl, dried cod strips (cooking input), a walrus-ivory bead (trade good). Uncommon.
+  - Crate: low — the friendly frozen-dock jackpot.
+- **`coast · cold`** (rocky northern shore, kelp fringe):
+  - Food: atlantic cod, atlantic herring, pollock, pink salmon; smallmouth bass at river mouths.
+  - Junk: driftwood, a barnacled bottle, tangled kelp (`minecraft:kelp`), a splintered oar-tip.
+  - Treasure: small trade goods, bait, a shipwreck map lead, a chipped nautilus shell.
+  - Crate: low.
+- **`coast · temperate`** (the day-one default, per §4.5):
+  - Food: atlantic cod, smallmouth bass, atlantic herring, blackfish — everyday coastal fish.
+  - Junk: driftwood, an old boot (`minecraft:leather_boots`), tangled kelp, a barnacled bottle.
+  - Treasure: small trade goods, bait, the occasional nearby-shipwreck map lead.
+  - Crate: low — the friendly dockside jackpot.
+- **`coast · warm`** (sunlit sand, warm shallows):
+  - Food: red grouper, blackfish, jellyfish, inshore tuna; atlantic cod thinning out.
+  - Junk: sun-bleached driftwood, a cracked conch, a palm-frond raft scrap, a warm-water jelly wisp.
+  - Treasure: sellable shells, a reef-edge map lead, a sea pickle (cooking input), a bright glass bead.
+  - Crate: low-moderate — warmer coasts draw more traffic.
+- **`coast · tropical`** (mangrove/jungle shore, lagoon mouth):
+  - Food: red grouper, jellyfish, lionfish on the reef fringe, goldfish in brackish pools.
+  - Junk: a coconut husk, a bamboo raft scrap (`minecraft:bamboo`), a bright algae mat (`aquaculture:algae`), a cracked painted float.
+  - Treasure: a pretty coral fan (decor), a pearl, tropical trade beads, a mulberry-stained note (map lead).
+  - Crate: low-moderate.
+
+#### open_ocean — bigger species, map leads
+
+- **`open_ocean · frozen`** (frozen-ocean surface):
+  - Food: pacific halibut, pollock, atlantic herring; blackfish running deeper.
+  - Junk: a floe splinter, iced rigging, a gull-picked carcass (`aquaculture:fish_bones`).
+  - Treasure: a shipwreck-under-ice map lead, a whale-ivory oddment, a cold pearl.
+  - Crate: low-moderate — the open ice is lonely but rewards the trip out.
+- **`open_ocean · cold`**:
+  - Food: atlantic cod, pollock, atlantic herring, atlantic halibut; tuna at the warm edge.
+  - Junk: driftwood, a snapped fishing line (`aquaculture:fishing_line`), a waterlogged crate slat, a lost buoy.
+  - Treasure: a shipwreck map lead, a nautilus shell, sellable oddments.
+  - Crate: moderate.
+- **`open_ocean · temperate`**:
+  - Food: atlantic cod, blackfish, tuna, pink salmon.
+  - Junk: driftwood, a tin can (`aquaculture:tin_can`), tangled kelp, a drifting buoy.
+  - Treasure: shipwreck and monument map leads, pearls, trade goods.
+  - Crate: moderate — open water is where the leads live.
+- **`open_ocean · warm`**:
+  - Food: tuna, red grouper, jellyfish, blackfish.
+  - Junk: a sun-bleached plank, a jelly wisp, a frayed net float.
+  - Treasure: reef and monument map leads, pearls, bright trade beads.
+  - Crate: moderate.
+- **`open_ocean · tropical`**:
+  - Food: tuna, red grouper, jellyfish, lionfish over the deep reef.
+  - Junk: a coconut husk, a bright algae raft, a cracked float.
+  - Treasure: a coral-atoll map lead, a luminous pearl, exotic trade goods; a thrasher tooth (`upgrade_aquatic:thrasher_tooth`) rarely.
+  - Crate: moderate-high — warm open water trends toward the reef/monument payoff.
+
+#### deep — rare species, relics, opt-in danger
+
+*Junk is minimal in every `deep` cell (nothing floats this far down); Treasure and Crate
+carry the weight. Crate is `high` base and `highest` with `structure_near` — the deep is
+where the big hauls live, and it is opt-in danger by the contract (§7).*
+
+- **`deep · frozen`**:
+  - Food: pacific halibut, atlantic halibut, pollock, blackfish — prized cold-deep fish.
+  - Junk: minimal — a single crushed can, a picked bone.
+  - Treasure: relic shards (`upgrade_aquatic:predator_pottery_sherd`), a heart-of-ice pearl, deep map leads, a thrasher tooth.
+  - Crate: high (highest with `structure_near`).
+- **`deep · cold`**:
+  - Food: atlantic halibut, atlantic cod, tuna, pollock — the prized cold catch.
+  - Junk: minimal — a bone, a rusted hook.
+  - Treasure: relic shards, pearls, monument/shipwreck map leads, a music-disc fragment (`upgrade_aquatic:disc_fragment_atlantis`).
+  - Crate: high (highest with `structure_near`).
+- **`deep · temperate`**:
+  - Food: tuna, atlantic halibut, blackfish, prized deep fish.
+  - Junk: minimal.
+  - Treasure: relics, pearls, monument map leads, a predator pottery sherd.
+  - Crate: high (highest with `structure_near`).
+- **`deep · warm`**:
+  - Food: tuna, red grouper, blackfish, prized warm-deep fish.
+  - Junk: minimal.
+  - Treasure: relics, pearls, warm-monument map leads, a thrasher tooth.
+  - Crate: high (highest with `structure_near`).
+- **`deep · tropical`**:
+  - Food: tuna, red grouper, lionfish, prized deep-reef fish.
+  - Junk: minimal.
+  - Treasure: coral-vault relics, a luminous pearl, ocean-monument map leads.
+  - Crate: high (highest with `structure_near` — the expedition payoff of §4.5).
+
+#### reef — colorful, tropical curios (the curio box, not a jackpot)
+
+- **`reef · frozen`** — **degenerate**; coral does not form in frozen water. Resolves to `coast · frozen` / `open_ocean · frozen`.
+- **`reef · cold`** — **degenerate**; resolves to `coast · cold`. (Cool rock/sponge beds, if any, borrow the `coast · cold` pools with a small colorful-curio bump.)
+- **`reef · temperate`** — rare cool sponge/rock beds; resolves to `coast · temperate` with a curio bump: add a live coral fan and a colorful shell to Treasure, hold Crate at `low`.
+- **`reef · warm`**:
+  - Food: red grouper, lionfish, jellyfish; tuna at the drop-off.
+  - Junk: broken coral rubble (dead coral fans as junk-tier), a bright algae tuft, a cracked shell, a snapped snorkel-reed.
+  - Treasure: live coral fans (`upgrade_aquatic:*_coral_fan`, decor), pearls, a sea pickle, tropical trade beads, colorful curios. Uncommon; leans decor.
+  - Crate: moderate — the reef pays in variety more than jackpots.
+- **`reef · tropical`**:
+  - Food: lionfish, red grouper, jellyfish; goldfish in the lagoon shallows.
+  - Junk: coral rubble, a bright algae mat, a coconut husk, a painted float.
+  - Treasure: prize coral fans, a luminous pearl, exotic beads, a reef map lead.
+  - Crate: moderate-high.
+
+#### river — freshwater staples, driftwood (comfort water; Crate stays low)
+
+- **`river · frozen`** (frozen river):
+  - Food: brown trout, rainbow trout, pink salmon, minnow. No warm-water fish.
+  - Junk: driftwood, an ice-snapped twig, a frozen reed, a clay lump (`minecraft:clay_ball`).
+  - Treasure: a driftwood-carved trinket, an upstream map corner, cooking herbs.
+  - Crate: very-low.
+- **`river · cold`**:
+  - Food: brown trout, rainbow trout, muskellunge, smallmouth bass, pike (`upgrade_aquatic:pike`), minnow.
+  - Junk: driftwood, a waterlogged stick, a mossy pebble, a lost fishing float.
+  - Treasure: cooking inputs, minor trade goods, a river-worn agate.
+  - Crate: very-low.
+- **`river · temperate`**:
+  - Food: smallmouth bass, perch (`aquaculture:perch` / `upgrade_aquatic:perch`), carp, pike, minnow.
+  - Junk: driftwood, a lily pad (`minecraft:lily_pad`), a waterlogged stick, a clay lump.
+  - Treasure: cooking inputs, trade oddments, a message in a bottle (`aquaculture:message_in_a_bottle`, upstream lead).
+  - Crate: very-low.
+- **`river · warm`** (savanna / jungle-edge river):
+  - Food: bayad, boulti, capitaine, synodontis, catfish, gar, carp.
+  - Junk: driftwood, a reed bundle, a cracked gourd, a muddy stick.
+  - Treasure: savanna trade beads, herbalist inputs, an upriver map lead.
+  - Crate: low — the exotic-river surprise.
+- **`river · tropical`** (jungle river):
+  - Food: arapaima, tambaqui, piranha, goldfish, catfish, gar.
+  - Junk: a liana scrap, a bamboo splinter, a bright algae tuft, a piranha-chewed float.
+  - Treasure: a jungle-temple map lead, cocoa/mulberry cooking input, a carved idol trinket, a bright feather.
+  - Crate: low-moderate — jungle rivers hint at temples.
+
+#### wetland — murky catches, odd junk, curios (the "what did I pull up" water)
+
+- **`wetland · frozen`** — **degenerate** (frozen bog is rare and barely open water); resolves to `lake · frozen` with a murk tint.
+- **`wetland · cold`** (cool marsh/bog):
+  - Food: carp, catfish, minnow, bluegill.
+  - Junk: a murky bottle, a rotten reed, a mud clump, algae.
+  - Treasure: bog curios, peat-stained oddments, herbalist inputs.
+  - Crate: low.
+- **`wetland · temperate`** (swamp):
+  - Food: catfish, gar, carp, bluegill, minnow; frog bycatch as flavor.
+  - Junk: a murky bottle, a rotten reed, a mud clump, algae, a slick of ink (`minecraft:ink_sac`).
+  - Treasure: swamp curios, dye-ish oddments (herbalist inputs), a witch-hut map corner.
+  - Crate: low-moderate — the "what did I just pull up" spot.
+- **`wetland · warm`** (mangrove/marsh, per §4.5):
+  - Food: catfish, gar, tambaqui, carp, boulti; frogs/odd bycatch as flavor.
+  - Junk: a mangrove-root scrap, a murky bottle, a mud clump, a tangled propagule.
+  - Treasure: swamp curios, dye oddments, herbalist inputs, a mud-caked relic shard.
+  - Crate: low-moderate.
+- **`wetland · tropical`** (jungle marsh, mangrove channels):
+  - Food: tambaqui, arapaima in sluggish channels, piranha, catfish, gar.
+  - Junk: a propagule tangle, a bright algae mat, a liana scrap, a chewed float.
+  - Treasure: an idol trinket, exotic dye, a jungle map lead, herbalist inputs.
+  - Crate: low-moderate.
+
+#### lake — calm, homey, low drama (comfort, not a jackpot spot; Crate very-low)
+
+- **`lake · frozen`** (ice-fishing feel):
+  - Food: muskellunge, brown trout, pink salmon, minnow.
+  - Junk: driftwood, a snow-crusted stick, a lost auger bit, a clay lump.
+  - Treasure: cooking inputs, a frozen trinket, minor trade goods.
+  - Crate: very-low.
+- **`lake · cold`**:
+  - Food: muskellunge, brown trout, rainbow trout, perch, minnow.
+  - Junk: driftwood, a lily pad, a waterlogged stick, a mossy pebble.
+  - Treasure: cooking inputs, minor trade goods.
+  - Crate: very-low.
+- **`lake · temperate`** (calm, homey, per §4.5):
+  - Food: perch, bluegill, brown/rainbow trout at inflows, carp, minnow.
+  - Junk: driftwood, a lily pad, a waterlogged stick, a clay lump.
+  - Treasure: cooking inputs, minor trade goods; low treasure weight.
+  - Crate: very-low — the lake is comfort, not a jackpot.
+- **`lake · warm`**:
+  - Food: carp, bluegill, catfish, goldfish, minnow.
+  - Junk: driftwood, a reed, a warm-water algae mat, a sun-cracked bowl (`minecraft:bowl`).
+  - Treasure: cooking inputs, trade oddments, a bright pebble.
+  - Crate: very-low.
+- **`lake · tropical`** (jungle pool):
+  - Food: goldfish, arapaima in large pools, tambaqui, catfish, piranha at the edges.
+  - Junk: a liana scrap, a bright algae tuft, a bamboo splinter, a lily pad.
+  - Treasure: a temple map corner, cocoa cooking input, a carved trinket.
+  - Crate: low — jungle pools carry a little mystery.
+
+#### cave — pale/blind fish, cave relics, eerie (caves reward the strange trip; Crate moderate)
+
+- **`cave · frozen`** (glaciated / ice-cave pools):
+  - Food: pale pollock, blind minnow, cave-pale trout.
+  - Junk: a bone (`minecraft:bone`), a dripstone shard, a damp rag, a cracked ice splinter.
+  - Treasure: cave relics, glow oddments (`minecraft:glow_ink_sac` / glowstone dust), deep map leads.
+  - Crate: moderate.
+- **`cave · cold`** (dripstone, per §4.5):
+  - Food: pale/blind cave fish, subterranean Aquaculture/cave species.
+  - Junk: a bone, cave debris, a dripstone shard, a damp rag.
+  - Treasure: cave relics, glow oddments, deep map leads.
+  - Crate: moderate — caves reward the strange trip.
+- **`cave · temperate`**:
+  - Food: pale cavefish, blind minnow, blackfish stragglers in flooded shafts.
+  - Junk: a bone, a mossy-cobble scrap, a dripstone shard, a lost torch stub.
+  - Treasure: cave relics, an amethyst-shard oddment, a deep map lead, an abandoned-mine trinket.
+  - Crate: moderate.
+- **`cave · warm`** (lush caves):
+  - Food: pale catfish, blind gar, glow-tinted minnow.
+  - Junk: a spore-damp moss clump, a glow-berry husk, a dripleaf scrap, a bone.
+  - Treasure: lush relics, glow berries (`minecraft:glow_berries`, cooking input), a moss-grown trinket, a deep map lead.
+  - Crate: moderate — lush pools feel generous.
+- **`cave · tropical`** (lush caves under jungle):
+  - Food: pale arapaima (rare), blind catfish, glow-tinted goldfish.
+  - Junk: a vine scrap, a glow-spore mat, a dripleaf, a bone.
+  - Treasure: an overgrown idol trinket, glow berries, a jungle-deep map lead, a luminous pearl.
+  - Crate: moderate-high — the strangest pools in the world.
+
+#### exotic — rare flavor, keepsake bias (defined by place-rarity; the band only tints flavor)
+
+- **`exotic · frozen`** (glacial tarn, ice-spike pool):
+  - Food: an off-band trophy trout, pacific halibut oddity. No shrooma (mushroom is warm).
+  - Junk: minimal — an iridescent shard, a curious frozen bloom.
+  - Treasure: keepsake trinkets, a rare pearl, a one-off relic shard, a decor curio. Keepsake-biased.
+  - Crate: low-moderate, keepsake-biased.
+- **`exotic · cold`**:
+  - Food: a trophy cold-water fish (muskellunge/halibut oddity), blackfish.
+  - Junk: minimal — an iridescent oddment.
+  - Treasure: keepsakes, commemorative decor (a blank fish mount, `aquaculture:*_fish_mount`), a rare trade good, a relic shard.
+  - Crate: low-moderate, keepsake-biased.
+- **`exotic · temperate`** (Still Life special pools):
+  - Food: an off-band trophy fish, blackfish, a muskellunge oddity.
+  - Junk: minimal — an iridescent oddment.
+  - Treasure: keepsakes, commemorative decor, a rare trade good, a relic shard.
+  - Crate: moderate, keepsake-biased.
+- **`exotic · warm`**:
+  - Food: a red-grouper trophy, goldfish, a lionfish oddity.
+  - Junk: minimal — a bright curio shell.
+  - Treasure: keepsakes, bright decor, a pearl, a rare trade good.
+  - Crate: moderate, keepsake-biased.
+- **`exotic · tropical`** (mushroom-fields shore — the only real home of the shroomas):
+  - Food: brown shrooma, red shrooma, goldfish; red grouper offshore.
+  - Junk: mycelium-damp driftwood, a spore mat, a curious painted shell.
+  - Treasure: a shrooma-spore keepsake, a mushroom-island map lead, a rare pearl, a decor curio.
+  - Crate: moderate — the strangest shore in the world rewards the pilgrimage.
+
+### 4.7 Fish-outlier fix list
+
+Food fish ride Aquaculture's biome assignment; this pass is the **curation** that makes the
+grid feel right, implemented via `aquaculture:biome_tag_check` include/exclude predicates in
+the fish-table override (§11.1). The rule of thumb: **saltwater and freshwater never mix,
+tropical fish only appear `warm`+, cold-water fish only `cold`/`frozen`, and the shroomas
+live only on mushroom fields.** Each row below says where a species belongs and where it must
+be excluded when the default tags over-reach.
+
+| Species | Belongs (cells) | Remove from | Note |
+|---------|-----------------|-------------|------|
+| jellyfish | `coast`/`open_ocean`/`reef`/`deep` at `temperate`–`tropical` | all freshwater; `frozen` ocean | saltwater, warm-leaning; the classic "no jelly in a plains lake" fix |
+| lionfish (UA) | `reef`/`coast`/`open_ocean`/`deep` at `warm`–`tropical` | all freshwater; `cold`/`frozen` | tropical reef fish only |
+| red grouper | `coast`/`open_ocean`/`reef`/`deep` at `warm`–`tropical` | all freshwater; `cold`/`frozen` | warm ocean only |
+| tuna | `open_ocean`/`deep` (all bands); `coast`/`reef` inshore at `warm`+ | all freshwater; shallow `lake`/`river` | big open-water fish; not a puddle catch |
+| pacific halibut | `open_ocean`/`deep`/`coast` at `frozen`–`cold` | `warm`/`tropical`; all freshwater | cold-deep ocean |
+| atlantic halibut | `open_ocean`/`deep` at `cold`–`temperate` | `tropical`; all freshwater | cold/temperate ocean |
+| atlantic cod, atlantic herring, pollock | `coast`/`open_ocean`/`deep` at `frozen`–`temperate` | `warm`/`tropical`; all freshwater | cold/temperate ocean staples |
+| pink salmon | ocean/`coast` at `frozen`–`cold`; may run up `cold`/`frozen` `river` | `warm`/`tropical`; `lake`/`wetland` | anadromous; keep the cold-river run |
+| blackfish | `coast`/`open_ocean`/`deep` (broad, temperate-leaning) | all freshwater | general ocean fish; ocean-only |
+| brown trout, rainbow trout | `river`/`lake` at `frozen`–`cold` | `warm`/`tropical`; all saltwater | cold freshwater |
+| muskellunge | `lake`/`river` at `frozen`–`cold` | `warm`/`tropical`; all saltwater | cold-lake predator |
+| arapaima, tambaqui, piranha | `river`/`wetland`/`lake` at `tropical` (jungle) | all saltwater; `temperate`–`frozen`; plains `lake` | jungle freshwater only |
+| bayad, boulti, capitaine, synodontis | `river`/`wetland` at `warm` (savanna) | all saltwater; `cold`/`frozen`; temperate plains | warm savanna rivers |
+| catfish, gar | `wetland`/`river` at `temperate`–`tropical`; `warm` `lake` | all saltwater; `cold`/`frozen`; open temperate `lake` | warm swamp/river bottom fish |
+| carp, bluegill, perch, smallmouth bass, pike (UA), minnow | temperate freshwater (`river`/`lake`/`wetland`) | all saltwater | staples; minnow is fine broadly as tiny bycatch |
+| goldfish | `warm`/`tropical` still fresh (`lake`, brackish `coast`/`reef` lagoon) | `cold`/`frozen`; open ocean | warm still water |
+| brown shrooma, red shrooma | `exotic · tropical` only (mushroom fields) | **everywhere else** | mushroom-island exclusive; never a normal catch |
+| vanilla pufferfish, tropical fish, squid | (out of the fish pool for New Haven cells) | **all freshwater and all `cold`/`frozen` cells** | the literal "no pufferfish in a plains lake" fix; keep only in `warm`/`tropical` saltwater if surfaced at all |
+
+The **fish-pool gate** (§4, "irrelevant water rolls mostly junk/algae/tiny catches") still
+applies on top of this table: a puddle in any cell yields the low-value tail, not the full
+regional roster.
 
 ---
 
