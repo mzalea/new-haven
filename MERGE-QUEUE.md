@@ -30,6 +30,29 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-05-loot-modifier-spike — queued 2026-07-12
+
+- Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10.2 (the loot-exclusion
+  mechanism open question), unblocking the rare-ingredient firewall (§5.2 #1). Decision: one
+  **tag-driven global loot modifier** matching the aggregate item tag `#newhaven:loot_firewall`
+  with no `loot_table_id` condition, so it strips matching stacks from *every* table
+  (vanilla/structure/archaeology/crate/future mod) and survives mod churn — per-table overrides
+  rejected. Spike confirmed NeoForge 1.21.1 ships only `neoforge:add_table` as a built-in
+  datapack GLM and no datapack-only removal, so the strip modifier needs a registered Java
+  codec; chose an in-house ~40-line `LootFirewallModifier` in `foodeffects` over the
+  third-party Loot Table Modifier mod. Lands the tag scope as `datapacks/newhaven-loot-firewall-v1/`:
+  `loot_firewall` nests `rare_fish` (11 named chef/signature fish), `trophy_fish`, and
+  `prestige_ingredient` (Meadow cheese wheel + base Vinery wines). The modifier class +
+  `global_loot_modifiers.json` + live strip-smoke are the follow-on lane. No Java in this lane.
+- Verify: `python3 -c "import json,sys; [json.load(open(f)) for f in sys.argv[1:]]" datapacks/newhaven-loot-firewall-v1/pack.mcmeta datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/rare_fish.json datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/trophy_fish.json datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/prestige_ingredient.json datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/loot_firewall.json`
+- Evidence: all 5 tag/mcmeta JSON files parse clean; all 11 `rare_fish` + 2 `trophy_fish` + 4
+  `prestige_ingredient` item IDs verified present in `sea/catalog/items.csv` / `table/catalog/items.csv`
+  (Vinery wines and Meadow cheese wheel are `block`-kind but carry item forms, so they tag cleanly).
+- Needs captain: none blocking — the `prestige_ingredient` breadth (Vinery's ~30 named reserve
+  wines, Meadow cheese-slice variants) is deliberately left to the follow-on modifier lane to
+  finalize against a live item list; fish sets are complete (the launch-critical leak vector).
+- Status: queued
+
 ### lane-07-sleep-at-dusk — queued 2026-07-12
 
 - Delivers: Lane 07 Building Atmosphere — the workstreams §07 sleep-at-dusk side-track,
