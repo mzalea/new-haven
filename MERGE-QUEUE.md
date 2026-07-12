@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-02-loot-datapack-smoke — queued 2026-07-12
+### lane-02-loot-datapack-smoke — landed 26ec613 (2026-07-12)
 
 - Delivers: Lane 02 §11.1 first-smoke loot-datapack pass — proves the
   Aquaculture fishing-loot override surface is datapack-editable before any
@@ -60,7 +60,7 @@ it outranks dispatching new spike lanes.
   fish for itself) — the step-by-step test card is in the note: override wins
   in warm vs cold water, ordinary vanilla/Aquaculture fishing intact, Neptunium
   bounty gone. Not blocking the landing (tracked diff is data + compose + note).
-- Status: queued
+- Status: landed 26ec613
 
 ### lane-02-catch-matrix — landed fce9025 (2026-07-12)  (--docs-only)
 
