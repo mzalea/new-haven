@@ -30,6 +30,31 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-02-catch-matrix — queued 2026-07-12  (--docs-only)
+
+- Delivers: Lane 02 Fishing & Oceans main authoring deliverable — the full
+  `WaterClass × ClimateBand` catch matrix. SEA_SPEC gains §4.6 (all 45 cells,
+  each with concrete Food/Junk/Treasure/Crate pools and a
+  `very-low → highest` crate-weight scale; non-occurring combos marked
+  degenerate and folded to the nearest real cell) and §4.7 (the fish-outlier
+  fix list: saltwater/freshwater never mix, tropical fish `warm`+ only,
+  cold-water fish `cold`/`frozen` only, shroomas mushroom-fields-only, plus the
+  no-plains-lake-pufferfish rule — via `aquaculture:biome_tag_check`
+  include/exclude in the §11.1 fish-table override). §0 status note updated;
+  `workstreams.md` §02 advanced Planning → Authored (docs) with board/focus/
+  next-moves pointed at the §11.1 loot-datapack smoke + §11.2 biome→cell mapping.
+  Unblocks the loot-datapack build pass.
+- Verify: `--docs-only` — the whole tracked diff is `SEA_SPEC.md`,
+  `workstreams.md`, and this queue entry, all `.md`. No code, jar, datapack
+  JSON, or runtime path touched.
+- Evidence: authoring lane; species sourced from `sea/catalog` (33 fish);
+  cells built against the four §4.5 example cells as the quality bar. No live
+  verification (docs).
+- Needs captain: none blocking. Open questions SEA_SPEC §11.2–9 deliberately
+  left open (crate-item mechanic §11.4, biome→cell mapping §11.2, tackle-as-
+  modifier §11.6) — they gate *applying* the matrix, not authoring it.
+- Status: queued
+
 ### lane-11-survival-feel-plan — queued 2026-07-12  (--docs-only)
 
 - Delivers: Lane 11 Survival Pressure — turns the pack-candidates boot pass
