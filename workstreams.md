@@ -2,6 +2,7 @@
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 >
+> 2026-07-12: Lane 02 Fishing & Oceans — authored the full catch matrix (`lane-02-catch-matrix`, --docs-only). SEA_SPEC §4.6 fills all 45 `WaterClass × ClimateBand` cells with concrete Food/Junk/Treasure/Crate pools and a `very-low → highest` crate-weight scale (deep+structure_near highest, lake very-low); non-occurring combos (frozen reef, frozen wetland) marked degenerate and folded to the nearest real cell instead of forced. §4.7 is the fish-outlier fix list — saltwater/freshwater never mix, tropical fish `warm`+ only, cold-water fish `cold`/`frozen` only, shroomas mushroom-fields-only, plus the literal no-plains-lake-pufferfish rule — implemented via `aquaculture:biome_tag_check` include/exclude in the §11.1 fish-table override. Species sourced from `sea/catalog` (33 fish); RECIPE_BOOK fish rows untouched (Lane 03 boundary). Status advanced Planning → Authored (docs). Queued in MERGE-QUEUE. Next: §11.1 first-smoke loot-datapack pass + §11.2 biome→cell mapping.
 > 2026-07-12: Lane 03 Cooking & Seasons — authored the food economy from spec skeleton to launch-real (`lane-03-cooking`, --docs-only). TABLE_SPEC §4.2 is now the concrete ten-dish launch effect map (dish → effect+duration band @ level I → exact fish-role/item gate → season → buyer), §4.3 Feast Spread concrete, §5.1 the priced demand table Lane 06 consumes as stock, §7 the concrete greenhouse-free winter loop composed with §6. RECIPE_BOOK cooking sections filled: new Farming Gates (launch crop set + Serene Seasons seasonal availability), Vineyard & Drink Inputs (Work Brew = cocoa cocktail, no coffee/tea in the set), and Staple/Non-Fish/Signature matrices reframed as locked launch sets. Effect authority lives in TABLE_SPEC, prices in §5.1, recipe shape in RECIPE_BOOK — no divergent copies. Fish rows untouched (Lane 02). Queued in MERGE-QUEUE. Datapack build is the next step, gated on the §11.2 food-component spike.
 > 2026-07-11: Lane 06 / Hearthfolk — final-sweep on `feat/hearthfolk-final-sweep`: cleared the pre-feel-pass leftovers. Butcher MarketWalk retargeted to the real `FISHING_SPOT` (Fisher fallback, NEEDS-CAPTAIN 2026-07-09 item 5 resolved); Herbalist glow-berry gather line (berrying cave vines, `CaveVines.BERRIES` regrowing mirror of the sweet-berry path, sold from `herbalist.json`, cross-arena bleed contained via `clearFloraInLeash`); Lumberjack DT boundary verified headless (mods co-load clean, `oak_sapling`/`_branch`/`oak_seed` ids bind) with the player-gated/visual fell trip escalated to NEEDS-EYES; `.lane-brief.md` gitignored. 106 JUnit + 90 GameTests green; multi-role coexistence smoke (Farmer+Butcher+Fisher, one village) RCON-verified. Queued in MERGE-QUEUE. After this, everything left on Hearthfolk is captain feel passes.
 > 2026-07-10: Lane 01 — cut old Tectonic/Terralith/Terratonic launch guidance from active docs; final seed tuning now targets the Still Life + Lithosphere stack and `zz_new_haven_still_life_tuning` overlay only.
@@ -46,7 +47,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | Lane | Status | Current Question | Next Output |
 |------|--------|------------------|-------------|
 | 01 Worldgen & Seed | Testing | final seed / spawn region | Phase 1 map review + BlueMap finalists |
-| 02 Fishing & Oceans | Planning | Aquaculture loot-injection surface | author biome catch matrix (SEA_SPEC.md) |
+| 02 Fishing & Oceans | Authored (docs) | crate-item mechanic + biome→cell mapping (SEA_SPEC §11.2/§11.4) | loot datapack smoke test (SEA_SPEC §11.1 first smoke) |
 | 03 Cooking & Seasons | Authored (docs) | food-component spike + Still Life season-mapping | build the signature datapack from the authored map (TABLE_SPEC §4.2/§5.1, RECIPE_BOOK) |
 | 04 Create Infrastructure | Planning | live smoke gate for trains, cooking automation, chunk loaders, and generated Create configs | throwaway dedicated-server boot against the recommended trim |
 | 05 Structures & Loot | Planning | ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) | spacing config pass + rare-ingredient firewall datapack |
@@ -70,7 +71,10 @@ Do not switch lanes unless the active lane is blocked, a decision is needed from
 1. Captain feel-pass on Survival Pressure: run the SURVIVAL_SPEC §6 test cards
    (Natural Charcoal → Sweety's Archaeology → Epic Fight; Gliders blocked on Lane 04)
    and resolve each into keep / cut / defer.
-2. Return to Fishing & Oceans for the Aquaculture loot-injection surface and catch matrix.
+2. Fishing & Oceans catch matrix is authored (SEA_SPEC §4.6/§4.7); next is the §11.1
+   first-smoke loot-datapack pass (override one fish entry + the Neptunium table on an
+   Aquaculture-only dedicated server) and resolving §11.2 biome→cell mapping so the grid
+   can be applied.
 3. Return to Worldgen & Seed for BlueMap approval, spawn choice, and pregen plan when the side process finishes.
 
 ## Status Words
@@ -151,7 +155,7 @@ Goal: Pick the world the server will actually live in: coherent terrain, big oce
 
 ## 02 Fishing & Oceans
 
-Status: Planning
+Status: Authored (docs)
 
 Goal: The day-one sea loop: fish, sail, dive, return with food and stories.
 
@@ -176,8 +180,8 @@ Goal: The day-one sea loop: fish, sail, dive, return with food and stories.
 
 ### Questions
 
-- Does Aquaculture 2.7.17 expose its catch tables to datapack loot injection, or is a KubeJS wrapper needed? (Gates the §4 matrix.)
-- How does a Still Life biome resolve to a `(WaterClass, ClimateBand)` cell — tags or an explicit map?
+- ~~Does Aquaculture expose its catch tables to datapack loot injection?~~ **Resolved** (SEA_SPEC §11.1): `aquaculture:gameplay/fishing/{fish,junk,neptunium}` are datapack-editable and biome-aware via `aquaculture:biome_tag_check`; ship v1 as a datapack override, add a thin catch wrapper only for the full four-table `WaterClass × ClimateBand` roll.
+- How does a Still Life biome resolve to a `(WaterClass, ClimateBand)` cell — tags or an explicit map? (SEA_SPEC §11.2; gates *applying* the now-authored §4.6 grid.)
 - Does Alex's Caves clear its boot gate on the dedicated server?
 
 ### Decisions
@@ -203,7 +207,7 @@ Goal: The day-one sea loop: fish, sail, dive, return with food and stories.
 Full detail in [SEA_SPEC.md](SEA_SPEC.md). Summary:
 
 - Fish cook directly (drop fillet step); tone down Neptunium gear.
-- Biome-by-biome catch matrix: junk/treasure/crate tables per `WaterClass × ClimateBand` cell; fix fish outliers (no plains-lake pufferfish/squid).
+- Biome-by-biome catch matrix: **authored in full** — SEA_SPEC §4.6 fills all 45 `WaterClass × ClimateBand` cells with junk/treasure/crate pools + crate-weight tiers; §4.7 is the fish-outlier fix list (no plains-lake pufferfish/squid, shroomas mushroom-only, saltwater/freshwater never mix). Datapack build now consumes these tables via the §11.1 injection surface.
 - Fish pools require plausible water-class biomes plus open-water checks; irrelevant puddles should mostly produce junk/algae/tiny catches, not full regional fish.
 - Recipes should use broad fish tags for staples, with named rare fish reserved for chef specials, quest asks, and market-board demand.
 - Small Ships recipe should be first-session reachable; favor sleep/storage/deck utility and sea-life texture over weapons or combat gates.
