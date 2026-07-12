@@ -731,8 +731,17 @@ cut.
 2. **Biome → cell mapping (resolved — see §11.2):** resolve each Still Life biome to
    `(WaterClass, ClimateBand)` via an **explicit biome-ID mapping table**, not purely
    biome tags. Full table + rationale in §11.2.
-3. **Serene Seasons band shift:** confirm SS exposes current season to
-   datapack/predicate context for the seasonal table nudge (§4.2).
+3. **Serene Seasons band shift (resolved — no native predicate):** SS 10.1.0.3
+   ships **no loot conditions or loot predicates** (jar inspection confirmed:
+   `SereneSeasons-neoforge-1.21.1-10.1.0.3.jar` contains zero `*Condition*` or
+   `*Predicate*` classes; its only data file is `loot_table/block/season_sensor.json`).
+   The seasonal band shift (§4.2) therefore **cannot** be wired via a native
+   datapack predicate from SS alone. Implementation path: read the current season at
+   catch time via `SeasonHelper.getSeasonState(level)` (SS Java API — public, in
+   `sereneseasons/api/season/SeasonHelper.class`) from either a KubeJS fishing event
+   or the thin custom catch-wrapper already called for in §11.1. The band shift
+   stays dormant until that wrapper exists; the v1 datapack-only smoke (already
+   landed) is unaffected.
 4. **Crate item mechanic:** reuse Aquaculture's crate/lockbox item, or author a custom
    right-click loot-bag item? (Affects §5.2.)
 5. **Scoped spawns without harassment:** validate that `deep`/`structure_near` spawn
