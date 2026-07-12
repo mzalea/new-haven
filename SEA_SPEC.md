@@ -728,9 +728,9 @@ cut.
    ordinary vanilla/Aquaculture fishing still works, Neptunium no longer appears, and no
    client-only mod is required. Escalate to KubeJS/custom code only after that datapack
    pass proves the baseline.
-2. **Biome → cell mapping:** how to resolve a Still Life biome to `(WaterClass,
-   ClimateBand)` — biome tags vs. an explicit mapping table. Determines how the matrix
-   is applied.
+2. **Biome → cell mapping (resolved — see §11.2):** resolve each Still Life biome to
+   `(WaterClass, ClimateBand)` via an **explicit biome-ID mapping table**, not purely
+   biome tags. Full table + rationale in §11.2.
 3. **Serene Seasons band shift:** confirm SS exposes current season to
    datapack/predicate context for the seasonal table nudge (§4.2).
 4. **Crate item mechanic:** reuse Aquaculture's crate/lockbox item, or author a custom
@@ -749,6 +749,166 @@ cut.
    actually get used and enjoyed (sea threats, naval games, festival volleys), or do
    they just sit there? Sea of Thieves nostalgia says keep; playtest decides. If they
    find no use, drop the recipes post-launch rather than pre-emptively.
+
+### 11.2 Biome → cell mapping (resolved)
+
+**Decision: an explicit biome-ID mapping table, not biome tags.** Still Life ships
+~106 non-standard biome IDs (`still_life:*`) that do not consistently carry the
+vanilla/common climate and ocean tags a tag-only resolver would rely on
+(`c:is_warm_ocean`, `minecraft:is_river`, `c:is_swamp`, etc.). A tag-driven lookup
+would leave most Still Life biomes falling through to a default cell. The datapack /
+catch wrapper (§11.1) therefore resolves a fished-in biome to `(WaterClass,
+ClimateBand)` by looking it up in the table below, keyed on the full biome ID; the
+few tag-reachable cells (`reef`, and the vanilla warm/lukewarm oceans) stay on the
+tag path. This mapping is the design record the implementation spike binds against —
+whether it ships as a JSON config the wrapper reads or as an
+`aquaculture:biome_tag_check`-style predicate set is an implementation choice, but the
+resolved `(WaterClass, ClimateBand)` for every active biome is fixed here.
+
+**Scope:** all 109 biomes present in the locked seed's `possible_biomes` scan
+(seed `424015194276`, 40k world; `seed-test/climate-424/424015194276.json`), sorted
+alphabetically with `minecraft:` biomes first, then `still_life:`. Every biome gets a
+row — land biomes resolve to `lake` + their climate band, which is valid because
+players can fish ponds and lakes inside those biomes.
+
+**WaterClass** is the biome's *dominant* fishable water body: `*_deep_ocean` → `deep`,
+`*_shallow_ocean` and `*_beach` → `coast`, `*_river` → `river`,
+`*_wetlands`/`*_marsh`/`*_swamp`/`bog`/`fen`/`mire`/`mangrove_*` and
+`flooded_grasslands`/`flooded_savanna` → `wetland`, the cave biomes → `cave`, and every
+other land biome → `lake` (the inland-still-water fallback). **ClimateBand** is derived
+from the biome's Still Life climate intent (`frozen · cold · temperate · warm ·
+tropical`); Serene Seasons shifts the band seasonally at runtime as flavor (§4.2, §11.3),
+which this static table does not encode.
+
+| biome_id | WaterClass | ClimateBand |
+|----------|-----------|-------------|
+| `minecraft:deep_dark` | `cave` | `cold` |
+| `minecraft:dripstone_caves` | `cave` | `cold` |
+| `minecraft:lush_caves` | `cave` | `warm` |
+| `still_life:alpine_heathlands` | `lake` | `temperate` |
+| `still_life:alpine_plains` | `lake` | `temperate` |
+| `still_life:alpine_tundra` | `lake` | `cold` |
+| `still_life:arctic_beach` | `coast` | `frozen` |
+| `still_life:arctic_deep_ocean` | `deep` | `frozen` |
+| `still_life:arctic_desert` | `lake` | `frozen` |
+| `still_life:arctic_desert_basin` | `lake` | `frozen` |
+| `still_life:arctic_river` | `river` | `frozen` |
+| `still_life:arctic_shallow_ocean` | `coast` | `frozen` |
+| `still_life:arctic_wetlands` | `wetland` | `frozen` |
+| `still_life:arid_beach` | `coast` | `warm` |
+| `still_life:arid_desert` | `lake` | `warm` |
+| `still_life:arid_highlands` | `lake` | `warm` |
+| `still_life:barren_arctic_desert` | `lake` | `frozen` |
+| `still_life:barren_caves` | `cave` | `cold` |
+| `still_life:barren_mediterranean_highlands` | `lake` | `warm` |
+| `still_life:barren_peaks` | `lake` | `warm` |
+| `still_life:barren_tundra` | `lake` | `cold` |
+| `still_life:birch_forest` | `lake` | `temperate` |
+| `still_life:bog` | `wetland` | `temperate` |
+| `still_life:boreal_alpine_tundra` | `lake` | `cold` |
+| `still_life:boreal_river` | `river` | `cold` |
+| `still_life:cold_barren_highlands` | `lake` | `cold` |
+| `still_life:cold_deep_ocean` | `deep` | `cold` |
+| `still_life:cold_desert` | `lake` | `cold` |
+| `still_life:cold_semi_desert` | `lake` | `cold` |
+| `still_life:cold_shallow_ocean` | `coast` | `cold` |
+| `still_life:cold_steppe` | `lake` | `cold` |
+| `still_life:cold_taiga` | `lake` | `cold` |
+| `still_life:cold_taiga_clearings` | `lake` | `cold` |
+| `still_life:cold_tundra_beach` | `coast` | `cold` |
+| `still_life:desert_river` | `river` | `warm` |
+| `still_life:desert_wetlands` | `wetland` | `warm` |
+| `still_life:dry_cold_steppe` | `lake` | `cold` |
+| `still_life:dry_tropical_highlands` | `lake` | `tropical` |
+| `still_life:evergreen_taiga` | `lake` | `cold` |
+| `still_life:fen` | `wetland` | `temperate` |
+| `still_life:flooded_grasslands` | `wetland` | `tropical` |
+| `still_life:flooded_savanna` | `wetland` | `tropical` |
+| `still_life:frozen_caves` | `cave` | `frozen` |
+| `still_life:glowing_caves` | `cave` | `temperate` |
+| `still_life:grassland_savanna` | `lake` | `warm` |
+| `still_life:haunted_depths` | `cave` | `cold` |
+| `still_life:humid_savanna` | `lake` | `tropical` |
+| `still_life:infested_tunnels` | `cave` | `temperate` |
+| `still_life:larch_woodlands` | `lake` | `cold` |
+| `still_life:lush_tundra` | `lake` | `frozen` |
+| `still_life:mangrove_marsh` | `wetland` | `tropical` |
+| `still_life:mediterranean_beach` | `coast` | `temperate` |
+| `still_life:mediterranean_forest` | `lake` | `temperate` |
+| `still_life:mediterranean_highlands` | `lake` | `temperate` |
+| `still_life:mediterranean_marsh` | `wetland` | `temperate` |
+| `still_life:mediterranean_river` | `river` | `temperate` |
+| `still_life:mediterranean_shrubland` | `lake` | `warm` |
+| `still_life:mediterranean_steppe` | `lake` | `warm` |
+| `still_life:mediterranean_swamp` | `wetland` | `temperate` |
+| `still_life:mediterranean_wooded_highlands` | `lake` | `temperate` |
+| `still_life:mire` | `wetland` | `temperate` |
+| `still_life:mixed_forest_steppe` | `lake` | `temperate` |
+| `still_life:monsoon_forest` | `lake` | `warm` |
+| `still_life:mushroom_caves` | `cave` | `warm` |
+| `still_life:old_growth_temperate_forest` | `lake` | `temperate` |
+| `still_life:old_growth_tropical_rainforest` | `lake` | `tropical` |
+| `still_life:pine_woods` | `lake` | `temperate` |
+| `still_life:savanna_beach` | `coast` | `warm` |
+| `still_life:savanna_highlands` | `lake` | `warm` |
+| `still_life:savanna_river` | `river` | `warm` |
+| `still_life:scorched_caves` | `cave` | `warm` |
+| `still_life:semiarid_desert` | `lake` | `warm` |
+| `still_life:shrub_steppe` | `lake` | `warm` |
+| `still_life:snowy_barren_peaks` | `lake` | `frozen` |
+| `still_life:snowy_boreal_alpine_tundra` | `lake` | `cold` |
+| `still_life:snowy_peaks` | `lake` | `frozen` |
+| `still_life:snowy_tundra` | `lake` | `frozen` |
+| `still_life:steppe_river` | `river` | `warm` |
+| `still_life:subtropical_deep_ocean` | `deep` | `warm` |
+| `still_life:subtropical_shallow_ocean` | `coast` | `warm` |
+| `still_life:taiga_beach` | `coast` | `cold` |
+| `still_life:taiga_highlands` | `lake` | `cold` |
+| `still_life:temperate_beach` | `coast` | `temperate` |
+| `still_life:temperate_deep_ocean` | `deep` | `temperate` |
+| `still_life:temperate_forest` | `lake` | `temperate` |
+| `still_life:temperate_marsh` | `wetland` | `temperate` |
+| `still_life:temperate_mixed_forest` | `lake` | `temperate` |
+| `still_life:temperate_river` | `river` | `temperate` |
+| `still_life:temperate_shallow_ocean` | `coast` | `temperate` |
+| `still_life:temperate_swamp` | `wetland` | `temperate` |
+| `still_life:tropical_beach` | `coast` | `tropical` |
+| `still_life:tropical_deep_ocean` | `deep` | `tropical` |
+| `still_life:tropical_dry_forest` | `lake` | `tropical` |
+| `still_life:tropical_highlands` | `lake` | `tropical` |
+| `still_life:tropical_rainforest` | `lake` | `tropical` |
+| `still_life:tropical_rainforest_river` | `river` | `tropical` |
+| `still_life:tropical_shallow_ocean` | `coast` | `tropical` |
+| `still_life:tropical_wetlands` | `wetland` | `tropical` |
+| `still_life:tundra_beach` | `coast` | `cold` |
+| `still_life:tundra_river` | `river` | `cold` |
+| `still_life:warm_temperate_clearings` | `lake` | `warm` |
+| `still_life:warm_temperate_river` | `river` | `warm` |
+| `still_life:warm_temperate_woodlands` | `lake` | `warm` |
+| `still_life:wooded_highlands` | `lake` | `temperate` |
+| `still_life:wooded_mediterranean_steppe` | `lake` | `warm` |
+| `still_life:wooded_savanna` | `lake` | `warm` |
+| `still_life:wooded_semiarid_desert` | `lake` | `warm` |
+| `still_life:wooded_tundra` | `lake` | `cold` |
+| `still_life:xeric_shrubland` | `lake` | `warm` |
+
+**Cave-biome convention.** The ten cave biomes above (`minecraft:deep_dark`,
+`minecraft:dripstone_caves`, `minecraft:lush_caves`, and the Still Life
+`*_caves`/`haunted_depths`/`infested_tunnels`/`scorched_caves` set) all resolve to the
+`cave` WaterClass. Their climate band is assigned by cave character rather than surface
+temperature — glaciated/eerie caves read `cold`, lush/mushroom/scorched pools read
+`warm`, and the neutral mineral caves read `temperate` — so every populated `cave · band`
+cell in §4.6 has at least one source biome. The implementation may collapse the ID list
+into the `minecraft:is_cave`-style / `deep_dark`+dripstone+lush tag checks instead of
+matching each ID individually; the table simply records the intended band per biome.
+
+**`reef` cell.** No row above resolves to `reef`. Still Life adds no explicit coral/reef
+biome, so the `reef` WaterClass is reached only through the warm-ocean biome tags
+(`c:is_warm_ocean` / `minecraft:is_warm_ocean`) applied to vanilla warm/lukewarm oceans
+by the existing loot-table predicate (§11.1) — not via this ID table. Likewise
+`open_ocean` (distance-from-land, not a distinct biome) and `exotic` (place-rarity /
+structure-adjacency) are resolved outside this table; it covers only the biome-ID-keyed
+`coast`/`deep`/`river`/`wetland`/`lake`/`cave` assignments.
 
 ## 12. Post-launch tail (parked)
 
