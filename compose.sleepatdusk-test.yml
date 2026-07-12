@@ -1,0 +1,49 @@
+# Sleep at Dusk test server — throwaway NeoForge instance with ONLY the sleepatdusk
+# jar, for exercising the dusk-settle behavior against a clean vanilla baseline
+# (full-pack compat smoke uses server/compose.yml instead). Naturalist is NOT here,
+# so the deer/duck soft-dep path is a clean no-op — verify that on the full pack.
+# World state lives in sleepatdusk-test/ (git-ignored); delete the dir for a fresh world.
+#
+#   docker compose -f compose.sleepatdusk-test.yml up -d
+#   docker compose -f compose.sleepatdusk-test.yml exec minecraft-sleepatdusk-test rcon-cli
+#
+# OFFLINE mode so a dev client can join without auth. Set OPS to your MC name
+# to get command access: OPS=YourName docker compose -f compose.sleepatdusk-test.yml up -d
+services:
+  minecraft-sleepatdusk-test:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven-sleepatdusk-test
+    restart: "no"
+    stdin_open: true
+    tty: true
+    ports:
+      # Ports pinned for this lane: game 26040, rcon 26050 (→ internal 25575).
+      # Every 255xx-260xx port belongs to a live/other test env — do not reuse.
+      - "${MC_PORT:-26040}:25565"
+      - "${RCON_HOST_PORT:-26050}:25575"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+      MEMORY: "3G"
+
+      DIFFICULTY: easy
+      GAMEMODE: survival
+      ONLINE_MODE: "false"
+      SPAWN_PROTECTION: "0"
+      ALLOW_FLIGHT: "TRUE"
+      OPS: "${OPS:-}"
+      MOTD: "Sleep at Dusk test"
+
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+      MAX_TICK_TIME: "-1"
+
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD:-password}"
+
+    volumes:
+      - ./sleepatdusk-test:/data
+      - ./sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro

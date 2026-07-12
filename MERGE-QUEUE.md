@@ -30,6 +30,33 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-07-sleep-at-dusk — queued 2026-07-12
+
+- Delivers: Lane 07 Building Atmosphere — the workstreams §07 sleep-at-dusk side-track,
+  built as `sleepatdusk/`, the fifth New Haven custom mod (Tempo pattern, mod id
+  `sleepatdusk`, ports 26040/26050). Passive animals visibly settle at dusk to sell the
+  25/5 day/night rhythm (SURVIVAL_SPEC §5.1) and tie in Naturalist's wildlife. One
+  server-side `LevelTickEvent.Post` handler: inside the configurable `[dusk_tick, dawn_tick)`
+  window it applies a `SettleGoal` (claims the MOVE/JUMP AI flags, −75% speed, holds the mob
+  within 2 blocks of where night fell) to covered passive mobs on the first settle tick per
+  day per chunk, and removes it at dawn. Covers vanilla Cow/Pig/Sheep/Chicken by `instanceof`
+  and Naturalist deer/ducks by soft-dep class-name check (loads clean without Naturalist);
+  **hostiles never touched**. `ModConfigSpec`: `enabled`, `window.dusk_tick`/`dawn_tick`,
+  per-kind booleans — **every per-kind flag defaults false**, so **vanilla-neutral** until a
+  pack opts kinds in.
+- Verify: `cd sleepatdusk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: `./dev.sh test` 10 JUnit green (pure dusk-window math incl. midnight wrap +
+  per-kind config resolution); `./dev.sh gametest` `All 4 required tests passed` (dusk sweep
+  settles a cow + skips a zombie off the live config/day-time; settle-then-wake applies and
+  clears the −75% slowdown and restores AI; hostiles + disabled kinds never covered;
+  Naturalist soft-dep is a clean no-op when absent); `./dev.sh build` assembles
+  `sleepatdusk-0.1.0.jar`.
+- Needs captain: non-blocking (vanilla-neutral defaults) — `sleepatdusk/NEEDS-CAPTAIN.md`:
+  the on/off + which-kinds launch decision, the live full-pack acceptance pass (deer/duck
+  path is only no-op-verified headless — no Naturalist in the sleepatdusk-test env), the
+  Naturalist entity class-name confirmation, and the settle feel tunables.
+- Status: queued
+
 ### lane-03-food-effects-datapack — landed dfbfe19 (2026-07-12)
 
 - Delivers: Lane 03 Cooking & Seasons — TABLE_SPEC §4.2/§4.3 signature-dish effect map

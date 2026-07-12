@@ -58,7 +58,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 04 Create Infrastructure | Planning | live smoke gate for trains, cooking automation, chunk loaders, and generated Create configs | throwaway dedicated-server boot against the recommended trim |
 | 05 Structures & Loot | Planning | ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) | spacing config pass + rare-ingredient firewall datapack |
 | 06 Multiplayer Economy | Planning | claims / shops defaults | config + rules pass |
-| 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split |
+| 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split; sleep-at-dusk micro-mod built (`sleepatdusk/`, queued) — captain on/off + kind set |
 | 08 Quests Onboarding | Planning | launch MVP quest book | first-session flow |
 | 09 Client Performance | Planning | required vs optional client mods | settings profile |
 | 10 Server Packaging | Planning | reproducible install | pack + launch checklist |
@@ -653,6 +653,20 @@ Done when: At dusk in a plains/meadow biome, vanilla cows and ≥1 Naturalist mo
            duck) are visibly settled; hostile mobs unaffected; behavior is server-driven
            with no client-specific code path needed for the trigger
 ```
+
+Built (2026-07-12, `lane-07-sleep-at-dusk`, queued): the fifth New Haven custom mod
+`sleepatdusk/` (Tempo pattern, mod id `sleepatdusk`, MC 1.21.1 / NeoForge 21.1.235,
+ports 26040/26050). One server-side `LevelTickEvent.Post` handler samples
+`level.getDayTime()`, and on the first settle tick per day per chunk applies a `SettleGoal`
+(claims the MOVE/JUMP AI flags + −75% speed, holds the mob within 2 blocks of where night
+fell) to covered passive mobs, removing it at dawn. Covers vanilla Cow/Pig/Sheep/Chicken by
+`instanceof` and Naturalist deer/ducks by soft-dep class-name check (loads clean without
+Naturalist); hostiles never touched. `ModConfigSpec` (`sleepatdusk-common.toml`): `enabled`,
+`window.dusk_tick`/`dawn_tick`, and per-kind booleans — **all per-kind flags default false**,
+so vanilla-neutral until a pack opts kinds in. 10 JUnit + 4 GameTests green; `sleepatdusk/STATUS.md`
++ `NEEDS-CAPTAIN.md`. Captain calls (non-blocking, gate turning it ON): the on/off + which-kinds
+launch decision, and the live acceptance pass on the full pack (the deer/duck path is only
+no-op-verified headless — no Naturalist in the test env).
 
 ## 08 Quests Onboarding
 
