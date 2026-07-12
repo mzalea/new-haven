@@ -353,16 +353,39 @@ fresh out-of-season crop (§2, §6.2).
 
 ## 11. Open questions & spikes
 
-1. **Native crop-death toggle:** does Serene Seasons config kill out-of-season crops,
-   or does frost-kill need the §8 datapack? (Spike before §6.2 locks. Hard pause is
-   the guaranteed fallback.)
-2. **Food-effect component surface:** confirm the 1.21.1 food-component / KubeJS path
-   for attaching effects (with probability + duration) to modded foods cleanly. (Gates
-   §4.)
-3. **Season-state exposure:** confirm Serene Seasons exposes current season to
-   recipe/predicate/command context for seasonal dishes (§4.4) and the announcement
-   datapack ([config.md](config.md) §Community systems). **Shared spike with
-   [SEA_SPEC.md](SEA_SPEC.md) §11.3 — resolve once.**
+1. **Native crop-death toggle (resolved — datapack tags control it):** SS 10.1.0.3
+   ships a native infertile/death mechanic. Out-of-season crops stop growing (infertile)
+   or die depending on the crop's tag membership. Control surface is pure datapack:
+   - `sereneseasons:unbreakable_infertile_crops` — crop stops growing but never dies;
+     add FD/Let's Do seasonal crops here to guarantee hibernate-not-die behavior.
+   - `sereneseasons:year_round_crops` — grows all year; no infertile state.
+   - `sereneseasons:<season>_crops` — season-specific growth window; out-of-season → infertile.
+   The "hard pause" fallback is therefore adding every crop to `unbreakable_infertile_crops`
+   via a datapack tag override — no Java or config flag needed. Whether the `sereneseasons-common.toml`
+   has a global "disable crop death" toggle is a nice-to-have; the tag path is the
+   guaranteed mechanism and is sufficient for §6.2.
+
+2. **Food-effect component surface (resolved — thin custom mod, same pattern as Tempo):**
+   MC 1.21.1 does not support datapack item-component patches (that feature landed in
+   MC 1.21.4). FD food effects are Java-coded in `FoodValues.class` — no datapack
+   override surface exists in 1.21.1. The clean implementation path is a thin custom mod
+   (following the Tempo/Hearthfolk pattern already in the pack) that attaches or replaces
+   the `minecraft:food` component on the target items at server startup from a JSON
+   config, with season-conditional override applied on the eat event via the SS Java API
+   (`SeasonHelper.getSeasonState(level)`). KubeJS `ItemEvents.modification` is an
+   alternative if KubeJS is added to the pack, but a thin mod is preferred to avoid
+   the KubeJS dependency and aligns with the pack's existing custom-mod idiom. **This
+   unblocks §4 — the effect map can be authored against this delivery vehicle.**
+
+3. **Season-state exposure (resolved — Java API only; shared with SEA_SPEC §11.3):**
+   SS 10.1.0.3 ships zero `*Condition*` or `*Predicate*` classes (jar-confirmed). Season
+   state is only reachable via `SeasonHelper.getSeasonState(level)` (public Java API,
+   `sereneseasons/api/season/SeasonHelper.class`). No native datapack predicate or
+   recipe condition exists. The season announcement datapack (config.md §Community
+   systems) will use a `/execute if score` against the `sereneseasons:season_sensor`
+   block output — the only datapack-reachable season signal. Seasonal dish gating (§4.4)
+   shares the thin custom mod from item 2 above; the announcement datapack resolves
+   separately via the sensor. Shared spike with SEA_SPEC §11.3: both are resolved.
 4. **Recipe book contract:** keep [RECIPE_BOOK.md](RECIPE_BOOK.md)
    aligned with SEA_SPEC's rare/`deep`/`exotic`/`cave`/`crate` cells so a hard-to-catch
    fish is also a worth-cooking gate. (Cross-lane authoring contract.)
