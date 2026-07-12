@@ -37,6 +37,8 @@ import java.util.Set;
 public final class WorldScanner {
 
     private static final int RADIUS = intEnv("SCAN_RADIUS", 5000);          // blocks
+    private static final int CENTER_X = intEnv("CENTER_X", 0);              // scan-center world X
+    private static final int CENTER_Z = intEnv("CENTER_Z", 0);             // scan-center world Z
     private static final boolean SQUARE_SCAN = "square".equalsIgnoreCase(System.getenv("SCAN_SHAPE"));
     private static final int RES = 64;               // blocks between samples
     private static final int SURFACE_QUART_Y = 16;   // y=64 in quart coords
@@ -82,22 +84,31 @@ public final class WorldScanner {
         String[][] biomeName = new String[n][n];
         boolean[][] ocean = new boolean[n][n];
         boolean[][] deepOcean = new boolean[n][n];
+        int[][] tBand = new int[n][n];        // 0..4 frozen/cold/temperate/warm/hot; -1 = unset
+        for (int[] row : tBand) java.util.Arrays.fill(row, -1);
 
         Map<String, Integer> biomeCounts = new HashMap<>();
+        Map<String, Integer> biomeColor = new HashMap<>();   // biome name -> display rgb
         int cellsInCircle = 0;
         int oceanCells = 0;
 
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
-                int bx = (i - r) * RES;
-                int bz = (j - r) * RES;
-                if (!SQUARE_SCAN && (long) bx * bx + (long) bz * bz > (long) RADIUS * RADIUS) continue;
+                int dx = (i - r) * RES;
+                int dz = (j - r) * RES;
+                if (!SQUARE_SCAN && (long) dx * dx + (long) dz * dz > (long) RADIUS * RADIUS) continue;
+                int bx = CENTER_X + dx;
+                int bz = CENTER_Z + dz;
                 Holder<Biome> biome = biomeSource.getNoiseBiome(bx >> 2, SURFACE_QUART_Y, bz >> 2, sampler);
                 String name = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
                 biomeName[i][j] = name;
+                tBand[i][j] = temperatureBand(sampler, bx >> 2, bz >> 2);
                 ocean[i][j] = biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN);
                 deepOcean[i][j] = biome.is(BiomeTags.IS_DEEP_OCEAN);
                 biomeCounts.merge(name, 1, Integer::sum);
+                if (!biomeColor.containsKey(name)) {
+                    biomeColor.put(name, displayColor(biome.value(), ocean[i][j]));
+                }
                 cellsInCircle++;
                 if (ocean[i][j]) oceanCells++;
             }
@@ -213,6 +224,14 @@ public final class WorldScanner {
                 .forEach(e -> topBiomes.addProperty(e.getKey(), round1(100.0 * e.getValue() / total)));
         out.add("top_biomes", topBiomes);
 
+        // Every biome this world CAN generate anywhere (the coverage denominator).
+        JsonArray possible = new JsonArray();
+        biomeSource.possibleBiomes().stream()
+                .map(h -> h.unwrapKey().map(k -> k.location().toString()).orElse("unknown"))
+                .distinct().sorted().forEach(possible::add);
+        out.addProperty("possible_biome_count", possible.size());
+        out.add("possible_biomes", possible);
+
         JsonObject grid = new JsonObject();
         grid.addProperty("side", n);
         grid.addProperty("legend", "space=outside,D=deep_ocean,O=ocean,C=coast,L=land");
@@ -237,12 +256,106 @@ public final class WorldScanner {
         grid.add("rows", rows);
         out.add("grid", grid);
 
+        // Climate grid: same cells, colored by temperature band (frozen..hot) split
+        // ocean/land. Lowercase = ocean band, uppercase = land band. This is the
+        // seeded temperature field the temperature.json controls drive.
+        JsonObject climate = new JsonObject();
+        climate.addProperty("side", n);
+        climate.addProperty("legend",
+                "space=outside,fcowh=ocean_frozen..hot,FCTWH=land_frozen..hot");
+        String oceanBand = "fcowh";
+        String landBand = "FCTWH";
+        JsonArray crows = new JsonArray();
+        for (int j = 0; j < n; j++) {
+            StringBuilder row = new StringBuilder(n);
+            for (int i = 0; i < n; i++) {
+                int b = tBand[i][j];
+                if (biomeName[i][j] == null || b < 0) {
+                    row.append(' ');
+                } else if (ocean[i][j]) {
+                    row.append(oceanBand.charAt(b));
+                } else {
+                    row.append(landBand.charAt(b));
+                }
+            }
+            crows.add(row.toString());
+        }
+        climate.add("rows", crows);
+        out.add("climate_grid", climate);
+
+        // Biome grid: the actual per-cell biome, each mapped to a legend char, with
+        // the char->name legend and a name->#rrggbb color map (the biome's own grass
+        // / foliage / water color). This is exactly the biome that will generate.
+        String pool = "0123456789abcdefghijklmnopqrstuvwxyz"
+                + "ABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-./:;<=>?@[]^_`{|}~";
+        List<String> names = new ArrayList<>(biomeCounts.keySet());
+        names.sort(Comparator.comparingInt((String s) -> biomeCounts.get(s)).reversed());
+        Map<String, Character> nameChar = new HashMap<>();
+        JsonObject bLegend = new JsonObject();
+        JsonObject bColors = new JsonObject();
+        for (int k = 0; k < names.size(); k++) {
+            char ch = pool.charAt(Math.min(k, pool.length() - 1));
+            nameChar.put(names.get(k), ch);
+            bLegend.addProperty(String.valueOf(ch), names.get(k));
+            bColors.addProperty(names.get(k), String.format("#%06x", biomeColor.getOrDefault(names.get(k), 0xff00ff) & 0xffffff));
+        }
+        JsonObject biomeGrid = new JsonObject();
+        biomeGrid.addProperty("side", n);
+        biomeGrid.add("legend", bLegend);
+        biomeGrid.add("colors", bColors);
+        JsonArray brows = new JsonArray();
+        for (int j = 0; j < n; j++) {
+            StringBuilder row = new StringBuilder(n);
+            for (int i = 0; i < n; i++) {
+                Character ch = biomeName[i][j] == null ? null : nameChar.get(biomeName[i][j]);
+                row.append(ch == null ? ' ' : ch);
+            }
+            brows.add(row.toString());
+        }
+        biomeGrid.add("rows", brows);
+        out.add("biome_grid", biomeGrid);
+
         Path dir = server.getServerDirectory().resolve("scan-results");
         Files.createDirectories(dir);
         Path file = dir.resolve(seed + ".json");
         Files.writeString(file, new GsonBuilder().setPrettyPrinting().create().toJson(out));
 
         System.out.println("SCANNER_COMPLETE:" + seed);
+    }
+
+    /**
+     * The biome's own display color: water color for ocean cells, else the grass
+     * override, else foliage override, else a temperature-derived green/tan so
+     * land biomes without overrides still read sensibly.
+     */
+    private static int displayColor(Biome biome, boolean isOcean) {
+        var fx = biome.getSpecialEffects();
+        if (isOcean) return fx.getWaterColor();
+        return fx.getGrassColorOverride()
+                .orElseGet(() -> fx.getFoliageColorOverride()
+                        .orElseGet(() -> landFallback(biome.getBaseTemperature())));
+    }
+
+    /** Rough green→tan→arid ramp for land biomes that define no grass/foliage color. */
+    private static int landFallback(float baseTemp) {
+        if (baseTemp < 0.15f) return 0x8fb87a;   // cool green
+        if (baseTemp < 0.5f)  return 0x91bd59;   // temperate green
+        if (baseTemp < 0.9f)  return 0xbfb755;   // dry grass
+        return 0xd9a04b;                          // arid tan
+    }
+
+    /**
+     * Temperature band 0..4 (frozen/cold/temperate/warm/hot) from the climate
+     * sampler at quart coords, using vanilla's temperature-parameter cut points.
+     */
+    private static int temperatureBand(Climate.Sampler sampler, int quartX, int quartZ) {
+        Climate.TargetPoint tp = sampler.sample(quartX, SURFACE_QUART_Y, quartZ);
+        double t = Climate.unquantizeCoord(tp.temperature());
+        if (t < -0.45) return 0;
+        if (t < -0.15) return 1;
+        if (t < 0.2) return 2;
+        if (t < 0.55) return 3;
+        return 4;
     }
 
     /** Euclidean block distance from grid cell (i,j) to the origin cell (r,r). */

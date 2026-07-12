@@ -22,6 +22,7 @@ compose() {
   local slot="$1"; shift
   sudo env SLOT="$slot" SEED="${SEED:-}" \
     SCAN_RADIUS="${SCAN_RADIUS:-10000}" SCAN_SHAPE="${SCAN_SHAPE:-square}" \
+    CENTER_X="${CENTER_X:-0}" CENTER_Z="${CENTER_Z:-0}" \
     MC_PORT=$((25700 + slot)) RCON_HOST_PORT=$((25710 + slot)) \
     docker compose -p "new-haven-still-life-seed-slot${slot}" -f "$COMPOSE_FILE" "$@"
 }
