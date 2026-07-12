@@ -30,6 +30,31 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-11-survival-feel-plan — queued 2026-07-12  (--docs-only)
+
+- Delivers: Lane 11 Survival Pressure — turns the pack-candidates boot pass
+  (all four "Keep testing" candidates co-load to Done) into a concrete captain
+  feel-test agenda. New `SURVIVAL_SPEC.md` §6 Feel-Test Plan: priority order
+  (Natural Charcoal → Sweety's Archaeology → Epic Fight; Gliders last, blocked on
+  Lane 04 travel hierarchy), a per-candidate test card each (config step to
+  isolate the mod safely + the 2–3 questions the pass must answer + the single
+  cut-trigger observation, cited to the §1 cozy/loop/server gates and §5
+  guardrails), and a §6.5 note surfacing the Fish-of-Thieves → Cloth Config
+  cross-lane dependency the boot found. Pack-level Smoke Test Checklist renumbered
+  §6→§7. `workstreams.md` §11 moved Planning→Testing (boot done, feel pass is the
+  remaining work) + Status Board / Current Focus / Next Three Moves updated.
+  Authors no decisions — only surfaces the open questions for the captain's play
+  pass.
+- Verify: `--docs-only` — the whole tracked diff is `SURVIVAL_SPEC.md`,
+  `workstreams.md`, and this queue entry, all `.md`. No code, no jar, no runtime
+  path touched.
+- Evidence: authoring lane; every test card cited to SURVIVAL_SPEC §1/§4/§5 and
+  `notes/pack-boot-candidates.md`. No live verification (docs).
+- Needs captain: the feel pass itself is the captain work this lane hands off —
+  run the §6 test cards and resolve each candidate keep/cut/defer. None blocks
+  this docs landing. Gliders stays blocked on Lane 04's travel-hierarchy decision.
+- Status: queued
+
 ### lane-10-pack-candidates — queued 2026-07-12  (--docs-only)
 
 - Delivers: Lane 10 Server Packaging — the deferred candidate/feel-test second
