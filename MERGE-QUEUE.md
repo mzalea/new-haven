@@ -30,6 +30,40 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-02-biome-cell-mapping — queued 2026-07-12  (--docs-only)
+
+- Delivers: Lane 02 Fishing & Oceans — resolves SEA_SPEC §11.2 from an
+  open-question stub to a complete `biome_id → (WaterClass, ClimateBand)`
+  reference table, the last gap before the §4.6 catch matrix can be *applied*.
+  Decision recorded: an **explicit biome-ID mapping table** (not biome tags),
+  because Still Life ships ~106 non-standard biome IDs that don't reliably carry
+  the vanilla/common climate + ocean tags a tag-only resolver needs. Authored a
+  row for every one of the 109 biomes in the locked seed's `possible_biomes`
+  scan (seed 424015194276, 40k; `seed-test/climate-424/424015194276.json`),
+  sorted alphabetically, `minecraft:` first then `still_life:`. WaterClass by
+  dominant fishable water body; ClimateBand by Still Life climate intent. Notes
+  cover the cave-biome band convention (10 cave biomes, band by cave character so
+  every populated `cave · band` §4.6 cell has a source biome) and why
+  `reef`/`open_ocean`/`exotic` are resolved outside this table (reef via
+  `c:is_warm_ocean` on vanilla oceans per §11.1). §11.3 SS band shift + §11.4
+  crate-item mechanic left as stubs (separate spikes). `workstreams.md` §02 log +
+  Status Board + Questions updated (mapping question marked resolved).
+- Verify: `--docs-only` — the whole tracked diff is `SEA_SPEC.md`,
+  `workstreams.md`, and this queue entry, all `.md`. No datapack JSON, no code,
+  no jar, no runtime path touched. (`.lane-brief.md` is gitignored.)
+- Evidence: authoring lane; the 109-biome list + the per-biome
+  WaterClass/ClimateBand assignment were generated from the seed scan against the
+  §4.1/§4.2 taxonomies and the brief's assignment rules, cross-checked for
+  completeness (all 109 rows present, none omitted). No live verification (docs).
+  Resulting distribution: 57 lake / 14 coast / 13 wetland / 10 river / 10 cave /
+  5 deep; 29 warm / 27 temperate / 26 cold / 14 tropical / 13 frozen.
+- Needs captain: none blocking. A handful of Still Life climate calls are
+  judgment (e.g. `barren_peaks`/`barren_mediterranean_highlands` → `warm` per the
+  brief's rule table, `dry_cold_steppe` → `cold` on the more-specific token) and
+  can be re-tuned in a feel pass without changing the table's shape. The cave
+  band assignments are convention, not thermometer.
+- Status: queued
+
 ### lane-02-loot-datapack-smoke — landed 26ec613 (2026-07-12)
 
 - Delivers: Lane 02 §11.1 first-smoke loot-datapack pass — proves the
