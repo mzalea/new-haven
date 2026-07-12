@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-02-catch-matrix — queued 2026-07-12  (--docs-only)
+### lane-02-catch-matrix — landed fce9025 (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 02 Fishing & Oceans main authoring deliverable — the full
   `WaterClass × ClimateBand` catch matrix. SEA_SPEC gains §4.6 (all 45 cells,
@@ -53,9 +53,9 @@ it outranks dispatching new spike lanes.
 - Needs captain: none blocking. Open questions SEA_SPEC §11.2–9 deliberately
   left open (crate-item mechanic §11.4, biome→cell mapping §11.2, tackle-as-
   modifier §11.6) — they gate *applying* the matrix, not authoring it.
-- Status: queued
+- Status: landed fce9025
 
-### lane-11-survival-feel-plan — queued 2026-07-12  (--docs-only)
+### lane-11-survival-feel-plan — landed b26347c (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 11 Survival Pressure — turns the pack-candidates boot pass
   (all four "Keep testing" candidates co-load to Done) into a concrete captain
@@ -78,7 +78,7 @@ it outranks dispatching new spike lanes.
 - Needs captain: the feel pass itself is the captain work this lane hands off —
   run the §6 test cards and resolve each candidate keep/cut/defer. None blocks
   this docs landing. Gliders stays blocked on Lane 04's travel-hierarchy decision.
-- Status: queued
+- Status: landed b26347c
 
 ### lane-10-pack-candidates — queued 2026-07-12  (--docs-only)
 
