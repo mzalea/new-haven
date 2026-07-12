@@ -68,11 +68,50 @@ Full assembled manifest (111 jars) is the file list in
 
 ## 3. Boot result
 
-_(filled in below as boot rounds run)_
+**CLEAN BOOT ON ROUND 1 — no bisect, no quarantine.**
+
+```
+[Server thread/INFO] [minecraft/DedicatedServer]: Done (16.605s)! For help, type "help"
+[Server thread/INFO] [minecraft/RconThread]: RCON running on 0.0.0.0:25575
+```
+
+- All **111** confirmed-core jars co-loaded in one NeoForge 21.1.235 JVM.
+- Server reached **"Done"**, generated the spawn area, and RCON answered
+  `list` (`There are 0 of a max of 20 players online`). Container `healthy`.
+- **No `ModLoadingException`, no missing-dependency constraint, no version
+  incompatibility, no crash report.** ModernFix reported "Dedicated server took
+  29.627 seconds to load" (full JVM up); MC's own `Done` timer was 16.605s.
+
+### Non-fatal noise (303 ERROR lines — characterized, all benign)
+Every ERROR is a data-parse skip, none blocks boot:
+- **294 × `[minecraft/LootDataType]`** — Create: Steam 'n' Rails (`railways`,
+  552 refs), `create_connected`, `create_dragons_plus` ship loot tables for
+  cross-mod compat track/blocks (e.g. `railways:track_tfc_acacia`,
+  `track_byg_...`, `track_twilightforest_...`) whose items only exist when
+  TFC / BYG / Twilight Forest are installed. Those mods aren't in the pack, so
+  the items are unknown registry keys and the tables are skipped. Standard
+  cross-mod compat noise, not a defect.
+- **4 × `RuntimeDistCleaner … Attempted to load class net/minecraft/client/Minecraft
+  for invalid dist DEDICATED_SERVER`** — NeoForge blocking a client-only class
+  a mod referenced on the server; caught and logged, expected for the
+  client-facing mods riding in the set (§1).
+- **2 × RecipeManager** (`fairylights:color_changing_light` width;
+  `createdeco:placard` dye ingredient shape), **2 × TagLoader**, **1 ×
+  DataMapLoader** (`modid:example` placeholder entry) — individual malformed
+  data entries the game skips. Cosmetic; can be chased in a later data pass.
+
+**Verify command (reproduce):**
+```
+cd server && docker compose -f compose.pack-boot.yml up -d
+docker logs -f new-haven-pack-boot   # watch for 'Done ('
+docker exec new-haven-pack-boot rcon-cli --port 25575 --password packboot list
+docker compose -f compose.pack-boot.yml down
+```
 
 ## 4. Quarantine log
 
-_(each entry = one captain decision line: jar, crash excerpt, suspected cause)_
+**Empty — nothing was quarantined.** The confirmed-core set booted clean on the
+first round, so no mod was moved to `server/pack/quarantine/`.
 
 ## 5. Captain decision list
 
