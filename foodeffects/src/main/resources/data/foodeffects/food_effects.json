@@ -1,1 +1,75 @@
-[]
+[
+  {
+    "item": "oceansdelight:kelp_encrusted_cod",
+    "effects": [
+      { "effect": "minecraft:water_breathing", "duration_ticks": 2400, "amplifier": 0 },
+      { "effect": "minecraft:night_vision", "duration_ticks": 2400, "amplifier": 0 }
+    ]
+  },
+  {
+    "item": "oceansdelight:cooked_stuffed_cod",
+    "effects": [
+      { "effect": "minecraft:dolphins_grace", "duration_ticks": 2400, "amplifier": 0 }
+    ]
+  },
+  {
+    "item": "farmersdelight:mushroom_rice",
+    "effects": [
+      { "effect": "minecraft:haste", "duration_ticks": 4800, "amplifier": 0 },
+      { "effect": "minecraft:night_vision", "duration_ticks": 4800, "amplifier": 0 }
+    ]
+  },
+  {
+    "item": "farmersdelight:fish_stew",
+    "saturation": 10.0,
+    "effects": [
+      { "effect": "minecraft:regeneration", "duration_ticks": 300, "amplifier": 0 }
+    ]
+  },
+  {
+    "item": "oceansdelight:fugu_roll",
+    "effects": [
+      { "effect": "minecraft:night_vision", "duration_ticks": 2400, "amplifier": 0 },
+      { "effect": "minecraft:water_breathing", "duration_ticks": 2400, "amplifier": 0 }
+    ]
+  },
+  {
+    "item": "farmersdelight:baked_cod_stew",
+    "effects": [
+      { "effect": "minecraft:fire_resistance", "duration_ticks": 4800, "amplifier": 0, "season_only": "winter" },
+      { "effect": "minecraft:regeneration", "duration_ticks": 300, "amplifier": 0, "season_only": "winter" }
+    ]
+  },
+  {
+    "item": "farmersdelight:sweet_berry_cheesecake_slice",
+    "saturation": 14.0,
+    "effects": [
+      { "effect": "minecraft:regeneration", "duration_ticks": 600, "amplifier": 0, "season_only": "summer" },
+      { "effect": "minecraft:regeneration", "duration_ticks": 600, "amplifier": 0, "season_only": "autumn" }
+    ]
+  },
+  {
+    "item": "vinery:red_wine",
+    "effects": [
+      { "effect": "minecraft:resistance", "duration_ticks": 2400, "amplifier": 0 }
+    ]
+  },
+  {
+    "item": "beachparty:cocoa_cocktail",
+    "effects": [
+      { "effect": "minecraft:haste", "duration_ticks": 2400, "amplifier": 0 }
+    ]
+  },
+  {
+    "item": "oceansdelight:cabbage_wrapped_elder_guardian",
+    "saturation": 14.0,
+    "effects": []
+  },
+  {
+    "item": "farmersdelight:stuffed_pumpkin",
+    "saturation": 10.0,
+    "effects": [
+      { "effect": "minecraft:regeneration", "duration_ticks": 4800, "amplifier": 0 }
+    ]
+  }
+]
