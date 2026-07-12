@@ -29,8 +29,8 @@ LAND_BANDS = "FCTWH"
 CLASS_BAND = {"frozen": 0, "cold": 1, "temperate": 2, "warm": 3, "desert": 4}
 LAND_CLASSES = {"temperate", "desert", "warm"}
 # with pins: match + naturalness + biome coverage; without pins: naturalness + coverage
-SCORE_VERSION = 3  # bump when the formula changes; optimizer resets stale state
-W_MATCH, W_NAT, W_COV, W_SNOW = 0.55, 0.12, 0.25, 0.08
+SCORE_VERSION = 4  # bump when the formula changes; optimizer resets stale state
+W_MATCH, W_NAT, W_COV, W_SNOW = 0.42, 0.08, 0.40, 0.10
 PIN_RADIUS = 2200          # blocks scored around each pin
 PIN_HALF_DIST = 10000      # pin weight halves every this many blocks from center
 SNOW_REACH = 12000         # blocks from center: about one day's sail

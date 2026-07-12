@@ -41,13 +41,16 @@ LEADER = OUT / "opt-leaderboard.json"
 
 # param: (lo, hi, step-stddev)
 BOUNDS = {
-    "offset":  (-0.25, 0.25, 0.05),
-    "mult":    (1.00, 1.90, 0.12),
-    "temp_xz": (0.12, 0.45, 0.05),
-    "veg_xz":  (0.06, 0.20, 0.03),
+    "offset":     (-0.25, 0.25, 0.05),
+    "mult":       (1.00, 2.20, 0.12),
+    "temp_xz":    (0.12, 0.45, 0.05),
+    "veg_offset": (-0.25, 0.25, 0.05),
+    "veg_mult":   (1.00, 2.20, 0.12),
+    "veg_xz":     (0.06, 0.20, 0.03),
 }
 STOCK_AMPS = [1.25, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
-BASELINE = {"offset": 0.08, "mult": 1.35, "temp_xz": 0.35, "veg_xz": 0.12}
+BASELINE = {"offset": 0.08, "mult": 1.35, "temp_xz": 0.35,
+            "veg_offset": 0.0, "veg_mult": 1.0, "veg_xz": 0.12}
 
 
 def clamp(name, v):
@@ -70,9 +73,11 @@ def write_overlay(p):
                        {"location": 1, "value": 1, "derivative": 0}]}}}, TSPLINE.open("w"), indent=2)
     json.dump({
         "type": "cache_2d", "argument": {"type": "minecraft:spline", "spline": {
-            "coordinate": {"type": "shifted_noise", "noise": "minecraft:vegetation",
-                           "xz_scale": round(p["veg_xz"], 4), "y_scale": 0,
-                           "shift_x": "minecraft:shift_x", "shift_y": 0, "shift_z": "minecraft:shift_z"},
+            "coordinate": {"type": "add", "argument1": round(p["veg_offset"], 4), "argument2": {
+                "type": "mul", "argument1": round(p["veg_mult"], 4), "argument2": {
+                    "type": "shifted_noise", "noise": "minecraft:vegetation",
+                    "xz_scale": round(p["veg_xz"], 4), "y_scale": 0,
+                    "shift_x": "minecraft:shift_x", "shift_y": 0, "shift_z": "minecraft:shift_z"}}},
             "points": [{"location": -1, "value": -1, "derivative": 0},
                        {"location": -1, "value": -1, "derivative": 1},
                        {"location": 1, "value": 1, "derivative": 1},
@@ -107,7 +112,7 @@ def render(scan_path, png):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-SCORE_VERSION = 3  # must match scripts/climate-score.py; stale state is archived
+SCORE_VERSION = 4  # must match scripts/climate-score.py; stale state is archived
 
 
 def load_state():
