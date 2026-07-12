@@ -29,6 +29,8 @@
 > 2026-07-11: Lane 06 / Hearthfolk — Residents built on `feat/hearthfolk-residents` (residents design §1–§4, Lane A of the day-one residents arc): persistent roster in Village SavedData, live death marking, dawn/wake census (heal / respawn-at-bed / wait-on-cure / stolen-villager release / stale-generation strip), appearance carry-over, village-overlap identity safety, FOLLOW_RANGE 96. 167 JUnit + 73 GameTests green; :25900 kill→respawn and release-at-600-blocks smokes green; live smoke caught a refreshBrain profession-flicker bug the single-tick GameTests can't see (fixed). Queued in MERGE-QUEUE. Next in arc: Lane B home pairing, Lane C brain authority.
 > 2026-07-10: Lane 06 / Hearthfolk — Butcher built on `feat/hearthfolk-butcher` (§5.1): stores-consuming conversion (`dishYield = min(rawAvailable, cookCap × seasonMult)`, conserving 1:1, both fidelities same closed form), headline raw-meat-and-fish buy faucet via the Farmer's buy machinery, 6 verified mid-tier FD dishes, hearth/market/display beats with environment-contract fallbacks. 75 JUnit + 28 GameTests green; live-verified on :25900 (sell 32 raw over real trades → budget stops at exactly 8 → cook day → dish offers). In-code stock tables port to data files when feat/hearthfolk-stock-data lands.
 > 2026-07-07: Lane 07 — deep-dive animal-mob spike: Naturalist (curated keep, savanna set disabled), Animal Feeding Trough (keep), Meadow confirmed as Lane 03. Cut list corrected (Re:Animal and Cattlestrophic both have NeoForge 1.21.1 builds — spike compat claims wrong; design-cut reasons stand). Sleep-at-dusk side-track defined.
+> 2026-07-07: Lane 09 client/server split spike — recorded a provisional side matrix, GTX 1070-class baseline, and the live-test gates Lane 10 still needs before packaging is locked.
+> 2026-07-07: Lane 09 follow-up — expanded the side matrix into packageable groups with evidence, modest-client risks, and Lane 10 notes.
 
 Loose launch lanes. Nothing is locked until its lane says **Locked**. `modlist.md` remains the planning index; this file is the operating board.
 
@@ -664,36 +666,39 @@ Goal: The server does the heavy lifting; clients render and enjoy.
 
 | Item | State | Notes |
 |------|-------|-------|
-| Sodium | Planned | required baseline |
-| Iris | Planned | shaders default off |
-| Distant Horizons | Planned | true-horizon scale |
-| ImmediatelyFast | Planned | client render speedup |
-| Entity Culling | Planned | skip off-screen entities |
-| FerriteCore / ModernFix / Noisium / Clumps | Planned | performance stack |
-| JEI / AppleSkin / Jade | Planned | basic UX |
-| Xaero maps | Planned | navigation |
+| Sodium | Recommended | required client baseline |
+| Iris | Recommended | required client install; shaders stay default off |
+| Distant Horizons | Recommended | keep in the baseline only if the server-side LOD path holds up in live testing |
+| ImmediatelyFast | Recommended | client render speedup |
+| Entity Culling | Recommended | skip off-screen entities |
+| FerriteCore / ModernFix / Noisium / Clumps | Recommended | shared performance stack; verify no startup or worldgen regressions |
+| JEI / AppleSkin / Jade | Recommended | required client UX baseline |
+| Xaero maps | Recommended | expected navigation baseline; death waypoint pairs with Lane 11 grave recovery |
 | Shader pack | Optional | lowkey, default off |
 
 ### Questions
 
 - What is required vs optional client-side?
-- Is Distant Horizons mandatory or recommended?
+- Is Distant Horizons stable enough to stay in the baseline, or should it become an add-on profile if server LOD serving or ocean play proves fragile?
 - What settings are the 1070-class baseline?
-- Which client-only atmosphere mods survive the performance pass?
+- Which atmosphere mods stay in the base install after a modest-client FPS pass, and which move to an optional client extras profile?
 
 ### Decisions
 
 | Decision | State | Reason |
 |----------|-------|--------|
-| Required client profile | Open | Pack assembly needs clear sides |
-| Recommended settings | Open | Must be written for modest hardware |
+| Required client profile | Provisional | Client baseline points at Sodium, Iris, ImmediatelyFast, Entity Culling, JEI, AppleSkin, Jade, and Xaero; this is the smallest profile that still supports the intended loop and onboarding |
+| Distant Horizons posture | Provisional | Keep it only if server-side LOD serving and low-render-distance ocean play are reliable on the target floor; otherwise move it to optional client extras |
+| Recommended settings | Provisional | 1070-class baseline is 8 GB RAM, 6-8 chunk render distance, 5-6 simulation distance, shaders off, and DH only after the no-shader baseline is stable |
 | Shader policy | Accepted | Optional, default off |
 
 ### Config Needed
 
-- Client/server side split.
-- Recommended render distance, simulation distance, DH settings.
-- Optional shader note.
+- Lane 10 side manifest: mark world/content/gameplay mods as both-sided unless a mod is purely render/UI/perf or purely server operations.
+- Required client-only baseline: Sodium, Iris, ImmediatelyFast, Entity Culling, JEI, AppleSkin, Jade, Xaero Minimap, Xaero World Map.
+- Server-only ops baseline: Chunky, ServerCore.
+- Shared baseline: Distant Horizons (pending live test), FerriteCore, ModernFix, Noisium, Clumps, Better Days, Plasmo Voice if retained, and all gameplay/content mods.
+- Recommended render distance, simulation distance, DH settings, and optional shader note.
 
 ### Smoke Test
 
@@ -701,6 +706,8 @@ Goal: The server does the heavy lifting; clients render and enjoy.
 - GTX 1070-class baseline is playable.
 - Low vanilla render distance plus DH gives the intended horizon.
 - Shaders can be ignored entirely.
+- Client can join and play normally with shaders off and without any optional atmosphere extras.
+- If DH stays in the baseline, a fresh client sees server-served distant terrain without stutter spikes or visual corruption over open ocean.
 
 ### Quest Notes
 
@@ -709,6 +716,46 @@ Goal: The server does the heavy lifting; clients render and enjoy.
 ### Notes
 
 - Performance is accessibility, not polish.
+- Provisional side split for Lane 10 packaging: client-only required = render/UI/perf helpers; optional client = shader pack and any atmosphere extras that cost noticeable FPS; server-only = operational world/server helpers; both-sided = every content, worldgen, quest, economy, and travel mod.
+- Highest-risk packaging gates are Distant Horizons beta behavior, Alex's Caves dedicated-server boot, Small Ships ARR redistribution boundaries, and any both-sided mod that looks clientish but actually syncs gameplay state.
+
+### Provisional Side Matrix
+
+Use this as Lane 10 input, not a lock. Exact sides still need pack metadata plus a dedicated-server boot and fresh-client join test.
+
+| Mod / group | Required side | Status | Evidence | Risk | Packaging note |
+|-------------|---------------|--------|----------|------|----------------|
+| Sodium | Client | Required | Render engine in `modlist.md` Performance; Lane 09 required baseline | Client-only; wrong server inclusion can classload-crash | Client pack only |
+| Iris | Client | Required | Shader loader; shaders default off but install supports optional shader profile | Shader UI can imply shaders are expected | Client pack only; ship shaders off |
+| ImmediatelyFast | Client | Required | Render speedup in Performance stack | Low risk; still verify with Sodium/Iris/DH | Client pack only |
+| Entity Culling | Client | Required | Off-screen entity render culling | Visual pop-in if aggressive | Client pack only; defaults first |
+| JEI, AppleSkin, Jade | Client | Required | Recipe/food/info UX baseline in Interface and Lane 09 | Missing them makes recipes and food values opaque | Client pack only unless mod metadata requires otherwise |
+| Xaero's Minimap, Xaero's World Map | Client | Required | Navigation baseline; death waypoint supports Lane 11 grave recovery | Minimap config/privacy and claims overlay need checking | Client pack only; include shared default config if available |
+| Shader pack | Client | Optional | Vision/config say shaders are optional, default off | GTX 1070 floor may dip near Create/harbors | Optional client extras; do not gate support on shaders |
+| AmbientSounds, Sound Physics Remastered, Cool Rain | Client | Optional pending test | Atmosphere scope asks which client-only mods stay in base | Audio CPU/noise can bother modest clients | Prefer optional extras if FPS/audio pass shows cost |
+| Not Enough Animations, Eating Animation, 3D Skin Layers, Particle Rain, Subtle Effects, Traveler's Titles | Client | Optional pending test | Visual/animation atmosphere mods; no gameplay loop ownership | Particle/animation overhead and visual clutter | Keep out of the required floor until modest-client pass |
+| ModelFix | Client | Required if retained | Rendering artifact fix under utility list | Low risk; side must be verified | Likely client pack only; verify metadata |
+| Chunky | Server | Required ops | Lane 10 pregen and config baseline move worldgen cost off clients | Running pregen is an ops step, not a client feature | Server pack / launch runbook only |
+| ServerCore | Server | Required ops | Server tick/chunk optimization in Performance stack | Config can affect tick/view behavior | Server pack only; document settings with Lane 10 |
+| No Night Skip | Server | Required if retained | Sleep/time rule, not a client rendering feature | May conflict with Better Days/season pacing | Server pack first; verify client can join without it if metadata allows |
+| Distant Horizons | Both | Provisional required; demote if fragile | Vision/config require true-horizon scale; server serves LODs | Beta behavior, ocean LOD artifacts, stutter, shader interaction | Package both only after live server LOD test; otherwise optional client extras |
+| FerriteCore, ModernFix, Noisium, Clumps | Both | Required performance | Shared performance stack in Lane 09; Noisium/Clumps affect world/server behavior | Startup/worldgen regressions; side-specific metadata varies by mod | Put in both packs unless metadata proves a narrower safe side |
+| Better Days | Both | Required | Lane 11 decision says 25/10 day and both sides; config.md repeats it | `SEASON` mode conflicts with Serene Seasons if misconfigured | Both packs; force `speedMethod = MINUTES`, never `SEASON` |
+| Plasmo Voice | Both | Optional/required if retained | Multiplayer voice policy still open in Lane 06 | Client mic UX plus server plugin/config need testing | Both packs if retained; make voice optional socially, not mechanically |
+| Tectonic, Terralith, Lithostitched, Terratonic, Climate Rivers, Biolith | Both | Required worldgen | Worldgen core defines New Haven terrain and rivers | Server boot/worldgen only is not enough if clients need registry sync | Conservative both-sided packaging; verify fresh join before narrowing |
+| Dynamic Trees, Dynamic Trees Plus, Dynamic Trees - Terralith | Both | Required world feel | Living forests replace Falling Trees and affect blocks/entities | Entity/tick cost and Terralith integration | Both packs; dedicated-server boot plus forest growth smoke |
+| Serene Seasons, Realistic Bees | Both | Required world/time | Season/farming and bee behavior affect gameplay | Season sync and crop behavior must be visible to clients | Both packs; verify season state and winter behavior |
+| Aquaculture 2, Ocean's Delight, Farmer's Delight addons, Fishing Real/Fish of Thieves/Aquaculture Delight/Unusual Fish candidates | Both | Required/candidate by lane state | Adds items, loot, foods, entities, recipes, or catch behavior | Missing client assets/registries; recipe/tag churn | Both packs for any retained item/entity/recipe mod |
+| Alex's Caves, YUNG's Better Ocean Monuments, Upgrade Aquatic, Small Ships | Both | Required/candidate by lane state | Adds world content, structures, mobs/items, vessels | Alex's Caves boot gate; Small Ships ARR no-redistribution; entity sync | Both packs; Lane 10 must respect Small Ships distribution limits |
+| Cooking for Blockheads, Let's Do: Beach Party/Meadow/Vinery, Let's Do API | Both | Required | Adds blocks/items/recipes and cooking UX | Duplicate-food bloat; API dependency misses | Both packs; lock API/version set together |
+| Structures/world content stack: YUNG's suite, Tidal Towns, Towns and Towers, Villages & Pillages, Ribbits, Repurposed Structures, Let's Do Structures, Spelunkery, Friends & Foes, Lootr | Both | Required/planned | Adds structures, blocks/items, mobs, loot behavior | Density/loot pressure and dedicated-server boot | Both packs; structure density remains Lane 05 config |
+| Decor/building stack: Supplementaries, Fairy Lights, Critters and Companions, Wearable Lanterns, Camerapture, Dusty Decorations, Sooty Chimneys, Hearth & Timber, Diagonal Walls/Windows, Macaw's, Invisible Item Frames, Storage Labels, Trash Cans | Both | Required/planned unless culled | Adds blocks/items/entities used by builds and keepsakes | Decor bloat and client asset cost | Both packs for retained content; Lane 07 may cull or move pure visual extras |
+| Aileron, Right Click Harvest, Universal Bone Meal, Jump Over Fences, Sawmill, Sophisticated Backpacks/Core, Storage Drawers, Carry On, GraveStone/Corail Tombstone, Vein Mining, Elytra Slot, Sit, Comforts, Easy Magic | Both | Required/planned | Gameplay rules, items, containers, death recovery, and interactions | Client/server desync if installed one-sided; grave water recovery needs testing | Both packs; grave mod choice still open between two NeoForge options |
+| Create and Create addons: Slice & Dice, Steam 'n' Rails, Copycats+, Create Deco, Bells & Whistles, Interiors, Central Kitchen, Railways Navigator, Connected, Power Loader | Both | Required/planned | Blocks, contraptions, trains, schedules, chunk loading | Create 6 addon compatibility; Power Loader server tick cost | Both packs; cap chunk loaders and smoke-test all addons together |
+| FTB Teams, Open Parties and Claims, Hearthfolk, FTB Quests, ExtraQuests | Both | Required/planned | Teams, claims, shops/economy, quest book state | Permissions/team sync and custom Hearthfolk maturity | Both packs; Lane 10 needs exact versions plus Hearthfolk build artifact |
+| Nature's Spirit, Regions Unexplored, Geophilic | Both | Optional add-back | Optional biome add-back tier in `modlist.md` | Biome injection complexity and season mapping cost | Do not include in launch baseline unless Lane 01 asks for them |
+| Natural Charcoal, Gliders/Hang Glider/Paragliders, Sweety's Archaeology, Epic Fight | Both | Candidate | Lane 11 candidate/experiment set | Epic Fight is heavy; Paragliders stamina conflicts with no-stamina direction; loot/travel risks | Keep out of baseline until their lane gates pass |
+| Scuba Gear, Dark Waters | Both | Deferred | Deferred in Lane 02/modlist | Port availability and sea-hostility risk | No launch packaging; revisit post-launch |
 
 ## 10 Server Packaging
 

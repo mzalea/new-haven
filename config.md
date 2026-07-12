@@ -4,6 +4,7 @@
 > 2026-07-10: Retired old Tectonic/Terralith/Terratonic worldgen guidance from active tuning; launch worldgen tuning now targets Still Life + Lithosphere through `zz_new_haven_still_life_tuning` only.
 > 2026-07-05: Added edit-log prompt; no config directive changes.
 > 2026-07-06: Updated Better Days directive to the decided 25/10 day length (SURVIVAL_SPEC §5.1); clarified the Serene Seasons conflict is the SEASON speed mode, not day length itself.
+> 2026-07-07: Lane 09 split spike — clarified the GTX 1070-class baseline profile and the Distant Horizons/shader posture Lane 10 should package against.
 
 Assembly-time directives — *how* the pack is tuned, separate from the mod index ([modlist.md](modlist.md)) and the design intent ([vision.md](vision.md)). Versions and URLs still get confirmed at packwiz time.
 
@@ -54,8 +55,10 @@ Target floor: **GTX 1070 · Skylake quad-core (i5-6600K / i7-6700K) · 16 GB RAM
 **Client (1070-class floor):**
 - Allocate **8 GB** RAM (GC sweet spot).
 - **Low vanilla render distance (6–8 chunks)** + **DH** for the far view — short native render, long LOD horizon.
-- Low simulation distance; Sodium defaults; reduced entity distance.
+- **Simulation distance 5–6**; Sodium defaults; reduced entity distance.
+- Treat the no-shader profile as the real floor: Sodium + ImmediatelyFast + Entity Culling + JEI/Jade/AppleSkin/Xaero should feel playable before any optional atmosphere extras are layered on.
 - **Shaders off by default.** Optional Sildur's Enhanced Default "Medium" @ 1080p ≈ 45–70 fps; toggle off near large Create contraptions.
+- If Distant Horizons stays in the baseline, keep the first playable profile conservative: low native render distance, default DH quality, and no assumption that shaders or extra atmosphere mods are enabled together.
 
 ## Long-distance transport
 
