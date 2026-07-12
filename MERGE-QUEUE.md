@@ -30,6 +30,26 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-03-food-effects-mod — queued 2026-07-12
+
+- Delivers: Lane 03 Cooking & Seasons — the `foodeffects/` custom mod (Tempo pattern) that
+  TABLE_SPEC §4 (dish effects), §5.1 (priced demand), §7 (winter food loop) were blocked on.
+  Attaches `minecraft:food` (nutrition/saturation) from `data/foodeffects/food_effects.json`
+  via NeoForge `ModifyDefaultComponentsEvent`, and applies season-gated potion effects on
+  `LivingEntityUseItemEvent.Finish` (season read reflectively via Serene Seasons, hearthfolk
+  soft-dep pattern). Ships the JSON as an empty array `[]` — **vanilla-neutral**; the §4
+  food-effects datapack pass (separate lane) fills it. Ports 26020/26030.
+- Verify: `cd foodeffects && ./dev.sh test && ./dev.sh gametest`
+- Evidence: `./dev.sh test` 27 JUnit green; `./dev.sh gametest` `All 2 required tests passed`
+  (ungated effect applies on eat; seasonal effect fires/skips vs live SS-absent→spring season);
+  `./dev.sh build` assembles `foodeffects-0.1.0.jar`.
+- Needs captain: non-blocking — SS wired by reflection instead of the brief's `compileOnly`
+  (no SS maven coordinate configured in-repo, no SS jar vendored; reflection is the proven
+  hearthfolk pattern). Rationale in `foodeffects/STATUS.md`. No live SS install in the
+  foodeffects-test env, so the season path is proven against SS-absent (→ spring), not a live
+  SS world.
+- Status: queued
+
 ### lane-03-crop-death-datapack — queued 2026-07-12
 
 - Delivers: Lane 03 §6.2 crop severity — `datapacks/newhaven-crops-v1/` appends launch-set
