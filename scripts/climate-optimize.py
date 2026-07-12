@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Pure-noise climate optimizer for seed 424015194276 at its locked center.
+
+Hill-climbs the GLOBAL temperature/vegetation noise params (offset, multiplier,
+temperature xz_scale, vegetation xz_scale) to maximize the preference score in
+scripts/climate-score.py against the pins saved from climate-tuner.html. The
+locked geometry (continentalness) is never touched.
+
+Each iteration writes the overlay, runs one centered scan, scores it, and keeps
+the change if it improves. State + a leaderboard persist so the loop can be
+stopped and resumed (e.g. as a systemd --user unit). The baseline overlay
+temperature/vegetation files are restored on exit.
+
+Usage: python3 scripts/climate-optimize.py --iters 30
+"""
+import argparse
+import itertools
+import json
+import os
+import random
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+SEED = "424015194276"
+CX, CZ = -15811, -2055
+OVERLAY = REPO / "server/datapacks/zz_new_haven_still_life_tuning"
+TNOISE = OVERLAY / "data/minecraft/worldgen/noise/temperature.json"
+TSPLINE = OVERLAY / "data/still_life/worldgen/density_function/temperature.json"
+VEG = OVERLAY / "data/still_life/worldgen/density_function/vegetation.json"
+RESULTS = REPO / "seed-test/climate-424"
+SLOT_RESULT = REPO / "seed-test/still-life-slot0/scan-results" / f"{SEED}.json"
+OUT = REPO / "preview-shots/worldgen-phase-1/finalists/climate-424"
+MARKERS = OUT / "markers-424.json"
+STATE = OUT / "opt-state.json"
+LEADER = OUT / "opt-leaderboard.json"
+
+# param: (lo, hi, step-stddev)
+BOUNDS = {
+    "offset":  (-0.25, 0.25, 0.05),
+    "mult":    (1.00, 1.90, 0.12),
+    "temp_xz": (0.12, 0.45, 0.05),
+    "veg_xz":  (0.06, 0.20, 0.03),
+}
+STOCK_AMPS = [1.25, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
+BASELINE = {"offset": 0.08, "mult": 1.35, "temp_xz": 0.35, "veg_xz": 0.12}
+
+
+def clamp(name, v):
+    lo, hi, _ = BOUNDS[name]
+    return max(lo, min(hi, v))
+
+
+def write_overlay(p):
+    json.dump({"amplitudes": STOCK_AMPS, "firstOctave": -13}, TNOISE.open("w"), indent=2)
+    json.dump({
+        "type": "cache_2d", "argument": {"type": "minecraft:spline", "spline": {
+            "coordinate": {"type": "add", "argument1": round(p["offset"], 4), "argument2": {
+                "type": "mul", "argument1": round(p["mult"], 4), "argument2": {
+                    "type": "shifted_noise", "noise": "minecraft:temperature",
+                    "xz_scale": round(p["temp_xz"], 4), "y_scale": 0,
+                    "shift_x": "minecraft:shift_x", "shift_y": 0, "shift_z": "minecraft:shift_z"}}},
+            "points": [{"location": -1, "value": -1, "derivative": 0},
+                       {"location": -1, "value": -1, "derivative": 1},
+                       {"location": 1, "value": 1, "derivative": 1},
+                       {"location": 1, "value": 1, "derivative": 0}]}}}, TSPLINE.open("w"), indent=2)
+    json.dump({
+        "type": "cache_2d", "argument": {"type": "minecraft:spline", "spline": {
+            "coordinate": {"type": "shifted_noise", "noise": "minecraft:vegetation",
+                           "xz_scale": round(p["veg_xz"], 4), "y_scale": 0,
+                           "shift_x": "minecraft:shift_x", "shift_y": 0, "shift_z": "minecraft:shift_z"},
+            "points": [{"location": -1, "value": -1, "derivative": 0},
+                       {"location": -1, "value": -1, "derivative": 1},
+                       {"location": 1, "value": 1, "derivative": 1},
+                       {"location": 1, "value": 1, "derivative": 0}]}}}, VEG.open("w"), indent=2)
+
+
+def run_scan():
+    env = dict(os.environ, SLOTS="1", SCAN_RADIUS="20000", SCAN_SHAPE="square",
+               CENTER_X=str(CX), CENTER_Z=str(CZ), SCAN_TIMEOUT="360",
+               RESULTS=str(RESULTS))
+    SLOT_RESULT.unlink(missing_ok=True)
+    (RESULTS / f"{SEED}.json").unlink(missing_ok=True)
+    subprocess.run(["bash", "scripts/seed-cycler-still-life.sh", "scripts/seeds-climate-424.txt"],
+                   cwd=REPO, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    got = RESULTS / f"{SEED}.json"
+    if not got.exists() and SLOT_RESULT.exists():
+        shutil.copy(SLOT_RESULT, got)
+    return got if got.exists() else None
+
+
+def score(scan_path):
+    args = [sys.executable, "scripts/climate-score.py", str(scan_path)]
+    if MARKERS.exists():
+        args += ["--markers", str(MARKERS)]
+    out = subprocess.run(args, cwd=REPO, capture_output=True, text=True)
+    return json.loads(out.stdout)
+
+
+def render(scan_path, png):
+    subprocess.run([sys.executable, "scripts/render-seed-map.py", str(scan_path), str(png),
+                    "--mode", "biome", "--scale", "2"], cwd=REPO,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def load_state():
+    if STATE.exists():
+        return json.loads(STATE.read_text())
+    return {"best_params": dict(BASELINE), "best_score": -1.0, "iters": 0}
+
+
+def perturb(p):
+    q = dict(p)
+    for name in random.sample(list(BOUNDS), k=random.randint(1, len(BOUNDS))):
+        q[name] = clamp(name, p[name] + random.gauss(0, BOUNDS[name][2]))
+    return q
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--iters", type=int, default=20,
+                    help="number of iterations; <=0 runs forever until SIGTERM/Ctrl-C")
+    args = ap.parse_args()
+
+    # SIGTERM (systemctl stop) -> clean exit so the finally block restores the overlay
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    bk = Path(tempfile.mkdtemp())
+    for f in (TNOISE, TSPLINE, VEG):
+        shutil.copy(f, bk / f.name)
+    state = load_state()
+    leader = json.loads(LEADER.read_text()) if LEADER.exists() else []
+    stale = 0
+    counter = itertools.count() if args.iters <= 0 else range(args.iters)
+    try:
+        for it in counter:
+            cand = dict(state["best_params"]) if state["best_score"] >= 0 else dict(BASELINE)
+            if state["best_score"] >= 0:
+                cand = perturb(cand) if stale < 4 else {n: clamp(n, random.uniform(BOUNDS[n][0], BOUNDS[n][1])) for n in BOUNDS}
+            write_overlay(cand)
+            scan = run_scan()
+            if not scan:
+                print(f"[{it}] scan FAILED, skipping", flush=True)
+                continue
+            sc = score(scan)
+            state["iters"] += 1
+            it_no = state["iters"]
+            # render + keep EVERY candidate so all can be browsed and ranked
+            cand_dir = OUT / "cand"
+            cand_dir.mkdir(parents=True, exist_ok=True)
+            png_rel = f"climate-424/cand/iter-{it_no:04d}.png"
+            render(scan, OUT / "cand" / f"iter-{it_no:04d}.png")
+            entry = {"iter": it_no, "params": {k: round(v, 4) for k, v in cand.items()},
+                     "score": sc["score"], "match": sc["match"], "naturalness": sc["naturalness"],
+                     "coverage": sc.get("coverage"), "biomes_present": sc.get("biomes_present"),
+                     "biomes_possible": sc.get("biomes_possible"), "png": png_rel}
+            improved = sc["score"] > state["best_score"]
+            print(f"[{it}] score={sc['score']} match={sc['match']} nat={sc['naturalness']} "
+                  f"cov={sc.get('coverage')} ({sc.get('biomes_present')}/{sc.get('biomes_possible')}) "
+                  f"{'** NEW BEST' if improved else ''} params={entry['params']}", flush=True)
+            if improved:
+                state["best_score"] = sc["score"]
+                state["best_params"] = cand
+                shutil.copy(OUT / "cand" / f"iter-{it_no:04d}.png", OUT / "opt-best.png")
+                shutil.copy(scan, RESULTS / "opt-best.json")
+                stale = 0
+            else:
+                stale += 1
+            leader.append(entry)
+            leader = sorted(leader, key=lambda e: -e["score"])[:300]
+            STATE.write_text(json.dumps(state, indent=2))
+            LEADER.write_text(json.dumps(leader, indent=2))
+    finally:
+        for f in (TNOISE, TSPLINE, VEG):
+            shutil.copy(bk / f.name, f)
+        shutil.rmtree(bk, ignore_errors=True)
+        print(f"[done] best_score={state['best_score']} best_params={state['best_params']} "
+              f"(overlay restored)", flush=True)
+
+
+if __name__ == "__main__":
+    main()

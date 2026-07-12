@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Score a climate scan against preference pins + a naturalness objective.
+
+Reads a scanner JSON (with climate_grid) and a markers file, prints a JSON
+score. Used by the pure-noise optimizer loop to rank parameter combinations.
+
+  score = W_MATCH * mean_pin_match + W_NAT * naturalness      (0..1)
+
+- pin match: cells near each pin that sit in the pin's target temperature band
+  (graded by band distance; land pins want land).
+- naturalness: penalizes single-cell speckle and knife-edge extreme adjacencies
+  (e.g. frozen touching hot), rewards coherent zones.
+"""
+import argparse
+import json
+import math
+from collections import deque
+from pathlib import Path
+
+OCEAN_BANDS = "fcowh"   # index = temperature band 0..4
+LAND_BANDS = "FCTWH"
+CLASS_BAND = {"frozen": 0, "cold": 1, "temperate": 2, "warm": 3, "desert": 4}
+LAND_CLASSES = {"temperate", "desert", "warm"}
+# with pins: match + naturalness + biome coverage; without pins: naturalness + coverage
+W_MATCH, W_NAT, W_COV = 0.5, 0.25, 0.25
+PIN_RADIUS = 2200          # blocks scored around each pin
+
+
+def load_grid(scan_path):
+    d = json.loads(Path(scan_path).read_text())
+    cg = d["climate_grid"]
+    rows = cg["rows"]
+    n = cg["side"]
+    res = d.get("resolution", 64)
+    # band[j][i] in 0..4, is_land[j][i], or None outside
+    band = [[None] * n for _ in range(n)]
+    land = [[False] * n for _ in range(n)]
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ch == " ":
+                continue
+            if ch in LAND_BANDS:
+                band[j][i] = LAND_BANDS.index(ch); land[j][i] = True
+            elif ch in OCEAN_BANDS:
+                band[j][i] = OCEAN_BANDS.index(ch)
+    return band, land, n, res
+
+
+def cell_of(world, center, res, n):
+    """World coord -> grid index along one axis (i for x, j for z)."""
+    r = n // 2
+    return int(round((world - center) / res)) + r
+
+
+def pin_match(band, land, n, res, center, markers):
+    if not markers:
+        return None, []
+    r = n // 2
+    rad_cells = max(1, int(PIN_RADIUS / res))
+    per = []
+    for m in markers:
+        ci = cell_of(m["x"], center["x"], res, n)
+        cj = cell_of(m["z"], center["z"], res, n)
+        target = CLASS_BAND.get(m["class"], 2)
+        want_land = m["class"] in LAND_CLASSES
+        tot = w = 0.0
+        for dj in range(-rad_cells, rad_cells + 1):
+            for di in range(-rad_cells, rad_cells + 1):
+                i, j = ci + di, cj + dj
+                if i < 0 or j < 0 or i >= n or j >= n or band[j][i] is None:
+                    continue
+                if di * di + dj * dj > rad_cells * rad_cells:
+                    continue
+                b = band[j][i]
+                s = max(0.0, 1.0 - abs(b - target) / 2.0)
+                if want_land and not land[j][i]:
+                    s *= 0.4
+                if (not want_land) and land[j][i]:
+                    s *= 0.7
+                tot += s; w += 1.0
+        frac = (tot / w) if w else 0.0
+        per.append({"class": m["class"], "x": m["x"], "z": m["z"], "match": round(frac, 3)})
+    return sum(p["match"] for p in per) / len(per), per
+
+
+def naturalness(band, land, n):
+    # 1) knife-edge penalty: fraction of adjacent land pairs with |db| >= 3
+    harsh = pairs = 0
+    for j in range(n):
+        for i in range(n):
+            if band[j][i] is None:
+                continue
+            for di, dj in ((1, 0), (0, 1)):
+                i2, j2 = i + di, j + dj
+                if i2 >= n or j2 >= n or band[j2][i2] is None:
+                    continue
+                pairs += 1
+                if abs(band[j][i] - band[j2][i2]) >= 3:
+                    harsh += 1
+    harsh_pen = (harsh / pairs) if pairs else 0.0
+    # 2) speckle penalty: fraction of cells in tiny (<12-cell) same-band blobs
+    seen = [[False] * n for _ in range(n)]
+    speckle = total = 0
+    for j in range(n):
+        for i in range(n):
+            if band[j][i] is None or seen[j][i]:
+                continue
+            b = band[j][i]
+            q = deque([(i, j)]); seen[j][i] = True; cells = []
+            while q:
+                x, y = q.popleft(); cells.append((x, y))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    x2, y2 = x + dx, y + dy
+                    if 0 <= x2 < n and 0 <= y2 < n and not seen[y2][x2] \
+                            and band[y2][x2] == b:
+                        seen[y2][x2] = True; q.append((x2, y2))
+            total += len(cells)
+            if len(cells) < 12:
+                speckle += len(cells)
+    speckle_pen = (speckle / total) if total else 0.0
+    nat = 1.0 - 0.6 * harsh_pen - 0.8 * speckle_pen
+    return max(0.0, nat), round(harsh_pen, 3), round(speckle_pen, 3)
+
+
+def coverage(d):
+    """Fraction of the world's possible biomes that appear in this window."""
+    possible = d.get("possible_biomes") or []
+    total = len(possible) or d.get("possible_biome_count", 0)
+    seen = set(d.get("biome_grid", {}).get("legend", {}).values())
+    present = len(seen & set(possible)) if possible else len(seen)
+    frac = (present / total) if total else 0.0
+    missing = sorted(set(possible) - seen)
+    return frac, present, total, missing
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("scan_json")
+    ap.add_argument("--markers", default="")
+    args = ap.parse_args()
+
+    band, land, n, res = load_grid(args.scan_json)
+    d = json.loads(Path(args.scan_json).read_text())
+    center = {"x": 0, "z": 0}
+    markers = []
+    if args.markers and Path(args.markers).exists():
+        mk = json.loads(Path(args.markers).read_text())
+        markers = mk.get("markers", [])
+        center = mk.get("center", center)
+
+    mean_match, per = pin_match(band, land, n, res, center, markers)
+    nat, harsh, speckle = naturalness(band, land, n)
+    cov, present, total, missing = coverage(d)
+    if mean_match is None:
+        score = 0.5 * nat + 0.5 * cov
+    else:
+        score = W_MATCH * mean_match + W_NAT * nat + W_COV * cov
+    print(json.dumps({
+        "score": round(score, 4),
+        "match": None if mean_match is None else round(mean_match, 4),
+        "naturalness": round(nat, 4),
+        "coverage": round(cov, 4),
+        "biomes_present": present, "biomes_possible": total,
+        "missing_count": len(missing),
+        "harsh_pen": harsh, "speckle_pen": speckle,
+        "per_marker": per,
+        "missing_biomes": missing,
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()
