@@ -2,6 +2,7 @@
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 >
+> 2026-07-11: Lane 06 / Hearthfolk — final-sweep on `feat/hearthfolk-final-sweep`: cleared the pre-feel-pass leftovers. Butcher MarketWalk retargeted to the real `FISHING_SPOT` (Fisher fallback, NEEDS-CAPTAIN 2026-07-09 item 5 resolved); Herbalist glow-berry gather line (berrying cave vines, `CaveVines.BERRIES` regrowing mirror of the sweet-berry path, sold from `herbalist.json`, cross-arena bleed contained via `clearFloraInLeash`); Lumberjack DT boundary verified headless (mods co-load clean, `oak_sapling`/`_branch`/`oak_seed` ids bind) with the player-gated/visual fell trip escalated to NEEDS-EYES; `.lane-brief.md` gitignored. 106 JUnit + 90 GameTests green; multi-role coexistence smoke (Farmer+Butcher+Fisher, one village) RCON-verified. Queued in MERGE-QUEUE. After this, everything left on Hearthfolk is captain feel passes.
 > 2026-07-10: Lane 01 — cut old Tectonic/Terralith/Terratonic launch guidance from active docs; final seed tuning now targets the Still Life + Lithosphere stack and `zz_new_haven_still_life_tuning` overlay only.
 > 2026-07-05: Marked Worldgen & Seed as background-running and moved active focus to Fishing & Oceans.
 > 2026-07-06: Updated Worldgen & Seed to use lightweight Phase 1 map previews before BlueMap finalists.

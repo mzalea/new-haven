@@ -283,8 +283,10 @@ seasonMult)`; no raw input → no dishes.
   pins the file's rows to the ported numbers, and a GameTest proves the
   tables arrive through the real datapack reload.
 - **Beats** (`role/butcher/ButcherTheater` + `ButcherDriver`, FisherDriver
-  pattern) — dawn `MarketWalk` (to the Fisher, else the Farmer, alternating
-  by day parity; else meeting point; else skip and start the hearth early),
+  pattern) — dawn `MarketWalk` (to the Fisher's real `FISHING_SPOT`, falling
+  back to the Fisher himself when no spot qualifies; else the Farmer,
+  alternating by day parity; else meeting point; else skip and start the hearth
+  early),
   morning/afternoon `HearthLoop` (stand at the claimed smoker: swings, cosy
   smoke, smoker sizzle with per-villager jitter, raw-in/cooked-out held-item
   honesty from what the stores actually hold, one conversion per ~400t
@@ -362,11 +364,15 @@ at the stump. Proves the Day Trip chassis and DT integration.
   no-op on a vanilla log** — the §4.3.4 fallback acceptance, held-item axe-out +
   clean release, plant round no-op without DT). All 46 GameTests green.
 - **DT verification boundary** — the moddev GameTest runtime ships **no DT**, so
-  the headless tests cover everything DT-independent (above). The real
-  plant-grow-fell-replant round-trip is verified on the live **:25900** server
-  that runs the actual DT 1.7.2 jar; this is deliberate — adding modded content
-  jars to the moddev runtime is out of scope and risky. Same posture the Butcher
-  took for FD/Aquaculture dish ids.
+  the headless tests cover everything DT-independent (above). Against the real
+  DT jar, verified headless on a throwaway server (2026-07-11): the three mods
+  co-load clean and the ids `DynamicTrees.java` binds resolve
+  (`dynamictrees:oak_sapling`/`_branch`/`oak_seed`), so the integration binds.
+  The live plant-grow-fell-replant round-trip and the axe→log in-hand swap are
+  player-gated and visual — escalated to NEEDS-EYES (runbook there), pending a
+  DT-bearing server + a real client. Adding modded content jars to the moddev
+  runtime stays out of scope. Same posture the Butcher took for FD/Aquaculture
+  dish ids.
 - **Pack generates DT trees, not vanilla** (verified in
   `server/data/config/dynamictrees-server.toml` + `-common.toml`):
   `worldGen = true` (worldgen produces Dynamic Trees instead of vanilla) and
@@ -485,14 +491,17 @@ convenience tier only, **never combat power** (Law 5). MVP standing beats,
 mixin-free, predominantly server-side:
 
 - `data/hearthfolk/stock_tables/herbalist.json` — data-driven: sells
-  night-vision + water-breathing potions (the named launch dive rewards) and
-  `minecraft:sweet_berries`. Buys nothing (pure producer).
+  night-vision + water-breathing potions (the named launch dive rewards),
+  `minecraft:sweet_berries`, and `minecraft:glow_berries` (the cave-vine
+  gather). Buys nothing (pure producer).
 - `role/herbalist/HerbalistFlora` — the world scan (mirror of `FarmlandSurvey` /
-  `LocateFishingSpot`): pickable sweet-berry bushes (age ≥ 2, the regrowing
-  target) and `minecraft:flowers` stops, plus a capped capacity count for the
-  §3.5 asleep survey. A village with no bushes and no flowers scans empty →
-  production honestly zero. `pickBush` drops a ripe bush to age 1 (berries gone,
-  plant intact, regrows) and only credits when it was still ripe on arrival.
+  `LocateFishingSpot`): pickable sweet-berry bushes (age ≥ 2), berrying cave
+  vines (`CaveVines.BERRIES`, the cave-pack second regrowing target), and
+  `minecraft:flowers` stops, plus a capped capacity count for the §3.5 asleep
+  survey. A village with no flora scans empty → production honestly zero.
+  `pickBush` drops a ripe bush to age 1 and `pickVine` flips `BERRIES` false
+  (both leave the plant intact to regrow), each crediting only when it was still
+  ripe on arrival.
 - `role/herbalist/HerbalistPlan` + `HerbalistWork` — pure decision + math:
   DAWN berry round (3–5 stops), MORNING + AFTERNOON brew bands, one
   flora-gated batch credited per work band; `resolveAsleepDays` is the
@@ -519,14 +528,15 @@ mixin-free, predominantly server-side:
   skip, brew credits stores, no-flora brews nothing, night-vision offer serves
   and trades back with the store id intact, potion store-id round-trip). Full
   suite green: 61 GameTests after merging current main.
-- **Deferred — glow-berry gather line.** The pack is cave-heavy (Alex's Caves,
-  Spelunkery) and behaviors §3.6 flags glow berries as a candidate, so a second
-  regrowing target (berrying cave vines, `CaveVines.BERRIES` → false on pick,
-  the vine intact and re-berrying) is warranted and its production shape is a
-  clean mirror of the sweet-berry path. Held back because the only honest test
-  places a persistent cave vine that bleeds across the radius-48 GameTest
-  arenas into the exact-zero `noFloraBrewsNothing` assertion — the cross-arena
-  isolation debt noted below. Land it together with a test-only leash bound.
+- **Glow-berry gather line — built (2026-07-11).** The second regrowing target
+  for this cave-heavy pack (Alex's Caves, Spelunkery), behaviors §3.6: berrying
+  cave vines join the dawn round as a `Stop.Kind.VINE`, `HerbalistFlora.pickVine`
+  flips `CaveVines.BERRIES` false (vine intact, re-berries on its own tick),
+  `HerbalistWork.depositGlowBerries` banks `minecraft:glow_berries` — a clean
+  mirror of the sweet-berry path. The cross-arena bleed was contained by
+  extending the test's `clearFloraInLeash` precondition (residents merge
+  pattern) to also drain cave vines, so the exact-zero `noFloraBrewsNothing`
+  assertion stays honest. GameTested (`berryRoundPicksGlowBerriesAndVineStays`).
 
 ## Residents — built (persistent village cast, residents design §1–§4)
 
@@ -680,6 +690,18 @@ mixin-free, predominantly server-side:
 - **Not this lane** — house/structure concept, brain schedules (Lane C),
   consequence layer.
 
+## Multi-role coexistence smoke — verified (2026-07-11)
+
+Farmer + Butcher + Fisher summoned into one village on a throwaway server
+(hearthfolk jar; RCON): a single village record (HAMLET, one treasury 16, one
+shared `buyBudget` 8) enrolled all three as residents. The Butcher cook day
+converted 16 cod → 8 dishes at the spring cap with `stores.total()` conserved at
+16 (8 cod + 4 baked_cod_stew + 4 fish_stew); offers rebuilt from stores (cod
+sell at scarcity price — the FD dish items don't render as offers on an FD-less
+jar, exactly as documented). The Fisher degraded honestly (no water in the test
+pocket → catch zero). Census healed a mis-placed (suffocated) farmer to gen-2.
+The three roles' economies coexist on one ledger without interference.
+
 ## Brain authority — built (residents design §Lane C)
 
 Roled villagers run OUR day, not vanilla's — deterministic choreography, part
@@ -739,9 +761,15 @@ of the day-one bar. Mixin-free, first-class Brain API, no makeBrain rewrite.
 
 ## Next up (resume here)
 
-1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:
-   confirm sapling placement grows, a mature trunk fells to inventory logs, the
-   axe→log swap reads, and the stump replants. Then the captain feel pass.
+1. **Lumberjack fell trip — DT boundary verified headless, fell trip → NEEDS-EYES
+   (2026-07-11).** On a throwaway DT server (hearthfolk + dynamictrees-1.7.2 +
+   DynamicTreesPlus-1.3.2, NeoForge 21.1.235) the three mods co-load clean and
+   the exact ids `DynamicTrees.java` binds all resolve
+   (`dynamictrees:oak_sapling`/`_branch`/`oak_seed`) — the integration binds, not
+   a silent no-op. The plant→grow→fell→replant round-trip and the axe→log
+   in-hand swap are player-gated (`LumberjackDriver` needs a client within 128,
+   no RCON force command) and visual, so they're escalated to NEEDS-EYES with the
+   DT-server runbook. Then the captain feel pass.
 2. **WORK theater — visual beats** (Farmer) — walk/tend/fireside pathfinding.
    Needs real-client morning pass; currently rides vanilla farmer AI.
 3. **Acceptance needing a client** — farmer visibly tends/walks/deposits; works

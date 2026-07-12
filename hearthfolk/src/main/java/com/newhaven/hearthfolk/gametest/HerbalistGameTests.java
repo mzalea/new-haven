@@ -28,6 +28,7 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -52,7 +53,9 @@ public class HerbalistGameTests {
      * the neighbors) varies with class-scan order. The test owns its
      * precondition instead of assuming isolation: sweep the same bounds
      * {@code HerbalistFlora.scan} reads (center ± radius, y ± 16) and clear
-     * anything that would count.
+     * anything that would count — bushes, flowers, and the berrying cave vines
+     * the glow-berry test plants (they persist and would bleed into a neighbor's
+     * exact-zero assertion otherwise).
      */
     private static void clearFloraInLeash(ServerLevel level, Village village) {
         BlockPos center = village.center();
@@ -65,7 +68,8 @@ public class HerbalistGameTests {
                 for (int y = minY; y <= maxY; y++) {
                     mutable.set(x, y, z);
                     BlockState state = level.getBlockState(mutable);
-                    if (state.is(Blocks.SWEET_BERRY_BUSH) || state.is(BlockTags.FLOWERS)) {
+                    if (state.is(Blocks.SWEET_BERRY_BUSH) || state.is(BlockTags.FLOWERS)
+                            || state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT)) {
                         level.setBlockAndUpdate(mutable.immutable(), Blocks.AIR.defaultBlockState());
                     }
                 }
@@ -92,6 +96,14 @@ public class HerbalistGameTests {
     private static BlockPos ripeBush(GameTestHelper helper, int x, int y, int z) {
         helper.setBlock(new BlockPos(x, y, z),
                 Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3));
+        return new BlockPos(x, y, z);
+    }
+
+    /** Hang a berrying cave vine under a stone ceiling (so it survives the block update). */
+    private static BlockPos berryingVine(GameTestHelper helper, int x, int y, int z) {
+        helper.setBlock(new BlockPos(x, y + 1, z), Blocks.STONE);
+        helper.setBlock(new BlockPos(x, y, z),
+                Blocks.CAVE_VINES.defaultBlockState().setValue(CaveVines.BERRIES, true));
         return new BlockPos(x, y, z);
     }
 
@@ -140,6 +152,47 @@ public class HerbalistGameTests {
                 HerbalistFlora.PICKED_AGE, "picked bush age");
         helper.assertValueEqual(village.stores().count(HerbalistWork.SWEET_BERRIES),
                 HerbalistWork.BERRIES_PER_BUSH, "berries banked");
+        helper.assertValueEqual(village.economy().foodStock(), village.stores().total(),
+                "ledger aggregate drifted from the per-item stores");
+        helper.succeed();
+    }
+
+    /**
+     * §5.3.1 second regrowing target: the round picks a berrying cave vine for
+     * real — glow berries banked, {@code CaveVines.BERRIES} flipped false, the
+     * vine block still there to re-berry (a clean mirror of the bush path).
+     */
+    @GameTest(template = "arena")
+    public void berryRoundPicksGlowBerriesAndVineStays(GameTestHelper helper) {
+        VillageRegistry.get(helper.getLevel()).reset();
+        ServerLevel level = helper.getLevel();
+        Villager h = herbalist(helper, 4, 1, 4);
+        RoleInstaller.install(level, h);
+        Village village = VillageRegistry.get(level)
+                .findContaining(h.blockPosition()).orElseThrow();
+        // Own the leash precondition: only this arena's vine is the round target.
+        clearFloraInLeash(level, village);
+        BlockPos vine = berryingVine(helper, 4, 1, 5);
+        BlockPos absVine = helper.absolutePos(vine);
+
+        HerbalistTheater theater = new HerbalistTheater();
+        theater.rollDay(0);
+        helper.assertTrue(theater.hasBerryTargets(level, village),
+                "berrying cave vine not found as a round target");
+        boolean picked = false;
+        for (int i = 0; i < 20 && !theater.roundDone(); i++) {
+            picked |= theater.tickBerryRound(level, h, village, 10);
+        }
+        helper.assertTrue(picked, "round never picked the berrying vine");
+        helper.assertTrue(theater.roundDone(), "round did not complete");
+
+        BlockState after = level.getBlockState(absVine);
+        helper.assertTrue(after.is(Blocks.CAVE_VINES) || after.is(Blocks.CAVE_VINES_PLANT),
+                "picking removed the vine block instead of just the berries");
+        helper.assertTrue(!after.getValue(CaveVines.BERRIES),
+                "vine still carries berries after being picked");
+        helper.assertValueEqual(village.stores().count(HerbalistWork.GLOW_BERRIES),
+                HerbalistWork.GLOW_BERRIES_PER_VINE, "glow berries banked");
         helper.assertValueEqual(village.economy().foodStock(), village.stores().total(),
                 "ledger aggregate drifted from the per-item stores");
         helper.succeed();

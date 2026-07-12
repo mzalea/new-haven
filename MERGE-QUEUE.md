@@ -30,6 +30,29 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/hearthfolk-final-sweep — queued 2026-07-11
+
+- Delivers: day-one launch readiness — clears the pre-feel-pass leftovers so
+  everything left on Hearthfolk is captain experience. (1) Butcher MarketWalk
+  retargeted from the Fisher villager to the real `FISHING_SPOT`
+  (`LocateFishingSpot.find`, Fisher fallback) — resolves NEEDS-CAPTAIN
+  2026-07-09 item 5. (2) Herbalist glow-berry gather line: berrying cave vines
+  as a second regrowing target (`pickVine` flips `CaveVines.BERRIES` false, vine
+  intact/re-berries), `depositGlowBerries`, sold from `herbalist.json` — cross-
+  arena bleed contained by extending `clearFloraInLeash` to drain cave vines.
+  (3) Lumberjack DT boundary verified headless (mods co-load clean, ids bind);
+  the player-gated/visual fell trip escalated to NEEDS-EYES with a DT-server
+  runbook. (4) `.lane-brief.md` gitignored + `git rm --cached`.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 106 JUnit green; all 90 required GameTests passed (5× for the two
+  new Butcher market tests + the glow-berry test, cross-arena determinism
+  confirmed). Multi-role coexistence smoke (Farmer+Butcher+Fisher, one village)
+  RCON-verified on a throwaway server; DT id-resolution RCON-verified against
+  dynamictrees-1.7.2.
+- Needs captain: none blocking. Escalated to NEEDS-EYES: the Lumberjack
+  fell-trip visual/behavioral pass (needs a DT-bearing server + a real client).
+- Status: queued
+
 ### feat/hearthfolk-brain-authority — queued 2026-07-11
 
 - Delivers: day-one residents arc Lane C — roled villagers run OUR day, not
@@ -56,7 +79,7 @@ it outranks dispatching new spike lanes.
   unwatched runs vanilla until the next watched census. Stretch items from the
   brief (`:25900` full-day observation, per-role dusk variations, data-driven
   schedule rows) not taken — schedule is one shared shape today.
-- Status: queued
+- Status: landed 6f077f5
 
 ### feat/hearthfolk-season-override — queued 2026-07-11
 

@@ -99,6 +99,37 @@ Op yourself if needed: `OPS=<yourname> docker compose -f compose.hearthfolk-test
 - **Known risk:** medium on the held-item render (see above); low on
   particle/sound (plain server-side primitives).
 
+### Lumberjack fell-trip on the real Dynamic Trees jar — client-bound, DT boundary verified
+- **DT boundary verified headless (2026-07-11, throwaway DT server, hearthfolk +
+  dynamictrees-1.7.2 + DynamicTreesPlus-1.3.2 on NeoForge 21.1.235):** the three
+  mods co-load clean (DT even registers a hearthfolk tree pack), and the exact
+  registry ids `DynamicTrees.java` binds all resolve in the real jar —
+  `dynamictrees:oak_sapling` (block), `dynamictrees:oak_branch` (trunk block),
+  and `dynamictrees:oak_seed` item (summons as "Oak Acorn"). `birch`/`spruce`
+  etc. live under the `dynamictrees` namespace, which the two-namespace lookup
+  already handles (`dynamictreesplus:birch_sapling` is correctly absent). So the
+  integration binds — it will not silently no-op. Surfaced nothing to fix.
+- **Why the fell trip itself needs a client (not RCON):** `LumberjackDriver`
+  gates on a player within `WAKE_RADIUS`=128 (§3.6 hibernation bubble) and there
+  is **no `/hearthfolk lumberjack` force command** — unlike `fish`/`cook`/`work`,
+  the Day Trip has no RCON window past the proximity gate. And the default
+  `compose.hearthfolk-test.yml` mounts only the hearthfolk jar (no DT), so
+  `:25900` as shipped is a vanilla-tree world; a DT-bearing server is required.
+- **Setup:** stand up a NeoForge 1.21.1 server with the hearthfolk jar **and**
+  the DT + DTPlus jars in `mods/` (the throwaway used
+  `server/data/mods/dynamictrees-neoforge-1.21.1-1.7.2.jar` +
+  `DynamicTreesPlus-neoforge-1.21.1-1.3.2.jar`), join a stock client, and drop a
+  `fletcher`-profession villager in a village near standing DT trees. Watch a
+  spring→autumn set of days.
+- **Look for (the fell-trip day, lane brief §4.3):** at the village edge a
+  `<species>_sapling` gets placed and **grows** on DT's own random tick; a
+  mature trunk gets **felled to inventory logs** (the flood-fill clears the DT
+  branch/leaf blocks); the **axe→log swap reads** in-hand at the fell midpoint;
+  and the **stump replants**. Then the captain feel pass.
+- **Known risk:** medium — the headless boundary proves the ids bind and the
+  mods coexist, but the plant→grow→fell→replant round-trip and the held-item
+  swap are visual/temporal and only read on a live client.
+
 ### Villager-owned fishing bobber renders — pending Fisher milestone
 - **Server half:** spike done (see spec §4.2.2) — a villager owner makes vanilla
   discard the hook on tick 1, so it needs an owner-type mixin. Not built yet

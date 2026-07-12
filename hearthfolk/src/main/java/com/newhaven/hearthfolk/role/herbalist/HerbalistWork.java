@@ -21,14 +21,22 @@ public final class HerbalistWork {
 
     /** Sweet berries banked per bush actually picked (§8.2 placeholder). */
     public static final int BERRIES_PER_BUSH = 2;
+    /** Glow berries banked per cave vine actually picked (§8.2 placeholder). */
+    public static final int GLOW_BERRIES_PER_VINE = 2;
 
     public static final String SWEET_BERRIES = "minecraft:sweet_berries";
+    public static final String GLOW_BERRIES = "minecraft:glow_berries";
 
     private HerbalistWork() {}
 
     /** Credit one picked bush's berries to the stores. Honest gather production. */
     public static void depositBerries(Village village) {
         village.depositToStores(SWEET_BERRIES, BERRIES_PER_BUSH);
+    }
+
+    /** Credit one picked cave vine's glow berries to the stores. Honest gather production. */
+    public static void depositGlowBerries(Village village) {
+        village.depositToStores(GLOW_BERRIES, GLOW_BERRIES_PER_VINE);
     }
 
     /**
