@@ -30,6 +30,33 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-03-cooking — queued 2026-07-12  (--docs-only)
+
+- Delivers: Lane 03 Cooking & Seasons — moves the food economy from spec skeleton
+  to authored launch content. `TABLE_SPEC §4.2` is now the concrete ten-dish
+  launch effect map (dish → effect + duration band @ level I → exact
+  ingredient/fish-role gate → season → buyer), `§4.3` gives the Feast Spread a
+  concrete effect+gate, `§5.1` is the priced demand table Lane 06 Hearthfolk
+  consumes as stock (buy ask + dish sell price per rare ingredient, with pricing
+  invariants), and `§7` is the concrete greenhouse-free winter loop composed with
+  the §6 crop-severity pause + band shift. `RECIPE_BOOK` cooking sections filled:
+  new **Farming Gates** table (launch crop set + Serene Seasons seasonal
+  availability + gate role), Vineyard & Drink Inputs (exact item IDs, Work Brew =
+  `beachparty:cocoa_cocktail` since no coffee/tea exists), and the Staple /
+  Non-Fish / Signature matrices reframed as locked launch sets aligned to
+  TABLE_SPEC §4.2/§5.1. Unblocks Lane 08 quests + Lane 06 economy tuning.
+- Verify: `--docs-only` — the whole diff is `TABLE_SPEC.md`, `RECIPE_BOOK.md`,
+  and this queue entry. No mod code, no server, no test gate (docs lane).
+- Evidence: docs-only; internal consistency checked (effect authority lives in
+  TABLE_SPEC, prices in §5.1, recipe shape in RECIPE_BOOK — no divergent copies).
+  Ingredient/fish IDs cited against `table/catalog/INGREDIENTS.md` and SEA_SPEC §4
+  fish roles. Lane 02's Fish Roles / Named Fish Gates / sea rows untouched
+  (verified: no queue-diff hunk falls in those sections).
+- Needs captain: none blocking. Prices in §5.1 are launch starting points for the
+  first economy smoke; effect durations/levels await the §11 food-component spike
+  (unchanged — this lane authored the map, not the runtime numbers).
+- Status: queued
+
 ### feat/tempo-mod — queued 2026-07-12
 
 - Delivers: launch pacing / survival feel — a third New Haven custom mod
