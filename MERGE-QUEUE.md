@@ -30,6 +30,25 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/hearthfolk-robustness-spike — queued 2026-07-11  (--docs-only)
+
+- Delivers: day-one launch confidence — a thinking spike enumerating the ways a
+  live village stops working or reads as broken, verified against tested commit
+  `88d53e4`. Deliverable is the document: `notes/hearthfolk-robustness-2026-07-11.md`
+  (six failure families + perf, ranked by player-pain × likelihood, every
+  current-behavior claim cited to `class:line`) plus four rulings appended to
+  `hearthfolk/NEEDS-CAPTAIN.md`. No code changes — no fixes built (lane scope).
+- Verify: `--docs-only` (the note, the NEEDS-CAPTAIN append, and this entry are
+  the whole diff; no build/test touched).
+- Evidence: analysis-only; findings characterized against code + existing
+  GameTest/JUnit suites, not live-observed (no RCON wired in this worktree,
+  `server/` off-limits). Live-unverified items flagged in the note.
+- Needs captain: four rulings surfaced (NEEDS-CAPTAIN 2026-07-11) — Farmer
+  cold-start seeds, `doDaylightCycle`-off economy freeze, immortal census
+  resurrection, stale job-site claim. None block *this docs landing*; they gate
+  future fix lanes.
+- Status: queued
+
 ### feat/hearthfolk-season-override — queued 2026-07-11
 
 - Delivers: launch roster / data-driven economy — the generic season-override
