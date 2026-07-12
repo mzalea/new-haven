@@ -1,0 +1,48 @@
+# Tempo test server — throwaway NeoForge instance with ONLY the tempo jar, for
+# exercising the growth/aging/cooldown/gestation multipliers against a clean
+# vanilla baseline (full-pack compat smoke uses server/compose.yml instead).
+# World state lives in tempo-test/ (git-ignored); delete the dir for a fresh world.
+#
+#   docker compose -f compose.tempo-test.yml up -d
+#   docker compose -f compose.tempo-test.yml exec minecraft-tempo-test rcon-cli
+#
+# OFFLINE mode so a dev client can join without auth. Set OPS to your MC name
+# to get command access: OPS=YourName docker compose -f compose.tempo-test.yml up -d
+services:
+  minecraft-tempo-test:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven-tempo-test
+    restart: "no"
+    stdin_open: true
+    tty: true
+    ports:
+      # Ports pinned for this lane: game 26000, rcon 26010 (→ internal 25575).
+      # Every 255xx-259xx port belongs to a live/other test env — do not reuse.
+      - "${MC_PORT:-26000}:25565"
+      - "${RCON_HOST_PORT:-26010}:25575"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+      MEMORY: "3G"
+
+      DIFFICULTY: easy
+      GAMEMODE: survival
+      ONLINE_MODE: "false"
+      SPAWN_PROTECTION: "0"
+      ALLOW_FLIGHT: "TRUE"
+      OPS: "${OPS:-}"
+      MOTD: "Tempo test"
+
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+      MAX_TICK_TIME: "-1"
+
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD:-password}"
+
+    volumes:
+      - ./tempo-test:/data
+      - ./tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
