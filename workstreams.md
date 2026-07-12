@@ -18,6 +18,7 @@
 > 2026-07-06: Clarified Dynamic Trees as Lane 11's living-world foundation; Natural Regrowth is only a narrow complement if it plays cleanly with the DT stack.
 > 2026-07-06: Added day length / Better Days as a Lane 11 survival pacing lever while Lane 03 keeps season-compatibility ownership.
 > 2026-07-06: Added RECIPE_BOOK.md as the shared recipe assembly point: fish roles, farming gates, vineyards/drinks, staple meals, chef-special gates, and final recipe-book integrations.
+> 2026-07-12: Lane 05 Structures & Loot — authored STRUCTURES_SPEC.md (mirrors SEA_SPEC/TABLE_SPEC): the three-tier spacing model (settlement landmark / ocean voyage / dungeon-default) and the concrete loot-pressure contract Lane 05 owns for 02/03/06/11 — the rare-ingredient firewall (`#newhaven:rare_fish`/chef fish/prestige inputs excluded from all structure/archaeology/crate loot), currency/food caps, and the Lootr per-player-multiplier accounting. Keep/cut/defer resolved with evidence (YUNG suite replaces-vanilla → default spacing; Tidal Towns/Ribbits/additive RS → landmark spacing; Sweety's Archaeology conditional-keep on decor/lore-only loot). Escalated to §9 NEEDS-CAPTAIN: settlement spacing final lock (needs flyaround), ocean-structure numbers (chain to Small Ships travel-feel + Cartographer locate re-measure), Sweety's final keep/cut. Docs-only. Flags the Cartographer locate-cost re-measure (Hearthfolk §5.5 / NEEDS-CAPTAIN #2) once §4.2 numbers land.
 > 2026-07-06: Doc-sync pass — Better Days references updated to the decided 25/10 day (SURVIVAL_SPEC §5.1) in Lane 03; Let's Do Structures added to Lane 05 scope; modlist.md synced with lane 02/03/06/11 decisions.
 > 2026-07-06: Lane 01 — rebuilt Phase 1 seed scoring to border-scale (playable 15k ring, voyage-band islands, natural border); reranked the live gallery in place and raised the keeper bar to 88.
 > 2026-07-07: Lane 06 / Hearthfolk — fired the overnight Farmer brief on `feat/hearthfolk-farmer`: buy-offers (treasury-funded emerald faucet, §3.4/§4.1.1), the WORK deposit beat (FarmPlan-driven, hibernation-gated, §4.1.2), and §4.1 acceptance automation (farmer death, cure round-trip, wake reconcile). Smoke 21/21, 38 JUnit, GameTests compile-clean. Remaining: visual theater (real-client pass) and the live on-wake reconcile trigger, blocked on the unbuilt §3.5 environment survey — the next Farmer subsystem.
@@ -47,7 +48,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 02 Fishing & Oceans | Planning | Aquaculture loot-injection surface | author biome catch matrix (SEA_SPEC.md) |
 | 03 Cooking & Seasons | Planning | signature-food surface + Still Life season-mapping | author effect map + demand engine (TABLE_SPEC.md) |
 | 04 Create Infrastructure | Planning | live smoke gate for trains, cooking automation, chunk loaders, and generated Create configs | throwaway dedicated-server boot against the recommended trim |
-| 05 Structures & Loot | Planning | density + loot pressure | spacing config pass |
+| 05 Structures & Loot | Planning | ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) | spacing config pass + rare-ingredient firewall datapack |
 | 06 Multiplayer Economy | Planning | claims / shops defaults | config + rules pass |
 | 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split |
 | 08 Quests Onboarding | Planning | launch MVP quest book | first-session flow |
@@ -414,6 +415,10 @@ Status: Planning
 
 Goal: Settlements are landmarks you find, not clutter you wade through.
 
+Spec: [STRUCTURES_SPEC.md](STRUCTURES_SPEC.md) — the three-tier spacing model (§4) and
+the loot-pressure contract Lane 05 owns (§5). This section is the operating summary;
+the spec holds the decisions and escalations.
+
 ### Scope
 
 | Item | State | Notes |
@@ -431,18 +436,21 @@ Goal: Settlements are landmarks you find, not clutter you wade through.
 
 ### Questions
 
-- Which structures are off-vibe?
-- Are towns rare enough to matter?
-- Does loot flood the shop economy?
-- Are hostile structures too loud for the pack?
+- Ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) — chain to Small Ships
+  travel-feel + Cartographer locate re-measure.
+- Settlement spacing final lock after the 3-5k flyaround (§9.1).
+- Sweety's Archaeology final keep/cut once its drop tables are inspected (§9.3).
 
 ### Decisions
 
 | Decision | State | Reason |
 |----------|-------|--------|
-| Structure density target | Open | Needs 3-5k flyaround |
-| Repurposed Structures extras | Open | Thin or disable redundant standalone extras |
-| Loot pressure | Open | Protect trade/shop loop |
+| Three-tier spacing model | Decided (STRUCTURES_SPEC §4) | Settlement landmark / ocean voyage / dungeon-default; variety full, frequency turned down |
+| Settlement density starting target | Decided; final lock escalated | ~48-64 spacing (config.md); final number needs the flyaround (§9.1) |
+| Ocean-structure spacing | Direction decided; numbers escalated | Widen; monuments rarest — exact numbers → §9.2 (Cartographer/Small Ships seam) |
+| Loot-pressure contract | Decided (STRUCTURES_SPEC §5) | Rare-ingredient firewall + currency/food caps + Lootr per-player accounting |
+| Repurposed Structures extras | Decided | Variants full; thin/disable redundant standalone extras in RS config |
+| Sweety's Archaeology | Conditional-keep; final call escalated | Keep iff drops are decor/lore/cosmetic only, else cut/datapack (§9.3) |
 
 ### Config Needed
 

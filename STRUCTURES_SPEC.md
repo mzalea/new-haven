@@ -1,0 +1,334 @@
+# Structures & Loot — design spec (v0.1)
+
+The customization layer for New Haven's **found world**: the settlements, dungeons,
+ocean landmarks, and the loot they hand out. Not a mod — a **config + loot/structure
+datapack layer authored on top of stock mods** (YUNG's suite, Alex's Caves, Tidal
+Towns / Towns & Towers / Villages & Pillages / Ribbits, Repurposed Structures, Let's
+Do Structures, YUNG's Better Ocean Monuments, vanilla shipwrecks/ocean ruins, Sweety's
+Archaeology, Lootr). Downstream of [vision.md](vision.md); when a call is unclear, the
+vision is the tiebreaker. Owns lane 05 (Structures & Loot); touches lane 01 (worldgen
+placement), 02 ([SEA_SPEC.md](SEA_SPEC.md) ocean structures + fishing loot), 06
+(Hearthfolk shop economy), 08 (quests), 11 (survival pressure).
+
+**Status:** design direction. Two authoring jobs: the **spacing/density tiering (§4)**
+and the **loot-pressure contract (§5)** — the launch-critical half, since Lane 05 owns
+the cross-lane Loot-pressure rule ([LANES.md](LANES.md) Cross-Lane Contracts) that
+02/03/06/11 consume. The settlement-density datapack already has a starting target in
+[config.md](config.md) §Structure density; this spec resolves the full tier model and
+the loot rules the datapack enforces.
+
+**Pack fit (hard constraints this layer respects):**
+- **Landmarks, not clutter.** Settlements, structures, and loot are things you *find*,
+  and wilderness outweighs civilization so there's always an untouched coast to claim
+  ([vision.md](vision.md); config.md §Structure density). Variety is good; frequency is
+  the danger.
+- **Loot points outward, it doesn't cash you out.** A found chest should send you
+  somewhere (a map lead), let you build (materials/decor), or give a keepsake — not
+  hand you the food, rare ingredients, or emeralds that the fishing/farming/cooking/
+  shop loops are supposed to earn.
+- **Coherence over maximalism.** Cull before you cram. This lane keeps the structure
+  set that reads *New Haven* (coastal, cozy, exploratory) and thins or cuts the rest.
+- **NeoForge 1.21.1, server-authoritative.** All spacing and loot logic is server-side
+  structure-set / loot-table datapack + mod config; clients just render.
+
+---
+
+## 1. Design pillars
+
+1. **Frequency is the dial, variety is free.** A structure mod that adds *variants into
+   existing pools* costs nothing — each town you find is unique. A mod that adds
+   *standalone spawns on top of* vanilla is what crowds the map. Separate the two and
+   only ever turn down frequency (config.md §Structure density).
+2. **Spacing is the first loot lever.** Half of loot pressure is solved by there simply
+   being fewer chests to open. Rarer structures = less free loot *and* longer pristine
+   coastlines (config.md side benefit). Table curation (§5) does the other half.
+3. **The rare-ingredient firewall.** The named chef fish, Vinery/Meadow prestige
+   inputs, and signature crops that [RECIPE_BOOK.md](RECIPE_BOOK.md) gates behind
+   fishing/farming/prestige must **never leak into incidental structure loot.** A
+   deliberate single-dish "structure gate" is allowed (RECIPE_BOOK scarcity-gate
+   options include `structure`); a chest *flood* of the same ingredient is not.
+4. **Structures are destinations.** Ocean monuments, shipwrecks, and caves are places
+   you *choose* to sail or dig to ([SEA_SPEC.md](SEA_SPEC.md) §6 travel hierarchy) —
+   their spacing serves "long voyages are desirable", not "a monument every 500 blocks".
+5. **Author the placement and the tables, not the buildings.** Mods supply the towns,
+   dungeons, monuments, and caves. We author *how far apart they sit, which stack on
+   top of vanilla, and what their chests are allowed to contain.*
+
+## 2. Non-goals (v1)
+
+- No custom structure mod, no bespoke dungeon, no hand-placed landmarks.
+- No rewrite of any mod's buildings — we retune spacing and loot tables, not geometry.
+- No worldgen/biome placement (Lane 01 owns the Still Life path; this lane reads it,
+  does not touch scanner/seed paths).
+- No new hostile-density system; structure mobs stay as the mods ship them, scoped by
+  SEA_SPEC §7 for ocean cells only.
+- The fished-up **crate** jackpot is authored in [SEA_SPEC.md](SEA_SPEC.md) §5, not
+  here — this lane only guarantees structure chests don't become a parallel crate faucet.
+
+---
+
+## 3. The mod set — keep / cut / defer
+
+Decisions that follow clearly from the locked contracts are **taken here**; genuine
+keep/cut/number calls are escalated in §9 (NEEDS-CAPTAIN) rather than guessed.
+
+### 3.1 Settlements (the density problem)
+
+| Mod | Call | Reason | Density treatment |
+|-----|------|--------|-------------------|
+| Towns & Towers | **Keep** | Variants into existing village/outpost pools | Leave full (variety only) |
+| Villages & Pillages | **Keep** | Village/pillager variants into existing pools | Leave full (variety only) |
+| Repurposed Structures | **Keep (split)** | Biome variants are free variety; standalone extras stack on vanilla | Variants full; **thin/disable redundant standalone extras** in RS config (config.md how-#2) |
+| Tidal Towns | **Keep, turn down** | Additive ocean villages — new spawns on top of vanilla | Landmark-tier spacing (§4.1) |
+| Ribbits | **Keep, turn down** | Additive swamp settlements — new spawns | Landmark-tier spacing (§4.1); on-theme (frog-villager coastal-wetland fit) |
+| Let's Do Structures | **Keep, audit** | Aesthetic fit with the pack's Let's Do set (Vinery/Meadow/Beach Party) | **Audit additive vs. variant at assembly** — if its sets spawn additively, landmark-tier spacing; if they merge into existing pools, leave full |
+
+### 3.2 Dungeons & underground
+
+| Mod | Call | Reason | Density treatment |
+|-----|------|--------|-------------------|
+| YUNG's Better Dungeons | **Keep** | Replaces vanilla structure — no additive density | Mod default (§4.3) |
+| YUNG's Better Mineshafts | **Keep** | Replaces vanilla mineshaft | Mod default |
+| YUNG's Better Strongholds | **Keep** | Replaces vanilla stronghold | Mod default |
+| YUNG's Better Witch Huts | **Keep** | Replaces vanilla witch hut | Mod default |
+| YUNG's Better Jungle Temples | **Keep** | Replaces vanilla jungle temple | Mod default |
+| Alex's Caves | **Keep — gated** | Cave-biome content + `cave` fishing cells (SEA_SPEC §4.1). **Hard boot gate owned by Lane 02/10** (SEA_SPEC §9); its loot tables are curated by §5 here | Mod default; loot firewall applies |
+| Spelunkery | **Keep** | Cave tools / rope / depth feel; pairs with Alex's Caves. Mostly non-loot worldgen | Mod default; audit any extra structure spawns at assembly |
+
+YUNG's Better Nether Fortresses / End Island stay **cut** (off-theme — already excluded
+in [modlist.md](modlist.md)).
+
+### 3.3 Ocean structures (voyage destinations — Cartographer seam)
+
+| Mod / structure | Call | Reason | Density treatment |
+|-----------------|------|--------|-------------------|
+| YUNG's Better Ocean Monuments | **Keep** | The deep-ocean expedition payoff (SEA_SPEC §6) | **Voyage-tier spacing (§4.2)** — rarest, chart-target dependency |
+| Vanilla shipwrecks | **Keep** | Near-shore leads, Cartographer near-tier chart target (Hearthfolk §5.5) | Voyage-tier spacing (§4.2) |
+| Vanilla ocean ruins | **Keep** | Coastal ruin chart target (Hearthfolk §5.5) | Voyage-tier spacing (§4.2) |
+
+Neptune's Armor removal from monument loot is **owned by Lane 02** (SEA_SPEC §5.1 loot
+swap) — referenced here, not duplicated. This lane owns only the *spacing* of these
+structures and the firewall over their non-Neptune chests.
+
+### 3.4 Discovery & loot fairness
+
+| Mod | Call | Reason |
+|-----|------|--------|
+| Sweety's Archaeology | **Keep — conditional** | Discovery flavor; **keep only if its drops are decor/lore/cosmetic** (pottery, trinkets, sherds). If it drops economy food, prestige ingredients, or emeralds, **cut or datapack the offending drops out** — that IS the "validate loot pressure with Lane 05" note in modlist.md |
+| Lootr | **Keep** | Per-player loot in shared chests — multiplayer fairness. **But it multiplies total loot injected into the economy** (each player gets a full copy), so §5 caps are set per-player-fair *and* economy-safe at N copies |
+| Friends & Foes | **Keep** | Ambient world content (mob-vote losers); low loot footprint |
+
+---
+
+## 4. Spacing & density — the three-tier model
+
+The map has three kinds of found thing, and they crowd differently. config.md
+§Structure density currently specifies the **settlement tier only**; §4.2 (ocean) and
+§4.3 (dungeon) here extend it — reflect both in the density datapack at assembly.
+
+### 4.1 Settlement tier — "landmark"
+
+**Goal (config.md):** a few-thousand-block sail reveals **1–2 towns, not 5–10**.
+
+- **Leave full (variety):** Towns & Towers, Villages & Pillages, Repurposed Structures
+  variants.
+- **Turn down (additive new spawns):** vanilla villages, Tidal Towns, Ribbits, RS
+  standalone extras, and Let's Do Structures *if* it spawns additively (§3.1 audit).
+- **How:** one structure-density datapack overriding `worldgen/structure_set` spacing
+  for the settlement sets to the landmark tier; RS config thins its own redundant extras.
+- **Starting target (config.md):** villages default ~34 spacing / 8 separation →
+  **~48–64 spacing** (separation scaled to hold the ratio). Playtest: fly ~3–5k blocks,
+  count settlements, adjust. **Exact final lock → §9.1** (needs the flyaround).
+
+### 4.2 Ocean-structure tier — "voyage" (Cartographer chart-target dependency)
+
+Monuments, shipwrecks, and ocean ruins are the reasons to sail (SEA_SPEC §6; "long
+voyages are desirable" is locked). Wider-than-vanilla spacing makes a chart a real
+expedition instead of a hop.
+
+- **Direction (decided):** widen ocean-structure spacing to voyage scale; **monuments
+  rarest** (the deep expedition), shipwrecks/ocean ruins moderately widened (near/mid
+  chart targets).
+- **Hard dependency:** this spacing is exactly what the Hearthfolk Cartographer's
+  locate cost was measured against — the Cartographer measured cheap-enough on *vanilla*
+  spacing (Hearthfolk §5.5 / NEEDS-CAPTAIN 2026-07-11 #2). Widening it **forces a
+  locate-cost re-measure.** See §8 and §9.2.
+- **Exact spacing numbers → §9.2** (genuine call: they chain to Small Ships travel-time
+  feel *and* Cartographer locate budget, neither of which is this lane's to lock alone).
+
+### 4.3 Dungeon/underground tier — "found by exploring"
+
+YUNG dungeons/mineshafts/strongholds/witch huts/jungle temples **replace** vanilla, so
+they carry no additive density problem; Alex's Caves and Spelunkery are biome/cave
+content you dig into, not sail to.
+
+- **Decided:** leave dungeon/underground spacing at mod defaults. Underground frequency
+  isn't a "wading through clutter" problem the way surface settlements are, and loot
+  pressure here is handled by curation (§5), not spacing.
+- Only revisit if the boot-gated Alex's Caves proves to over-generate on the dedicated
+  server (a Lane 02/10 boot-gate observation, not a launch spacing call).
+
+---
+
+## 5. The loot-pressure contract (owned here — launch-critical)
+
+[LANES.md](LANES.md): **"Structures, archaeology, crates, and manuscripts must not flood
+the shop/food economy."** Owner Lane 05; consumers 02/03/06/11. This section makes it
+concrete. RECIPE_BOOK's Balance-Questions **Loot** row ("Do structures/crates flood
+ingredients that should come from fishing/farming?" → "adjust Lane 05 loot tables") and
+its assembly note ("avoid flooding rare ingredients through loot") point here.
+
+### 5.1 What each loot source is allowed to contain
+
+The rule is **use-it, don't cash-it-out**: loot skews toward things you *use* (build,
+decorate, equip, navigate), not things the production economy is supposed to *earn*
+(bulk food, rare ingredients, sellable stock, currency).
+
+| Source | Allowed | Gated / capped | Banned outright |
+|--------|---------|----------------|-----------------|
+| **Structure chests** (settlements, dungeons, ocean) | Building materials, decor, tools/equipment, map leads, small flavor food, low-value trade oddments | Emeralds/currency (hard cap — see §5.2); enchanted gear (mod defaults, not amplified) | Chef-special fish/crops, Vinery/Meadow prestige inputs, bulk staple food |
+| **Archaeology** (Sweety's) | Decor, lore, cosmetic sherds/trinkets | — | Economy food, prestige ingredients, emeralds (else the mod is cut/datapacked — §3.4) |
+| **Crates** (fished-up) | *Authored in SEA_SPEC §5* | *(Lane 02)* | Structure chests must not duplicate the crate bundle or mint its keepsakes cheaply |
+| **"Manuscripts"** (no dedicated mod in the current set) | If added: lore/collectible paper only | — | Recipe/tech unlocks that bypass a farming/cooking/prestige gate |
+
+"Manuscripts" has no owning mod today (nothing in modlist.md matches); the row keeps the
+LANES.md rule complete so a future lore-paper mod inherits the firewall by default.
+
+### 5.2 The concrete caps
+
+1. **Rare-ingredient firewall (the launch-critical cap).** The `#newhaven:rare_fish`
+   set, named chef fish (SEA_SPEC §4 chef-special candidates), and Vinery/Meadow
+   prestige inputs are **excluded from every structure, archaeology, and crate loot
+   table** by datapack. A deliberate one-off "structure gate" for a *single* signature
+   dish is allowed only if it's authored as a named, rare, capped drop — never as a
+   pool entry that repeats per chest.
+2. **Currency cap.** Direct emerald/currency loot in structure chests is kept low and
+   rare so structures don't bypass the Hearthfolk earn-by-selling loop (VILLAGE_MOD_IDEA
+   economy). Emeralds are something you *earn from the villagers*, not something you
+   *find in bulk*.
+3. **Food cap.** Structure food is small-quantity, shelf-stable, or flavor only — never
+   bulk staples and never the signature-dish ingredients. It must not remove the early
+   survival-food pressure Lane 11 depends on, nor undercut the ocean-to-plate loop.
+4. **Lootr multiplier.** Because Lootr gives each player a full copy of a shared
+   structure's loot, all caps above are set to be economy-safe at **N copies**, not one.
+   The spacing tier (§4) is the first defense; per-player multiplication is the reason
+   the food/currency caps stay tight even after spacing thins the structures.
+
+### 5.3 Density is the first lever
+
+Per §1.2 / config.md side benefit: the settlement-density turn-down (§4.1) already
+removes most incidental loot from the map before a single table is edited. Order of
+operations at assembly: **thin the structures first (§4), then curate the tables that
+remain (§5.1–5.2).** Don't over-nerf tables to compensate for structures that spacing
+should have removed.
+
+---
+
+## 6. Loot ↔ economy seams
+
+How structure loot composes with the two economies it could undercut, without
+re-litigating either lane's contract.
+
+### 6.1 vs. the Aquaculture catch tables (SEA_SPEC §4)
+
+Fishing's **Treasure** tier already provides map leads, pearls, trade goods, and cooking
+inputs (SEA_SPEC §4.4). Structure chests overlap on **map leads and trade goods** — keep
+them *complementary*, not double-sourced:
+
+- **Structures** lean building materials, decor, relics, and *land* map leads (to other
+  structures).
+- **Fishing** leans seafood-adjacent treasure, *sea* map leads (shipwrecks/monuments —
+  which are also the Cartographer's chart targets), and the crate jackpot.
+- A given trade good should have one primary faucet, not a cheap copy in both, so
+  neither loop feels pointless next to the other.
+
+### 6.2 vs. the Hearthfolk shop economy (Lane 06)
+
+The Hearthfolk economy is **earn-by-producing** — fish, farm, cook, then sell to villager
+stores (VILLAGE_MOD_IDEA). Free structure loot that duplicates sellable stock deflates
+that market. Rules:
+
+- Trade-good drops stay **low-value flavor** (pocket money), never bulk sellable stock
+  that competes with the production economy.
+- No structure hands out the finished goods (prepared meals, prestige dishes, rare fish)
+  that give Hearthfolk stands their demand — those are the cook's and the sea's to supply.
+- The Cartographer *sells* sea charts (Hearthfolk §5.5); structure loot must not scatter
+  free exploration maps so densely that the chart seller has no customers. Map leads in
+  loot point at *nearby* things; the Cartographer's charts are the paid, *distant*,
+  targeted service.
+
+---
+
+## 7. What we author vs. what mods supply
+
+| Authored (this layer) | Mechanism | Supplied by mods |
+|-----------------------|-----------|------------------|
+| Settlement landmark spacing (§4.1) | structure-set datapack (config.md) | villages, Tidal Towns, Ribbits, RS, T&T, V&P |
+| Ocean-structure voyage spacing (§4.2) | structure-set datapack | monuments, shipwrecks, ocean ruins |
+| RS standalone-extra thinning (§4.1) | Repurposed Structures config | RS structure sets |
+| Rare-ingredient firewall (§5.2 #1) | loot-table datapack (exclude tags/items) | mod loot tables |
+| Currency / food caps (§5.2 #2–3) | loot-table datapack | mod loot tables |
+| Archaeology drop curation (§3.4) | loot-table datapack | Sweety's Archaeology drops |
+| Loot ↔ fishing/shop deconfliction (§6) | loot-table datapack + coordination | Aquaculture tables (Lane 02), Hearthfolk (Lane 06) |
+
+Not authored here: Neptune loot swap (Lane 02, SEA_SPEC §5.1), the fished-up crate
+bundle (Lane 02, SEA_SPEC §5), worldgen/biome placement (Lane 01), Alex's Caves boot
+gate (Lane 02/10).
+
+---
+
+## 8. Cross-lane handoffs
+
+- **Cartographer locate-cost re-measure (Hearthfolk §5.5 / NEEDS-CAPTAIN #2).** The
+  §4.2 ocean-structure spacing widening is the trigger. When §9.2 locks the ocean
+  numbers, the Cartographer's cold chart-build cost must be re-measured against the new
+  spacing (the pre-warm-at-village-load lever is already noted in Hearthfolk STATUS.md).
+  **Flag raised here; the re-measure is Lane 06's to run once the numbers land.**
+- **Quests (Lane 08).** Monument Diver, Into the Caves, The Deep Charter (workstreams
+  §05 Quest Notes) point at the structures this lane spaces and the loot it curates —
+  keep quest reward text in lockstep with the firewall (no quest promises a rare
+  ingredient the loot tables ban). SEA_SPEC §10 already binds the fishing chapter.
+- **Travel hierarchy (LANES.md; SEA_SPEC §6).** Voyage-tier ocean spacing (§4.2) serves
+  "long voyages are desirable" and "ships/rail are preferred long-distance travel" —
+  monuments/shipwrecks are far enough to be voyages, not commutes.
+- **Survival onboarding (LANES.md).** Structure/loot must not gate fishing, cooking,
+  sailing, or building (Optional-survival-onboarding contract); the food cap (§5.2 #3)
+  keeps early survival pressure (Lane 11) intact.
+
+---
+
+## 9. NEEDS-CAPTAIN (escalations)
+
+Genuine keep/cut/number calls the brief says to escalate rather than guess.
+
+1. **Settlement spacing final lock (§4.1).** Starting target ~48–64 spacing is decided;
+   the *final* number needs the 3–5k-block flyaround count (workstreams §05 Smoke Test:
+   "1–2 towns, not 5–10"). Lock after playtest.
+2. **Ocean-structure spacing numbers (§4.2).** Direction (widen; monuments rarest) is
+   decided; the exact monument/shipwreck/ocean-ruin spacing is escalated because it
+   chains to **(a)** Small Ships travel-time feel (SEA_SPEC §6, still un-numbered) and
+   **(b)** the Cartographer locate-cost re-measure (§8). Decide these three together in
+   a voyage-feel pass with Small Ships tuning in hand.
+3. **Sweety's Archaeology final keep/cut (§3.4).** Conditional-keep resolves the moment
+   its drop tables are inspected at assembly: cosmetic/lore only → keep; economy food /
+   prestige ingredients / emeralds present and not cleanly datapack-able → cut. A quick
+   assembly check, but the keep/cut is a captain-visible call.
+
+## 10. Open questions & spikes
+
+1. **Structure-set override surface.** Confirm the landmark-tier datapack can override
+   spacing/separation for modded settlement sets (Tidal Towns, Ribbits, RS) the same way
+   it does vanilla `worldgen/structure_set`, or whether some mods need their own config
+   knobs instead (RS config is thorough — §4.1). Smoke: fly ~3–5k blocks, count towns.
+2. **Loot-table exclusion mechanism.** Confirm the cleanest way to enforce the
+   rare-ingredient firewall (§5.2 #1) across many mods' tables — a tag-based
+   loot-modifier (exclude `#newhaven:rare_fish` etc.) vs. per-table overrides. Prefer a
+   tag/loot-modifier so it survives mod churn.
+3. **Lootr × caps interaction.** Verify Lootr copies the *curated* table (post-datapack),
+   not the mod's raw table, so the per-player multiplication (§5.2 #4) applies to the
+   capped loot, not the original.
+4. **Let's Do Structures additive-vs-variant audit (§3.1).** Resolve at assembly by
+   inspecting its structure sets; determines whether it takes landmark spacing.
+5. **Alex's Caves loot footprint.** After it clears the Lane 02/10 boot gate, inspect its
+   loot tables against the firewall (§5.1–5.2) and its cave-structure generation density
+   against §4.3.
