@@ -1,0 +1,52 @@
+# Lane 02 fishing — loot-datapack smoke (throwaway).
+#
+# Boots Aquaculture 2.7.21 ALONE plus the New Haven fishing datapack
+# (datapacks/newhaven-fishing-v1) to prove the loot-override surface works
+# before any larger table authoring (SEA_SPEC §11.1 first smoke test).
+#
+# Isolated from every live/other-env stack:
+#   - own data dir   ./aquaculture-smoke/data  (gitignored, throwaway)
+#   - own mods dir    ./aquaculture-smoke/mods  (gitignored; single Aquaculture
+#     jar hardlinked from server/data/mods — NOT copied into git)
+#   - PINNED ports: host game 26200, host RCON 26210.
+#
+# Toolchain matches compose.pack-boot.yml: MC 1.21.1 / NeoForge 21.1.235.
+# The datapack is bind-mounted straight into the fresh world's datapacks dir so
+# Minecraft loads it on world gen. Override target: aquaculture:gameplay/fishing
+# fish (red_grouper + jellyfish excluded from c:is_cold per §4.7) and neptunium
+# (emptied per §5.1). NOTE: the mod ships the table under loot_table/ (singular);
+# the 1.21 registry rename means loot_tables/ would silently NOT override.
+services:
+  minecraft-aquaculture-smoke:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven-aquaculture-smoke
+    restart: "no"
+    stdin_open: true
+    tty: true
+    ports:
+      - "26200:25565"
+      - "26210:25575"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+      MEMORY: "4G"
+
+      DIFFICULTY: normal
+      ONLINE_MODE: "false"
+      SPAWN_PROTECTION: "0"
+
+      # Never let the server watchdog SIGKILL during modded spawn gen.
+      MAX_TICK_TIME: "-1"
+
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD:-newhaven}"
+
+    volumes:
+      - ./aquaculture-smoke/data:/data
+      # Single-jar mods dir — Aquaculture only, nothing else co-loads.
+      - ./aquaculture-smoke/mods:/data/mods
+      # Datapack mounted into the fresh world so it loads on world gen.
+      - ../datapacks/newhaven-fishing-v1:/data/world/datapacks/newhaven-fishing-v1:ro
