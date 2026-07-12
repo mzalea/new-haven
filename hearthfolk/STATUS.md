@@ -364,11 +364,15 @@ at the stump. Proves the Day Trip chassis and DT integration.
   no-op on a vanilla log** — the §4.3.4 fallback acceptance, held-item axe-out +
   clean release, plant round no-op without DT). All 46 GameTests green.
 - **DT verification boundary** — the moddev GameTest runtime ships **no DT**, so
-  the headless tests cover everything DT-independent (above). The real
-  plant-grow-fell-replant round-trip is verified on the live **:25900** server
-  that runs the actual DT 1.7.2 jar; this is deliberate — adding modded content
-  jars to the moddev runtime is out of scope and risky. Same posture the Butcher
-  took for FD/Aquaculture dish ids.
+  the headless tests cover everything DT-independent (above). Against the real
+  DT jar, verified headless on a throwaway server (2026-07-11): the three mods
+  co-load clean and the ids `DynamicTrees.java` binds resolve
+  (`dynamictrees:oak_sapling`/`_branch`/`oak_seed`), so the integration binds.
+  The live plant-grow-fell-replant round-trip and the axe→log in-hand swap are
+  player-gated and visual — escalated to NEEDS-EYES (runbook there), pending a
+  DT-bearing server + a real client. Adding modded content jars to the moddev
+  runtime stays out of scope. Same posture the Butcher took for FD/Aquaculture
+  dish ids.
 - **Pack generates DT trees, not vanilla** (verified in
   `server/data/config/dynamictrees-server.toml` + `-common.toml`):
   `worldGen = true` (worldgen produces Dynamic Trees instead of vanilla) and
@@ -686,11 +690,29 @@ mixin-free, predominantly server-side:
 - **Not this lane** — house/structure concept, brain schedules (Lane C),
   consequence layer.
 
+## Multi-role coexistence smoke — verified (2026-07-11)
+
+Farmer + Butcher + Fisher summoned into one village on a throwaway server
+(hearthfolk jar; RCON): a single village record (HAMLET, one treasury 16, one
+shared `buyBudget` 8) enrolled all three as residents. The Butcher cook day
+converted 16 cod → 8 dishes at the spring cap with `stores.total()` conserved at
+16 (8 cod + 4 baked_cod_stew + 4 fish_stew); offers rebuilt from stores (cod
+sell at scarcity price — the FD dish items don't render as offers on an FD-less
+jar, exactly as documented). The Fisher degraded honestly (no water in the test
+pocket → catch zero). Census healed a mis-placed (suffocated) farmer to gen-2.
+The three roles' economies coexist on one ledger without interference.
+
 ## Next up (resume here)
 
-1. **Lumberjack :25900 smoke** — full fell-trip day against the real DT jar:
-   confirm sapling placement grows, a mature trunk fells to inventory logs, the
-   axe→log swap reads, and the stump replants. Then the captain feel pass.
+1. **Lumberjack fell trip — DT boundary verified headless, fell trip → NEEDS-EYES
+   (2026-07-11).** On a throwaway DT server (hearthfolk + dynamictrees-1.7.2 +
+   DynamicTreesPlus-1.3.2, NeoForge 21.1.235) the three mods co-load clean and
+   the exact ids `DynamicTrees.java` binds all resolve
+   (`dynamictrees:oak_sapling`/`_branch`/`oak_seed`) — the integration binds, not
+   a silent no-op. The plant→grow→fell→replant round-trip and the axe→log
+   in-hand swap are player-gated (`LumberjackDriver` needs a client within 128,
+   no RCON force command) and visual, so they're escalated to NEEDS-EYES with the
+   DT-server runbook. Then the captain feel pass.
 2. **WORK theater — visual beats** (Farmer) — walk/tend/fireside pathfinding.
    Needs real-client morning pass; currently rides vanilla farmer AI.
 3. **Acceptance needing a client** — farmer visibly tends/walks/deposits; works
