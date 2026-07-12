@@ -28,6 +28,7 @@
 > 2026-07-11: Lane 06 / Hearthfolk — Home pairing built on `feat/hearthfolk-home-pairing` (residents design §5, Lane B of the day-one residents arc): nightly bed↔job reconciliation — pure `BedPairing` (deterministic, 4-block anti-thrash threshold, sweeps to a fixed point, bell-POI tiebreak) applied census-adjacent via `BedPairingPass` over HAS_SPACE home POIs (ambient claims never evicted; destroyed bed = bedless; roster + brain + POI tickets move together). 11 new JUnit + 5 new GameTests (78 total green); :25900 kill-the-bed smoke green (re-pair out, re-pair back, fixed point, census-stable, respawn at paired bed). Mean bed→job distance logged per village. Queued in MERGE-QUEUE. Next in arc: Lane C brain authority.
 > 2026-07-11: Lane 06 / Hearthfolk — Residents built on `feat/hearthfolk-residents` (residents design §1–§4, Lane A of the day-one residents arc): persistent roster in Village SavedData, live death marking, dawn/wake census (heal / respawn-at-bed / wait-on-cure / stolen-villager release / stale-generation strip), appearance carry-over, village-overlap identity safety, FOLLOW_RANGE 96. 167 JUnit + 73 GameTests green; :25900 kill→respawn and release-at-600-blocks smokes green; live smoke caught a refreshBrain profession-flicker bug the single-tick GameTests can't see (fixed). Queued in MERGE-QUEUE. Next in arc: Lane B home pairing, Lane C brain authority.
 > 2026-07-10: Lane 06 / Hearthfolk — Butcher built on `feat/hearthfolk-butcher` (§5.1): stores-consuming conversion (`dishYield = min(rawAvailable, cookCap × seasonMult)`, conserving 1:1, both fidelities same closed form), headline raw-meat-and-fish buy faucet via the Farmer's buy machinery, 6 verified mid-tier FD dishes, hearth/market/display beats with environment-contract fallbacks. 75 JUnit + 28 GameTests green; live-verified on :25900 (sell 32 raw over real trades → budget stops at exactly 8 → cook day → dish offers). In-code stock tables port to data files when feat/hearthfolk-stock-data lands.
+> 2026-07-07: Lane 07 — deep-dive animal-mob spike: Naturalist (curated keep, savanna set disabled), Animal Feeding Trough (keep), Meadow confirmed as Lane 03. Cut list corrected (Re:Animal and Cattlestrophic both have NeoForge 1.21.1 builds — spike compat claims wrong; design-cut reasons stand). Sleep-at-dusk side-track defined.
 
 Loose launch lanes. Nothing is locked until its lane says **Locked**. `modlist.md` remains the planning index; this file is the operating board.
 
@@ -511,6 +512,8 @@ Goal: Atmosphere counts as content. Keep the palette coastal, warm, and lived-in
 | Storage Labels / Trash Cans | Planned | utility decor |
 | AmbientSounds / Sound Physics / Cool Rain | Planned | audio atmosphere |
 | Animations / particles / camera / critters | Planned | client/world feel pass |
+| Naturalist | Candidate | NeoForge 1.21.1 v1.0.2 (Apr 2026); 22 wildlife mobs; curated keep — disable savanna set via Mob Removal config; ambient forest/coastal subset fits the pack |
+| Animal Feeding Trough | Candidate | NeoForge 1.21.1 v1.1.2; single QoL block auto-tempts and breeds animals from a stocked trough; req. Architectury API |
 
 ### Questions
 
@@ -518,6 +521,7 @@ Goal: Atmosphere counts as content. Keep the palette coastal, warm, and lived-in
 - Does the palette support harbors, kitchens, markets, and homes?
 - Which atmosphere mods are client-only and optional?
 - Do any visual mods hurt modest clients?
+- Do rare longer nights become a nocturnal-ambience reward window? Clock decision, not an animal mod; coordinate with Lane 11's opt-in night fight-mode experiment.
 
 ### Decisions
 
@@ -526,18 +530,22 @@ Goal: Atmosphere counts as content. Keep the palette coastal, warm, and lived-in
 | Decor cuts | Open | Cull before you cram |
 | Spawn palette | Open | Needs home-port style direction |
 | Client-only split | Open | Pack assembly needs clear sides |
+| Animal-mob candidates | Accepted (pending in-game verify) | Naturalist curated keep (savanna mob removal required before launch); Animal Feeding Trough keep (req. Architectury API); Meadow confirmed as Lane 03 — not new here. Full evidence in Notes. |
 
 ### Config Needed
 
 - Client/server split.
 - Any noisy particles, titles, or sound settings.
 - Spawn palette notes.
+- Naturalist Mob Removal config: disable hippo (attacks boats — direct conflict with day-one sailing), lion (unplanned night hunting), elephant, giraffe, rhino, zebra; retain bear, bird, butterfly, catfish, deer, dragonfly, duck, firefly, lizard, snail, snake, tortoise, vulture. Biome spawn also tunable via `tags/worldgen/has_<mob>.json` datapack if config alone is insufficient.
 
 ### Smoke Test
 
 - Build a small harbor, kitchen, market stall, and home.
 - Confirm no obvious duplicate decor bloat.
 - Confirm atmosphere mods do not hurt baseline client performance.
+- Naturalist: hippo absent from world after Mob Removal config; bear/butterfly/deer spawn in forest biomes; no savanna mob in a first 5k sail.
+- Animal Feeding Trough: trough stocked with seeds causes chickens to path to it and enter love mode without player interaction.
 
 ### Quest Notes
 
@@ -546,6 +554,48 @@ Goal: Atmosphere counts as content. Keep the palette coastal, warm, and lived-in
 ### Notes
 
 - The world should look right without shaders.
+- Coastal-bird space is thin; no purpose-built harbor-bird mod found for 1.21.1.
+
+**Animal-mob evidence table (Lane 07 deep-dive, 2026-07-07):**
+
+| Mod | Keep/Cut/Defer | NeoForge 1.21.1 | Side | Config Surface | Pack Fit | Risk |
+|-----|---------------|-----------------|------|----------------|---------|------|
+| Let's Do: Meadow | Keep (Lane 03) | ✓ (Modrinth confirmed) | Client + server | Let's Do API; no animal-specific config | Dairy chain + cow variants fit winter barn-to-table; already in the Let's Do set | Low |
+| Animal Feeding Trough | Keep | ✓ v1.1.2+1.21(.1)-neoforge | Client + server | Architectury API dep; no mod-specific config | Single QoL block, zero new mobs, auto-breeds temptable animals | Low — verify with Meadow cow variants |
+| Naturalist | Keep (curated) | ✓ v1.0.2 (Apr 2026) | Client + server | Mob Removal config per-mob (removes like Peaceful); biome spawn tags via datapack | Ambient subset (bear, bird, butterfly, deer, duck, firefly, lizard, snail, tortoise) fits coastal/forest; hippo attacks boats — must disable | Medium — hippo gate is a launch blocker |
+
+**Cut list disposition (2026-07-07 — corrects spike where noted):**
+
+| Mod | Spike Verdict | Evidence | Revised Verdict |
+|-----|--------------|---------|----------------|
+| Alex's Mobs (Unofficial Port) | Too heavy | Port active v1.22.17 (1M+ DL); req. Citadel Unofficial Port; 80+ mobs incl. combat/exotic | Confirm cut — scope and dep chain not worth it when Naturalist covers the ambient niche |
+| Re:Animal | Too heavy / conflicting | **NeoForge 1.21.1 confirmed** (May 2026); req. GeckoLib + Octo-Lib — spike compat claim was inaccurate | Revise reason to design/scope: heavy dep chain + exotic mob roster overlaps Naturalist; defer until Naturalist validated |
+| Genetic Animals | Too heavy / conflicting | No NeoForge 1.21.1 build found (Fabric-only on 1.21.1); genetics complexity wrong for the pack | Confirm cut — both compat and design grounds |
+| Cattlestrophic | Too heavy / conflicting | **NeoForge 1.21.1 v1.3.0 exists** — spike compat claim was inaccurate | Revise reason to design: animal hunger/age mortality creates unwanted farm-maintenance loop; cozy farming should be low-friction |
+| Ecliptic Seasons | Competes with Serene Seasons | Confirmed compat conflict — both own the season clock | Confirm cut |
+
+**Sleep-at-dusk side-track definition:**
+
+```
+Side-track: sleep-at-dusk
+Lane: 07 Building Atmosphere
+Purpose: Make animals visibly settle at dusk to sell the 25/10 day/night rhythm (Lane 11
+         Better Days) and Naturalist's sleep-cycle behaviors. No existing 1.21.1 mod
+         covers this gap. Candidate for the Good Dog mod pipeline (shares the NeoForge
+         animal AI surface).
+Inputs: Naturalist entity list and any sleep-cycle event hooks it exposes; Better Days
+        time-of-day config (25-min day / 10-min night, SURVIVAL_SPEC §5.1); vanilla animal
+        entity types (chicken, cow, pig, sheep)
+Outputs: NeoForge 1.21.1 micro-mod or mixin: detects dusk (time-of-day threshold) and
+         triggers a settle/pause behavior on eligible passive mobs; candidate entities:
+         vanilla livestock + Naturalist deer, duck, snail, tortoise, firefly
+Safety: No runtime paths (server/, scripts/, seed-test/, compose files); no hostile mob AI
+        changes; do not modify Naturalist source — hook via NeoForge events only; test in a
+        standalone sandbox world, not the seed-hunt pipeline
+Done when: At dusk in a plains/meadow biome, vanilla cows and ≥1 Naturalist mob (deer or
+           duck) are visibly settled; hostile mobs unaffected; behavior is server-driven
+           with no client-specific code path needed for the trigger
+```
 
 ## 08 Quests Onboarding
 
