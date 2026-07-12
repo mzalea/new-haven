@@ -122,6 +122,11 @@ public final class WorldScanner {
                     int cy = Math.max(-40, surfY - 60);
                     biomeSource.getNoiseBiome(bx >> 2, cy >> 2, bz >> 2, sampler)
                             .unwrapKey().ifPresent(k -> undergroundBiomes.add(k.location().toString()));
+                    // Sparse bedrock-layer pass for the deepest biomes (deep_dark etc.).
+                    if (((i + j) & 3) == 0) {
+                        biomeSource.getNoiseBiome(bx >> 2, -52 >> 2, bz >> 2, sampler)
+                                .unwrapKey().ifPresent(k -> undergroundBiomes.add(k.location().toString()));
+                    }
                 }
                 cellsInCircle++;
                 if (ocean[i][j]) oceanCells++;
