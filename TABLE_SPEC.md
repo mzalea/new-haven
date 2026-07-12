@@ -290,19 +290,23 @@ odds and the menu.
 
 ## 7. The winter food loop (greenhouse-free)
 
-The mechanical answer to "what do you eat when farming sleeps," in priority order:
+The mechanical answer to "what do you eat when farming sleeps," in priority order. Each
+tier below is a **concrete, authored path**, not a placeholder — the winter table is
+completable on the first two alone (the §10 Winter Table quest bar). Winter here is the
+§6.2 crop-severity state (frost-kill, or the hard-pause floor) composed with the §6.5
+band shift, so these paths assume **no fresh out-of-season crops**.
 
-1. **Fishing (primary).** The sea stays productive year-round — the always-open food
-   source and the reason frost-kill is vision-safe. **This HARDENS the lane 02
-   requirement** ([SEA_SPEC.md](SEA_SPEC.md)) that winter fishing yields real food.
-2. **Stored autumn crops + cooked meals.** No spoilage mod → the autumn larder is a
-   valid winter strategy. The Autumn Stores quest teaches it (§10).
-3. **Signature winter dishes.** Hearthfire Stew and stored seasonal specialties
-   (§4.2, §4.4) — the cook's winter market.
-4. **Vanilla animal husbandry.** Meat/eggs/milk as a steady, season-agnostic backstop.
+| Priority | Path | Concrete inputs (winter-available) | Dishes it feeds | Composes with §6 how |
+|----------|------|------------------------------------|-----------------|----------------------|
+| **1** | **Fishing (primary)** | year-round `#newhaven:common_fish`, `ocean_fish`, `deep_fish`; §6.5 shifts temperate waters to `cold`-band catches | Harbor Fish Stew, Baked White Fish Meal, Winter Fish Stew, Deep Seafood Platter | §6.5 band shift *tilts the menu cold*, never gates the catch; **hardens SEA_SPEC** winter-yield requirement |
+| **2** | **Stored autumn crops + cooked meals** | autumn-harvested `potato`/`carrot`/`beetroot`, `farmersdelight:cabbage`, `onion`, `cooked_rice`; pre-cooked staples held in storage (no spoilage, §2) | Winter Fish Stew, Root Cellar Stew, Hearthfire Stew | §6.2 pause means these were banked *before* frost-kill; the Autumn Stores quest (§10) teaches the bank run before the first winter |
+| **3** | **Signature winter dishes** | Hearthfire Stew (§4.2: `cold`-band fish + stored roots + cabbage) and any summer specialty cooked-and-stored as a §4.4 winter luxury | Hearthfire Stew, stored Forager's Board | §4.4 scarcity flip: a summer dish becomes a *winter luxury*; the cook's winter market (§5.1 winter-only asks) opens exactly when farming sleeps |
+| **4** | **Vanilla animal husbandry** | meat, eggs, `meadow:` milk/cheese — season-agnostic | Baked meals, Farmer's Rice Bowl, non-fish backstop | unaffected by §6 seasons; the steady floor under a bad fishing night |
 
-The loop is deliberately sea-fed: winter pushes players *back to the water*, which is
-the whole point of an ocean-to-plate pack.
+The loop is deliberately **sea-fed**: winter pushes players *back to the water*, which is
+the whole point of an ocean-to-plate pack. Priorities 1–2 are the guaranteed floor;
+3–4 are the comfort and variety on top. No path anywhere requires a greenhouse or a
+fresh out-of-season crop (§2, §6.2).
 
 ---
 
