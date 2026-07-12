@@ -110,26 +110,48 @@ in by picking a cell.
 - **Server-side, on eat.** Effects apply via the food component when eaten — no
   client mod, no tick loop, low dedicated-server cost.
 
-### 4.2 Theme → effect table (representative, generative)
+### 4.2 Theme → effect map (the concrete launch set)
 
-| Dish theme | Effect(s) | Ingredient gate | Who lines up for it |
-|-----------|-----------|-----------------|---------------------|
-| **Deep Seafood Platter** | Water Breathing + Night Vision | a rare `deep`/`structure_near` Aquaculture species (SEA_SPEC §4) | divers, monument runners, Alex's Caves |
-| **Hearthfire Stew** *(winter)* | Regeneration + short Fire Resistance ("warmth") | stored autumn crops + a `cold`-band fish | **everyone, in winter** |
-| **Sailor's Mess** | Speed / Dolphin's Grace on water | `open_ocean` fish + a Beach Party staple | ship crews, naval cargo |
-| **Miner's Fry-Up** | Haste + Night Vision | a `cave` fish (SEA_SPEC cave cell) + a farm staple | Create / steel / tunnel work |
-| **Forager's Board** *(seasonal)* | long saturation-lock + slow Regen (comfort) | Let's Do: Meadow seasonal foraged items | cozy builders, long afternoons |
-| **Feast Spread** | shared buff (Saturation + Regen) to everyone who eats from the table | a mix of fish **+** crops **+** a signature component | market square, *Harvest Feast* |
-| **Vintner's Reserve** | short Resistance/Strength + long comfort; prestige | aged Vinery wine | social/feast good, flex |
-| **Work Brew** | short Haste | Beach Party coffee/tea | Create sessions |
-| **Trophy Dish** | long comfort buff only — **no combat power** | named rare catch (one-of species) | prestige / status good |
+The §4 model stays generative for the post-launch tail (§12), but **launch ships this
+fixed set of ten signature dishes** — the authored answer to "which dishes → which
+cozy-contract buffs." Each row honors §4.1: one activity identity, a moderate-duration
+helpful edge, no combat dominance, and effect earned by *scarcity*, not raw saturation.
+
+**Duration bands** (the cozy contract in numbers): **short ≈ 2:00**, **medium ≈ 4:00**,
+**long ≈ 8:00** of effect. Amplifier stays at **level I** for every buff below unless
+noted — no stacked-amplifier meta-meal. Effects apply server-side on eat (§4.1).
+Ingredient gates cite the RECIPE_BOOK Fish Role tags (Lane 02 owns those rows) and
+concrete crop/drink item IDs from `table/catalog/INGREDIENTS.md`.
+
+| Dish | Effect(s) — band @ level I | Ingredient gate (fish role + second gate) | Season | Who lines up for it |
+|------|----------------------------|-------------------------------------------|--------|---------------------|
+| **Deep Seafood Platter** | Water Breathing (short) + Night Vision (short) | `#newhaven:deep_fish` (halibut/tuna Chef fish) + egg + `farmersdelight:cooked_rice` + kelp | — | divers, monument runners, Alex's Caves |
+| **Sailor's Mess** | Dolphin's Grace (short) — on water only | `#newhaven:ocean_fish` + `beachparty:coconut_cocktail` | — | ship crews, naval cargo |
+| **Miner's Fry-Up** | Haste (medium) + Night Vision (medium) | `#newhaven:cave_fish` (`aquaculture:brown_shrooma`/`red_shrooma`) + mushroom + potato | — | Create / steel / tunnel work |
+| **Wetland Pepperpot** | Regeneration (short, 0:15) + Saturation-lock comfort (medium) | `#newhaven:wetland_fish` (`aquaculture:arapaima`/`tambaqui`) + `farmersdelight:rice` + `farmersdelight:tomato_sauce` | — | swamp explorers, homestead cooks |
+| **Reef Platter** | Night Vision (short) + Water Breathing (short) | `#newhaven:reef_fish` (`aquaculture:red_grouper`/`upgrade_aquatic:lionfish` Chef fish) + `beachparty:coconut_open` + rice | — | reef divers, tropical trips |
+| **Hearthfire Stew** *(winter dish)* | Fire Resistance "warmth" (medium) + Regeneration (short, 0:15 recovery pulse) | a `cold`-band fish (`aquaculture:atlantic_halibut` or any `#newhaven:freshwater_fish` reading `cold` in winter, §6.5) + stored roots (`potato`/`carrot`/`beetroot`) + `farmersdelight:cabbage` | winter | **everyone, in winter** |
+| **Forager's Board** *(seasonal)* | Saturation-lock (long) + Regeneration (long, slow comfort) | `meadow:cheese_wheel` + summer/autumn forage (`sweet_berries`, `honey_bottle`) — **no fish gate** | summer→autumn | cozy builders, long afternoons |
+| **Vintner's Reserve** | Resistance (short) + Saturation-lock comfort (long); prestige | an aged Vinery wine (`vinery:red_wine`/`cherry_wine`) + `meadow:cheese_wheel` + bread | — | social/feast good, flex |
+| **Work Brew** *(drink)* | Haste (short) | `beachparty:cocoa_cocktail` (no coffee/tea in the mod set — cocoa cocktail is the Haste vehicle) | — | Create sessions |
+| **Trophy Dish** | Saturation-lock comfort (long) only — **no combat power** | one named one-of catch (`aquaculture:muskellunge`/`arapaima` Trophy fish) + a Vinery/seasonal prestige input | — | prestige / status good |
+
+The **Feast Spread** (§4.3) is the eleventh, kept separate because it buffs *everyone at
+the table*, not the eater alone.
 
 ### 4.3 The Feast Spread (the social centerpiece)
 
 Farmer's Delight serves **feast dishes on the table** (multiple servings from one
 placed dish). The Feast Spread weaponizes that for community: it buffs *everyone who
 eats*, and its ingredient gate requires **fish + crops + a signature component** —
-i.e. the whole supply chain at once. Effects:
+i.e. the whole supply chain at once.
+
+**Concrete launch shape.** Effect: **Saturation-lock (medium) + Regeneration I
+(medium)** to each eater — the shared warmth of a full table, no combat edge. Gate:
+mixed `#newhaven:common_fish` **+** a farm bundle (`farmersdelight:cabbage` + roots +
+`cooked_rice`) **+** one signature/prestige component (an aged `vinery:` wine or a
+`meadow:cheese_wheel`). Served from a Farmer's Delight feast block for the multi-serving
+table beat. Effects:
 
 - Makes the cook the **physical center of gatherings** — people cluster around her
   table, not around an organizer (pillar 3; the *dissolve-the-Mayor* goal).
