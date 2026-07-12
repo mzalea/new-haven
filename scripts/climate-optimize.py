@@ -107,7 +107,7 @@ def render(scan_path, png):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-SCORE_VERSION = 2  # must match scripts/climate-score.py; stale state is archived
+SCORE_VERSION = 3  # must match scripts/climate-score.py; stale state is archived
 
 
 def load_state():
@@ -179,11 +179,13 @@ def main():
             render(scan, OUT / "cand" / f"iter-{it_no:04d}.png")
             entry = {"iter": it_no, "params": {k: round(v, 4) for k, v in cand.items()},
                      "score": sc["score"], "match": sc["match"], "naturalness": sc["naturalness"],
-                     "coverage": sc.get("coverage"), "biomes_present": sc.get("biomes_present"),
+                     "coverage": sc.get("coverage"), "snow": sc.get("snow"),
+                     "snow_frac": sc.get("snow_frac"), "biomes_present": sc.get("biomes_present"),
                      "biomes_possible": sc.get("biomes_possible"), "png": png_rel}
             improved = sc["score"] > state["best_score"]
             print(f"[{it}] score={sc['score']} match={sc['match']} nat={sc['naturalness']} "
-                  f"cov={sc.get('coverage')} ({sc.get('biomes_present')}/{sc.get('biomes_possible')}) "
+                  f"cov={sc.get('coverage')} snow={sc.get('snow')} "
+                  f"({sc.get('biomes_present')}/{sc.get('biomes_possible')}) "
                   f"{'** NEW BEST' if improved else ''} params={entry['params']}", flush=True)
             # accept onto `current` with a small plateau tolerance so the walk can drift
             if sc["score"] >= current_score - 0.005:

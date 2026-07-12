@@ -13,6 +13,10 @@ score. Used by the pure-noise optimizer loop to rank parameter combinations.
   hearth pins must be honored before the expedition pins.
 - naturalness: penalizes single-cell speckle and knife-edge extreme adjacencies
   (e.g. frozen touching hot), rewards coherent zones.
+- snow: rewards a modest wintry presence (snowy_*/frozen_* biomes — Still Life
+  peaks, alpine tundra) on land within player reach of spawn. Ramps to full
+  credit at SNOW_TARGET share of reachable land; more than that is neither
+  rewarded nor punished (the temperate hearth pins keep it from running away).
 """
 import argparse
 import json
@@ -25,10 +29,13 @@ LAND_BANDS = "FCTWH"
 CLASS_BAND = {"frozen": 0, "cold": 1, "temperate": 2, "warm": 3, "desert": 4}
 LAND_CLASSES = {"temperate", "desert", "warm"}
 # with pins: match + naturalness + biome coverage; without pins: naturalness + coverage
-SCORE_VERSION = 2  # bump when the formula changes; optimizer resets stale state
-W_MATCH, W_NAT, W_COV = 0.6, 0.15, 0.25
+SCORE_VERSION = 3  # bump when the formula changes; optimizer resets stale state
+W_MATCH, W_NAT, W_COV, W_SNOW = 0.55, 0.12, 0.25, 0.08
 PIN_RADIUS = 2200          # blocks scored around each pin
 PIN_HALF_DIST = 10000      # pin weight halves every this many blocks from center
+SNOW_REACH = 12000         # blocks from center: about one day's sail
+SNOW_TARGET = 0.02         # share of reachable land that should read wintry
+SNOW_WORDS = ("snowy", "frozen", "glacier", "ice_")
 
 
 def load_grid(scan_path):
@@ -133,6 +140,31 @@ def naturalness(band, land, n):
     return max(0.0, nat), round(harsh_pen, 4), round(speckle_pen, 4)
 
 
+def snow(d, land, n, res):
+    """Wintry-biome share of land within SNOW_REACH of the scan center, 0..1
+    against SNOW_TARGET. Uses the biome grid (same side/res as climate grid)."""
+    bg = d.get("biome_grid")
+    if not bg or bg.get("side") != n:
+        return 0.0, 0.0
+    legend = bg["legend"]
+    snowy_chars = {ch for ch, name in legend.items()
+                   if any(w in name for w in SNOW_WORDS)}
+    r = n // 2
+    reach_cells = SNOW_REACH / res
+    land_cells = snowy_cells = 0
+    for j, row in enumerate(bg["rows"]):
+        for i, ch in enumerate(row):
+            if not land[j][i]:
+                continue
+            if (i - r) ** 2 + (j - r) ** 2 > reach_cells ** 2:
+                continue
+            land_cells += 1
+            if ch in snowy_chars:
+                snowy_cells += 1
+    frac = (snowy_cells / land_cells) if land_cells else 0.0
+    return min(1.0, frac / SNOW_TARGET), frac
+
+
 def coverage(d):
     """Fraction of the world's possible biomes that appear in this window."""
     possible = d.get("possible_biomes") or []
@@ -162,13 +194,15 @@ def main():
     mean_match, per = pin_match(band, land, n, res, center, markers)
     nat, harsh, speckle = naturalness(band, land, n)
     cov, present, total, missing = coverage(d)
+    snow_score, snow_frac = snow(d, land, n, res)
     if mean_match is None:
         score = 0.5 * nat + 0.5 * cov
     else:
-        score = W_MATCH * mean_match + W_NAT * nat + W_COV * cov
+        score = W_MATCH * mean_match + W_NAT * nat + W_COV * cov + W_SNOW * snow_score
     print(json.dumps({
         "score_version": SCORE_VERSION,
         "score": round(score, 4),
+        "snow": round(snow_score, 4), "snow_frac": round(snow_frac, 4),
         "match": None if mean_match is None else round(mean_match, 4),
         "naturalness": round(nat, 4),
         "coverage": round(cov, 4),
