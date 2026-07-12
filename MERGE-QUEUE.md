@@ -30,6 +30,28 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### feat/tempo-mod — queued 2026-07-12
+
+- Delivers: launch pacing / survival feel — a third New Haven custom mod
+  (`tempo/`, mod id `tempo`, ports 26000/26010) that gives crop growth, animal
+  baby→adult aging, breed cooldown, and a new gestation delay independently
+  tunable rate multipliers (per-category default + tag/id overrides), replacing
+  the global `randomTickSpeed` trap. Ships at vanilla defaults (every multiplier
+  `1.0`, gestation `0`), so an un-tuned pack behaves exactly like vanilla.
+- Verify: `cd tempo && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 24 JUnit (pure multiplier math + config parse/resolve) green; 6
+  headless GameTests green (`All 6 required tests passed`) — frozen crop
+  suppressed, vanilla multiplier preserves a season pause, crop tag-override
+  beats the category default, baby growth + breed cooldown scale per species,
+  gestation delays-then-delivers with the cooldown applied once (zero-gestation
+  keeps the instant baby).
+- Needs captain: `tempo/NEEDS-CAPTAIN.md` — the actual launch pacing numbers,
+  live Serene Seasons composition eyeball, and the Good Dog wolf-pup / Shepherd
+  breeding exclusion calls. None block this landing (vanilla-neutral defaults);
+  they gate the tuning pass. Dynamic Trees growth + day/night length are out of
+  scope by design (pointers only in `tempo/STATUS.md`).
+- Status: queued
+
 ### lane-10-pack-boot — queued 2026-07-12  (--docs-only)
 
 - Delivers: Lane 10 Server Packaging — answers the launch-blocking integration
@@ -56,7 +78,7 @@ it outranks dispatching new spike lanes.
   Life + Lithosphere datapacks — a Lane 01 reconciliation; (3) gooddog/hearthfolk
   jars are 2026-07-06 builds (pre-Phase-4/roster) — rebuild from merged main
   before a real pack ships. Candidate/feel-test mods are an explicit second pass.
-- Status: queued
+- Status: landed e7447bf
 
 ### feat/hearthfolk-robustness-spike — queued 2026-07-11  (--docs-only)
 
