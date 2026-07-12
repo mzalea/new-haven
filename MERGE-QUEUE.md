@@ -50,7 +50,7 @@ it outranks dispatching new spike lanes.
   breeding exclusion calls. None block this landing (vanilla-neutral defaults);
   they gate the tuning pass. Dynamic Trees growth + day/night length are out of
   scope by design (pointers only in `tempo/STATUS.md`).
-- Status: queued
+- Status: landed 61bf4f1
 
 ### lane-10-pack-boot — queued 2026-07-12  (--docs-only)
 
