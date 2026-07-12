@@ -3,6 +3,7 @@ package com.newhaven.hearthfolk.role;
 import com.newhaven.hearthfolk.HearthfolkAttachments;
 import com.newhaven.hearthfolk.HearthfolkMod;
 import com.newhaven.hearthfolk.VillagerRoleState;
+import com.newhaven.hearthfolk.brain.BrainAuthority;
 import com.newhaven.hearthfolk.economy.LedgerConfig;
 import com.newhaven.hearthfolk.resident.Resident;
 import com.newhaven.hearthfolk.village.DayClock;
@@ -249,6 +250,9 @@ public final class RoleInstaller {
             villager.setData(HearthfolkAttachments.ROLE_STATE, state.withRole(roleId, roleVersion));
         }
         raiseFollowRange(villager);
+        // Brain authority (residents design Lane C): the role's schedule +
+        // day package go on wherever the role does. Idempotent per brain.
+        BrainAuthority.ensure(level, villager);
     }
 
     /** The registry key of the villager's current profession. */
