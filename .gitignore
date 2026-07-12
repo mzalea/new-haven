@@ -18,3 +18,8 @@ scripts/__pycache__/
 .claude/settings.local.json
 preview-shots/worldgen-phase-1/live/
 /.lane-brief.md
+# Lane 10 pack-boot: assembled jars, world data, and quarantined jars are
+# local boot artifacts, never committed. The note + compose ARE tracked.
+server/pack/mods/
+server/pack/data/
+server/pack/quarantine/
