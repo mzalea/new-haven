@@ -2,6 +2,7 @@
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 >
+> 2026-07-12: Lane 03 Cooking & Seasons — authored the food economy from spec skeleton to launch-real (`lane-03-cooking`, --docs-only). TABLE_SPEC §4.2 is now the concrete ten-dish launch effect map (dish → effect+duration band @ level I → exact fish-role/item gate → season → buyer), §4.3 Feast Spread concrete, §5.1 the priced demand table Lane 06 consumes as stock, §7 the concrete greenhouse-free winter loop composed with §6. RECIPE_BOOK cooking sections filled: new Farming Gates (launch crop set + Serene Seasons seasonal availability), Vineyard & Drink Inputs (Work Brew = cocoa cocktail, no coffee/tea in the set), and Staple/Non-Fish/Signature matrices reframed as locked launch sets. Effect authority lives in TABLE_SPEC, prices in §5.1, recipe shape in RECIPE_BOOK — no divergent copies. Fish rows untouched (Lane 02). Queued in MERGE-QUEUE. Datapack build is the next step, gated on the §11.2 food-component spike.
 > 2026-07-11: Lane 06 / Hearthfolk — final-sweep on `feat/hearthfolk-final-sweep`: cleared the pre-feel-pass leftovers. Butcher MarketWalk retargeted to the real `FISHING_SPOT` (Fisher fallback, NEEDS-CAPTAIN 2026-07-09 item 5 resolved); Herbalist glow-berry gather line (berrying cave vines, `CaveVines.BERRIES` regrowing mirror of the sweet-berry path, sold from `herbalist.json`, cross-arena bleed contained via `clearFloraInLeash`); Lumberjack DT boundary verified headless (mods co-load clean, `oak_sapling`/`_branch`/`oak_seed` ids bind) with the player-gated/visual fell trip escalated to NEEDS-EYES; `.lane-brief.md` gitignored. 106 JUnit + 90 GameTests green; multi-role coexistence smoke (Farmer+Butcher+Fisher, one village) RCON-verified. Queued in MERGE-QUEUE. After this, everything left on Hearthfolk is captain feel passes.
 > 2026-07-10: Lane 01 — cut old Tectonic/Terralith/Terratonic launch guidance from active docs; final seed tuning now targets the Still Life + Lithosphere stack and `zz_new_haven_still_life_tuning` overlay only.
 > 2026-07-05: Marked Worldgen & Seed as background-running and moved active focus to Fishing & Oceans.
@@ -45,7 +46,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 |------|--------|------------------|-------------|
 | 01 Worldgen & Seed | Testing | final seed / spawn region | Phase 1 map review + BlueMap finalists |
 | 02 Fishing & Oceans | Planning | Aquaculture loot-injection surface | author biome catch matrix (SEA_SPEC.md) |
-| 03 Cooking & Seasons | Planning | signature-food surface + Still Life season-mapping | author effect map + demand engine (TABLE_SPEC.md) |
+| 03 Cooking & Seasons | Authored (docs) | food-component spike + Still Life season-mapping | build the signature datapack from the authored map (TABLE_SPEC §4.2/§5.1, RECIPE_BOOK) |
 | 04 Create Infrastructure | Planning | live smoke gate for trains, cooking automation, chunk loaders, and generated Create configs | throwaway dedicated-server boot against the recommended trim |
 | 05 Structures & Loot | Planning | density + loot pressure | spacing config pass |
 | 06 Multiplayer Economy | Planning | claims / shops defaults | config + rules pass |
@@ -256,7 +257,7 @@ Goal: Cooking turns the catch into comfort — and the cook into someone the ser
 | Let's Do: Beach Party | Planned | coastal foods and drinks (Work Brew, Sailor's Mess inputs) |
 | Let's Do: Meadow | Planned | seasonal foraging foods (Forager's Board) |
 | Let's Do: Vinery | Keep | wine as feast/prestige good; enters the season + duplicate passes |
-| Signature food layer | Planned | authored buff-dish datapack — effect map + demand engine (TABLE_SPEC §4–§5) |
+| Signature food layer | Authored (docs) | effect map (TABLE_SPEC §4.2, 10 dishes + Feast Spread) + priced demand engine (§5.1) + winter loop (§7) + RECIPE_BOOK matrices are concrete; datapack build is the next step, gated on the §11.2 food-component spike |
 | Serene Seasons | Planned | season clock; runs winter hard on purpose |
 | Better Days | Decided | 25-min day / 10-min night (`MINUTES` mode, SURVIVAL_SPEC §5.1); never its `SEASON` mode — that's the Serene Seasons conflict |
 | No Night Skip | Planned | sleep advances time normally |
