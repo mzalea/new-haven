@@ -86,7 +86,7 @@ def write_overlay(p):
 
 def run_scan():
     env = dict(os.environ, SLOTS="1", SCAN_RADIUS="20000", SCAN_SHAPE="square",
-               CENTER_X=str(CX), CENTER_Z=str(CZ), SCAN_TIMEOUT="360",
+               CENTER_X=str(CX), CENTER_Z=str(CZ), SCAN_TIMEOUT="720",
                RESULTS=str(RESULTS))
     SLOT_RESULT.unlink(missing_ok=True)
     (RESULTS / f"{SEED}.json").unlink(missing_ok=True)

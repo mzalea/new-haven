@@ -41,7 +41,6 @@ public final class WorldScanner {
     private static final int CENTER_Z = intEnv("CENTER_Z", 0);             // scan-center world Z
     private static final boolean SQUARE_SCAN = "square".equalsIgnoreCase(System.getenv("SCAN_SHAPE"));
     private static final int RES = 64;               // blocks between samples
-    private static final int SURFACE_QUART_Y = 16;   // y=64 in quart coords
     private static final long CONTINENT_MIN_BLOCKS = 500_000;
     private static final long ISLAND_NOISE_FLOOR_BLOCKS = 8_192;
     private static final int ISLAND_RANGE = 2_000;
@@ -93,6 +92,13 @@ public final class WorldScanner {
         int cellsInCircle = 0;
         int oceanCells = 0;
 
+        // Depth is linear in Y with the same slope everywhere (a clamped Y gradient
+        // plus a 2D terrain offset), so measure the slope once and reuse it — every
+        // column then needs only one climate sample to locate its surface.
+        double dc0 = Climate.unquantizeCoord(sampler.sample(CENTER_X >> 2, 0, CENTER_Z >> 2).depth());
+        double dc128 = Climate.unquantizeCoord(sampler.sample(CENTER_X >> 2, 32, CENTER_Z >> 2).depth());
+        double depthSlope = (dc128 - dc0) / 128.0;
+
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
                 int dx = (i - r) * RES;
@@ -100,11 +106,12 @@ public final class WorldScanner {
                 if (!SQUARE_SCAN && (long) dx * dx + (long) dz * dz > (long) RADIUS * RADIUS) continue;
                 int bx = CENTER_X + dx;
                 int bz = CENTER_Z + dz;
-                int surfY = estimateSurfaceY(sampler, bx >> 2, bz >> 2);
+                Climate.TargetPoint tp = sampler.sample(bx >> 2, 0, bz >> 2);
+                int surfY = surfaceYFromDepth(Climate.unquantizeCoord(tp.depth()), depthSlope);
                 Holder<Biome> biome = biomeSource.getNoiseBiome(bx >> 2, surfY >> 2, bz >> 2, sampler);
                 String name = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
                 biomeName[i][j] = name;
-                tBand[i][j] = temperatureBand(sampler, bx >> 2, bz >> 2);
+                tBand[i][j] = temperatureBand(tp);
                 ocean[i][j] = biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN);
                 deepOcean[i][j] = biome.is(BiomeTags.IS_DEEP_OCEAN);
                 biomeCounts.merge(name, 1, Integer::sum);
@@ -358,26 +365,23 @@ public final class WorldScanner {
     }
 
     /**
-     * Estimated surface block-Y for a column from the sampler's depth parameter.
-     * Depth is linear in Y (a clamped gradient plus a 2D terrain offset), so two
-     * samples give the slope and the depth==0 crossing is the surface. Clamped to
-     * sea level so ocean columns keep sampling at y=64, where ocean biomes resolve.
+     * Estimated surface block-Y for a column: the depth==0 crossing of the linear
+     * depth parameter, from its value at y=0 and the (global) per-block slope.
+     * Clamped to sea level so ocean columns keep sampling at y=64, where ocean
+     * biomes resolve.
      */
-    private static int estimateSurfaceY(Climate.Sampler sampler, int quartX, int quartZ) {
-        double d0 = Climate.unquantizeCoord(sampler.sample(quartX, 0, quartZ).depth());
-        double d128 = Climate.unquantizeCoord(sampler.sample(quartX, 32, quartZ).depth());
-        double slopePerBlock = (d128 - d0) / 128.0;
+    private static int surfaceYFromDepth(double depthAtY0, double slopePerBlock) {
         if (slopePerBlock >= 0) return 64;   // unexpected router shape: fall back to sea level
-        int y = (int) Math.round(-d0 / slopePerBlock);
+        int y = (int) Math.round(-depthAtY0 / slopePerBlock);
         return Math.max(64, Math.min(319, y));
     }
 
     /**
-     * Temperature band 0..4 (frozen/cold/temperate/warm/hot) from the climate
-     * sampler at quart coords, using vanilla's temperature-parameter cut points.
+     * Temperature band 0..4 (frozen/cold/temperate/warm/hot) from a sampled climate
+     * point, using vanilla's temperature-parameter cut points. Temperature is
+     * Y-independent here (the pack's temperature density function has y_scale 0).
      */
-    private static int temperatureBand(Climate.Sampler sampler, int quartX, int quartZ) {
-        Climate.TargetPoint tp = sampler.sample(quartX, SURFACE_QUART_Y, quartZ);
+    private static int temperatureBand(Climate.TargetPoint tp) {
         double t = Climate.unquantizeCoord(tp.temperature());
         if (t < -0.45) return 0;
         if (t < -0.15) return 1;
