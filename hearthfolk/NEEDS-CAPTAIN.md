@@ -2,6 +2,52 @@
 
 Escalations per the unattended-lane standing rules. Newest first.
 
+## 2026-07-11 — robustness spike: four rulings before the launch playtest
+
+Full analysis and code citations in
+`notes/hearthfolk-robustness-2026-07-11.md` (tested commit `88d53e4`). These are
+the decisions that spike surfaced; the first two turn a village *dead* rather than
+*degraded*.
+
+1. **Farmer cannot cold-start from zero seeds / a bare field.** `FarmWork.snapshot`
+   hard-codes `hasHarvestTarget=false` (`FarmWork.java:56`), so all planting is
+   vanilla `HarvestFarmland`, which only replants from a seed already in inventory.
+   With no crop to harvest and no seed on hand, nothing re-seeds the field — the
+   zero is honest but permanent. (The Lumberjack self-provisions saplings —
+   `PlantSaplingRounds.java:20-28` — the Farmer has no equivalent.) **Decision:**
+   provision seeds like the Lumberjack (recommended), add a first-class PLANT
+   action, or accept re-seeding as a player job? *Blocks a self-healing village;
+   this is the captain's own headline scenario.*
+
+2. **`doDaylightCycle false` silently freezes the whole economy.** The day counter
+   is `level.getDayTime()/TICKS_PER_DAY` (`TheaterDriver.java:81`); freezing the
+   daylight cycle freezes `getDayTime`, so census, ledger rollover, survey refresh,
+   and offer restock all stop — with a player standing right there. Common builder
+   setting. **Decision:** drive the day cadence off `getGameTime()` (recommended),
+   detect the gamerule and use a fixed cadence, or document "daylight cycle must be
+   on"? *(Unverified live — worth a `/gamerule` probe in a fix lane.)*
+
+3. **The census is an unconditional resurrection engine.** Confirmed-dead residents
+   always `RESPAWN` (`CensusRules.java:56`) and the roster never shrinks on death,
+   so a whole-village wipe fully repopulates the next dawn a player is present — no
+   cap, no generation limit, no abandonment state. This is the captain's open
+   question ("does the respawn loop restore a ghost town, and should it?"); the code
+   answer is *yes, forever.* **Decision:** keep the immortal cast (status quo), cap
+   resurrection after N generations / M simultaneous deaths, or add a
+   whole-village abandonment state after K unvisited days?
+
+4. **A destroyed job-site block pins the role to rubble.** When the smoker/​stand/​
+   lectern is broken, the census re-asserts the profession but re-claims the
+   roster's stored `jobSitePos`, which still names the gone block
+   (`ResidentCensus.java:129-140`, `:243-250`) — the role never re-acquires a
+   different nearby POI on its own; it stands idle. **Decision:** clear a stale
+   `jobSitePos` on census and re-acquire (recommended), or require the player to
+   replace the block in place? *(Unverified live.)*
+
+Lower-severity items (respawn-into-unsafe-spot one-death-per-day loop; wake-time
+survey scan hitch; farmland-has-no-re-till path) are characterized in the note but
+not escalated here — they degrade, they don't break.
+
 ## 2026-07-11 — Cartographer lane: tuning calls, none blocking
 
 1. **Chart prices vs. distance.** Launch rows: shipwreck 8em (found at 620
