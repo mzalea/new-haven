@@ -1,0 +1,24 @@
+# Lane 04 mod allowlist — name substrings matched against the pack's mods/*.jar.
+# Version-agnostic (match "createdeco", not the full versioned filename), so a
+# mod update doesn't break the sync. Edit this when mods come or go, then run:
+#   create/scripts/sync_mods.sh
+#
+# Lines starting with # are comments. One substring per line.
+
+# --- base engine ---
+create-1.21.1          # Create itself (substring keeps addons like create_connected separate)
+
+# --- addons in the pack ---
+sliceanddice           # Farmer's Delight automation
+railways-              # Steam 'n' Rails (trailing dash avoids createrailwaysnavigator)
+copycats               # Copycats+ — hidden machinery vibe win
+createdeco             # harbor / industrial decor
+interiors              # matching furniture
+create-central-kitchen # cooking automation
+createrailwaysnavigator # train schedules (beta)
+create_connected       # contraption QoL
+create_power_loader    # chunk loading — policy still open (§04)
+CreateDragonsPlus      # in the pack but NOT in §04 scope — cataloged pending a keep/cut call
+
+# --- candidates (uncomment when pulled into the pack) ---
+# bellsandwhistles     # DECIDED add 2026-07-07 — waiting on the jar (v0.4.7 NeoForge 1.21.1) landing in server/data/mods/; uncomment + resync then

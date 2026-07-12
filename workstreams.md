@@ -31,6 +31,9 @@
 > 2026-07-07: Lane 07 — deep-dive animal-mob spike: Naturalist (curated keep, savanna set disabled), Animal Feeding Trough (keep), Meadow confirmed as Lane 03. Cut list corrected (Re:Animal and Cattlestrophic both have NeoForge 1.21.1 builds — spike compat claims wrong; design-cut reasons stand). Sleep-at-dusk side-track defined.
 > 2026-07-07: Lane 09 client/server split spike — recorded a provisional side matrix, GTX 1070-class baseline, and the live-test gates Lane 10 still needs before packaging is locked.
 > 2026-07-07: Lane 09 follow-up — expanded the side matrix into packageable groups with evidence, modest-client risks, and Lane 10 notes.
+> 2026-07-07: Lane 04 — established the `create/` catalog workspace (11 in-pack jars, 2517 items + 5286 recipes, sync/--check freshness); grounded the §04 scope table in actual pack versions (Create 6.0.10, Navigator beta, Dragons Plus = Central Kitchen dep); verified Bells & Whistles v0.4.7 is Create-6/NeoForge-1.21.1 ready and recommended adding it. Next: full §04 trim/config evaluation.
+> 2026-07-07: Lane 04 compatibility spike — recommended the settlement-safe trim: keep base Create, Slice & Dice, Steam 'n' Rails, Copycats+, Create Deco, Interiors, Connected, and Bells & Whistles; defer Railways Navigator and the Central Kitchen/Dragons Plus chain pending live smoke; keep Power Loader admin-gated or recipe-disabled until tick-budget testing.
+> 2026-07-07: Lane 04 evidence pass — added the addon risk matrix and launch smoke escalations; official Steam 'n' Rails still lacks a 1.21.1 line, so the pack's unofficial NeoForge port remains the train-route boot-test gate.
 
 Loose launch lanes. Nothing is locked until its lane says **Locked**. `modlist.md` remains the planning index; this file is the operating board.
 
@@ -43,7 +46,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 01 Worldgen & Seed | Testing | final seed / spawn region | Phase 1 map review + BlueMap finalists |
 | 02 Fishing & Oceans | Planning | Aquaculture loot-injection surface | author biome catch matrix (SEA_SPEC.md) |
 | 03 Cooking & Seasons | Planning | signature-food surface + Still Life season-mapping | author effect map + demand engine (TABLE_SPEC.md) |
-| 04 Create Infrastructure | Planning | Create 6 addon stability | dedicated-server smoke test |
+| 04 Create Infrastructure | Planning | live smoke gate for trains, cooking automation, chunk loaders, and generated Create configs | throwaway dedicated-server boot against the recommended trim |
 | 05 Structures & Loot | Planning | density + loot pressure | spacing config pass |
 | 06 Multiplayer Economy | Planning | claims / shops defaults | config + rules pass |
 | 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split |
@@ -325,17 +328,35 @@ Goal: Create serves the settlement. It is not the destination.
 
 | Item | State | Notes |
 |------|-------|-------|
-| Create | Planned | Create 6.x baseline |
-| Slice & Dice | Planned | Farmer's Delight automation |
-| Steam 'n' Rails | Planned | verify stability before questing |
-| Copycats+ | Planned | biggest vibe win for hidden machinery |
-| Create Deco | Planned | harbor / industrial decor |
-| Bells & Whistles | Planned | station and rail detail |
-| Create: Interiors | Planned | matching furniture |
-| Central Kitchen | Planned | cooking automation |
-| Railways Navigator | Planned | train schedules |
-| Connected | Planned | contraption QoL |
-| Power Loader | Planned | cap chunk-loading modestly |
+| Create | In pack | 6.0.10 in `server/data/mods/` |
+| Slice & Dice | In pack | 4.3.2; Farmer's Delight automation |
+| Steam 'n' Rails | In pack | 0.2.1; huge (409 items / 617 blocks); verify stability before questing |
+| Copycats+ | In pack | 3.0.4; biggest vibe win for hidden machinery |
+| Create Deco | In pack | 2.1.3; 389 decor blocks, harbor / industrial palette |
+| Bells & Whistles | Planned | NOT in pack; v0.4.7 NeoForge 1.21.1 / Create 6+ verified (Mar 2025, mature); recommended add for station detail |
+| Create: Interiors | In pack | 0.6.1; matching furniture |
+| Central Kitchen | In pack | 2.5.0; recipe/ponder bridge only — adds no items; requires Dragons Plus |
+| Create: Dragons Plus | In pack | 1.11.2b; required dep of Central Kitchen, not lane scope on its own |
+| Railways Navigator | In pack | beta-0.9.1-C6 — **beta jar**, stability watch item |
+| Connected | In pack | 1.3.2; contraption QoL |
+| Power Loader | In pack | 2.0.5; cap chunk-loading modestly — policy open |
+
+### Launch Recommendation Matrix
+
+| Mod / addon | Status recommendation | NeoForge 1.21.1 evidence | Dedicated-server risk | Client risk | Config / smoke-test needed |
+|-------------|-----------------------|--------------------------|-----------------------|-------------|----------------------------|
+| Create | Keep | Pack jar is `create-1.21.1-6.0.10`; Modrinth advertises NeoForge + 1.21.1 | Medium baseline tick cost from contraptions | Medium near large builds | Boot stack; dump generated Create configs; tune starter stress only after config exists |
+| Slice & Dice | Keep | Modrinth project lists NeoForge + 1.21.1; pack jar 4.3.2 | Low/medium recipe-automation surface | Low | Verify one Farmer's Delight recipe through Create without replacing signature/manual cooking |
+| Steam 'n' Rails | Keep, boot-gated | Official project does not list 1.21.1; pack uses unofficial `railways-0.2.1+neoforge-mc1.21.1` port | High until dedicated-server boot and train route pass | Medium/High asset/render and content volume | Build a two-station route with schedule; do not write quests that require it until green |
+| Copycats+ | Keep | Modrinth project lists NeoForge + 1.21.1; pack jar 3.0.4 | Low | Low/medium extra block models | Verify copycat block placement and contraption movement in the boot smoke |
+| Create Deco | Keep | Modrinth project lists NeoForge + 1.21.1; pack jar 2.1.3 | Low | Low/medium JEI/block-palette bulk | No special config; use as harbor/industrial palette |
+| Create: Interiors | Keep | Modrinth project lists NeoForge + 1.21.1; pack jar 0.6.1 | Low | Low/medium decor model bulk | No special config; confirm recipes are visible and not progression-gated weirdly |
+| Create: Connected | Keep | Modrinth project lists NeoForge + 1.21.1; pack jar 1.3.2 | Medium because it changes contraption building surfaces | Medium | Exercise fluid/vault/connectivity blocks in a small contraption during smoke |
+| Bells & Whistles | Add if jar is supplied | Modrinth project lists NeoForge + 1.21.1; v0.4.7 is the planned jar | Low | Low/medium station-sign assets | Human drops jar, then `create/scripts/sync_mods.sh --check`; verify station signs/lamps in boot smoke |
+| Railways Navigator | Defer | Modrinth project lists NeoForge + 1.21.1, but pack jar is `beta-0.9.1-C6`; upstream notes add DragonLib for 0.9+ | Medium/High optional beta dependency surface | Medium UI/screen risk | Leave out of launch unless the boot smoke proves trains need it and DragonLib dependency is explicit |
+| Central Kitchen | Defer | Modrinth project lists NeoForge + 1.21.1; pack jar 2.5.0 | Medium recipe/ponder integration with the food economy | Low | Defer until Lane 03 confirms automation should cover cooking-pot recipes; if deferred, cut Dragons Plus too |
+| Create: Dragons Plus | Defer with Central Kitchen | Modrinth project lists NeoForge + 1.21.1; pack jar 1.11.2b | Medium stray dependency if Central Kitchen is not shipping | Low/medium extra content | Keep only as Central Kitchen dependency; otherwise remove from launch trim |
+| Power Loader | Keep admin-gated or recipe-disabled | Modrinth project lists NeoForge + 1.21.1; pack jar 2.0.5 | High: chunk loading is server tick budget, not client FPS | Low | Disable player crafting or admin-gate; test loaded-chunk cap under live TPS before public use |
 
 ### Questions
 
@@ -348,15 +369,18 @@ Goal: Create serves the settlement. It is not the destination.
 
 | Decision | State | Reason |
 |----------|-------|--------|
-| Create addon list | Open | Needs version/stability pass |
-| Power Loader policy | Open | Server tick risk |
-| Generator-output nudge | Open | Small mills should suffice |
+| Create addon trim | Recommendation ready | Keep the settlement-facing set (Create, Slice & Dice, Steam 'n' Rails, Copycats+, Create Deco, Interiors, Connected, Bells & Whistles). Defer Railways Navigator and Central Kitchen until a live boot proves they are worth their dependency/stability cost. |
+| Power Loader policy | Recommendation ready | Launch with admin-gated or recipe-disabled chunk loaders until live tick-budget testing proves a player-facing cap is safe. |
+| Generator-output nudge | Blocked on live config dump | Small mills should suffice, but Create stress/output values live in Java and need a booted config dump to tune confidently. |
+| Official Steam 'n' Rails 1.21.1 support | Boot gate | The official project metadata still tops out before 1.21.1; the in-pack jar is an unofficial NeoForge 1.21.1 port, so trains are a launch feature only after a dedicated-server route test. |
 
 ### Config Needed
 
 - Create stress / generator pass.
-- Chunk-loader limits.
-- Dedicated-server addon compatibility pass.
+- Power Loader player recipe disabled or admin-only until TPS/cap testing.
+- Dedicated-server addon compatibility pass against the recommended trim.
+- If Central Kitchen is deferred, remove Dragons Plus with it instead of shipping a stray dependency.
+- If Railways Navigator is retained, add and document its DragonLib dependency before pack assembly.
 
 ### Smoke Test
 
@@ -364,6 +388,7 @@ Goal: Create serves the settlement. It is not the destination.
 - Small waterwheel/windmill powers a useful starter build.
 - Farmer's Delight automation works.
 - A simple train route works between two points.
+- Steam 'n' Rails unofficial port survives route creation, schedule, train movement, restart, and reconnect.
 - Chunk loader behavior is understood before players use it.
 
 ### Quest Notes
@@ -376,6 +401,12 @@ Goal: Create serves the settlement. It is not the destination.
 ### Notes
 
 - Do not add energy/oil/weapon tech drift.
+- Workspace: `create/` (catalog of 2517 items/blocks + 5286 recipes across the 11 in-pack jars; `create/scripts/sync_mods.sh --check` reports freshness). See `create/README.md`.
+- Known gap: Create stress/capacity/speed values live in Java, not jar data — stress planning is heuristic until an in-game dump.
+- Read-only compatibility findings: Steam 'n' Rails is the one big launch-core risk worth a real boot test; Railways Navigator's `beta-0.9.1-C6` jar is optional and its upstream docs say `0.9+` also needs DragonLib, which is not documented in the pack notes yet.
+- Central Kitchen is Create-6/NeoForge-1.21.1 compatible upstream, but it is still an automation extra, not a launch pillar; if it stays deferred, cut Dragons Plus with it instead of carrying a stray dependency.
+- Recommendation summary: settlement-safe launch set is Create, Slice & Dice, Steam 'n' Rails, Copycats+, Create Deco, Interiors, Connected, Bells & Whistles, and Power Loader only if admin-gated/recipe-disabled. Defer Railways Navigator and Central Kitchen/Dragons Plus unless the boot smoke proves they are both stable and needed.
+- Resume (2026-07-07, catalog session): workspace + grounded scope table landed (`lane-04-create` @ 1dd6295). Catalog check first: `create/scripts/sync_mods.sh --check`. Next session = the full §04 evaluation, sequenced: (1) keep/cut/defer over the Scope table (Railways Navigator beta and Dragons Plus-without-Central-Kitchen are the cut candidates; Steam 'n' Rails size vs stability is the big call), (2) throwaway dedicated-server boot against the surviving set (compose side-track like `compose.gooddog-test.yml`) — one boot covers the §04 smoke test, harvests Create's generated default configs for the stress/generator-nudge values (kills the Java-values gap), and log-checks the beta Navigator. Bells & Whistles: DECIDED add (2026-07-07) — human drops `bellsandwhistles-0.4.7-1.21.1.jar` into main-tree `server/data/mods/`, then uncomment `bellsandwhistles` in `create/modset.txt` + resync; do this before the trim pass so the set is evaluated once. Guardrail: cozy settlement infrastructure, not tech-grind.
 
 ## 05 Structures & Loot
 
