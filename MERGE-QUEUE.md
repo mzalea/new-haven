@@ -384,6 +384,33 @@ it outranks dispatching new spike lanes.
 
 
 
+### lane-05-loot-firewall-modifier — queued 2026-07-12
+
+- Delivers: Lane 05 Structures & Loot — §5.2 #1 rare-ingredient firewall fully operational.
+  Adds `LootFirewallModifier` to `foodeffects`: a ~40-line NeoForge `IGlobalLootModifier`
+  (extends `LootModifier`) that strips any item tagged `#newhaven:loot_firewall` from every
+  loot roll, with no `loot_table_id` condition so it covers vanilla, structure, archaeology,
+  and any future mod's tables automatically. `MapCodec` registered via `DeferredRegister` in
+  `FoodEffectsMod`; modifier JSON descriptor at
+  `data/foodeffects/loot_modifiers/loot_firewall.json`; GLM index at
+  `data/neoforge/loot_modifiers/global_loot_modifiers.json`. Bundled
+  `data/newhaven/tags/item/loot_firewall.json` (additive, `"replace":false`) adds
+  `minecraft:cod` to the tag so the GameTest has a vanilla-accessible tagged item. Merges
+  with the external `datapacks/newhaven-loot-firewall-v1/` tag at runtime.
+  Follow-on `lane-05-loot-modifier-spike` tag data (a2c1d70) is the full rare-fish/trophy/
+  prestige scope; this lane is the Java half.
+- Verify: `cd foodeffects && ./dev.sh test && ./dev.sh gametest`
+- Evidence: `./dev.sh test` 10 JUnit green (pre-existing); `./dev.sh gametest`
+  `All 3 required tests passed` — existing 2 food/season tests plus new
+  `firewallModifierStripsTaggedItemAndPassesOthers` (cod stripped, apple passes).
+  `./dev.sh build` assembles `foodeffects-0.1.0.jar` without errors.
+- Needs captain: none blocking. The prestige_ingredient breadth (Vinery reserve wines,
+  Meadow cheese-slice variants beyond the seeded set) is deferred per the lane brief —
+  the follow-on modifier lane finalizes that against a live item list. The cod entry in the
+  bundled tag is intentional (test representative); it merges additively and cod does not
+  appear in the structure/archaeology loot tables this firewall targets.
+- Status: queued
+
 ### lane-10-pack-boot — queued 2026-07-12  (--docs-only)
 
 - Delivers: Lane 10 Server Packaging — answers the launch-blocking integration
