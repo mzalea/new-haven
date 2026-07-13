@@ -460,7 +460,8 @@ the spec holds the decisions and escalations.
 - Ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) — chain to Small Ships
   travel-feel + Cartographer locate re-measure.
 - Settlement spacing final lock after the 3-5k flyaround (§9.1).
-- Sweety's Archaeology final keep/cut once its drop tables are inspected (§9.3).
+- Sweety's Archaeology keep/cut — **audited 2026-07-13, verdict DATAPACK-FIXABLE**
+  (§9.3); captain call is keep-with-datapack vs cut.
 
 ### Decisions
 
@@ -471,7 +472,7 @@ the spec holds the decisions and escalations.
 | Ocean-structure spacing | Direction decided; numbers escalated | Widen; monuments rarest — exact numbers → §9.2 (Cartographer/Small Ships seam) |
 | Loot-pressure contract | Decided (STRUCTURES_SPEC §5) | Rare-ingredient firewall + currency/food caps + Lootr per-player accounting |
 | Repurposed Structures extras | Decided | Variants full; thin/disable redundant standalone extras in RS config |
-| Sweety's Archaeology | Conditional-keep; final call escalated | Keep iff drops are decor/lore/cosmetic only, else cut/datapack (§9.3) |
+| Sweety's Archaeology | Audited 2026-07-13 → DATAPACK-FIXABLE; captain call | Dig tables drop emeralds/diamond/ores/ingots/tools/armor/food (firewall trip) but all in the mod's own tables → clean same-path override. Keep-with-datapack recommended, CUT fallback (§9.3, `notes/lane-05-sweety-archaeology-audit.md`) |
 
 ### Config Needed
 
@@ -917,7 +918,7 @@ authored feel-test plan in SURVIVAL_SPEC §6, pending captain play-pass.
 | Better Respawn | Shelved | Would delete the sail-back; reopen only on the mid-ocean boatless slog |
 | Natural Charcoal | Candidate | Verified for 1.21.1; wildfire-to-charcoal loop if fire risk stays controlled |
 | Gliders | Candidate | Three verified 1.21.1 options; blocks on Lane 04 travel hierarchy; Paragliders' bundled stamina wheel is a watch item |
-| Sweety's Archaeology | Candidate | Verified for 1.21.1; validate loot pressure with Lane 05 |
+| Sweety's Archaeology | Keep — datapack-gated (audited 2026-07-13) | Loot audited (§9.3): firewall trip in the mod's own dig tables → DATAPACK-FIXABLE via same-path override; keep-with-datapack recommended, CUT fallback (captain call) |
 | Epic Fight | Curated experiment | Both-sided heavy overhaul — every client installs it even if opt-in; cut if it changes everyday cozy play |
 | YUNG's PvE structures | Existing | Already covered in Lane 05; coordinate any danger/loot changes there |
 

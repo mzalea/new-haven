@@ -114,7 +114,7 @@ structures and the firewall over their non-Neptune chests.
 
 | Mod | Call | Reason |
 |-----|------|--------|
-| Sweety's Archaeology | **Keep — conditional** | Discovery flavor; **keep only if its drops are decor/lore/cosmetic** (pottery, trinkets, sherds). If it drops economy food, prestige ingredients, or emeralds, **cut or datapack the offending drops out** — that IS the "validate loot pressure with Lane 05" note in modlist.md |
+| Sweety's Archaeology | **Keep — datapack-gated** (audited 2026-07-13) | Discovery flavor. Loot audited (`notes/lane-05-sweety-archaeology-audit.md`): its 5 dig tables **do** drop emeralds, a diamond, iron/gold/copper ores + ingots + raw-ore blocks, and vanilla tools/armor — trips the firewall. But every unsafe drop is in the mod's **own** loot tables, so a same-path datapack override strips them cleanly → verdict **DATAPACK-FIXABLE**. Keep-with-datapack recommended; CUT is the fallback if the captain won't own 5 override files. Writing the overrides is the follow-on lane. |
 | Lootr | **Keep** | Per-player loot in shared chests — multiplayer fairness. **But it multiplies total loot injected into the economy** (each player gets a full copy), so §5 caps are set per-player-fair *and* economy-safe at N copies |
 | Friends & Foes | **Keep** | Ambient world content (mob-vote losers); low loot footprint |
 
@@ -187,7 +187,7 @@ decorate, equip, navigate), not things the production economy is supposed to *ea
 | Source | Allowed | Gated / capped | Banned outright |
 |--------|---------|----------------|-----------------|
 | **Structure chests** (settlements, dungeons, ocean) | Building materials, decor, tools/equipment, map leads, small flavor food, low-value trade oddments | Emeralds/currency (hard cap — see §5.2); enchanted gear (mod defaults, not amplified) | Chef-special fish/crops, Vinery/Meadow prestige inputs, bulk staple food |
-| **Archaeology** (Sweety's) | Decor, lore, cosmetic sherds/trinkets | — | Economy food, prestige ingredients, emeralds (else the mod is cut/datapacked — §3.4) |
+| **Archaeology** (Sweety's) | Decor, lore, cosmetic sherds/trinkets | — | Economy food, prestige ingredients, emeralds — **audit 2026-07-13 found all three present** (emeralds, diamond, ores/ingots/tools/armor, food), so the mod is datapacked per §3.4 (verdict DATAPACK-FIXABLE, overrides = follow-on lane) |
 | **Crates** (fished-up) | *Authored in SEA_SPEC §5* | *(Lane 02)* | Structure chests must not duplicate the crate bundle or mint its keepsakes cheaply |
 | **"Manuscripts"** (no dedicated mod in the current set) | If added: lore/collectible paper only | — | Recipe/tech unlocks that bypass a farming/cooking/prestige gate |
 
@@ -312,10 +312,20 @@ Genuine keep/cut/number calls the brief says to escalate rather than guess.
    chains to **(a)** Small Ships travel-time feel (SEA_SPEC §6, still un-numbered) and
    **(b)** the Cartographer locate-cost re-measure (§8). Decide these three together in
    a voyage-feel pass with Small Ships tuning in hand.
-3. **Sweety's Archaeology final keep/cut (§3.4).** Conditional-keep resolves the moment
-   its drop tables are inspected at assembly: cosmetic/lore only → keep; economy food /
-   prestige ingredients / emeralds present and not cleanly datapack-able → cut. A quick
-   assembly check, but the keep/cut is a captain-visible call.
+3. **Sweety's Archaeology final keep/cut (§3.4). — AUDITED 2026-07-13, verdict
+   DATAPACK-FIXABLE.** Inspected `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar`
+   (`notes/lane-05-sweety-archaeology-audit.md`). Its 5 dig tables are **not**
+   cosmetic-only — they drop emeralds (×4 weight in two tables), a diamond,
+   amethyst, iron/gold/copper ores + ingots + raw-ore blocks, vanilla tools/armor
+   (iron pickaxe/sword, golden chestplate, iron/golden/diamond horse armor), and food
+   (glow_berries, mod ancient_berries, miner_brew) — trips the firewall. But every
+   unsafe drop is in the mod's **own** tables (`data/sweety_archaeology/loot_table/
+   archaeology/*.json`), so a same-path datapack override strips them cleanly without
+   the §10.2 global modifier. **Captain call:** keep-with-datapack (recommended, 5
+   override files — 4 need edits, `prehistoric_remains` is already clean) vs CUT
+   (fallback — discovery flavor is nice-to-have, not core). Maps + podium blocks + the
+   two `add_table` loot modifiers are all SAFE. Writing the override JSON is the
+   follow-on lane, out of scope here.
 
 ## 10. Open questions & spikes
 

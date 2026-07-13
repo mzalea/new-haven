@@ -287,7 +287,7 @@ Keep-testing set from SURVIVAL_SPEC §3/§5; nothing ships until it passes the c
 |-----|-------|-------|
 | Natural Charcoal | candidate | Wildfire-to-charcoal loop; only with safe fire settings + Dynamic Trees checks |
 | Gliders / Hang Glider / Paragliders | candidate | Blocks on Lane 04 travel hierarchy; Paragliders' bundled stamina wheel would undo the no-stamina decision (SURVIVAL_SPEC §5.3) |
-| Sweety's Archaeology | candidate | Discovery flavor; validate loot pressure with Lane 05 |
+| Sweety's Archaeology | keep — datapack-gated | Audited 2026-07-13 (Lane 05, `notes/lane-05-sweety-archaeology-audit.md`): dig tables drop emeralds/diamond/ores/ingots/tools/armor/food → firewall trip, but all in the mod's own tables → verdict DATAPACK-FIXABLE (same-path override). Keep-with-datapack recommended, CUT is the fallback; captain call (§9.3). Overrides = follow-on lane |
 | Epic Fight | curated experiment | Opt-in fight mode for nights/caves/structures only; both-sided heavy overhaul — cut if it changes everyday cozy play (SURVIVAL_SPEC §5.5) |
 
 ## Optional
