@@ -85,6 +85,7 @@ public final class WorldScanner {
         boolean[][] deepOcean = new boolean[n][n];
         int[][] tBand = new int[n][n];        // 0..4 frozen/cold/temperate/warm/hot; -1 = unset
         for (int[] row : tBand) java.util.Arrays.fill(row, -1);
+        int[][] surfHeight = new int[n][n];   // estimated surface block-Y; 0 = unset
 
         Map<String, Integer> biomeCounts = new HashMap<>();
         Map<String, Integer> biomeColor = new HashMap<>();   // biome name -> display rgb
@@ -112,6 +113,7 @@ public final class WorldScanner {
                 String name = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
                 biomeName[i][j] = name;
                 tBand[i][j] = temperatureBand(tp);
+                surfHeight[i][j] = surfY;
                 ocean[i][j] = biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN);
                 deepOcean[i][j] = biome.is(BiomeTags.IS_DEEP_OCEAN);
                 biomeCounts.merge(name, 1, Integer::sum);
@@ -339,6 +341,27 @@ public final class WorldScanner {
         }
         biomeGrid.add("rows", brows);
         out.add("biome_grid", biomeGrid);
+
+        // Height grid: estimated surface Y per cell in 8-block steps above sea level,
+        // one base-36 char per cell ('0' = y 64..71, 'z' = y 344+; ' ' = outside).
+        JsonObject heightGrid = new JsonObject();
+        heightGrid.addProperty("side", n);
+        heightGrid.addProperty("legend", "char c: surface y = 64 + 8*value36(c); space=outside");
+        JsonArray hrows = new JsonArray();
+        for (int j = 0; j < n; j++) {
+            StringBuilder row = new StringBuilder(n);
+            for (int i = 0; i < n; i++) {
+                if (biomeName[i][j] == null) {
+                    row.append(' ');
+                } else {
+                    int step = Math.max(0, Math.min(35, (surfHeight[i][j] - 64) / 8));
+                    row.append(Character.forDigit(step, 36));
+                }
+            }
+            hrows.add(row.toString());
+        }
+        heightGrid.add("rows", hrows);
+        out.add("height_grid", heightGrid);
 
         Path dir = server.getServerDirectory().resolve("scan-results");
         Files.createDirectories(dir);
