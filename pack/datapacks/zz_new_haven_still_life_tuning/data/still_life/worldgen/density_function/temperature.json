@@ -1,0 +1,21 @@
+{
+  "type": "add",
+  "argument1": {
+    "type": "mul",
+    "argument1": 0.47,
+    "argument2": "new_haven:temp_lin"
+  },
+  "argument2": {
+    "type": "mul",
+    "argument1": 0.53,
+    "argument2": {
+      "type": "mul",
+      "argument1": "new_haven:temp_lin",
+      "argument2": {
+        "type": "mul",
+        "argument1": "new_haven:temp_lin",
+        "argument2": "new_haven:temp_lin"
+      }
+    }
+  }
+}
