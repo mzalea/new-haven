@@ -324,9 +324,7 @@ Genuine keep/cut/number calls the brief says to escalate rather than guess.
    it does vanilla `worldgen/structure_set`, or whether some mods need their own config
    knobs instead (RS config is thorough — §4.1). Smoke: fly ~3–5k blocks, count towns.
 2. **Loot-table exclusion mechanism. — RESOLVED, see §10.2 below.**
-3. **Lootr × caps interaction.** Verify Lootr copies the *curated* table (post-datapack),
-   not the mod's raw table, so the per-player multiplication (§5.2 #4) applies to the
-   capped loot, not the original.
+3. **Lootr × caps interaction. — RESOLVED, see §10.3 below.**
 4. **Let's Do Structures additive-vs-variant audit (§3.1).** Resolve at assembly by
    inspecting its structure sets; determines whether it takes landmark spacing.
 5. **Alex's Caves loot footprint.** After it clears the Lane 02/10 boot gate, inspect its
@@ -379,3 +377,47 @@ leak vector.
 
 This resolves the §5.2 #1 mechanism; the GLM runs at roll time, which also feeds
 open-question §10.3 (Lootr copies the *curated* result) but does not by itself close it.
+
+### 10.3 resolved — Lootr generates post-datapack, post-GLM loot; caps apply to the capped result
+
+**Decision: Lootr copies the *curated* loot result, not the mod's raw table.** Its
+per-player generation fetches the loot table from the server's reloadable registry (the
+post-datapack merged table) and rolls it through the standard `LootTable#fill` API, which
+NeoForge patches to fire global loot modifiers. The firewall GLM (§10.2) therefore strips
+`#newhaven:loot_firewall` items from *every* per-player copy before it lands, and the §5.2
+caps are enforced against the capped loot for each of the N players — not against an
+uncapped original that gets multiplied.
+
+**Evidence (jar inspection, `lootr-neoforge-1.21.1-1.11.37.121.jar`).** The generation
+path is `noobanidus.mods.lootr.common.api.data.DefaultLootFiller.fillInventory`, decompiled
+via `javap -c`:
+- **Table source is the curated registry, not a cached raw table.** It calls
+  `MinecraftServer.reloadableRegistries().getLootTable(ResourceKey)`
+  (`ReloadableServerRegistries$Holder.getLootTable`, bytecode offsets 169–174). This is the
+  1.21.1 rename of the pre-1.21 `getLootData().getLootTable()` accessor and returns the
+  fully-reloaded, datapack-merged table — the same instance the vanilla loot path uses.
+  There is no direct read from a raw registered `LootTable` and no `getRandomItems` on an
+  uncurated table.
+- **Generation goes through the GLM-firing `fill` path.** It builds a standard
+  `LootParams` (CHEST param set, `ORIGIN`/`THIS_ENTITY`/luck; offsets 260–304) and invokes
+  `LootTable.fill(Container, LootParams, long)` (offset 27 of the inner `LootFiller` fill
+  method). NeoForge patches vanilla `LootTable#getRandomItems(LootContext)` — reached from
+  `fill` — to call `net.neoforged.neoforge.common.CommonHooks.modifyLoot(ResourceLocation,
+  ObjectArrayList<ItemStack>, LootContext)` (confirmed present in
+  `neoforge-21.1.235-universal.jar`), which applies every registered `IGlobalLootModifier`.
+  So Lootr's fill fires our `LootFirewallModifier` on each per-player copy.
+
+This is the "good" branch the spike was checking for: curated table **and** the patched
+`fill` path. Both conditions hold, so no Lootr-specific firewall handling is needed — the
+one tag-driven GLM (§10.2) covers Lootr copies for free.
+
+**Operational conclusion for §5.2 #4 accounting.** The per-player multiplier applies to
+*capped* loot: each of the N copies is independently firewalled and cap-shaped, so N copies
+of a firewalled chest yield N copies of the *post-firewall* result (zero rare-fish/prestige
+leak per copy), not N copies of an uncapped roll. The §5.2 #4 "economy-safe at N copies"
+sizing therefore governs only the currency/food caps (§5.2 #2–#3), which are quantity caps
+Lootr genuinely multiplies; the rare-ingredient firewall (§5.2 #1) is a hard exclusion that
+holds at any N. **Caveat:** this assumes the firewall GLM is registered with no
+`neoforge:loot_table_id` condition (as §10.2 specifies) so it matches Lootr's fill the same
+as any other; a per-table-id GLM would need Lootr's tables enumerated and is why §10.2's
+tag-only scope matters here.

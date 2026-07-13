@@ -30,6 +30,31 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-05-lootr-caps-verify — queued 2026-07-12
+
+- Delivers: Lane 05 Structures & Loot — closes STRUCTURES_SPEC §10.3 (the last
+  open question behind the §5 loot-pressure contract). Jar inspection of
+  `lootr-neoforge-1.21.1-1.11.37.121.jar` establishes that Lootr copies the
+  *curated*, post-GLM loot: `DefaultLootFiller.fillInventory` fetches the table
+  via `MinecraftServer.reloadableRegistries().getLootTable()` (datapack-merged
+  reloadable registry, not a raw cached table) and rolls it through the standard
+  `LootTable.fill(...)`, which NeoForge patches (via
+  `CommonHooks.modifyLoot(...)`, confirmed in `neoforge-21.1.235-universal.jar`)
+  to fire every registered GLM. So the §10.2 firewall runs on each per-player
+  copy; §5.2 #4's per-player multiplier applies to *capped* loot. Adds a
+  resolved §10.3 section (mirrors §10.2), flips §10 open-question #3 to resolved,
+  updates workstreams §05 log + Status Board. Diff is `.md` only.
+- Verify: `--docs-only`
+- Evidence: `javap -c DefaultLootFiller.class` shows the
+  `reloadableRegistries().getLootTable` → `LootTable.fill` call path (bytecode
+  offsets cited in §10.3); `neoforge-21.1.235-universal.jar` contains
+  `CommonHooks.modifyLoot(ResourceLocation, ObjectArrayList, LootContext)` and
+  the four GLM classes (`LootModifierManager`, `IGlobalLootModifier`,
+  `LootModifier`, `AddTableLootModifier`). Finding: CONFIRMED (curated table +
+  patched fill path, the "good" branch the brief was checking for).
+- Needs captain: none.
+- Status: queued
+
 ### lane-04-create-smoke — queued 2026-07-12
 
 - Delivers: Lane 04 Create Infrastructure — clears the workstreams §04
