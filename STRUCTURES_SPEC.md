@@ -312,7 +312,10 @@ Genuine keep/cut/number calls the brief says to escalate rather than guess.
    chains to **(a)** Small Ships travel-time feel (SEA_SPEC §6, still un-numbered) and
    **(b)** the Cartographer locate-cost re-measure (§8). Decide these three together in
    a voyage-feel pass with Small Ships tuning in hand.
-3. **Sweety's Archaeology final keep/cut (§3.4). — AUDITED 2026-07-13, verdict
+3. **Sweety's Archaeology final keep/cut (§3.4). — DONE — overrides shipped (this
+   lane). Captain call was keep-with-datapack; the 4 dig-table overrides are now written
+   in `datapacks/newhaven-loot-firewall-v1/data/sweety_archaeology/loot_table/archaeology/`
+   (`prehistoric_remains` was already clean, no override). AUDITED 2026-07-13, verdict
    DATAPACK-FIXABLE.** Inspected `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar`
    (`notes/lane-05-sweety-archaeology-audit.md`). Its 5 dig tables are **not**
    cosmetic-only — they drop emeralds (×4 weight in two tables), a diamond,

@@ -30,6 +30,24 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-05-sweety-override — queued 2026-07-13
+
+- Delivers: Lane 05 Structures & Loot — §9.3 archaeology firewall gap closed. Same-path
+  overrides for Sweety's Archaeology's 4 unsafe dig tables under
+  `datapacks/newhaven-loot-firewall-v1/data/sweety_archaeology/loot_table/archaeology/`
+  (`abandoned_mineshaft`, `desert_post`, `ritual_site`, `spruce_house`). Originals
+  extracted from `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar` (Modrinth
+  `Lwr07rKF`/`5gCrslwf`); every UNSAFE entry from the audit's unsafe-drop summary
+  removed (emerald/diamond/amethyst, vanilla ore/ingot/raw-block line, vanilla
+  tools+armor+horse-armor, glow_berries + mod ancient_berries/miner_brew), all SAFE
+  entries preserved at original weights, `"replace": true` per pool, no re-weighting.
+  `prehistoric_remains.json` already clean → no override. Data-only, no Java.
+- Verify: `python3 -c "import json, glob; [json.load(open(f)) for f in glob.glob('datapacks/newhaven-loot-firewall-v1/data/sweety_archaeology/**/*.json', recursive=True)]; print('all JSON valid')"`
+- Evidence: verify prints `all JSON valid` on the lane worktree; strip counts match the
+  audit exactly (11 mineshaft / 9 desert_post / 3 ritual_site / 5 spruce_house).
+- Needs captain: none blocking.
+- Status: queued
+
 ### lane-03-demand-engine-stock — landed 5cceee1 (2026-07-13)
 
 - Delivers: Lane 03 Cooking & Seasons — wires the TABLE_SPEC §5.1 priced demand table
