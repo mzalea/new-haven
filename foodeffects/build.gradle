@@ -61,6 +61,9 @@ dependencies {
     // GSON backs the pure JSON parser (FoodEffectsData). Minecraft bundles gson at
     // runtime; the unit tests run without the MC classpath, so pull it in for tests.
     testImplementation 'com.google.code.gson:gson:2.11.0'
+    // SLF4J API for classes that carry a static Logger field (e.g. CatchWrapperConfig).
+    // No binding needed: SLF4J 2.x defaults to NOP when no provider is found.
+    testImplementation 'org.slf4j:slf4j-api:2.0.9'
 
     // Serene Seasons is a SOFT dependency read reflectively (see SeasonBridge, the
     // proven hearthfolk pattern) — no compileOnly maven coordinate is configured in
