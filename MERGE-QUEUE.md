@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-05-lootr-caps-verify — queued 2026-07-12
+### lane-05-lootr-caps-verify — landed 8c3656f (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — closes STRUCTURES_SPEC §10.3 (the last
   open question behind the §5 loot-pressure contract). Jar inspection of
@@ -53,9 +53,9 @@ it outranks dispatching new spike lanes.
   `LootModifier`, `AddTableLootModifier`). Finding: CONFIRMED (curated table +
   patched fill path, the "good" branch the brief was checking for).
 - Needs captain: none.
-- Status: queued
+- Status: landed 8c3656f
 
-### lane-04-create-smoke — queued 2026-07-12
+### lane-04-create-smoke — landed e9ddb01 (2026-07-12)
 
 - Delivers: Lane 04 Create Infrastructure — clears the workstreams §04
   "Dedicated-server addon compatibility pass" gate. Authors throwaway
@@ -80,7 +80,7 @@ it outranks dispatching new spike lanes.
   recipe drop (Keep-tier, uncraftable placard); Power Loader admin-gate/recipe
   policy + live TPS cap; harvest Create's generated config dump for stress
   values.
-- Status: queued
+- Status: landed e9ddb01
 
 ### lane-05-loot-modifier-spike — landed a2c1d70 (2026-07-12)
 
