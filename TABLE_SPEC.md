@@ -205,7 +205,8 @@ the launch pricing contract: each rare ingredient gets a **buy ask** (what the c
 stand pays a player who reels one in) and each finished dish gets a **sell price** (what
 the stand charges for the buff). Lane 06 Hearthfolk reads these as **priced stock**
 (remaining-uses = stock, emerald cost per unit); the numbers are launch starting points,
-tuned after the first economy smoke.
+tuned after the first economy smoke. **Stock wired 2026-07-13** into the Hearthfolk
+Butcher (`hearthfolk/.../stock_tables/butcher.json`, mid-band prices, concrete item IDs).
 
 **Pricing invariants (hold these; tune the numbers):**
 - **Cook's margin:** a dish's sell price > the buy cost of its rare ingredient. The cook
