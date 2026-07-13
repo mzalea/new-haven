@@ -30,6 +30,25 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-05-alexcaves-currency-override — queued 2026-07-13  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — ships the DATAPACK-FIXABLE currency-cap override
+  from the 2026-07-13 Alex's Caves audit (`notes/lane-05-alexscaves-audit.md`), moving the
+  §3.2 row from "override pending" to full-keep clean. Same-path full-replacement override at
+  `datapacks/newhaven-loot-firewall-v1/data/alexscaves/loot_table/chests/licowitch_tower_secret.json`
+  (`"type": "minecraft:chest"`) copies the original `alexscaves-2.0.10.jar` table verbatim
+  except dropping `minecraft:diamond` (w39) and `minecraft:gold_ingot` (w30); the other 6
+  entries (cave_tablet, candy_cane, disc_fragment_tasty, radiant_essence, alex_meal, enchanted
+  book) keep original weights. Closes the §5.2 #2 breach. Docs: STRUCTURES_SPEC §10.5 + §3.2
+  row + workstreams §05 changelog/board/decisions mark the override shipped.
+- Verify: `--docs-only` (only the override JSON + .md files; no Java, no jar committed)
+- Evidence: `python3 -c "import json; json.load(open('.../licowitch_tower_secret.json'))"`
+  parses clean; 6 entries remain, diamond + gold_ingot absent. Original extracted from
+  `/tmp/alexscaves-2.0.10.jar` (gitignored runtime artifact).
+- Needs captain: none blocking. Minor secondary faucets (`underground_cabin` diamond w2, the
+  two `deep_one_*_barter` diamond/raw_gold entries) left for the captain per audit.
+- Status: queued
+
 ### lane-05-alexscaves-audit — queued 2026-07-13  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10 open-question #5
