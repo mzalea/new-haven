@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-05-loot-modifier-spike — queued 2026-07-12
+### lane-05-loot-modifier-spike — landed a2c1d70 (2026-07-12)
 
 - Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10.2 (the loot-exclusion
   mechanism open question), unblocking the rare-ingredient firewall (§5.2 #1). Decision: one
@@ -51,7 +51,7 @@ it outranks dispatching new spike lanes.
 - Needs captain: none blocking — the `prestige_ingredient` breadth (Vinery's ~30 named reserve
   wines, Meadow cheese-slice variants) is deliberately left to the follow-on modifier lane to
   finalize against a live item list; fish sets are complete (the launch-critical leak vector).
-- Status: queued
+- Status: landed a2c1d70
 
 ### lane-07-sleep-at-dusk — landed 017ca70 (2026-07-12)
 
