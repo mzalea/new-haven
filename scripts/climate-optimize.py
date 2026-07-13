@@ -2,9 +2,11 @@
 """Pure-noise climate optimizer for seed 424015194276 at its locked center.
 
 Hill-climbs the GLOBAL temperature/vegetation noise params (offset, multiplier,
-temperature xz_scale, vegetation xz_scale) to maximize the preference score in
-scripts/climate-score.py against the pins saved from climate-tuner.html. The
-locked geometry (continentalness) is never touched.
+xz_scales) plus the mountain-uplift knobs (orogeny offset/multiplier) to
+maximize the preference score in scripts/climate-score.py against the pins
+saved from climate-tuner.html. The locked geography SHAPE is never touched:
+continents.json reads only the orogeny noise, so overriding the orogeny
+density function raises mountains without moving any coastline.
 
 Each iteration writes the overlay, runs one centered scan, scores it, and keeps
 the change if it improves. State + a leaderboard persist so the loop can be
@@ -33,6 +35,12 @@ OVERLAY = REPO / "server/datapacks/zz_new_haven_still_life_tuning"
 TNOISE = OVERLAY / "data/minecraft/worldgen/noise/temperature.json"
 TSPLINE = OVERLAY / "data/still_life/worldgen/density_function/temperature.json"
 VEG = OVERLAY / "data/still_life/worldgen/density_function/vegetation.json"
+# mountain uplift: overriding the orogeny DENSITY FUNCTION cannot move the
+# land/sea mask — the locked continents.json reads only the orogeny NOISE.
+# Consumers of the DF: mountains_shape, topography_mountains, coastal_cliffs,
+# mesas, swamp_placement, and the erosion biome parameter.
+OROG = OVERLAY / "data/lithosphere/worldgen/density_function/orogeny.json"
+OROG_STOCK = REPO / "scripts/orogeny-stock.json"
 RESULTS = REPO / "seed-test/climate-424"
 SLOT_RESULT = REPO / "seed-test/still-life-slot0/scan-results" / f"{SEED}.json"
 OUT = REPO / "preview-shots/worldgen-phase-1/finalists/climate-424"
@@ -48,10 +56,14 @@ BOUNDS = {
     "veg_offset": (-0.30, 0.30, 0.05),
     "veg_mult":   (1.00, 2.60, 0.12),
     "veg_xz":     (0.04, 0.20, 0.03),
+    "uplift_offset": (-0.10, 0.35, 0.05),
+    "uplift_mult":   (0.90, 2.00, 0.10),
 }
 STOCK_AMPS = [1.25, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
 BASELINE = {"offset": 0.08, "mult": 1.35, "temp_xz": 0.35,
-            "veg_offset": 0.0, "veg_mult": 1.0, "veg_xz": 0.12}
+            "veg_offset": 0.0, "veg_mult": 1.0, "veg_xz": 0.12,
+            "uplift_offset": 0.0, "uplift_mult": 1.0}
+MANAGED = (TNOISE, TSPLINE, VEG, OROG)
 
 
 def clamp(name, v):
@@ -83,6 +95,13 @@ def write_overlay(p):
                        {"location": -1, "value": -1, "derivative": 1},
                        {"location": 1, "value": 1, "derivative": 1},
                        {"location": 1, "value": 1, "derivative": 0}]}}}, VEG.open("w"), indent=2)
+    orog = json.loads(OROG_STOCK.read_text())
+    spline = orog["argument"]["argument"]
+    orog["argument"]["argument"] = {
+        "type": "add", "argument1": round(p["uplift_offset"], 4),
+        "argument2": {"type": "mul", "argument1": round(p["uplift_mult"], 4),
+                      "argument2": spline}}
+    json.dump(orog, OROG.open("w"), indent=2)
 
 
 def run_scan():
@@ -113,7 +132,7 @@ def render(scan_path, png):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-SCORE_VERSION = 5  # must match scripts/climate-score.py; stale state is archived
+SCORE_VERSION = 6  # must match scripts/climate-score.py; stale state is archived
 
 
 def load_state():
@@ -150,13 +169,16 @@ def main():
 
     OUT.mkdir(parents=True, exist_ok=True)
     bk = Path(tempfile.mkdtemp())
-    for f in (TNOISE, TSPLINE, VEG):
-        shutil.copy(f, bk / f.name)
+    # index the backups: TNOISE and TSPLINE are both named temperature.json,
+    # and name-keyed backups would restore one over the other
+    for i, f in enumerate(MANAGED):
+        shutil.copy(f, bk / f"{i}-{f.name}")
     state = load_state()
     leader = json.loads(LEADER.read_text()) if LEADER.exists() else []
     # climb from a drifting `current`, not the global best: a random restart
     # that doesn't immediately beat the best still gets explored for a while
-    current = dict(state["best_params"])
+    # merge over BASELINE so state saved before a knob existed stays loadable
+    current = {**BASELINE, **state["best_params"]}
     current_score = -1.0
     stale = 0
     counter = itertools.count() if args.iters <= 0 else range(args.iters)
@@ -216,8 +238,8 @@ def main():
             STATE.write_text(json.dumps(state, indent=2))
             LEADER.write_text(json.dumps(leader, indent=2))
     finally:
-        for f in (TNOISE, TSPLINE, VEG):
-            shutil.copy(bk / f.name, f)
+        for i, f in enumerate(MANAGED):
+            shutil.copy(bk / f"{i}-{f.name}", f)
         shutil.rmtree(bk, ignore_errors=True)
         print(f"[done] best_score={state['best_score']} best_params={state['best_params']} "
               f"(overlay restored)", flush=True)
