@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-05-prestige-tag-complete — queued 2026-07-13
+### lane-05-prestige-tag-complete — landed ab0f02d (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — completes the `#newhaven:prestige_ingredient` firewall
   tag. Jar-verified from `letsdo-vinery-neoforge-1.5.3.jar` + `letsdo-meadow-neoforge-1.4.8.jar`:
@@ -41,9 +41,9 @@ it outranks dispatching new spike lanes.
 - Verify: `--docs-only` (JSON + .md only; no Java sources changed)
 - Evidence: `python3 -c "import json; d = json.load(open('datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/prestige_ingredient.json')); print(len(d['values']))"` → 25; all IDs jar-verified.
 - Needs captain: none.
-- Status: queued
+- Status: landed ab0f02d
 
-### lane-05-sweety-audit — queued 2026-07-13
+### lane-05-sweety-audit — landed 4c71506 (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — resolves the STRUCTURES_SPEC §3.4/§9.3
   conditional-keep on Sweety's Archaeology. Audited `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar`
@@ -56,9 +56,9 @@ it outranks dispatching new spike lanes.
   workstreams (2 rows + escalation line) + AGENTS.md changelog. Jar inspected from a temp path, gitignored.
 - Needs captain: keep-with-datapack vs CUT is the captain-visible call (§9.3). Writing the override
   JSON is the follow-on lane, not this one.
-- Status: queued
+- Status: landed 4c71506
 
-### lane-02-catch-wrapper-v1 — queued 2026-07-13
+### lane-02-catch-wrapper-v1 — landed e6acd76 (2026-07-13)
 
 - Delivers: Lane 02 Fishing & Oceans — SEA_SPEC §11.1 catch wrapper V1: server-side
   `ItemFishedEvent` handler in `foodeffects` that resolves the hook's biome to a
@@ -72,7 +72,7 @@ it outranks dispatching new spike lanes.
   API fix applied: `ItemFishedEvent.getHookEntity()` (confirmed from neoforge-21.1.235-sources.jar;
   `getHook()` does not exist). 5 commits on branch (config JSONs → loader → handler → tests → fix).
 - Needs captain: none — V1 scope complete per brief.
-- Status: queued
+- Status: landed e6acd76
 
 ### lane-02-fishing-v1-datapack — queued 2026-07-13
 
