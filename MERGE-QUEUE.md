@@ -436,7 +436,7 @@ it outranks dispatching new spike lanes.
   the follow-on modifier lane finalizes that against a live item list. The cod entry in the
   bundled tag is intentional (test representative); it merges additively and cod does not
   appear in the structure/archaeology loot tables this firewall targets.
-- Status: queued
+- Status: landed 1a98564
 
 ### lane-10-pack-boot — queued 2026-07-12  (--docs-only)
 
