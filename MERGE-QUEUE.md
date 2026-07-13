@@ -53,7 +53,7 @@ it outranks dispatching new spike lanes.
   finalize against a live item list; fish sets are complete (the launch-critical leak vector).
 - Status: queued
 
-### lane-07-sleep-at-dusk — queued 2026-07-12
+### lane-07-sleep-at-dusk — landed 017ca70 (2026-07-12)
 
 - Delivers: Lane 07 Building Atmosphere — the workstreams §07 sleep-at-dusk side-track,
   built as `sleepatdusk/`, the fifth New Haven custom mod (Tempo pattern, mod id
@@ -78,7 +78,7 @@ it outranks dispatching new spike lanes.
   the on/off + which-kinds launch decision, the live full-pack acceptance pass (deer/duck
   path is only no-op-verified headless — no Naturalist in the sleepatdusk-test env), the
   Naturalist entity class-name confirmation, and the settle feel tunables.
-- Status: queued
+- Status: landed 017ca70
 
 ### lane-03-food-effects-datapack — landed dfbfe19 (2026-07-12)
 
