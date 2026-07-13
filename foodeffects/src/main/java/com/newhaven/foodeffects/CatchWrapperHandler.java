@@ -28,7 +28,7 @@ public final class CatchWrapperHandler {
 
     @SubscribeEvent
     public static void onItemFished(ItemFishedEvent event) {
-        FishingHook hook = event.getHook();
+        FishingHook hook = event.getHookEntity();
         // ItemFishedEvent fires server-side in vanilla, but guard defensively.
         if (hook.level().isClientSide()) {
             return;
