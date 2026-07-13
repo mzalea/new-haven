@@ -30,6 +30,33 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-04-create-smoke — queued 2026-07-12
+
+- Delivers: Lane 04 Create Infrastructure — clears the workstreams §04
+  "Dedicated-server addon compatibility pass" gate. Authors throwaway
+  `server/compose.create-smoke.yml` (NeoForge 21.1.235, ports 26220/26230,
+  RCON `newhaven`) and proves the Keep-tier Create trim (Create 6.0.10 + Slice
+  & Dice + Steam 'n' Rails port + Copycats+ + Create Deco + Interiors +
+  Connected + Power Loader) co-loads on a real dedicated server inside the
+  confirmed-core 105-jar set (109 minus the four deferred addons: Railways
+  Navigator, Central Kitchen, Dragons Plus, DragonLib). Reached `Done (17.4s)`,
+  RCON responsive, `create:dynamic_data` + `railways:phantom_track_override`
+  registered, zero ModLoadingException, all four deferred confirmed absent.
+  Result + 301-line ERROR characterization (all benign) + captain list in
+  `notes/create-smoke-2026-07-12.md`; §04 Status Board/Decisions/Smoke Test
+  updated (lane now Testing). Diff is compose + note + workstreams only.
+- Verify: `python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" server/compose.create-smoke.yml`
+- Evidence: server reached `Done (17.366s)!`; RCON `list` → `There are 0 of a
+  max of 20 players online`; all 8 Keep-tier addons in the loaded mod list;
+  none of navigator/central-kitchen/dragons-plus/dragonlib loaded;
+  ModLoadingException: 0.
+- Needs captain: none blocking. Open follow-ups (non-blocking): live Steam 'n'
+  Rails train-route test (boot-only proven here); createdeco:placard malformed
+  recipe drop (Keep-tier, uncraftable placard); Power Loader admin-gate/recipe
+  policy + live TPS cap; harvest Create's generated config dump for stress
+  values.
+- Status: queued
+
 ### lane-05-loot-modifier-spike — landed a2c1d70 (2026-07-12)
 
 - Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10.2 (the loot-exclusion
@@ -409,7 +436,7 @@ it outranks dispatching new spike lanes.
   the follow-on modifier lane finalizes that against a live item list. The cod entry in the
   bundled tag is intentional (test representative); it merges additively and cod does not
   appear in the structure/archaeology loot tables this firewall targets.
-- Status: queued
+- Status: landed 1a98564
 
 ### lane-10-pack-boot — queued 2026-07-12  (--docs-only)
 
