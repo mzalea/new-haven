@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "New Haven \u2014 freeze tuning: cold LAND biomes freeze (temp<0.15 + snow), cold OCEAN/RIVER/shore biomes stay liquid (temp>=0.15, ice bodies + frozen modifier removed)."
+  }
+}
