@@ -109,7 +109,11 @@ public final class WorldScanner {
                 int bz = CENTER_Z + dz;
                 Climate.TargetPoint tp = sampler.sample(bx >> 2, 0, bz >> 2);
                 int surfY = surfaceYFromDepth(Climate.unquantizeCoord(tp.depth()), depthSlope);
-                Holder<Biome> biome = biomeSource.getNoiseBiome(bx >> 2, surfY >> 2, bz >> 2, sampler);
+                // Sample land slightly ABOVE the estimated surface: the estimate ignores
+                // the 3D jaggedness noise, and landing inside rock reads cave biomes where
+                // peaks belong. Slightly negative depth still resolves to surface biomes.
+                int sampleY = surfY > 64 ? Math.min(319, surfY + 16) : 64;
+                Holder<Biome> biome = biomeSource.getNoiseBiome(bx >> 2, sampleY >> 2, bz >> 2, sampler);
                 String name = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
                 biomeName[i][j] = name;
                 tBand[i][j] = temperatureBand(tp);
