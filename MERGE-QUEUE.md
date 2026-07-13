@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-03-demand-engine-stock — queued 2026-07-13
+### lane-03-demand-engine-stock — landed 5cceee1 (2026-07-13)
 
 - Delivers: Lane 03 Cooking & Seasons — wires the TABLE_SPEC §5.1 priced demand table
   into the Hearthfolk Butcher (`hearthfolk/src/main/resources/data/hearthfolk/stock_tables/butcher.json`).
@@ -49,9 +49,9 @@ it outranks dispatching new spike lanes.
   Upgrade Aquatic 7.0.1, Vinery 1.5.3, FD 1.3.2, Ocean's Delight).
 - Needs captain: none blocking. Hearthfire Stew year-round vs winter-only ruling
   (candidate Java lane for per-item season conditions) in NEEDS-CAPTAIN.
-- Status: queued
+- Status: landed 5cceee1
 
-### lane-03-recipe-ingredient-gates — queued 2026-07-13
+### lane-03-recipe-ingredient-gates — landed 80728fd (2026-07-13)
 
 - Delivers: Lane 03 Cooking & Seasons — creates `datapacks/newhaven-cooking-v1/` with 4
   item tags (`deep_fish`, `reef_fish`, `cave_fish`, `wetland_fish`) and 4 recipe overrides
@@ -68,7 +68,7 @@ it outranks dispatching new spike lanes.
   originals from `FarmersDelight-1.21.1-1.3.2.jar` and `oceansdelight-neoforge-1.0.4-1.21.1.jar`.
 - Needs captain: none blocking. 6 deferred season-gated / vehicle-ambiguous dishes in
   NEEDS-CAPTAIN.md §5.2.
-- Status: queued
+- Status: landed 80728fd
 
 ### lane-05-alexcaves-currency-override — landed a1030a5 (2026-07-13)  (--docs-only)
 
@@ -155,7 +155,7 @@ it outranks dispatching new spike lanes.
 - Needs captain: none — V1 scope complete per brief.
 - Status: landed e6acd76
 
-### lane-02-fishing-v1-datapack — queued 2026-07-13
+### lane-02-fishing-v1-datapack — landed 36c377b (2026-07-13)
 
 - Delivers: Lane 02 Fishing & Oceans — §4.7 fish-table pass (biome predicates for
   all 36 species) + junk.json (15-item curated pool) + lockbox.json (3–5 roll
@@ -172,7 +172,7 @@ it outranks dispatching new spike lanes.
   source via biome-cell weighted ItemFishedEvent supplement; (2) neptunium_ingot
   + elder_eye as keepsakes (captain taste call); (3) warm-saltwater reach into
   temperate coasts. Details in `notes/lane-02-fishing-v1-needs-captain.md`.
-- Status: queued (2 captain items remain)
+- Status: landed 36c377b (2 captain items noted in NEEDS-CAPTAIN.md)
 
 ### lane-02-crate-mechanic-spike — landed 3d38faf (2026-07-13)  (--docs-only)
 
