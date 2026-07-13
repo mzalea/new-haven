@@ -116,6 +116,43 @@ Authoring decisions (rationale lives here, escalations in `NEEDS-CAPTAIN.md`):
   No entry currently uses a 9600t effect: the two "long" rows are
   saturation-locks (component) and long Regeneration is the 600t pulse.
 
+## Catch Wrapper — SEA_SPEC §11.1 (lane-02-catch-wrapper-v1)
+
+Server-side `ItemFishedEvent` handler that supplements Aquaculture's catch with an
+`aquaculture:lockbox` based on the hook's biome cell. Does **not** replace existing drops.
+
+### What ships
+
+1. **`BiomeCell` record** — `(waterClass, climateBand)` + `key()` method for tier lookup.
+2. **`CatchWrapperConfig`** — JSON loader + runtime for `biome_cell_map.json` (109-entry
+   biome→cell table) and `catch_wrapper_config.json` (7-tier crate weights + 40 cell→tier
+   mappings). Package-private `install*` methods for unit-test injection.
+3. **`CatchWrapperHandler`** — `@SubscribeEvent ItemFishedEvent` handler. Resolves biome
+   from `hook.level().getBiome(hook.blockPosition())`, looks up cell, rolls `ThreadLocalRandom`
+   against the tier probability, appends `aquaculture:lockbox` to `event.getDrops()` on hit.
+   DEBUG log: biome → cell → roll result.
+4. **`data/foodeffects/biome_cell_map.json`** — all 109 seed-scan biomes (seed 424015194276,
+   40k), minecraft: first then still_life:*, plus `default_cell: { lake, temperate }`.
+5. **`data/foodeffects/catch_wrapper_config.json`** — 7 tiers (very-low 1.5% → highest 25%)
+   + 40 `"water_class.climate_band"` → tier entries covering all occurring cells.
+
+### API note: `getHookEntity()` not `getHook()`
+
+NeoForge 21.1.235 `ItemFishedEvent` exposes the hook as `getHookEntity()`. The older
+`getHook()` name does not exist. (Confirmed from neoforge-21.1.235-sources.jar.)
+
+### Tests
+
+`CatchWrapperHandlerTest` — 13 JUnit cases: cell lookup for minecraft/still_life/unknown/null
+biomes, crate-weight lookup for each representative cell, all 7 tiers present, JSON round-trip
+for both shipped files. No GameTests needed for V1 (event path is not unit-testable headless).
+
+### Deferred to V2
+
+- Seasonal band shift (§11.1 note 3, needs `SeasonHelper`).
+- Per-cell junk item variation (§4.6 V2 authoring pass).
+- Tackle modifier (§11.1 note 6 open question).
+
 ## Out of scope (this lane)
 
 - **Recipe / stock-table changes.** Separate Lane 03 deliverables.
