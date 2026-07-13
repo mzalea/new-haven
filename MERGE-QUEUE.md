@@ -30,6 +30,22 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-02-catch-wrapper-v1 — queued 2026-07-13
+
+- Delivers: Lane 02 Fishing & Oceans — SEA_SPEC §11.1 catch wrapper V1: server-side
+  `ItemFishedEvent` handler in `foodeffects` that resolves the hook's biome to a
+  `(WaterClass, ClimateBand)` cell via the §11.2 explicit biome-ID table (all 109 seed-scan
+  biomes) and supplements the catch with `aquaculture:lockbox` at the cell's crate-weight
+  probability. Adds: `BiomeCell`, `CatchWrapperConfig` (parser + runtime), `CatchWrapperHandler`,
+  `biome_cell_map.json`, `catch_wrapper_config.json` (7-tier scale, 40 cell→tier mappings).
+  No catch replacement — adds to Aquaculture's base loot. Seasonal band shift deferred to V2.
+- Verify: `cd foodeffects && ./dev.sh test`
+- Evidence: 41/41 JUnit green (`13 CatchWrapperHandlerTest` + 28 prior); build clean.
+  API fix applied: `ItemFishedEvent.getHookEntity()` (confirmed from neoforge-21.1.235-sources.jar;
+  `getHook()` does not exist). 5 commits on branch (config JSONs → loader → handler → tests → fix).
+- Needs captain: none — V1 scope complete per brief.
+- Status: queued
+
 ### lane-02-fishing-v1-datapack — queued 2026-07-13
 
 - Delivers: Lane 02 Fishing & Oceans — §4.7 fish-table pass (biome predicates for
