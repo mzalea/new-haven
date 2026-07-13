@@ -84,3 +84,16 @@ ambiguous calls, proceeding with best guess per standing rules (none blocking):
   missing from Aquaculture 2.7.21, but `sea/catalog/items.csv` line 107 lists
   `aquaculture:red_shrooma` (Aquaculture-1.21.1-2.7.21.jar). Added as a cave-fish
   buy row @5 alongside `brown_shrooma`. FYI only.
+
+# Needs captain — lane-03-recipe-ingredient-gates
+
+## §5.2 recipe-side gates — deferred dishes
+
+Six dishes from NEEDS-CAPTAIN.md §4.2 / TABLE_SPEC §4/§5.1 are out of scope for this lane. Reason and status for each:
+
+- **Hearthfire Stew (`farmersdelight:baked_cod_stew`):** Winter-only gate requires a Serene Seasons recipe condition or a Java `IRecipeCondition` implementation. No datapack-only mechanism exists in NeoForge 1.21.1. Captain ruling needed: accept year-round (no gate), or dispatch a Java lane.
+- **Forager's Board (`farmersdelight:sweet_berry_cheesecake_slice`):** Seasonal summer+autumn gate for `meadow:cheese_wheel` requires the same season-predicate mechanism as Hearthfire Stew. Captain ruling needed.
+- **Feast Spread (`farmersdelight:stuffed_pumpkin`):** Fish + farm + prestige gate on a feast-block item. Explicitly deferred in NEEDS-CAPTAIN.md — multi-ingredient gate across disparate sources is a design call before implementation.
+- **Vintner's Reserve (`vinery:red_wine`):** Vehicle ambiguous — `red_wine` is an ingredient in other recipes, not a distinct dish item. Gate target unclear. Needs captain ruling on vehicle before implementing.
+- **Trophy Dish (`oceansdelight:cabbage_wrapped_elder_guardian`):** Trophy fish (muskellunge, arapaima) cook into generic fillets with no direct OD dish. No recipe path from trophy catch to a named dish item exists without a custom item.
+- **Sailor's Mess (`oceansdelight:cooked_stuffed_cod`):** Gate vehicle uncertain per NEEDS-CAPTAIN.md. Skip until vehicle is confirmed.

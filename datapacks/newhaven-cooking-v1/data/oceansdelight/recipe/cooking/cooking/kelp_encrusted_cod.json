@@ -1,0 +1,23 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 0.35,
+  "ingredients": [
+    {
+      "item": "farmersdelight:cod_slice"
+    },
+    {
+      "tag": "c:eggs"
+    },
+    {
+      "item": "minecraft:kelp"
+    },
+    {
+      "tag": "newhaven:deep_fish"
+    }
+  ],
+  "recipe_book_tab": "meals",
+  "result": {
+    "count": 1,
+    "id": "oceansdelight:kelp_encrusted_cod"
+  }
+}
