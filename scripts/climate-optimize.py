@@ -8,12 +8,14 @@ saved from climate-tuner.html. The locked geography SHAPE is never touched:
 continents.json reads only the orogeny noise, so overriding the orogeny
 density function raises mountains without moving any coastline.
 
-Each iteration writes the overlay, runs one centered scan, scores it, and keeps
-the change if it improves. State + a leaderboard persist so the loop can be
-stopped and resumed (e.g. as a systemd --user unit). The baseline overlay
-temperature/vegetation files are restored on exit.
+Each generation writes N per-slot overlay copies, runs N centered scans in
+parallel Docker slots, scores them, and climbs from the generation's best.
+The repo overlay under server/datapacks/ is never written — each slot gets
+its own copy under seed-test/opt-overlays/ — so nothing needs restoring on
+exit. State + a leaderboard persist so the loop can be stopped and resumed
+(e.g. as a systemd --user unit).
 
-Usage: python3 scripts/climate-optimize.py --iters 30
+Usage: python3 scripts/climate-optimize.py --iters 0 --parallel 4
 """
 import argparse
 import gzip
@@ -25,24 +27,20 @@ import shutil
 import signal
 import subprocess
 import sys
-import tempfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SEED = "424015194276"
 CX, CZ = -15811, -2055
-OVERLAY = REPO / "server/datapacks/zz_new_haven_still_life_tuning"
-TNOISE = OVERLAY / "data/minecraft/worldgen/noise/temperature.json"
-TSPLINE = OVERLAY / "data/still_life/worldgen/density_function/temperature.json"
-VEG = OVERLAY / "data/still_life/worldgen/density_function/vegetation.json"
+SRC_OVERLAY = REPO / "server/datapacks/zz_new_haven_still_life_tuning"
 # mountain uplift: overriding the orogeny DENSITY FUNCTION cannot move the
 # land/sea mask — the locked continents.json reads only the orogeny NOISE.
 # Consumers of the DF: mountains_shape, topography_mountains, coastal_cliffs,
 # mesas, swamp_placement, and the erosion biome parameter.
-OROG = OVERLAY / "data/lithosphere/worldgen/density_function/orogeny.json"
 OROG_STOCK = REPO / "scripts/orogeny-stock.json"
 RESULTS = REPO / "seed-test/climate-424"
-SLOT_RESULT = REPO / "seed-test/still-life-slot0/scan-results" / f"{SEED}.json"
+SLOT_OVERLAYS = REPO / "seed-test/opt-overlays"
 OUT = REPO / "preview-shots/worldgen-phase-1/finalists/climate-424"
 MARKERS = OUT / "markers-424.json"
 STATE = OUT / "opt-state.json"
@@ -63,7 +61,6 @@ STOCK_AMPS = [1.25, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
 BASELINE = {"offset": 0.08, "mult": 1.35, "temp_xz": 0.35,
             "veg_offset": 0.0, "veg_mult": 1.0, "veg_xz": 0.12,
             "uplift_offset": 0.0, "uplift_mult": 1.0}
-MANAGED = (TNOISE, TSPLINE, VEG, OROG)
 
 
 def clamp(name, v):
@@ -71,8 +68,19 @@ def clamp(name, v):
     return max(lo, min(hi, v))
 
 
-def write_overlay(p):
-    json.dump({"amplitudes": STOCK_AMPS, "firstOctave": -13}, TNOISE.open("w"), indent=2)
+def slot_overlay(slot):
+    """Per-slot copy of the repo overlay; parallel scans never share files."""
+    dst = SLOT_OVERLAYS / f"slot{slot}" / SRC_OVERLAY.name
+    shutil.copytree(SRC_OVERLAY, dst, dirs_exist_ok=True)
+    return dst
+
+
+def write_overlay(p, overlay):
+    tnoise = overlay / "data/minecraft/worldgen/noise/temperature.json"
+    tspline = overlay / "data/still_life/worldgen/density_function/temperature.json"
+    veg = overlay / "data/still_life/worldgen/density_function/vegetation.json"
+    orog_path = overlay / "data/lithosphere/worldgen/density_function/orogeny.json"
+    json.dump({"amplitudes": STOCK_AMPS, "firstOctave": -13}, tnoise.open("w"), indent=2)
     json.dump({
         "type": "cache_2d", "argument": {"type": "minecraft:spline", "spline": {
             "coordinate": {"type": "add", "argument1": round(p["offset"], 4), "argument2": {
@@ -83,7 +91,7 @@ def write_overlay(p):
             "points": [{"location": -1, "value": -1, "derivative": 0},
                        {"location": -1, "value": -1, "derivative": 1},
                        {"location": 1, "value": 1, "derivative": 1},
-                       {"location": 1, "value": 1, "derivative": 0}]}}}, TSPLINE.open("w"), indent=2)
+                       {"location": 1, "value": 1, "derivative": 0}]}}}, tspline.open("w"), indent=2)
     json.dump({
         "type": "cache_2d", "argument": {"type": "minecraft:spline", "spline": {
             "coordinate": {"type": "add", "argument1": round(p["veg_offset"], 4), "argument2": {
@@ -94,27 +102,31 @@ def write_overlay(p):
             "points": [{"location": -1, "value": -1, "derivative": 0},
                        {"location": -1, "value": -1, "derivative": 1},
                        {"location": 1, "value": 1, "derivative": 1},
-                       {"location": 1, "value": 1, "derivative": 0}]}}}, VEG.open("w"), indent=2)
+                       {"location": 1, "value": 1, "derivative": 0}]}}}, veg.open("w"), indent=2)
     orog = json.loads(OROG_STOCK.read_text())
     spline = orog["argument"]["argument"]
     orog["argument"]["argument"] = {
         "type": "add", "argument1": round(p["uplift_offset"], 4),
         "argument2": {"type": "mul", "argument1": round(p["uplift_mult"], 4),
                       "argument2": spline}}
-    json.dump(orog, OROG.open("w"), indent=2)
+    json.dump(orog, orog_path.open("w"), indent=2)
 
 
-def run_scan():
-    env = dict(os.environ, SLOTS="1", SCAN_RADIUS="20000", SCAN_SHAPE="square",
-               CENTER_X=str(CX), CENTER_Z=str(CZ), SCAN_TIMEOUT="720",
-               RESULTS=str(RESULTS))
-    SLOT_RESULT.unlink(missing_ok=True)
-    (RESULTS / f"{SEED}.json").unlink(missing_ok=True)
+def run_scan(slot, overlay):
+    results = RESULTS / f"slot{slot}"
+    results.mkdir(parents=True, exist_ok=True)
+    got = results / f"{SEED}.json"
+    slot_result = REPO / f"seed-test/still-life-slot{slot}/scan-results/{SEED}.json"
+    got.unlink(missing_ok=True)
+    slot_result.unlink(missing_ok=True)
+    env = dict(os.environ, SLOTS="1", SLOT_BASE=str(slot),
+               SCAN_RADIUS="20000", SCAN_SHAPE="square",
+               CENTER_X=str(CX), CENTER_Z=str(CZ), SCAN_TIMEOUT="900",
+               RESULTS=str(results), OVERLAY=str(overlay))
     subprocess.run(["bash", "scripts/seed-cycler-still-life.sh", "scripts/seeds-climate-424.txt"],
                    cwd=REPO, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    got = RESULTS / f"{SEED}.json"
-    if not got.exists() and SLOT_RESULT.exists():
-        shutil.copy(SLOT_RESULT, got)
+    if not got.exists() and slot_result.exists():
+        shutil.copy(slot_result, got)
     return got if got.exists() else None
 
 
@@ -161,88 +173,105 @@ def perturb(p):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--iters", type=int, default=20,
-                    help="number of iterations; <=0 runs forever until SIGTERM/Ctrl-C")
+                    help="number of candidates; <=0 runs forever until SIGTERM/Ctrl-C")
+    ap.add_argument("--parallel", type=int, default=4,
+                    help="Docker scan slots per generation (~3.5GB RAM each)")
     args = ap.parse_args()
 
-    # SIGTERM (systemctl stop) -> clean exit so the finally block restores the overlay
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
     OUT.mkdir(parents=True, exist_ok=True)
-    bk = Path(tempfile.mkdtemp())
-    # index the backups: TNOISE and TSPLINE are both named temperature.json,
-    # and name-keyed backups would restore one over the other
-    for i, f in enumerate(MANAGED):
-        shutil.copy(f, bk / f"{i}-{f.name}")
     state = load_state()
     leader = json.loads(LEADER.read_text()) if LEADER.exists() else []
+    overlays = [slot_overlay(k) for k in range(args.parallel)]
     # climb from a drifting `current`, not the global best: a random restart
     # that doesn't immediately beat the best still gets explored for a while
     # merge over BASELINE so state saved before a knob existed stays loadable
     current = {**BASELINE, **state["best_params"]}
     current_score = -1.0
-    stale = 0
-    counter = itertools.count() if args.iters <= 0 else range(args.iters)
+    stale_gens = 0
+    gens = itertools.count()
     try:
-        for it in counter:
+        for g in gens:
+            if args.iters > 0 and state["iters"] >= args.iters:
+                break
+            if stale_gens >= 4:
+                # restart the walk somewhere new; adopt wherever we land
+                current = {n: clamp(n, random.uniform(BOUNDS[n][0], BOUNDS[n][1]))
+                           for n in BOUNDS}
+                current_score = -1.0
+                stale_gens = 0
+                print(f"[gen {g}] stale — random restart", flush=True)
+            cands = []
             if current_score < 0:
-                cand = dict(current)                      # evaluate the start point itself
-            elif stale >= 6:
-                cand = {n: clamp(n, random.uniform(BOUNDS[n][0], BOUNDS[n][1])) for n in BOUNDS}
-                current_score = -1.0                      # restart: adopt wherever we land
-                stale = 0
-            else:
-                cand = perturb(current)
-            write_overlay(cand)
-            scan = run_scan()
-            if not scan:
-                print(f"[{it}] scan FAILED, skipping", flush=True)
+                cands.append(dict(current))               # evaluate the start point itself
+            while len(cands) < args.parallel - 1:
+                cands.append(perturb(current))
+            if len(cands) < args.parallel:                # one uniform explorer per generation
+                cands.append({n: clamp(n, random.uniform(BOUNDS[n][0], BOUNDS[n][1]))
+                              for n in BOUNDS})
+            futs = {}
+            with ThreadPoolExecutor(max_workers=args.parallel) as pool:
+                for k, cand in enumerate(cands):
+                    write_overlay(cand, overlays[k])
+                    futs[pool.submit(run_scan, k, overlays[k])] = (k, cand)
+                gen_results = []
+                for fut in as_completed(futs):
+                    k, cand = futs[fut]
+                    scan = fut.result()
+                    if not scan:
+                        print(f"[gen {g} slot {k}] scan FAILED, skipping", flush=True)
+                        continue
+                    sc = score(scan)
+                    state["iters"] += 1
+                    it_no = state["iters"]
+                    # render + keep EVERY candidate so all can be browsed and ranked
+                    cand_dir = OUT / "cand"
+                    cand_dir.mkdir(parents=True, exist_ok=True)
+                    png_rel = f"climate-424/cand/iter-{it_no:04d}.png"
+                    render(scan, cand_dir / f"iter-{it_no:04d}.png")
+                    # keep the raw scan too (gzipped) so any candidate can be
+                    # re-scored or analyzed later without re-scanning
+                    with open(scan, "rb") as fin, \
+                            gzip.open(cand_dir / f"iter-{it_no:04d}.json.gz", "wb") as fout:
+                        shutil.copyfileobj(fin, fout)
+                    entry = {"iter": it_no, "params": {k2: round(v, 4) for k2, v in cand.items()},
+                             "score": sc["score"], "match": sc["match"],
+                             "naturalness": sc["naturalness"],
+                             "coverage": sc.get("coverage"), "snow": sc.get("snow"),
+                             "snow_frac": sc.get("snow_frac"),
+                             "biomes_present": sc.get("biomes_present"),
+                             "biomes_possible": sc.get("biomes_possible"),
+                             "missing_biomes": sc.get("missing_biomes"), "png": png_rel}
+                    improved = sc["score"] > state["best_score"]
+                    print(f"[gen {g} slot {k} #{it_no}] score={sc['score']} match={sc['match']} "
+                          f"nat={sc['naturalness']} cov={sc.get('coverage')} snow={sc.get('snow')} "
+                          f"({sc.get('biomes_present')}/{sc.get('biomes_possible')}) "
+                          f"{'** NEW BEST' if improved else ''} params={entry['params']}", flush=True)
+                    if improved:
+                        state["best_score"] = sc["score"]
+                        state["best_params"] = cand
+                        shutil.copy(cand_dir / f"iter-{it_no:04d}.png", OUT / "opt-best.png")
+                        shutil.copy(scan, RESULTS / "opt-best.json")
+                    gen_results.append((sc["score"], cand, improved))
+                    leader.append(entry)
+                    leader = sorted(leader, key=lambda e: -e["score"])[:300]
+                    STATE.write_text(json.dumps(state, indent=2))
+                    LEADER.write_text(json.dumps(leader, indent=2))
+            if not gen_results:
                 continue
-            sc = score(scan)
-            state["iters"] += 1
-            it_no = state["iters"]
-            # render + keep EVERY candidate so all can be browsed and ranked
-            cand_dir = OUT / "cand"
-            cand_dir.mkdir(parents=True, exist_ok=True)
-            png_rel = f"climate-424/cand/iter-{it_no:04d}.png"
-            render(scan, OUT / "cand" / f"iter-{it_no:04d}.png")
-            # keep the raw scan too (gzipped) so any candidate can be re-scored
-            # or analyzed later without re-scanning
-            with open(scan, "rb") as fin, \
-                    gzip.open(cand_dir / f"iter-{it_no:04d}.json.gz", "wb") as fout:
-                shutil.copyfileobj(fin, fout)
-            entry = {"iter": it_no, "params": {k: round(v, 4) for k, v in cand.items()},
-                     "score": sc["score"], "match": sc["match"], "naturalness": sc["naturalness"],
-                     "coverage": sc.get("coverage"), "snow": sc.get("snow"),
-                     "snow_frac": sc.get("snow_frac"), "biomes_present": sc.get("biomes_present"),
-                     "biomes_possible": sc.get("biomes_possible"),
-                     "missing_biomes": sc.get("missing_biomes"), "png": png_rel}
-            improved = sc["score"] > state["best_score"]
-            print(f"[{it}] score={sc['score']} match={sc['match']} nat={sc['naturalness']} "
-                  f"cov={sc.get('coverage')} snow={sc.get('snow')} "
-                  f"({sc.get('biomes_present')}/{sc.get('biomes_possible')}) "
-                  f"{'** NEW BEST' if improved else ''} params={entry['params']}", flush=True)
+            gen_best_score, gen_best, _ = max(gen_results, key=lambda t: t[0])
             # accept onto `current` with a small plateau tolerance so the walk can drift
-            if sc["score"] >= current_score - 0.005:
-                current = dict(cand)
-                current_score = sc["score"]
-            if improved:
-                state["best_score"] = sc["score"]
-                state["best_params"] = cand
-                shutil.copy(OUT / "cand" / f"iter-{it_no:04d}.png", OUT / "opt-best.png")
-                shutil.copy(scan, RESULTS / "opt-best.json")
-                stale = 0
+            if gen_best_score >= current_score - 0.005:
+                current = dict(gen_best)
+                current_score = gen_best_score
+            if any(imp for _, _, imp in gen_results):
+                stale_gens = 0
             else:
-                stale += 1
-            leader.append(entry)
-            leader = sorted(leader, key=lambda e: -e["score"])[:300]
-            STATE.write_text(json.dumps(state, indent=2))
-            LEADER.write_text(json.dumps(leader, indent=2))
+                stale_gens += 1
     finally:
-        for i, f in enumerate(MANAGED):
-            shutil.copy(bk / f"{i}-{f.name}", f)
-        shutil.rmtree(bk, ignore_errors=True)
-        print(f"[done] best_score={state['best_score']} best_params={state['best_params']} "
-              f"(overlay restored)", flush=True)
+        print(f"[done] best_score={state['best_score']} best_params={state['best_params']}",
+              flush=True)
 
 
 if __name__ == "__main__":

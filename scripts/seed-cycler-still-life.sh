@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 
 SEEDS_FILE="${1:?usage: seed-cycler-still-life.sh <seeds-file>}"
 SLOTS="${SLOTS:-2}"
+SLOT_BASE="${SLOT_BASE:-0}"   # first slot number: concurrent invocations use disjoint ranges
 SCAN_TIMEOUT="${SCAN_TIMEOUT:-180}"
 DOCKER="sudo docker"
 COMPOSE_FILE="compose.still-life-seed-test.yml"
@@ -78,10 +79,10 @@ run_seed() {
   SEED="$seed" compose "$slot" down >/dev/null 2>&1 || true
 }
 
-for s in $(seq 0 $((SLOTS - 1))); do provision_slot "$s"; done
+for s in $(seq "$SLOT_BASE" $((SLOT_BASE + SLOTS - 1))); do provision_slot "$s"; done
 
 declare -A slot_pid=()
-free_slots=($(seq 0 $((SLOTS - 1))))
+free_slots=($(seq "$SLOT_BASE" $((SLOT_BASE + SLOTS - 1))))
 
 while read -r seed; do
   [[ -z "$seed" || "$seed" == \#* ]] && continue
