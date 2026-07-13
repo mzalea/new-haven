@@ -30,6 +30,27 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-03-demand-engine-stock — queued 2026-07-13
+
+- Delivers: Lane 03 Cooking & Seasons — wires the TABLE_SPEC §5.1 priced demand table
+  into the Hearthfolk Butcher (`hearthfolk/src/main/resources/data/hearthfolk/stock_tables/butcher.json`).
+  13 rare-ingredient BUY rows at mid-band asks (deep/reef/cave/wetland fish @4–5,
+  `aquaculture:muskellunge` trophy @14, three Vinery aged wines @5 — incl.
+  `aquaculture:red_shrooma`, present in the catalog despite the brief's doubt) and 8
+  signature-dish SELL rows (platters/fry-up @10, pepperpot @8, Hearthfire Stew +
+  Forager's Board @6, Trophy Dish @32, Vintner's Reserve @13); `fish_stew`/`baked_cod_stew`
+  re-priced from 4e staples to signature 8e/6e, staple floor rows unchanged.
+  `vinery:red_wine` intentionally in both buys (@5) and sells (@13). Pure JSON data —
+  no Java. Docs: workstreams §03 changelog + TABLE_SPEC §5.1 "stock wired" note;
+  Hearthfire winter-only gating escalated in NEEDS-CAPTAIN.
+- Verify: `python3 -c "import json; s=json.load(open('hearthfolk/src/main/resources/data/hearthfolk/stock_tables/butcher.json')); print('sells:', len(s['sells']), 'buys:', len(s['buys']))"`
+- Evidence: verify run on the lane worktree prints `sells: 12 buys: 25`; all item IDs
+  confirmed against `sea/catalog/items.csv` + `table/catalog/` (Aquaculture 2.7.21,
+  Upgrade Aquatic 7.0.1, Vinery 1.5.3, FD 1.3.2, Ocean's Delight).
+- Needs captain: none blocking. Hearthfire Stew year-round vs winter-only ruling
+  (candidate Java lane for per-item season conditions) in NEEDS-CAPTAIN.
+- Status: queued
+
 ### lane-05-alexcaves-currency-override — landed a1030a5 (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — ships the DATAPACK-FIXABLE currency-cap override
