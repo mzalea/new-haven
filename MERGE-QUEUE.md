@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-05-alexcaves-currency-override — queued 2026-07-13  (--docs-only)
+### lane-05-alexcaves-currency-override — landed a1030a5 (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — ships the DATAPACK-FIXABLE currency-cap override
   from the 2026-07-13 Alex's Caves audit (`notes/lane-05-alexscaves-audit.md`), moving the
@@ -47,9 +47,9 @@ it outranks dispatching new spike lanes.
   `/tmp/alexscaves-2.0.10.jar` (gitignored runtime artifact).
 - Needs captain: none blocking. Minor secondary faucets (`underground_cabin` diamond w2, the
   two `deep_one_*_barter` diamond/raw_gold entries) left for the captain per audit.
-- Status: queued
+- Status: landed a1030a5
 
-### lane-05-alexscaves-audit — queued 2026-07-13  (--docs-only)
+### lane-05-alexscaves-audit — landed b3eb1ce (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10 open-question #5
   (Alex's Caves loot footprint + cave-structure density). Boot gate CLEARED 2026-07-12
@@ -69,7 +69,7 @@ it outranks dispatching new spike lanes.
   row + workstreams (changelog/board/decisions). Jar inspected from `/tmp` (gitignored).
 - Needs captain: none blocking. Follow-on lane: write the `licowitch_tower_secret` override
   JSON (mirrors the Sweety's override lane); ocean-structure spacing §9.2 numbers still open.
-- Status: queued
+- Status: landed b3eb1ce
 
 ### lane-05-prestige-tag-complete — landed ab0f02d (2026-07-13)  (--docs-only)
 
