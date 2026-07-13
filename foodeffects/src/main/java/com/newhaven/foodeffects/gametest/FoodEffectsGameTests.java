@@ -5,7 +5,9 @@ import com.newhaven.foodeffects.FoodEffectsEvents;
 import com.newhaven.foodeffects.FoodEffectsMod;
 import com.newhaven.foodeffects.FoodEffectsRuntime;
 import com.newhaven.foodeffects.FoodEntry;
+import com.newhaven.foodeffects.LootFirewallModifier;
 import com.newhaven.foodeffects.Season;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -16,6 +18,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 
@@ -50,6 +56,27 @@ public class FoodEffectsGameTests {
 
         helper.assertTrue(cow.hasEffect(MobEffects.MOVEMENT_SPEED),
                 "eating a configured food should apply its ungated effect");
+        helper.succeed();
+    }
+
+    /**
+     * Firewall: a tagged item (minecraft:cod is in #newhaven:loot_firewall via the mod's bundled
+     * tag data) is stripped from the roll result; an untagged item (apple) passes through.
+     */
+    @GameTest(template = "arena")
+    public void firewallModifierStripsTaggedItemAndPassesOthers(GameTestHelper helper) {
+        var modifier = new LootFirewallModifier(new LootItemCondition[0]);
+        LootParams params = new LootParams.Builder(helper.getLevel()).create(LootContextParamSets.EMPTY);
+        LootContext context = new LootContext.Builder(params).create(Optional.empty());
+
+        var tagged = new ObjectArrayList<ItemStack>(List.of(new ItemStack(Items.COD)));
+        helper.assertTrue(modifier.apply(tagged, context).isEmpty(),
+                "loot_firewall modifier must strip a tagged item (cod)");
+
+        var untagged = new ObjectArrayList<ItemStack>(List.of(new ItemStack(Items.APPLE)));
+        helper.assertTrue(modifier.apply(untagged, context).size() == 1,
+                "loot_firewall modifier must not strip an untagged item (apple)");
+
         helper.succeed();
     }
 
