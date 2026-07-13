@@ -108,11 +108,6 @@
           ],
           "weight": 3,
           "name": "minecraft:leather_boots"
-        },
-        {
-          "type": "minecraft:item",
-          "weight": 2,
-          "name": "aquaculture:lockbox"
         }
       ]
     }
