@@ -30,6 +30,21 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-05-sweety-audit — queued 2026-07-13
+
+- Delivers: Lane 05 Structures & Loot — resolves the STRUCTURES_SPEC §3.4/§9.3
+  conditional-keep on Sweety's Archaeology. Audited `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar`
+  (Modrinth `Lwr07rKF`/`5gCrslwf`); its 5 dig tables drop emeralds/diamond/ores/ingots/tools/armor/food
+  (firewall trip) but all in the mod's own tables → verdict **DATAPACK-FIXABLE** (same-path override).
+  Delivers `notes/lane-05-sweety-archaeology-audit.md` (full classified drop listing + override outline)
+  and flips STRUCTURES_SPEC §3.4/§9.3 + modlist + workstreams from candidate to keep-datapack-gated.
+- Verify: `--docs-only` (no Java, no jar committed)
+- Evidence: docs-only diff — audit note + STRUCTURES_SPEC §3.4 table rows + §9.3 + modlist row +
+  workstreams (2 rows + escalation line) + AGENTS.md changelog. Jar inspected from a temp path, gitignored.
+- Needs captain: keep-with-datapack vs CUT is the captain-visible call (§9.3). Writing the override
+  JSON is the follow-on lane, not this one.
+- Status: queued
+
 ### lane-02-catch-wrapper-v1 — queued 2026-07-13
 
 - Delivers: Lane 02 Fishing & Oceans — SEA_SPEC §11.1 catch wrapper V1: server-side
