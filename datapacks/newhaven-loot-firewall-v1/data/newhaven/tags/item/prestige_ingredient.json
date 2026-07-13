@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "meadow:cheese_wheel",
+    "vinery:red_wine",
+    "vinery:apple_wine",
+    "vinery:cherry_wine"
+  ]
+}

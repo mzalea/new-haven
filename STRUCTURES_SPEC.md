@@ -201,7 +201,10 @@ LANES.md rule complete so a future lore-paper mod inherits the firewall by defau
    prestige inputs are **excluded from every structure, archaeology, and crate loot
    table** by datapack. A deliberate one-off "structure gate" for a *single* signature
    dish is allowed only if it's authored as a named, rare, capped drop — never as a
-   pool entry that repeats per chest.
+   pool entry that repeats per chest. **Mechanism resolved in §10.2:** one tag-driven
+   global loot modifier matching `#newhaven:loot_firewall` (which nests `rare_fish`,
+   `trophy_fish`, and `prestige_ingredient`), code-backed in an in-house mod. Tag scope
+   is committed as `datapacks/newhaven-loot-firewall-v1/`.
 2. **Currency cap.** Direct emerald/currency loot in structure chests is kept low and
    rare so structures don't bypass the Hearthfolk earn-by-selling loop (VILLAGE_MOD_IDEA
    economy). Emeralds are something you *earn from the villagers*, not something you
@@ -266,7 +269,7 @@ that market. Rules:
 | Settlement landmark spacing (§4.1) | structure-set datapack (config.md) | villages, Tidal Towns, Ribbits, RS, T&T, V&P |
 | Ocean-structure voyage spacing (§4.2) | structure-set datapack | monuments, shipwrecks, ocean ruins |
 | RS standalone-extra thinning (§4.1) | Repurposed Structures config | RS structure sets |
-| Rare-ingredient firewall (§5.2 #1) | loot-table datapack (exclude tags/items) | mod loot tables |
+| Rare-ingredient firewall (§5.2 #1) | tag-driven global loot modifier — one GLM matches `#newhaven:loot_firewall`, code-backed (§10.2) | mod loot tables |
 | Currency / food caps (§5.2 #2–3) | loot-table datapack | mod loot tables |
 | Archaeology drop curation (§3.4) | loot-table datapack | Sweety's Archaeology drops |
 | Loot ↔ fishing/shop deconfliction (§6) | loot-table datapack + coordination | Aquaculture tables (Lane 02), Hearthfolk (Lane 06) |
@@ -320,10 +323,7 @@ Genuine keep/cut/number calls the brief says to escalate rather than guess.
    spacing/separation for modded settlement sets (Tidal Towns, Ribbits, RS) the same way
    it does vanilla `worldgen/structure_set`, or whether some mods need their own config
    knobs instead (RS config is thorough — §4.1). Smoke: fly ~3–5k blocks, count towns.
-2. **Loot-table exclusion mechanism.** Confirm the cleanest way to enforce the
-   rare-ingredient firewall (§5.2 #1) across many mods' tables — a tag-based
-   loot-modifier (exclude `#newhaven:rare_fish` etc.) vs. per-table overrides. Prefer a
-   tag/loot-modifier so it survives mod churn.
+2. **Loot-table exclusion mechanism. — RESOLVED, see §10.2 below.**
 3. **Lootr × caps interaction.** Verify Lootr copies the *curated* table (post-datapack),
    not the mod's raw table, so the per-player multiplication (§5.2 #4) applies to the
    capped loot, not the original.
@@ -332,3 +332,50 @@ Genuine keep/cut/number calls the brief says to escalate rather than guess.
 5. **Alex's Caves loot footprint.** After it clears the Lane 02/10 boot gate, inspect its
    loot tables against the firewall (§5.1–5.2) and its cave-structure generation density
    against §4.3.
+
+### 10.2 resolved — one tag-driven global loot modifier, code-backed in an in-house mod
+
+**Decision: a single tag-based global loot modifier (GLM), not per-table overrides.**
+The firewall (§5.2 #1) is one GLM that matches the aggregate item tag
+`#newhaven:loot_firewall` and strips any matching stack from a table's roll result, with
+**no `neoforge:loot_table_id` condition** so it runs against *every* table — vanilla,
+structure, archaeology, crate, and any future mod's — instead of an enumerated list. This
+is what "survives mod churn" means concretely: a newly-added mod's chests are firewalled
+the day it lands, because the modifier keys on the item that came out, not on which table
+produced it. Per-table overrides are rejected: they are O(tables) to author, silently leak
+the moment a mod ships a table we didn't override, and bloat with every mod bump.
+
+**The catch the spike confirmed: this needs ~40 lines of Java, and that is the whole cost.**
+NeoForge 1.21.1 ships exactly one built-in datapack GLM type — `neoforge:add_table`, which
+*adds* loot — and provides **no** datapack-only remove/filter modifier. Every GLM `type`
+resolves to a registered `IGlobalLootModifier`/`LootModifier` codec (docs:
+[Global Loot Modifiers](https://docs.neoforged.net/docs/1.21.1/resources/server/loottables/glm/)),
+so a "strip items matching a tag" modifier must be a code-backed serializer. There is no
+pure-datapack path. Two ways to supply that codec:
+- **(A, chosen)** Register a tiny `LootFirewallModifier` in an existing New Haven mod
+  (`foodeffects` is the natural home — it already owns the food/economy surface). New Haven
+  already ships five custom mods, so this adds no new dependency and keeps the firewall
+  ours to reason about.
+- **(B, rejected)** Depend on a third-party data-driven remover such as
+  [Loot Table Modifier](https://modrinth.com/mod/loot-table-modifier) (NeoForge 1.21.x).
+  Rejected only to avoid another dependency and trusting an external codec's semantics for
+  a launch-critical cap; revisit if we want to defer the Java.
+
+**What this spike lands vs. what the follow-on lane does.** Committed now: the tag scope as
+a datapack (`datapacks/newhaven-loot-firewall-v1/`) — `#newhaven:loot_firewall` nests
+`#newhaven:rare_fish` (11 named chef/signature fish), `#newhaven:trophy_fish`
+(muskellunge, arapaima), and `#newhaven:prestige_ingredient` (Vinery/Meadow prestige). The
+modifier matches the one aggregate tag, so growing the firewall is a tag edit that never
+touches Java. Deferred to the follow-on (the modifier lane): the `LootFirewallModifier`
+class + codec, its `global_loot_modifiers.json` index entry, and a live smoke that a
+`#newhaven:loot_firewall` item never survives a structure/archaeology roll. The
+`prestige_ingredient` set is seeded with verified IDs only (Vinery wines and Meadow cheese
+wheels are registered as *blocks* but carry item forms, so they tag cleanly); its breadth
+is deliberately partial — Vinery ships ~30 named reserve wines (`aegis_wine`, `bolvar_wine`,
+…) beyond the base `red/apple/cherry_wine`, and Meadow has many cheese-slice variants. The
+follow-on lane finalizes which prestige tier the firewall covers against a live item list;
+the fish sets (`rare_fish`, `trophy_fish`) are complete now, and fish are the launch-critical
+leak vector.
+
+This resolves the §5.2 #1 mechanism; the GLM runs at roll time, which also feeds
+open-question §10.3 (Lootr copies the *curated* result) but does not by itself close it.
