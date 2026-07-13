@@ -30,3 +30,4 @@ server/pack-candidates/quarantine/
 # Lane 02 aquaculture-smoke: throwaway boot artifacts + hardlinked single jar.
 # The compose + datapack ARE tracked; the world/mods dirs are not.
 server/aquaculture-smoke/
+server/create-smoke/
