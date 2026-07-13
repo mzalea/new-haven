@@ -41,6 +41,8 @@ it outranks dispatching new spike lanes.
   No catch replacement — adds to Aquaculture's base loot. Seasonal band shift deferred to V2.
 - Verify: `cd foodeffects && ./dev.sh test`
 - Evidence: 41/41 JUnit green (`13 CatchWrapperHandlerTest` + 28 prior); build clean.
+  API fix applied: `ItemFishedEvent.getHookEntity()` (confirmed from neoforge-21.1.235-sources.jar;
+  `getHook()` does not exist). 5 commits on branch (config JSONs → loader → handler → tests → fix).
 - Needs captain: none — V1 scope complete per brief.
 - Status: queued
 
