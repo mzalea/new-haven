@@ -92,7 +92,7 @@ keep/cut/number calls are escalated in §9 (NEEDS-CAPTAIN) rather than guessed.
 | YUNG's Better Strongholds | **Keep** | Replaces vanilla stronghold | Mod default |
 | YUNG's Better Witch Huts | **Keep** | Replaces vanilla witch hut | Mod default |
 | YUNG's Better Jungle Temples | **Keep** | Replaces vanilla jungle temple | Mod default |
-| Alex's Caves | **Keep — gated (audited 2026-07-13)** | Cave-biome content + `cave` fishing cells (SEA_SPEC §4.1). Boot gate CLEARED 2026-07-12 (§10.5). Loot audited (`notes/lane-05-alexscaves-audit.md`): **firewall-clean** — zero `#newhaven:loot_firewall` items and zero economy-mod leakage; the only non-SAFE drop is a vanilla diamond/gold faucet in the mod's own `chests/licowitch_tower_secret.json` → **DATAPACK-FIXABLE** via same-path override (§5.2 #2 currency cap). Override = follow-on lane | Mod default (§4.3 — all 14 structure sets underground/cave); loot firewall applies (nothing caught) |
+| Alex's Caves | **Keep — gated (audited 2026-07-13)** | Cave-biome content + `cave` fishing cells (SEA_SPEC §4.1). Boot gate CLEARED 2026-07-12 (§10.5). Loot audited (`notes/lane-05-alexscaves-audit.md`): **firewall-clean** — zero `#newhaven:loot_firewall` items and zero economy-mod leakage; the only non-SAFE drop is a vanilla diamond/gold faucet in the mod's own `chests/licowitch_tower_secret.json` → **DATAPACK-FIXABLE** via same-path override (§5.2 #2 currency cap). **Override shipped 2026-07-13** (§10.5) | Mod default (§4.3 — all 14 structure sets underground/cave); loot firewall applies (nothing caught) |
 | Spelunkery | **Keep** | Cave tools / rope / depth feel; pairs with Alex's Caves. Mostly non-loot worldgen | Mod default; audit any extra structure spawns at assembly |
 
 YUNG's Better Nether Fortresses / End Island stay **cut** (off-theme — already excluded
@@ -475,7 +475,13 @@ cave biome exists, so effective density is gated by cave-biome rarity, not chunk
 The 122-jar boot test showed no over-generation (the only §4.3 revisit trigger). **Leave at
 mod defaults; no spacing datapack entry.**
 
-**What this resolves vs. the follow-on.** Resolves open-question #5. The recommended
-`licowitch_tower_secret` override (and optional `underground_cabin` / barter caps) is the
-follow-on lane, mirroring the Sweety's override lane — same-path, no Java, nothing touching
-the tag firewall.
+**What this resolves vs. the follow-on.** Resolves open-question #5. The
+`licowitch_tower_secret` override is **shipped** (lane-05-alexcaves-currency-override,
+2026-07-13): same-path replacement at
+`datapacks/newhaven-loot-firewall-v1/data/alexscaves/loot_table/chests/licowitch_tower_secret.json`
+dropping the `minecraft:diamond` (w39) and `minecraft:gold_ingot` (w30) entries while
+keeping the rest of the pool at original weights — the §5.2 #2 currency-cap breach is
+closed. The optional secondary faucets (`underground_cabin` diamond w2, the two
+`deep_one_*_barter` diamond/raw_gold entries) are minor and left for the captain — one
+file, one fix. Same posture as the Sweety's override lane: same-path, no Java, nothing
+touching the tag firewall.
