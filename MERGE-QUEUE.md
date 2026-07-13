@@ -30,6 +30,24 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-02-fishing-v1-datapack — queued 2026-07-13
+
+- Delivers: Lane 02 Fishing & Oceans — §4.7 fish-table pass (biome predicates for
+  all 36 species) + junk.json (15-item curated pool) + lockbox.json (3–5 roll
+  chest, utility/treasure/keepsake tiers). Adds `upgrade_aquatic:lionfish` (warm
+  salt), `upgrade_aquatic:pike` (temperate fresh), `aquaculture:goldfish` (warm
+  still fresh). Fixes: cod/blackfish/pollock broadened to cold–temperate; trout +
+  muskellunge cold-freshwater-only; savanna quartet salt-excluded; catfish/gar
+  jungle-allowed; jungle fish ocean-excluded; tuna restricted to open ocean;
+  jellyfish/red_grouper add snowy exclude.
+- Verify: `--docs-only` (datapack JSON only; no Java sources changed)
+- Evidence: 3 JSON files parse clean (`python3 -c "import json; [json.load(open(f)) for f in [...]]"`); all item IDs verified against `sea/catalog/items.csv`.
+- Needs captain: lockbox at junk w2 (interim faucet — brief said remove it but
+  that leaves no V1 fishing source); neptunium_ingot + elder_eye as keepsakes
+  (captain taste call); warm-saltwater reach into temperate coasts. Details in
+  `notes/lane-02-fishing-v1-needs-captain.md`.
+- Status: queued
+
 ### lane-02-crate-mechanic-spike — landed 3d38faf (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 02 Fishing & Oceans — closes SEA_SPEC §11.4 (crate-item

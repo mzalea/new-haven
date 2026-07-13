@@ -9,52 +9,28 @@
           "type": "minecraft:item",
           "conditions": [
             {
-              "condition": "minecraft:any_of",
-              "terms": [
-                {
-                  "condition": "aquaculture:biome_tag_check",
-                  "predicate": {
-                    "include": ["c:is_cold", "c:is_ocean"],
-                    "and": true
-                  }
-                },
-                {
-                  "condition": "aquaculture:biome_tag_check",
-                  "predicate": {
-                    "include": ["c:is_cold", "c:is_beach"],
-                    "and": true
-                  }
-                }
-              ]
+              "condition": "aquaculture:biome_tag_check",
+              "predicate": {
+                "include": ["c:is_ocean", "c:is_beach"],
+                "exclude": ["c:is_hot"]
+              }
             }
           ],
-          "weight": 15,
+          "weight": 40,
           "name": "aquaculture:atlantic_cod"
         },
         {
           "type": "minecraft:item",
           "conditions": [
             {
-              "condition": "minecraft:any_of",
-              "terms": [
-                {
-                  "condition": "aquaculture:biome_tag_check",
-                  "predicate": {
-                    "include": ["c:is_cold", "c:is_ocean"],
-                    "and": true
-                  }
-                },
-                {
-                  "condition": "aquaculture:biome_tag_check",
-                  "predicate": {
-                    "include": ["c:is_cold", "c:is_beach"],
-                    "and": true
-                  }
-                }
-              ]
+              "condition": "aquaculture:biome_tag_check",
+              "predicate": {
+                "include": ["c:is_ocean", "c:is_beach"],
+                "exclude": ["c:is_hot"]
+              }
             }
           ],
-          "weight": 40,
+          "weight": 30,
           "name": "aquaculture:blackfish"
         },
         {
@@ -141,23 +117,11 @@
           "type": "minecraft:item",
           "conditions": [
             {
-              "condition": "minecraft:any_of",
-              "terms": [
-                {
-                  "condition": "aquaculture:biome_tag_check",
-                  "predicate": {
-                    "include": ["c:is_cold", "c:is_ocean"],
-                    "and": true
-                  }
-                },
-                {
-                  "condition": "aquaculture:biome_tag_check",
-                  "predicate": {
-                    "include": ["c:is_cold", "c:is_beach"],
-                    "and": true
-                  }
-                }
-              ]
+              "condition": "aquaculture:biome_tag_check",
+              "predicate": {
+                "include": ["c:is_ocean", "c:is_beach"],
+                "exclude": ["c:is_hot"]
+              }
             }
           ],
           "weight": 25,
@@ -167,31 +131,11 @@
           "type": "minecraft:item",
           "conditions": [
             {
-              "condition": "minecraft:any_of",
-              "terms": [
-                {
-                  "condition": "aquaculture:biome_tag_check",
-                  "predicate": {
-                    "include": ["c:is_cold", "c:is_ocean"],
-                    "and": true
-                  }
-                },
-                {
-                  "condition": "aquaculture:biome_tag_check",
-                  "predicate": {
-                    "include": ["c:is_cold", "c:is_beach"],
-                    "and": true
-                  }
-                },
-                {
-                  "condition": "aquaculture:biome_tag_check",
-                  "predicate": {
-                    "include": ["c:is_river"],
-                    "exclude": ["c:is_hot"],
-                    "and": false
-                  }
-                }
-              ]
+              "condition": "aquaculture:biome_tag_check",
+              "predicate": {
+                "include": ["c:is_cold", "c:is_snowy"],
+                "exclude": ["c:is_ocean", "c:is_beach"]
+              }
             }
           ],
           "weight": 20,
@@ -203,8 +147,36 @@
             {
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
+                "include": ["c:is_cold", "c:is_snowy"],
+                "exclude": ["c:is_ocean", "c:is_beach"]
+              }
+            }
+          ],
+          "weight": 30,
+          "name": "aquaculture:brown_trout"
+        },
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "condition": "aquaculture:biome_tag_check",
+              "predicate": {
+                "include": ["c:is_cold", "c:is_snowy"],
+                "exclude": ["c:is_ocean", "c:is_beach"]
+              }
+            }
+          ],
+          "weight": 10,
+          "name": "aquaculture:muskellunge"
+        },
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "condition": "aquaculture:biome_tag_check",
+              "predicate": {
                 "include": ["c:is_dry"],
-                "exclude": ["c:is_cold"]
+                "exclude": ["c:is_cold", "c:is_ocean", "c:is_beach"]
               }
             }
           ],
@@ -218,7 +190,7 @@
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
                 "include": ["c:is_dry"],
-                "exclude": ["c:is_cold"]
+                "exclude": ["c:is_cold", "c:is_ocean", "c:is_beach"]
               }
             }
           ],
@@ -232,7 +204,7 @@
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
                 "include": ["c:is_dry"],
-                "exclude": ["c:is_cold"]
+                "exclude": ["c:is_cold", "c:is_ocean", "c:is_beach"]
               }
             }
           ],
@@ -246,7 +218,7 @@
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
                 "include": ["c:is_dry"],
-                "exclude": ["c:is_cold"]
+                "exclude": ["c:is_cold", "c:is_ocean", "c:is_beach"]
               }
             }
           ],
@@ -285,19 +257,6 @@
             {
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
-                "exclude": ["c:is_ocean", "c:is_beach", "c:is_hot", "c:is_desert", "c:is_jungle"]
-              }
-            }
-          ],
-          "weight": 30,
-          "name": "aquaculture:brown_trout"
-        },
-        {
-          "type": "minecraft:item",
-          "conditions": [
-            {
-              "condition": "aquaculture:biome_tag_check",
-              "predicate": {
                 "exclude": ["c:is_ocean", "c:is_beach", "c:is_desert", "c:is_jungle"]
               }
             }
@@ -311,7 +270,7 @@
             {
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
-                "exclude": ["c:is_ocean", "c:is_beach", "c:is_desert", "c:is_snowy", "c:is_jungle"]
+                "exclude": ["c:is_ocean", "c:is_beach", "c:is_cold", "c:is_snowy", "c:is_desert"]
               }
             }
           ],
@@ -324,7 +283,7 @@
             {
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
-                "exclude": ["c:is_ocean", "c:is_beach", "c:is_desert", "c:is_snowy", "c:is_jungle"]
+                "exclude": ["c:is_ocean", "c:is_beach", "c:is_cold", "c:is_snowy", "c:is_desert"]
               }
             }
           ],
@@ -354,19 +313,6 @@
               }
             }
           ],
-          "weight": 10,
-          "name": "aquaculture:muskellunge"
-        },
-        {
-          "type": "minecraft:item",
-          "conditions": [
-            {
-              "condition": "aquaculture:biome_tag_check",
-              "predicate": {
-                "exclude": ["c:is_ocean", "c:is_beach", "c:is_hot", "c:is_desert", "c:is_jungle"]
-              }
-            }
-          ],
           "weight": 60,
           "name": "aquaculture:perch"
         },
@@ -376,7 +322,35 @@
             {
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
-                "include": ["c:is_jungle"]
+                "exclude": ["c:is_ocean", "c:is_beach", "c:is_cold", "c:is_snowy", "c:is_desert", "c:is_jungle"]
+              }
+            }
+          ],
+          "weight": 25,
+          "name": "upgrade_aquatic:pike"
+        },
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "condition": "aquaculture:biome_tag_check",
+              "predicate": {
+                "include": ["c:is_hot"],
+                "exclude": ["c:is_ocean", "c:is_beach"]
+              }
+            }
+          ],
+          "weight": 15,
+          "name": "aquaculture:goldfish"
+        },
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "condition": "aquaculture:biome_tag_check",
+              "predicate": {
+                "include": ["c:is_jungle"],
+                "exclude": ["c:is_ocean", "c:is_beach"]
               }
             }
           ],
@@ -389,7 +363,8 @@
             {
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
-                "include": ["c:is_jungle"]
+                "include": ["c:is_jungle"],
+                "exclude": ["c:is_ocean", "c:is_beach"]
               }
             }
           ],
@@ -402,7 +377,8 @@
             {
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
-                "include": ["c:is_jungle"]
+                "include": ["c:is_jungle"],
+                "exclude": ["c:is_ocean", "c:is_beach"]
               }
             }
           ],
@@ -415,7 +391,8 @@
             {
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
-                "include": ["c:is_jungle"]
+                "include": ["c:is_jungle"],
+                "exclude": ["c:is_ocean", "c:is_beach"]
               }
             }
           ],
@@ -455,7 +432,7 @@
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
                 "include": ["c:is_ocean", "c:is_beach"],
-                "exclude": ["c:is_cold"]
+                "exclude": ["c:is_cold", "c:is_snowy"]
               }
             }
           ],
@@ -469,7 +446,7 @@
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
                 "include": ["c:is_ocean", "c:is_beach"],
-                "exclude": ["c:is_cold"]
+                "exclude": ["c:is_cold", "c:is_snowy"]
               }
             }
           ],
@@ -482,7 +459,21 @@
             {
               "condition": "aquaculture:biome_tag_check",
               "predicate": {
-                "include": ["c:is_ocean", "c:is_beach"]
+                "include": ["c:is_ocean", "c:is_beach"],
+                "exclude": ["c:is_cold", "c:is_snowy"]
+              }
+            }
+          ],
+          "weight": 10,
+          "name": "upgrade_aquatic:lionfish"
+        },
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "condition": "aquaculture:biome_tag_check",
+              "predicate": {
+                "include": ["c:is_ocean"]
               }
             }
           ],
