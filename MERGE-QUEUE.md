@@ -30,6 +30,19 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-05-prestige-tag-complete — queued 2026-07-13
+
+- Delivers: Lane 05 Structures & Loot — completes the `#newhaven:prestige_ingredient` firewall
+  tag. Jar-verified from `letsdo-vinery-neoforge-1.5.3.jar` + `letsdo-meadow-neoforge-1.4.8.jar`:
+  25 items — all 18 Vinery wine bottles + all 7 Meadow cheese wheels. Updates
+  `datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/prestige_ingredient.json`
+  (was 4 items) and STRUCTURES_SPEC §10.2 note. Closes the deferred breadth item from the
+  modifier lane.
+- Verify: `--docs-only` (JSON + .md only; no Java sources changed)
+- Evidence: `python3 -c "import json; d = json.load(open('datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/prestige_ingredient.json')); print(len(d['values']))"` → 25; all IDs jar-verified.
+- Needs captain: none.
+- Status: queued
+
 ### lane-05-sweety-audit — queued 2026-07-13
 
 - Delivers: Lane 05 Structures & Loot — resolves the STRUCTURES_SPEC §3.4/§9.3
