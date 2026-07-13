@@ -51,6 +51,25 @@ it outranks dispatching new spike lanes.
   (candidate Java lane for per-item season conditions) in NEEDS-CAPTAIN.
 - Status: queued
 
+### lane-03-recipe-ingredient-gates — queued 2026-07-13
+
+- Delivers: Lane 03 Cooking & Seasons — creates `datapacks/newhaven-cooking-v1/` with 4
+  item tags (`deep_fish`, `reef_fish`, `cave_fish`, `wetland_fish`) and 4 recipe overrides
+  that gate signature dishes on rare-fish ingredient slots (TABLE_SPEC §5.2 recipe-side):
+  `oceansdelight:kelp_encrusted_cod` → `#newhaven:deep_fish`,
+  `oceansdelight:fugu_roll` → `#newhaven:reef_fish`,
+  `farmersdelight:mushroom_rice` → `#newhaven:cave_fish`,
+  `farmersdelight:fish_stew` → `#newhaven:wetland_fish`.
+  All item IDs confirmed in `sea/catalog/items.csv`. 6 deferred dishes logged in
+  NEEDS-CAPTAIN.md §5.2.
+- Verify: `python3 -c "import json, glob; [json.load(open(f)) for f in glob.glob('datapacks/newhaven-cooking-v1/**/*.json', recursive=True)]; print('all JSON valid')"`
+- Evidence: verify run on the lane worktree prints `all JSON valid`; 9 JSON files
+  (1 pack.mcmeta + 4 tags + 4 recipe overrides); recipe paths match jar-extracted
+  originals from `FarmersDelight-1.21.1-1.3.2.jar` and `oceansdelight-neoforge-1.0.4-1.21.1.jar`.
+- Needs captain: none blocking. 6 deferred season-gated / vehicle-ambiguous dishes in
+  NEEDS-CAPTAIN.md §5.2.
+- Status: queued
+
 ### lane-05-alexcaves-currency-override — landed a1030a5 (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — ships the DATAPACK-FIXABLE currency-cap override
