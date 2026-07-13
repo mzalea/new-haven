@@ -377,13 +377,14 @@ modifier matches the one aggregate tag, so growing the firewall is a tag edit th
 touches Java. Deferred to the follow-on (the modifier lane): the `LootFirewallModifier`
 class + codec, its `global_loot_modifiers.json` index entry, and a live smoke that a
 `#newhaven:loot_firewall` item never survives a structure/archaeology roll. The
-`prestige_ingredient` set is seeded with verified IDs only (Vinery wines and Meadow cheese
-wheels are registered as *blocks* but carry item forms, so they tag cleanly); its breadth
-is deliberately partial — Vinery ships ~30 named reserve wines (`aegis_wine`, `bolvar_wine`,
-…) beyond the base `red/apple/cherry_wine`, and Meadow has many cheese-slice variants. The
-follow-on lane finalizes which prestige tier the firewall covers against a live item list;
-the fish sets (`rare_fish`, `trophy_fish`) are complete now, and fish are the launch-critical
-leak vector.
+`prestige_ingredient` set is **complete** (2026-07-13, `lane-05-prestige-tag-complete`):
+jar-verified from `letsdo-vinery-neoforge-1.5.3.jar` and `letsdo-meadow-neoforge-1.4.8.jar`,
+25 items — all 18 Vinery wine bottles (`aegis`, `apple`, `bolvar`, `chenet`, `cherry`,
+`chorus`, `clark`, `cristel`, `glowing`, `jellie`, `lilitu`, `magnetic`, `mellohi`, `noir`,
+`red`, `solaris`, `stal`, `strad`) + all 7 Meadow cheese wheels (`amethyst`, `buffalo`,
+`cheese`, `goat`, `grain`, `sheep`, `warped`). Vinery wines and Meadow cheese wheels are
+registered as *blocks* but carry item forms, so they tag cleanly. The fish sets
+(`rare_fish`, `trophy_fish`) were complete from the modifier lane.
 
 This resolves the §5.2 #1 mechanism; the GLM runs at roll time, which also feeds
 open-question §10.3 (Lootr copies the *curated* result) but does not by itself close it.
