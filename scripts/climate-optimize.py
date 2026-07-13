@@ -132,7 +132,7 @@ def render(scan_path, png):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-SCORE_VERSION = 6  # must match scripts/climate-score.py; stale state is archived
+SCORE_VERSION = 7  # must match scripts/climate-score.py; stale state is archived
 
 
 def load_state():

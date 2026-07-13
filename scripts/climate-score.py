@@ -4,7 +4,7 @@
 Reads a scanner JSON (with climate_grid) and a markers file, prints a JSON
 score. Used by the pure-noise optimizer loop to rank parameter combinations.
 
-  score = W_MATCH * weighted_pin_match + W_NAT * naturalness + W_COV * coverage
+  score = W_MATCH*pin_match + W_NAT*naturalness + W_COV*coverage**COV_EXP + W_SNOW*snow
 
 - pin match: cells near each pin that sit in the pin's target temperature band
   (graded by band distance; land pins want land). Pins are distance-weighted:
@@ -29,8 +29,11 @@ LAND_BANDS = "FCTWH"
 CLASS_BAND = {"frozen": 0, "cold": 1, "temperate": 2, "warm": 3, "desert": 4}
 LAND_CLASSES = {"temperate", "desert", "warm"}
 # with pins: match + naturalness + biome coverage; without pins: naturalness + coverage
-SCORE_VERSION = 6  # bump when the formula changes; optimizer resets stale state
-W_MATCH, W_NAT, W_COV, W_SNOW = 0.30, 0.08, 0.52, 0.10
+SCORE_VERSION = 7  # bump when the formula changes; optimizer resets stale state
+W_MATCH, W_NAT, W_COV, W_SNOW = 0.20, 0.05, 0.65, 0.10
+COV_EXP = 4  # coverage enters the score as frac**COV_EXP: the last missing
+             # biomes are worth far more than the first, so match/snow can no
+             # longer outbid the final stretch toward all 109
 PIN_RADIUS = 2200          # blocks scored around each pin
 PIN_HALF_DIST = 10000      # pin weight halves every this many blocks from center
 SNOW_REACH = 12000         # blocks from center: about one day's sail
@@ -197,9 +200,10 @@ def main():
     cov, present, total, missing = coverage(d)
     snow_score, snow_frac = snow(d, land, n, res)
     if mean_match is None:
-        score = 0.5 * nat + 0.5 * cov
+        score = 0.5 * nat + 0.5 * cov ** COV_EXP
     else:
-        score = W_MATCH * mean_match + W_NAT * nat + W_COV * cov + W_SNOW * snow_score
+        score = (W_MATCH * mean_match + W_NAT * nat
+                 + W_COV * cov ** COV_EXP + W_SNOW * snow_score)
     print(json.dumps({
         "score_version": SCORE_VERSION,
         "score": round(score, 4),
