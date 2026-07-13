@@ -86,11 +86,12 @@ it outranks dispatching new spike lanes.
   jellyfish/red_grouper add snowy exclude.
 - Verify: `--docs-only` (datapack JSON only; no Java sources changed)
 - Evidence: 3 JSON files parse clean (`python3 -c "import json; [json.load(open(f)) for f in [...]]"`); all item IDs verified against `sea/catalog/items.csv`.
-- Needs captain: lockbox at junk w2 (interim faucet — brief said remove it but
-  that leaves no V1 fishing source); neptunium_ingot + elder_eye as keepsakes
-  (captain taste call); warm-saltwater reach into temperate coasts. Details in
-  `notes/lane-02-fishing-v1-needs-captain.md`.
-- Status: queued
+- Needs captain: (1) ~~lockbox at junk w2~~ **RESOLVED 2026-07-13** — lockbox
+  removed from junk.json; catch-wrapper-v1 (landed main) is now the V1 crate
+  source via biome-cell weighted ItemFishedEvent supplement; (2) neptunium_ingot
+  + elder_eye as keepsakes (captain taste call); (3) warm-saltwater reach into
+  temperate coasts. Details in `notes/lane-02-fishing-v1-needs-captain.md`.
+- Status: queued (2 captain items remain)
 
 ### lane-02-crate-mechanic-spike — landed 3d38faf (2026-07-13)  (--docs-only)
 
