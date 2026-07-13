@@ -742,8 +742,8 @@ cut.
    or the thin custom catch-wrapper already called for in §11.1. The band shift
    stays dormant until that wrapper exists; the v1 datapack-only smoke (already
    landed) is unaffected.
-4. **Crate item mechanic:** reuse Aquaculture's crate/lockbox item, or author a custom
-   right-click loot-bag item? (Affects §5.2.)
+4. **Crate item mechanic (resolved — see §11.4):** reuse `aquaculture:lockbox` as the
+   crate vehicle, overriding its loot table via datapack. Custom item rejected.
 5. **Scoped spawns without harassment:** validate that `deep`/`structure_near` spawn
    rules never leak hostiles into adjacent shallow water (§7).
 6. **Tackle as a loot modifier:** can Aquaculture's equipped hook/bait be read at catch
@@ -918,6 +918,45 @@ by the existing loot-table predicate (§11.1) — not via this ID table. Likewis
 `open_ocean` (distance-from-land, not a distinct biome) and `exotic` (place-rarity /
 structure-adjacency) are resolved outside this table; it covers only the biome-ID-keyed
 `coast`/`deep`/`river`/`wetland`/`lake`/`cave` assignments.
+
+### 11.4 Crate item mechanic (resolved)
+
+**Decision: reuse `aquaculture:lockbox` as the crate vehicle, overriding its loot table
+via datapack.**
+
+**Evidence:**
+
+- `LootBoxItem` (Aquaculture) stores a `ResourceKey<LootTable>` field. Bytecode
+  inspection (`javap -c`) shows that on right-click it resolves the table via
+  `ServerLevel#getLootData().getLootTable(key)` — the standard datapack-merged path —
+  and rolls it through vanilla `LootTable.fill(...)`. The loot table is therefore fully
+  overridable by any datapack, including the `newhaven-fishing-v1` datapack already
+  landed.
+
+- `aquaculture:lockbox` maps to loot table path `aquaculture:box/lockbox`, which lives
+  at `data/aquaculture/loot_table/box/lockbox.json` in the Aquaculture jar. A datapack
+  entry at the same path (`data/aquaculture/loot_table/box/lockbox.json`) replaces it
+  wholesale.
+
+- `aquaculture:lockbox` currently drops from `aquaculture:gameplay/fishing/junk` at
+  weight 4 (alongside `aquaculture:box` weight 6 and `aquaculture:treasure_chest`
+  weight 1). The §4.6 catch-matrix datapack will move lockbox out of junk and into the
+  biome-cell crate pool at appropriate weights per cell.
+
+- `aquaculture:box` (drops stone/gravel/dirt) and `aquaculture:treasure_chest` are not
+  the crate vehicle — lockbox is the correct tier. They remain unchanged in the junk
+  table or are removed when the §4.6 catch-matrix pass overrides `junk.json`.
+
+**Rejected: custom right-click loot-bag item.** Authoring a new Java item adds a mod
+dependency and build surface with no benefit — the datapack override surface is already
+confirmed overridable at the `aquaculture:lockbox` level.
+
+**Implementation path:** the same `newhaven-fishing-v1` datapack that already overrides
+`aquaculture:gameplay/fishing/fish` (§11.1) adds
+`data/aquaculture/loot_table/box/lockbox.json` with a New Haven curated loot table
+structured around the Utility / Treasure / Keepsake tiers (§5.2), biased by the
+`WaterClass × ClimateBand` cell that dropped it. This is the biome-cell loot datapack
+pass that was blocked pending this decision.
 
 ## 12. Post-launch tail (parked)
 
