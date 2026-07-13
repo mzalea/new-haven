@@ -9,6 +9,7 @@ candidate can ever produce them and which knob direction helps.
 
 Usage: python3 scripts/uplift-report.py seed-test/climate-424/opt-best.json
 """
+import gzip
 import json
 import sys
 from collections import Counter
@@ -32,7 +33,9 @@ def height_of(ch):
 
 
 def main():
-    d = json.loads(Path(sys.argv[1]).read_text())
+    p = Path(sys.argv[1])
+    raw = gzip.decompress(p.read_bytes()) if p.suffix == ".gz" else p.read_bytes()
+    d = json.loads(raw)
     hg, cg, bg = d.get("height_grid"), d["climate_grid"], d["biome_grid"]
     if not hg:
         sys.exit("scan has no height_grid (needs the height-emitting scanner)")

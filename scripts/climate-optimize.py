@@ -14,6 +14,7 @@ temperature/vegetation files are restored on exit.
 Usage: python3 scripts/climate-optimize.py --iters 30
 """
 import argparse
+import gzip
 import itertools
 import json
 import os
@@ -182,6 +183,11 @@ def main():
             cand_dir.mkdir(parents=True, exist_ok=True)
             png_rel = f"climate-424/cand/iter-{it_no:04d}.png"
             render(scan, OUT / "cand" / f"iter-{it_no:04d}.png")
+            # keep the raw scan too (gzipped) so any candidate can be re-scored
+            # or analyzed later without re-scanning
+            with open(scan, "rb") as fin, \
+                    gzip.open(cand_dir / f"iter-{it_no:04d}.json.gz", "wb") as fout:
+                shutil.copyfileobj(fin, fout)
             entry = {"iter": it_no, "params": {k: round(v, 4) for k, v in cand.items()},
                      "score": sc["score"], "match": sc["match"], "naturalness": sc["naturalness"],
                      "coverage": sc.get("coverage"), "snow": sc.get("snow"),
