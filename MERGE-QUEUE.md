@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-02-crate-mechanic-spike — queued 2026-07-13  (--docs-only)
+### lane-02-crate-mechanic-spike — landed 3d38faf (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 02 Fishing & Oceans — closes SEA_SPEC §11.4 (crate-item
   mechanic open question), unblocking the biome-cell loot datapack pass
@@ -49,7 +49,7 @@ it outranks dispatching new spike lanes.
   `data/aquaculture/loot_table/box/lockbox.json`. Finding: CONFIRMED (standard
   datapack-merged path, fully overridable).
 - Needs captain: none.
-- Status: queued
+- Status: landed 3d38faf
 
 ### lane-05-lootr-caps-verify — landed 8c3656f (2026-07-12)  (--docs-only)
 
