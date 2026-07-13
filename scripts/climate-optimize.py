@@ -56,11 +56,13 @@ BOUNDS = {
     "veg_xz":     (0.04, 0.20, 0.03),
     "uplift_offset": (-0.10, 0.35, 0.05),
     "uplift_mult":   (0.90, 2.00, 0.10),
+    "temp_shape":    (-0.60, 0.60, 0.08),
 }
 STOCK_AMPS = [1.25, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
 BASELINE = {"offset": 0.08, "mult": 1.35, "temp_xz": 0.35,
             "veg_offset": 0.0, "veg_mult": 1.0, "veg_xz": 0.12,
-            "uplift_offset": 0.0, "uplift_mult": 1.0}
+            "uplift_offset": 0.0, "uplift_mult": 1.0, "temp_shape": 0.0}
+PROBES = None  # set in main() from OUT; a JSON list of param dicts to try next
 
 
 def clamp(name, v):
@@ -78,9 +80,13 @@ def slot_overlay(slot):
 def write_overlay(p, overlay):
     tnoise = overlay / "data/minecraft/worldgen/noise/temperature.json"
     tspline = overlay / "data/still_life/worldgen/density_function/temperature.json"
+    tlin = overlay / "data/new_haven/worldgen/density_function/temp_lin.json"
     veg = overlay / "data/still_life/worldgen/density_function/vegetation.json"
     orog_path = overlay / "data/lithosphere/worldgen/density_function/orogeny.json"
     json.dump({"amplitudes": STOCK_AMPS, "firstOctave": -13}, tnoise.open("w"), indent=2)
+    # temp_lin: the clamped linear map, registered as its own cached function so
+    # the shape mix below can reference it several times at one evaluation cost
+    tlin.parent.mkdir(parents=True, exist_ok=True)
     json.dump({
         "type": "cache_2d", "argument": {"type": "minecraft:spline", "spline": {
             "coordinate": {"type": "add", "argument1": round(p["offset"], 4), "argument2": {
@@ -91,7 +97,22 @@ def write_overlay(p, overlay):
             "points": [{"location": -1, "value": -1, "derivative": 0},
                        {"location": -1, "value": -1, "derivative": 1},
                        {"location": 1, "value": 1, "derivative": 1},
-                       {"location": 1, "value": 1, "derivative": 0}]}}}, tspline.open("w"), indent=2)
+                       {"location": 1, "value": 1, "derivative": 0}]}}}, tlin.open("w"), indent=2)
+    # final temperature: (1-shape)*lin + shape*lin^3. Endpoints stay at +/-1;
+    # negative shape moves land into BOTH tails (arctic and tropical) at the
+    # expense of the mid bands, positive shape widens the alpine mid. This is
+    # the third degree of freedom a linear offset/mult map cannot express.
+    shape = round(p["temp_shape"], 4)
+    json.dump({
+        "type": "add",
+        "argument1": {"type": "mul", "argument1": round(1 - shape, 4),
+                      "argument2": "new_haven:temp_lin"},
+        "argument2": {"type": "mul", "argument1": shape,
+                      "argument2": {"type": "mul", "argument1": "new_haven:temp_lin",
+                                    "argument2": {"type": "mul",
+                                                  "argument1": "new_haven:temp_lin",
+                                                  "argument2": "new_haven:temp_lin"}}}},
+        tspline.open("w"), indent=2)
     json.dump({
         "type": "cache_2d", "argument": {"type": "minecraft:spline", "spline": {
             "coordinate": {"type": "add", "argument1": round(p["veg_offset"], 4), "argument2": {
@@ -203,7 +224,19 @@ def main():
                 stale_gens = 0
                 print(f"[gen {g}] stale — random restart", flush=True)
             cands = []
-            if current_score < 0:
+            # hand-designed probes (opt-probes.json in OUT) jump the queue: a
+            # human hypothesis is worth more than a random perturbation
+            probes_file = OUT / "opt-probes.json"
+            if probes_file.exists():
+                probes = json.loads(probes_file.read_text())
+                take, rest = probes[:args.parallel], probes[args.parallel:]
+                cands += [{**BASELINE, **pr} for pr in take]
+                if rest:
+                    probes_file.write_text(json.dumps(rest, indent=2))
+                else:
+                    probes_file.unlink()
+                print(f"[gen {g}] running {len(take)} probe(s), {len(rest)} queued", flush=True)
+            if not cands and current_score < 0:
                 cands.append(dict(current))               # evaluate the start point itself
             while len(cands) < args.parallel - 1:
                 cands.append(perturb(current))
