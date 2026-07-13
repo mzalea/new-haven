@@ -349,7 +349,7 @@ it outranks dispatching new spike lanes.
   this docs landing. Gliders stays blocked on Lane 04's travel-hierarchy decision.
 - Status: landed b26347c
 
-### lane-10-pack-candidates — queued 2026-07-12  (--docs-only)
+### lane-10-pack-candidates — landed d114eb0 (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 10 Server Packaging — the deferred candidate/feel-test second
   pass. Resolved 10 candidate rows to NeoForge-1.21.1 jars (Fishing Real, Fish
@@ -381,7 +381,7 @@ it outranks dispatching new spike lanes.
   advancement) for the config-verify lane. Inherited confirmed-core lines stand.
 - Status: landed d114eb0
 
-### lane-05-structures — queued 2026-07-12  (--docs-only)
+### lane-05-structures — landed f45168f (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot milestone — takes the lane from "Planning,
   no spec" to a `STRUCTURES_SPEC.md` (mirrors SEA_SPEC/TABLE_SPEC). Makes the
@@ -406,7 +406,7 @@ it outranks dispatching new spike lanes.
   (3) Sweety's Archaeology final keep/cut once its drop tables are inspected.
 - Status: landed f45168f
 
-### lane-03-cooking — queued 2026-07-12  (--docs-only)
+### lane-03-cooking — landed 10d7829 (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 03 Cooking & Seasons — moves the food economy from spec skeleton
   to authored launch content. `TABLE_SPEC §4.2` is now the concrete ten-dish
@@ -433,7 +433,7 @@ it outranks dispatching new spike lanes.
   (unchanged — this lane authored the map, not the runtime numbers).
 - Status: landed 10d7829
 
-### feat/tempo-mod — queued 2026-07-12
+### feat/tempo-mod — landed 61bf4f1 (2026-07-12)
 
 - Delivers: launch pacing / survival feel — a third New Haven custom mod
   (`tempo/`, mod id `tempo`, ports 26000/26010) that gives crop growth, animal
@@ -457,7 +457,7 @@ it outranks dispatching new spike lanes.
 
 
 
-### lane-05-loot-firewall-modifier — queued 2026-07-12
+### lane-05-loot-firewall-modifier — landed 1a98564 (2026-07-12)
 
 - Delivers: Lane 05 Structures & Loot — §5.2 #1 rare-ingredient firewall fully operational.
   Adds `LootFirewallModifier` to `foodeffects`: a ~40-line NeoForge `IGlobalLootModifier`
@@ -484,7 +484,7 @@ it outranks dispatching new spike lanes.
   appear in the structure/archaeology loot tables this firewall targets.
 - Status: landed 1a98564
 
-### lane-10-pack-boot — queued 2026-07-12  (--docs-only)
+### lane-10-pack-boot — landed e7447bf (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 10 Server Packaging — answers the launch-blocking integration
   question. The confirmed-core set (the 109-jar worldgen `server/data/mods` set
@@ -564,7 +564,7 @@ it outranks dispatching new spike lanes.
   future fix lanes.
 - Status: landed 1e0d33b
 
-### feat/hearthfolk-final-sweep — queued 2026-07-11
+### feat/hearthfolk-final-sweep — landed 970dc70 (2026-07-11)
 
 - Delivers: day-one launch readiness — clears the pre-feel-pass leftovers so
   everything left on Hearthfolk is captain experience. (1) Butcher MarketWalk
@@ -587,7 +587,7 @@ it outranks dispatching new spike lanes.
   fell-trip visual/behavioral pass (needs a DT-bearing server + a real client).
 - Status: landed 970dc70
 
-### feat/hearthfolk-brain-authority — queued 2026-07-11
+### feat/hearthfolk-brain-authority — landed 6f077f5 (2026-07-11)
 
 - Delivers: day-one residents arc Lane C — roled villagers run OUR day, not
   vanilla's. Per-role registered `Schedule` + a `hearthfolk:day` activity
@@ -640,7 +640,7 @@ it outranks dispatching new spike lanes.
   expect a small Butcher-adjacent merge when both land.
 - Status: landed 88d53e4
 
-### feat/hearthfolk-stock-unify — queued 2026-07-11
+### feat/hearthfolk-stock-unify — landed 68fad1f (2026-07-11)
 - Delivers: launch roster / data-driven economy — the Butcher, last in-code
   holdout, now sells/buys from `data/hearthfolk/stock_tables/butcher.json`
   through `StockTables` dispatch; `ButcherStock`/`ButcherBuy` deleted (closes
@@ -667,7 +667,7 @@ it outranks dispatching new spike lanes.
   gitignoring it or moving briefs out of the tree.
 - Status: landed 68fad1f
 
-### feat/hearthfolk-cartographer — queued 2026-07-11
+### feat/hearthfolk-cartographer — landed d52686f (2026-07-11)
 - Delivers: launch roster working role — Cartographer sells sea charts
   (spec §5.5, behaviors §3.8). Data-driven chart targets
   (`data/hearthfolk/chart_targets/*.json`: structure tag, price, distance
@@ -693,7 +693,7 @@ it outranks dispatching new spike lanes.
   re-measure noted in `hearthfolk/NEEDS-CAPTAIN.md` (2026-07-11).
 - Status: landed d52686f
 
-### feat/hearthfolk-residents — queued 2026-07-11
+### feat/hearthfolk-residents — landed c2fd339 (2026-07-11)
 - Delivers: day-one goal, residents arc (captain-ratified 2026-07-11) — working-
   role villagers become persistent named residents. Roster in `Village`
   SavedData (residentId, entity-UUID pointer, generation, profession, biome-type
@@ -729,7 +729,7 @@ it outranks dispatching new spike lanes.
   carries, name/gossip don't — names are post-launch).
 - Status: landed c2fd339
 
-### feat/hearthfolk-home-pairing — queued 2026-07-11
+### feat/hearthfolk-home-pairing — landed 271ec72 (2026-07-11)
 - Delivers: day-one goal, residents arc Lane B (captain-ratified 2026-07-11) —
   the mason sleeps by his workshop. Nightly bed↔job reconciliation: pure
   `BedPairing` core (deterministic greedy sweep in roster order, 4-block
