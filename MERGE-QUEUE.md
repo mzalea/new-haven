@@ -30,6 +30,27 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-02-crate-mechanic-spike — queued 2026-07-13  (--docs-only)
+
+- Delivers: Lane 02 Fishing & Oceans — closes SEA_SPEC §11.4 (crate-item
+  mechanic open question), unblocking the biome-cell loot datapack pass
+  (§4.6 implementation). Decision: reuse `aquaculture:lockbox` as the crate
+  vehicle, overriding its loot table at `data/aquaculture/loot_table/box/lockbox.json`
+  via the existing `newhaven-fishing-v1` datapack. Evidence: `LootBoxItem`
+  resolves the table via `ServerLevel#getLootData().getLootTable(ResourceKey)` —
+  the datapack-merged path — so the override is standard and fully controllable.
+  Lockbox drops from `aquaculture:gameplay/fishing/junk` at weight 4 today;
+  the §4.6 datapack pass will move it into the biome-cell crate pool at
+  calibrated weights. Custom item rejected (no benefit once override surface
+  confirmed). Diff is `.md` only (SEA_SPEC.md + workstreams.md + MERGE-QUEUE.md).
+- Verify: `--docs-only`
+- Evidence: `javap -c LootBoxItem.class` shows `getLootData().getLootTable(key)`
+  call path; `aquaculture:box/lockbox` path confirmed in jar at
+  `data/aquaculture/loot_table/box/lockbox.json`. Finding: CONFIRMED (standard
+  datapack-merged path, fully overridable).
+- Needs captain: none.
+- Status: queued
+
 ### lane-05-lootr-caps-verify — landed 8c3656f (2026-07-12)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — closes STRUCTURES_SPEC §10.3 (the last
