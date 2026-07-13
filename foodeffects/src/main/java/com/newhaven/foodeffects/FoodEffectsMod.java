@@ -43,11 +43,13 @@ public final class FoodEffectsMod {
         // Read the shipped config from the classpath now, so the entries are ready before the
         // component-modify event fires later on this same mod bus.
         FoodEffectsRuntime.loadFromClasspath();
+        CatchWrapperConfig.loadFromClasspath();
 
         // Patch item food components after registration (mod bus).
         modBus.addListener((ModifyDefaultComponentsEvent event) -> FoodEffectsComponents.onModifyComponents(event));
 
-        // Apply effects on eat (game bus).
+        // Apply effects on eat and lockbox supplement on fish (game bus).
         NeoForge.EVENT_BUS.register(FoodEffectsEvents.class);
+        NeoForge.EVENT_BUS.register(CatchWrapperHandler.class);
     }
 }
