@@ -92,7 +92,7 @@ keep/cut/number calls are escalated in §9 (NEEDS-CAPTAIN) rather than guessed.
 | YUNG's Better Strongholds | **Keep** | Replaces vanilla stronghold | Mod default |
 | YUNG's Better Witch Huts | **Keep** | Replaces vanilla witch hut | Mod default |
 | YUNG's Better Jungle Temples | **Keep** | Replaces vanilla jungle temple | Mod default |
-| Alex's Caves | **Keep — gated** | Cave-biome content + `cave` fishing cells (SEA_SPEC §4.1). **Hard boot gate owned by Lane 02/10** (SEA_SPEC §9); its loot tables are curated by §5 here | Mod default; loot firewall applies |
+| Alex's Caves | **Keep — gated (audited 2026-07-13)** | Cave-biome content + `cave` fishing cells (SEA_SPEC §4.1). Boot gate CLEARED 2026-07-12 (§10.5). Loot audited (`notes/lane-05-alexscaves-audit.md`): **firewall-clean** — zero `#newhaven:loot_firewall` items and zero economy-mod leakage; the only non-SAFE drop is a vanilla diamond/gold faucet in the mod's own `chests/licowitch_tower_secret.json` → **DATAPACK-FIXABLE** via same-path override (§5.2 #2 currency cap). Override = follow-on lane | Mod default (§4.3 — all 14 structure sets underground/cave); loot firewall applies (nothing caught) |
 | Spelunkery | **Keep** | Cave tools / rope / depth feel; pairs with Alex's Caves. Mostly non-loot worldgen | Mod default; audit any extra structure spawns at assembly |
 
 YUNG's Better Nether Fortresses / End Island stay **cut** (off-theme — already excluded
@@ -337,9 +337,7 @@ Genuine keep/cut/number calls the brief says to escalate rather than guess.
 3. **Lootr × caps interaction. — RESOLVED, see §10.3 below.**
 4. **Let's Do Structures additive-vs-variant audit (§3.1).** Resolve at assembly by
    inspecting its structure sets; determines whether it takes landmark spacing.
-5. **Alex's Caves loot footprint.** After it clears the Lane 02/10 boot gate, inspect its
-   loot tables against the firewall (§5.1–5.2) and its cave-structure generation density
-   against §4.3.
+5. **Alex's Caves loot footprint. — RESOLVED, see §10.5 below.**
 
 ### 10.2 resolved — one tag-driven global loot modifier, code-backed in an in-house mod
 
@@ -432,3 +430,52 @@ holds at any N. **Caveat:** this assumes the firewall GLM is registered with no
 `neoforge:loot_table_id` condition (as §10.2 specifies) so it matches Lootr's fill the same
 as any other; a per-table-id GLM would need Lootr's tables enumerated and is why §10.2's
 tag-only scope matters here.
+
+### 10.5 resolved — Alex's Caves loot audit: firewall-clean, one DATAPACK-FIXABLE currency-cap override, density stays §4.3
+
+**Decision: Keep — gated → resolved. Nothing trips the tag firewall; the one currency-cap
+concern is DATAPACK-FIXABLE; leave structure spacing at mod defaults (§4.3).** Audited
+`alexscaves-2.0.10.jar` (Modrinth `kSsLSjEt` / `pC1MYhqR`, neoforge/1.21.1) after its Lane
+02/10 boot gate CLEARED 2026-07-12 (122-jar candidate overlay, `Done (39.168s)!`,
+`notes/pack-boot-candidates.md`). Full listing in `notes/lane-05-alexscaves-audit.md`.
+
+**Loot (§5.1–5.2).** Every item in every Alex's Caves loot table (17 chest, 44 entity, 4
+gameplay, ~330 block tables) was checked against the committed firewall tags
+(`datapacks/newhaven-loot-firewall-v1/`):
+
+- **Zero `#newhaven:loot_firewall` items** (nor any nested `rare_fish` / `trophy_fish` /
+  `prestige_ingredient`) → **nothing FIREWALL-CAUGHT**; the runtime GLM has nothing to
+  strip here.
+- **Zero New Haven economy-mod leakage** — no `aquaculture:` / `oceansdelight:` /
+  `upgrade_aquatic:` / `farmersdelight:` / `vinery:` / `meadow:` / `beachparty:` item, no
+  emeralds. It does not double-source the fishing or prestige economy (§6.1/§6.2 clean —
+  cleaner than Sweety's, which leaked emeralds + ores + tools).
+- **One §5.2 #2 currency-cap concern, DATAPACK-FIXABLE.** The entire high-value-vanilla
+  footprint is `minecraft:diamond` (3 tables) + `minecraft:gold_ingot` (1 table),
+  concentrated in **`chests/licowitch_tower_secret.json`**: diamond weight 39 + gold_ingot
+  weight 30 over 12–14 rolls (≈3 diamonds + ≈2 gold ingots per chest, ×N via Lootr). Every
+  unsafe item is in the mod's **own** chest tables, so a same-path override strips it
+  cleanly — no GLM, same posture as Sweety's Archaeology (§3.4). Minor secondary faucets:
+  a lone `diamond` (w2) in `underground_cabin`, and `diamond`/`raw_gold` in the two
+  `deep_one_*_barter` player-effort tables.
+- **Food (§5.2 #3):** small-count flavor/novelty (candy, ice-cream scoops, mod snacks) +
+  a few vanilla (glow_berries, golden_carrot, glistering_melon_slice, bread, cookie) —
+  small quantities, no bulk staples, no signature-dish ingredients. Within cap, SAFE. Mod
+  fish (`tripodfish`/`lanternfish`; vanilla cod/salmon in `deep_one_barter`) are not the
+  New Haven rare/chef catch economy → no §6.1 seam conflict.
+
+**Density (§4.3).** Alex's Caves registers its **own** 14 structure sets (not biome-modifier
+injections). All 14 structure definitions generate at `underground_structures` or
+`raw_generation` steps inside the mod's Citadel-injected deep cave biomes — **none use
+`surface_structures`**. So all 14 are §4.3 underground/cave content: no additive surface
+density against the §4.1 settlement tier, and none are §4.2 voyage/chart-target structures
+(including `ocean_trench`, an ocean-floor cave feature, not a Cartographer target). Tight
+spacings (ocean_trench 2/1, dino_bowl/forlorn_canyon 4/2) only realize where the matching
+cave biome exists, so effective density is gated by cave-biome rarity, not chunk spacing.
+The 122-jar boot test showed no over-generation (the only §4.3 revisit trigger). **Leave at
+mod defaults; no spacing datapack entry.**
+
+**What this resolves vs. the follow-on.** Resolves open-question #5. The recommended
+`licowitch_tower_secret` override (and optional `underground_cabin` / barter caps) is the
+follow-on lane, mirroring the Sweety's override lane — same-path, no Java, nothing touching
+the tag firewall.

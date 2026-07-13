@@ -31,7 +31,7 @@ Loader locked: **NeoForge 1.21.1** throughout. Confirm exact versions + download
 ### Ocean
 | Mod | Version | Notes |
 |-----|---------|-------|
-| Alex's Caves (Unofficial Port) | — | req. Citadel. **Hard boot gate:** must generate + boot clean on the dedicated server or it's cut (SEA_SPEC §9). |
+| Alex's Caves (Unofficial Port) | 2.0.10 | req. Citadel. **Boot gate CLEARED 2026-07-12** (SEA_SPEC §9); loot/density audited 2026-07-13 (STRUCTURES_SPEC §10.5) — firewall-clean, one DATAPACK-FIXABLE currency-cap override recommended. |
 | YUNG's Better Ocean Monuments | 4.1.2 | req. YUNG's API |
 | Upgrade Aquatic | 7.0.1 | req. Blueprint |
 | Ocean's Delight | 1.0.4 | Farmer's Delight ocean addon |

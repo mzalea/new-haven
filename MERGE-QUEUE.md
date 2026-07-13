@@ -30,6 +30,28 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-05-alexscaves-audit — queued 2026-07-13  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10 open-question #5
+  (Alex's Caves loot footprint + cave-structure density). Boot gate CLEARED 2026-07-12
+  (122-jar candidate overlay, `Done (39.168s)!`), so audited `alexscaves-2.0.10.jar`
+  (Modrinth `kSsLSjEt`/`pC1MYhqR`, req. Citadel). **Verdict: firewall-clean, one
+  DATAPACK-FIXABLE currency-cap override recommended, density §4.3 mod-default.** All 17
+  chest + 44 entity + 4 gameplay + ~330 block loot tables checked vs the committed firewall
+  tags — zero `#newhaven:loot_firewall` items (nothing FIREWALL-CAUGHT) and zero economy-mod
+  leakage (cleaner than Sweety's). Only non-SAFE drop = vanilla diamond(w39)/gold_ingot(w30)
+  in the mod's own `chests/licowitch_tower_secret.json` → DATAPACK-FIXABLE same-path override
+  (§5.2 #2). All 14 self-registered structure sets generate at underground/cave steps → §4.3
+  mod-default, no spacing entry. Delivers `notes/lane-05-alexscaves-audit.md`; adds
+  STRUCTURES_SPEC §10.5 + open-question #5 resolved + §3.2 row "Keep — gated (audited
+  2026-07-13)"; modlist version 2.0.10; workstreams §05 changelog + Status Board + Decisions row.
+- Verify: `--docs-only` (.md only; no Java, no JSON datapack, no jar committed)
+- Evidence: docs-only diff — audit note + STRUCTURES_SPEC §3.2/§10 open-q/§10.5 + modlist
+  row + workstreams (changelog/board/decisions). Jar inspected from `/tmp` (gitignored).
+- Needs captain: none blocking. Follow-on lane: write the `licowitch_tower_secret` override
+  JSON (mirrors the Sweety's override lane); ocean-structure spacing §9.2 numbers still open.
+- Status: queued
+
 ### lane-05-prestige-tag-complete — landed ab0f02d (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — completes the `#newhaven:prestige_ingredient` firewall
