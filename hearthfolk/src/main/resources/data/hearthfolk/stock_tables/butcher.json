@@ -1,12 +1,18 @@
 {
   "role": "butcher",
   "sells": [
-    { "item": "farmersdelight:fish_stew",      "weight": 2, "batch_size": 1, "base_price": 4 },
-    { "item": "farmersdelight:baked_cod_stew", "weight": 2, "batch_size": 1, "base_price": 4 },
     { "item": "farmersdelight:grilled_salmon", "weight": 2, "batch_size": 1, "base_price": 3 },
     { "item": "farmersdelight:barbecue_stick", "weight": 1, "batch_size": 1, "base_price": 3 },
     { "item": "farmersdelight:bacon_and_eggs", "weight": 1, "batch_size": 1, "base_price": 4 },
-    { "item": "farmersdelight:mutton_wrap",    "weight": 1, "batch_size": 1, "base_price": 4 }
+    { "item": "farmersdelight:mutton_wrap",    "weight": 1, "batch_size": 1, "base_price": 4 },
+    { "item": "oceansdelight:kelp_encrusted_cod",              "weight": 1, "batch_size": 1, "base_price": 10 },
+    { "item": "oceansdelight:fugu_roll",                       "weight": 1, "batch_size": 1, "base_price": 10 },
+    { "item": "farmersdelight:mushroom_rice",                  "weight": 1, "batch_size": 1, "base_price": 10 },
+    { "item": "farmersdelight:fish_stew",                      "weight": 1, "batch_size": 1, "base_price": 8 },
+    { "item": "farmersdelight:baked_cod_stew",                 "weight": 1, "batch_size": 1, "base_price": 6 },
+    { "item": "oceansdelight:cabbage_wrapped_elder_guardian",  "weight": 1, "batch_size": 1, "base_price": 32 },
+    { "item": "vinery:red_wine",                               "weight": 1, "batch_size": 1, "base_price": 13 },
+    { "item": "farmersdelight:sweet_berry_cheesecake_slice",   "weight": 1, "batch_size": 1, "base_price": 6 }
   ],
   "buys": [
     { "item": "minecraft:cod",      "weight": 2, "batch_size": 4, "base_price": 1 },
@@ -20,6 +26,19 @@
     { "item": "aquaculture:rainbow_trout",    "weight": 1, "batch_size": 4, "base_price": 1 },
     { "item": "aquaculture:carp",             "weight": 1, "batch_size": 4, "base_price": 1 },
     { "item": "aquaculture:perch",            "weight": 1, "batch_size": 4, "base_price": 1 },
-    { "item": "aquaculture:catfish",          "weight": 1, "batch_size": 4, "base_price": 1 }
+    { "item": "aquaculture:catfish",          "weight": 1, "batch_size": 4, "base_price": 1 },
+    { "item": "aquaculture:atlantic_halibut", "weight": 1, "batch_size": 1, "base_price": 4 },
+    { "item": "aquaculture:pacific_halibut",  "weight": 1, "batch_size": 1, "base_price": 4 },
+    { "item": "aquaculture:tuna",             "weight": 1, "batch_size": 1, "base_price": 4 },
+    { "item": "aquaculture:red_grouper",      "weight": 1, "batch_size": 1, "base_price": 4 },
+    { "item": "upgrade_aquatic:lionfish",     "weight": 1, "batch_size": 1, "base_price": 4 },
+    { "item": "aquaculture:brown_shrooma",    "weight": 1, "batch_size": 1, "base_price": 5 },
+    { "item": "aquaculture:red_shrooma",      "weight": 1, "batch_size": 1, "base_price": 5 },
+    { "item": "aquaculture:arapaima",         "weight": 1, "batch_size": 1, "base_price": 4 },
+    { "item": "aquaculture:tambaqui",         "weight": 1, "batch_size": 1, "base_price": 4 },
+    { "item": "aquaculture:muskellunge",      "weight": 1, "batch_size": 1, "base_price": 14 },
+    { "item": "vinery:red_wine",              "weight": 1, "batch_size": 1, "base_price": 5 },
+    { "item": "vinery:cherry_wine",           "weight": 1, "batch_size": 1, "base_price": 5 },
+    { "item": "vinery:apple_wine",            "weight": 1, "batch_size": 1, "base_price": 5 }
   ]
 }

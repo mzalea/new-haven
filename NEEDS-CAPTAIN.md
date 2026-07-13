@@ -65,3 +65,22 @@ ambiguous calls, proceeding with best guess per standing rules (none blocking):
   Let's Do cocktails/wines use their own consume paths, and whether they emit
   `Finish` is unverified headless. Test card: drink `beachparty:cocoa_cocktail`
   (expect Haste 2:00) and `vinery:red_wine` (expect Resistance 2:00) on a live server.
+
+# Needs captain — lane-03-demand-engine-stock
+
+## §5.1 demand-engine stock wiring (hearthfolk stock_tables/butcher.json)
+
+- **Hearthfire Stew ships year-round, not winter-only.** TABLE_SPEC §5.1 frames
+  Hearthfire Stew (`farmersdelight:baked_cod_stew`, sell @6) and its
+  roots-and-cabbage buy ask as a *winter* market, but StockTable entries have no
+  per-item season condition — the season-override machinery
+  (`season_overrides/<role>.json`) gates idle bands and work multipliers per role,
+  not individual stock rows. The dish (and the stored-roots buy ask, which was NOT
+  added for this reason) currently has no season gate. If strict winter-only
+  Hearthfire Stew is wanted, a Java lane is needed to add an optional
+  `season` field to StockTable.Entry/StockCodec. Ruling: accept year-round at
+  launch, or dispatch the Java lane?
+- **`red_shrooma` resolved — no action needed.** The brief flagged it as possibly
+  missing from Aquaculture 2.7.21, but `sea/catalog/items.csv` line 107 lists
+  `aquaculture:red_shrooma` (Aquaculture-1.21.1-2.7.21.jar). Added as a cave-fish
+  buy row @5 alongside `brown_shrooma`. FYI only.

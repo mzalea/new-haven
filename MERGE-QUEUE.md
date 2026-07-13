@@ -30,7 +30,69 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-05-prestige-tag-complete — queued 2026-07-13
+### lane-03-demand-engine-stock — queued 2026-07-13
+
+- Delivers: Lane 03 Cooking & Seasons — wires the TABLE_SPEC §5.1 priced demand table
+  into the Hearthfolk Butcher (`hearthfolk/src/main/resources/data/hearthfolk/stock_tables/butcher.json`).
+  13 rare-ingredient BUY rows at mid-band asks (deep/reef/cave/wetland fish @4–5,
+  `aquaculture:muskellunge` trophy @14, three Vinery aged wines @5 — incl.
+  `aquaculture:red_shrooma`, present in the catalog despite the brief's doubt) and 8
+  signature-dish SELL rows (platters/fry-up @10, pepperpot @8, Hearthfire Stew +
+  Forager's Board @6, Trophy Dish @32, Vintner's Reserve @13); `fish_stew`/`baked_cod_stew`
+  re-priced from 4e staples to signature 8e/6e, staple floor rows unchanged.
+  `vinery:red_wine` intentionally in both buys (@5) and sells (@13). Pure JSON data —
+  no Java. Docs: workstreams §03 changelog + TABLE_SPEC §5.1 "stock wired" note;
+  Hearthfire winter-only gating escalated in NEEDS-CAPTAIN.
+- Verify: `python3 -c "import json; s=json.load(open('hearthfolk/src/main/resources/data/hearthfolk/stock_tables/butcher.json')); print('sells:', len(s['sells']), 'buys:', len(s['buys']))"`
+- Evidence: verify run on the lane worktree prints `sells: 12 buys: 25`; all item IDs
+  confirmed against `sea/catalog/items.csv` + `table/catalog/` (Aquaculture 2.7.21,
+  Upgrade Aquatic 7.0.1, Vinery 1.5.3, FD 1.3.2, Ocean's Delight).
+- Needs captain: none blocking. Hearthfire Stew year-round vs winter-only ruling
+  (candidate Java lane for per-item season conditions) in NEEDS-CAPTAIN.
+- Status: queued
+
+### lane-05-alexcaves-currency-override — landed a1030a5 (2026-07-13)  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — ships the DATAPACK-FIXABLE currency-cap override
+  from the 2026-07-13 Alex's Caves audit (`notes/lane-05-alexscaves-audit.md`), moving the
+  §3.2 row from "override pending" to full-keep clean. Same-path full-replacement override at
+  `datapacks/newhaven-loot-firewall-v1/data/alexscaves/loot_table/chests/licowitch_tower_secret.json`
+  (`"type": "minecraft:chest"`) copies the original `alexscaves-2.0.10.jar` table verbatim
+  except dropping `minecraft:diamond` (w39) and `minecraft:gold_ingot` (w30); the other 6
+  entries (cave_tablet, candy_cane, disc_fragment_tasty, radiant_essence, alex_meal, enchanted
+  book) keep original weights. Closes the §5.2 #2 breach. Docs: STRUCTURES_SPEC §10.5 + §3.2
+  row + workstreams §05 changelog/board/decisions mark the override shipped.
+- Verify: `--docs-only` (only the override JSON + .md files; no Java, no jar committed)
+- Evidence: `python3 -c "import json; json.load(open('.../licowitch_tower_secret.json'))"`
+  parses clean; 6 entries remain, diamond + gold_ingot absent. Original extracted from
+  `/tmp/alexscaves-2.0.10.jar` (gitignored runtime artifact).
+- Needs captain: none blocking. Minor secondary faucets (`underground_cabin` diamond w2, the
+  two `deep_one_*_barter` diamond/raw_gold entries) left for the captain per audit.
+- Status: landed a1030a5
+
+### lane-05-alexscaves-audit — landed b3eb1ce (2026-07-13)  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10 open-question #5
+  (Alex's Caves loot footprint + cave-structure density). Boot gate CLEARED 2026-07-12
+  (122-jar candidate overlay, `Done (39.168s)!`), so audited `alexscaves-2.0.10.jar`
+  (Modrinth `kSsLSjEt`/`pC1MYhqR`, req. Citadel). **Verdict: firewall-clean, one
+  DATAPACK-FIXABLE currency-cap override recommended, density §4.3 mod-default.** All 17
+  chest + 44 entity + 4 gameplay + ~330 block loot tables checked vs the committed firewall
+  tags — zero `#newhaven:loot_firewall` items (nothing FIREWALL-CAUGHT) and zero economy-mod
+  leakage (cleaner than Sweety's). Only non-SAFE drop = vanilla diamond(w39)/gold_ingot(w30)
+  in the mod's own `chests/licowitch_tower_secret.json` → DATAPACK-FIXABLE same-path override
+  (§5.2 #2). All 14 self-registered structure sets generate at underground/cave steps → §4.3
+  mod-default, no spacing entry. Delivers `notes/lane-05-alexscaves-audit.md`; adds
+  STRUCTURES_SPEC §10.5 + open-question #5 resolved + §3.2 row "Keep — gated (audited
+  2026-07-13)"; modlist version 2.0.10; workstreams §05 changelog + Status Board + Decisions row.
+- Verify: `--docs-only` (.md only; no Java, no JSON datapack, no jar committed)
+- Evidence: docs-only diff — audit note + STRUCTURES_SPEC §3.2/§10 open-q/§10.5 + modlist
+  row + workstreams (changelog/board/decisions). Jar inspected from `/tmp` (gitignored).
+- Needs captain: none blocking. Follow-on lane: write the `licowitch_tower_secret` override
+  JSON (mirrors the Sweety's override lane); ocean-structure spacing §9.2 numbers still open.
+- Status: landed b3eb1ce
+
+### lane-05-prestige-tag-complete — landed ab0f02d (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — completes the `#newhaven:prestige_ingredient` firewall
   tag. Jar-verified from `letsdo-vinery-neoforge-1.5.3.jar` + `letsdo-meadow-neoforge-1.4.8.jar`:
@@ -41,9 +103,9 @@ it outranks dispatching new spike lanes.
 - Verify: `--docs-only` (JSON + .md only; no Java sources changed)
 - Evidence: `python3 -c "import json; d = json.load(open('datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/prestige_ingredient.json')); print(len(d['values']))"` → 25; all IDs jar-verified.
 - Needs captain: none.
-- Status: queued
+- Status: landed ab0f02d
 
-### lane-05-sweety-audit — queued 2026-07-13
+### lane-05-sweety-audit — landed 4c71506 (2026-07-13)  (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — resolves the STRUCTURES_SPEC §3.4/§9.3
   conditional-keep on Sweety's Archaeology. Audited `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar`
@@ -56,9 +118,9 @@ it outranks dispatching new spike lanes.
   workstreams (2 rows + escalation line) + AGENTS.md changelog. Jar inspected from a temp path, gitignored.
 - Needs captain: keep-with-datapack vs CUT is the captain-visible call (§9.3). Writing the override
   JSON is the follow-on lane, not this one.
-- Status: queued
+- Status: landed 4c71506
 
-### lane-02-catch-wrapper-v1 — queued 2026-07-13
+### lane-02-catch-wrapper-v1 — landed e6acd76 (2026-07-13)
 
 - Delivers: Lane 02 Fishing & Oceans — SEA_SPEC §11.1 catch wrapper V1: server-side
   `ItemFishedEvent` handler in `foodeffects` that resolves the hook's biome to a
@@ -72,7 +134,7 @@ it outranks dispatching new spike lanes.
   API fix applied: `ItemFishedEvent.getHookEntity()` (confirmed from neoforge-21.1.235-sources.jar;
   `getHook()` does not exist). 5 commits on branch (config JSONs → loader → handler → tests → fix).
 - Needs captain: none — V1 scope complete per brief.
-- Status: queued
+- Status: landed e6acd76
 
 ### lane-02-fishing-v1-datapack — queued 2026-07-13
 
@@ -86,11 +148,12 @@ it outranks dispatching new spike lanes.
   jellyfish/red_grouper add snowy exclude.
 - Verify: `--docs-only` (datapack JSON only; no Java sources changed)
 - Evidence: 3 JSON files parse clean (`python3 -c "import json; [json.load(open(f)) for f in [...]]"`); all item IDs verified against `sea/catalog/items.csv`.
-- Needs captain: lockbox at junk w2 (interim faucet — brief said remove it but
-  that leaves no V1 fishing source); neptunium_ingot + elder_eye as keepsakes
-  (captain taste call); warm-saltwater reach into temperate coasts. Details in
-  `notes/lane-02-fishing-v1-needs-captain.md`.
-- Status: queued
+- Needs captain: (1) ~~lockbox at junk w2~~ **RESOLVED 2026-07-13** — lockbox
+  removed from junk.json; catch-wrapper-v1 (landed main) is now the V1 crate
+  source via biome-cell weighted ItemFishedEvent supplement; (2) neptunium_ingot
+  + elder_eye as keepsakes (captain taste call); (3) warm-saltwater reach into
+  temperate coasts. Details in `notes/lane-02-fishing-v1-needs-captain.md`.
+- Status: queued (2 captain items remain)
 
 ### lane-02-crate-mechanic-spike — landed 3d38faf (2026-07-13)  (--docs-only)
 
