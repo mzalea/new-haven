@@ -1,0 +1,18 @@
+[Unit]
+Description=New Haven lane-02-fishing-v1-datapack: V1 fishing loot datapack pass
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/michael/worktrees/lane-02-fishing-v1-datapack
+Environment=HOME=/home/michael
+ExecStart=/home/michael/.local/bin/claude \
+  --allow-dangerously-skip-permissions \
+  -p "You are in worktree /home/michael/worktrees/lane-02-fishing-v1-datapack on branch lane-02-fishing-v1-datapack. Read .lane-brief.md for your full brief. Deliver the V1 fishing loot datapack pass: (1) rewrite datapacks/newhaven-fishing-v1/data/aquaculture/loot_table/gameplay/fishing/fish.json with the full §4.7 outlier-fix pass, (2) author datapacks/newhaven-fishing-v1/data/aquaculture/loot_table/gameplay/fishing/junk.json (curated baseline junk table), (3) author datapacks/newhaven-fishing-v1/data/aquaculture/loot_table/box/lockbox.json (New Haven crate override, Utility/Treasure/Keepsake tiers). Verify all JSON parses clean. Commit, push to origin, and queue in MERGE-QUEUE.md. Then close out with the close-out skill."
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=14400
+RuntimeMaxSec=14400
+
+[Install]
+WantedBy=default.target
