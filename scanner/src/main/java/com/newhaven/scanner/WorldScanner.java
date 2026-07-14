@@ -90,6 +90,7 @@ public final class WorldScanner {
         Map<String, Integer> biomeCounts = new HashMap<>();
         Map<String, Integer> biomeColor = new HashMap<>();   // biome name -> display rgb
         Set<String> undergroundBiomes = new HashSet<>();     // cave-layer biomes under land cells
+        Set<String> fineBiomes = new HashSet<>();            // 21-block subsamples over high terrain
         int cellsInCircle = 0;
         int oceanCells = 0;
 
@@ -132,6 +133,22 @@ public final class WorldScanner {
                     if (((i + j) & 3) == 0) {
                         biomeSource.getNoiseBiome(bx >> 2, -52 >> 2, bz >> 2, sampler)
                                 .unwrapKey().ifPresent(k -> undergroundBiomes.add(k.location().toString()));
+                    }
+                    // Fine pass over high terrain: mountain-core biomes (peaks,
+                    // alpine, *_highlands) occupy patches narrower than one
+                    // 64-block cell, so subsample high cells at 21-block spacing.
+                    if (surfY >= 144) {
+                        for (int fx = -21; fx <= 21; fx += 21) {
+                            for (int fz = -21; fz <= 21; fz += 21) {
+                                if (fx == 0 && fz == 0) continue;
+                                int sx = bx + fx, sz = bz + fz;
+                                Climate.TargetPoint ftp = sampler.sample(sx >> 2, 0, sz >> 2);
+                                int fy = surfaceYFromDepth(Climate.unquantizeCoord(ftp.depth()), depthSlope);
+                                int fSampleY = fy > 64 ? Math.min(319, fy + 16) : 64;
+                                biomeSource.getNoiseBiome(sx >> 2, fSampleY >> 2, sz >> 2, sampler)
+                                        .unwrapKey().ifPresent(k -> fineBiomes.add(k.location().toString()));
+                            }
+                        }
                     }
                 }
                 cellsInCircle++;
@@ -262,6 +279,12 @@ public final class WorldScanner {
         JsonArray underground = new JsonArray();
         undergroundBiomes.stream().sorted().forEach(underground::add);
         out.add("underground_biomes", underground);
+
+        // Biomes seen only by the high-terrain fine pass: real, but in patches
+        // smaller than one 64-block cell, so the main grid can miss them.
+        JsonArray fine = new JsonArray();
+        fineBiomes.stream().sorted().forEach(fine::add);
+        out.add("fine_biomes", fine);
 
         JsonObject grid = new JsonObject();
         grid.addProperty("side", n);
