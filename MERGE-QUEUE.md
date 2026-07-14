@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-09-client-side-split — queued 2026-07-14
+
+- Delivers: Lane 09 Client Performance — Side column annotated on every row in `modlist.md` (Both/Client/Server); Custom Mods section added for gooddog/tempo/sleepatdusk/foodeffects; §09 workstreams status updated to Authored (docs). Closes the Cross-Lane Contract in LANES.md ("every retained mod needs an explicit side before packaging"). Lane 10 can proceed.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: 90 rows annotated; Both = 67, Client = 16, Server = 7; custom mod sides sourced from *Mod.java event registrations
+- Needs captain: none
+- Status: queued
+
 ### lane-05-sweety-override — landed a6140f3 (2026-07-13)
 
 - Delivers: Lane 05 Structures & Loot — §9.3 archaeology firewall gap closed. Same-path

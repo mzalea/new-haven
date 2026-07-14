@@ -74,7 +74,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 06 Multiplayer Economy | Planning | claims / shops defaults | config + rules pass |
 | 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split; sleep-at-dusk micro-mod built (`sleepatdusk/`, queued) — captain on/off + kind set |
 | 08 Quests Onboarding | Planning | launch MVP quest book | first-session flow |
-| 09 Client Performance | Planning | required vs optional client mods | settings profile |
+| 09 Client Performance | Authored (docs) | Side column complete in modlist.md; Lane 10 can package | settings profile |
 | 10 Server Packaging | Planning | reproducible install | pack + launch checklist |
 | 11 Survival Pressure | Testing | which candidates survive a cozy-gate feel pass | captain play-pass against SURVIVAL_SPEC §6 test cards |
 
@@ -744,9 +744,13 @@ Goal: Nothing is force-ordered. Quests suggest paths and shared milestones.
 
 ## 09 Client Performance
 
-Status: Planning
+Status: Authored (docs)
 
 Goal: The server does the heavy lifting; clients render and enjoy.
+
+### Changelog
+
+> 2026-07-14: Lane 09 annotation pass complete. Every row in `modlist.md` now carries an explicit Side value. Totals: **Both = 67, Client = 16, Server = 7** (no Client-Optional rows — all atmosphere mods meet the required-install bar for the pack experience). Surprises: Hearthfolk, Tempo, SleepAtDusk, and FoodEffects are all **server-only** (source code confirms no client events registered); GoodDog is **both** (items need client-side registration). Required client mods (must be in the client pack): Sodium, Iris, ImmediatelyFast, Entity Culling, JEI, AppleSkin, Jade, Xaero's Minimap, Xaero's World Map, ModelFix, AmbientSounds, Sound Physics Remastered, Cool Rain, and all Visual & Animation atmosphere mods. Optional client mods: shader pack (default off). No Night Skip is **server-only** (consistent with the provisional side matrix). The Cross-Lane Contract in `LANES.md` ("Every retained mod needs an explicit side before packaging") is now satisfied — Lane 10 can proceed to packaging using the Side column in `modlist.md` as its input manifest.
 
 ### Scope
 
