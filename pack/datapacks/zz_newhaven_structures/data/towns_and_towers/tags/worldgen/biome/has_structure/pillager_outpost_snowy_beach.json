@@ -1,0 +1,17 @@
+{
+	"replace": false,
+	"values": [
+		{
+			"id": "still_life:arctic_beach",
+			"required": false
+		},
+		{
+			"id": "still_life:cold_tundra_beach",
+			"required": false
+		},
+		{
+			"id": "still_life:tundra_beach",
+			"required": false
+		}
+	]
+}

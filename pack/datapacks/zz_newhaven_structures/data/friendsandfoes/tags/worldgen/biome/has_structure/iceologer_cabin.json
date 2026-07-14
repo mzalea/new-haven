@@ -1,0 +1,37 @@
+{
+	"replace": false,
+	"values": [
+		{
+			"id": "still_life:snowy_tundra",
+			"required": false
+		},
+		{
+			"id": "still_life:snowy_peaks",
+			"required": false
+		},
+		{
+			"id": "still_life:snowy_barren_peaks",
+			"required": false
+		},
+		{
+			"id": "still_life:arctic_desert",
+			"required": false
+		},
+		{
+			"id": "still_life:barren_tundra",
+			"required": false
+		},
+		{
+			"id": "still_life:alpine_tundra",
+			"required": false
+		},
+		{
+			"id": "still_life:snowy_boreal_alpine_tundra",
+			"required": false
+		},
+		{
+			"id": "still_life:glacial_basin",
+			"required": false
+		}
+	]
+}
