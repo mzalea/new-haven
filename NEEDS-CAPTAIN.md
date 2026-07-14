@@ -97,3 +97,31 @@ Six dishes from NEEDS-CAPTAIN.md §4.2 / TABLE_SPEC §4/§5.1 are out of scope f
 - **Vintner's Reserve (`vinery:red_wine`):** Vehicle ambiguous — `red_wine` is an ingredient in other recipes, not a distinct dish item. Gate target unclear. Needs captain ruling on vehicle before implementing.
 - **Trophy Dish (`oceansdelight:cabbage_wrapped_elder_guardian`):** Trophy fish (muskellunge, arapaima) cook into generic fillets with no direct OD dish. No recipe path from trophy catch to a named dish item exists without a custom item.
 - **Sailor's Mess (`oceansdelight:cooked_stuffed_cod`):** Gate vehicle uncertain per NEEDS-CAPTAIN.md. Skip until vehicle is confirmed.
+
+# Needs captain — lane-06-economy-config
+
+## Lane 06 Economy Config
+
+The Lane 06 config-defaults pass ([config.md](config.md) §"Multiplayer economy (Lane 06)")
+resolved all four §06 open questions except these three numbers/decisions, which are
+captain calls — recommendations are given but not committed as final.
+
+- **Exact per-player claim limit.** OPAC `maxPlayerClaims` is recommended at **144
+  chunks/player** (down from the 500 upstream default; ≈ a 12×12-chunk / 192×192-block
+  homestead each) with `maxPlayerClaimForceloads = 0`. The 144 is a reasoned starting
+  value, not a measured one — it should be sanity-checked against the actual player
+  count and the finalist world's coastline density before launch. **Ruling needed:**
+  accept 144, or set a different number? (Everything else in the claims row is committed.)
+- **Spawn / market-hub server-claim extent.** The recommendation is to protect spawn
+  with an **OPAC server claim over the hub chunks** (vanilla `spawn-protection = 0`),
+  not a fixed radius. The exact set of chunks depends on the market square, which is
+  not built yet (§06 "Market square | Planned"). **Ruling needed** once the hub is
+  built: which chunks get claimed as server-owned, and whether any interactions inside
+  it need explicit allow-listing.
+- **Plasmo Voice UDP vs Cloudflare-tunnel-only ingress.** Plasmo Voice carries audio
+  over **UDP**. The ship's ingress is **Cloudflare Tunnel only, zero port forwards**
+  (global infra decision), which does not proxy arbitrary UDP game traffic. As it
+  stands, proximity voice **will not reach remote players** and the §06 "voice works or
+  fails gracefully" smoke test cannot pass. **Ruling needed:** stand up a dedicated
+  relay host/port for Plasmo Voice (outside the tunnel), accept voice as LAN-only, or
+  cut Plasmo Voice from the launch set. This is an infra decision, not a mod-config one.
