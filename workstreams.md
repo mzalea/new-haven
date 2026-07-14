@@ -1,6 +1,7 @@
 # Workstreams
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-14: Lane 06 Multiplayer Economy — config-defaults pass **authored** (`lane-06-economy-config`, --docs-only). §06 advanced Planning → Authored (docs). Wrote the mod | setting | recommended value | rationale table into [config.md](config.md) §"Multiplayer economy (Lane 06)" — the deliverable the brief named "CONFIG.md", placed in config.md to avoid a case-colliding second config file and keep Lane 10 reading one assembly-directives doc. All four §06 open questions resolved: **claims** — OPAC `maxPlayerClaims` 144 chunks/player (exact →captain), `maxPlayerClaimForceloads` 0 (Create Power Loader owns chunk-loading, config.md §Engineering), `partyOwnedClaims` true (change from upstream false), `claimBonusPerPartyMember` 100; **teams** — FTB Teams formable day-one, shared FTBQuests progression on (default), invite-only parties; **shops** — Hearthfolk villager trade open day-one with no permission node (corrects the brief's premise: v1 has no player-run stand — parked on the Farmer's Market branch, VILLAGE_MOD_IDEA §6 — so no "shop open" node exists; deferred stands gate on OPAC claim + `ShopClaim` owner); **voice** — Plasmo Voice included-not-required, Side = Both (client mod needed to hear/speak, not server-only; modlist already Both, no change); **spawn** — vanilla `spawn-protection = 0` replaced by an OPAC server claim over the market/spawn hub. OPAC defaults read from the mod's `ServerConfig.java`. Three genuinely-captain numbers escalated to NEEDS-CAPTAIN §"Lane 06 Economy Config": exact per-player claim count, spawn/hub server-claim extent (market square unbuilt), and **Plasmo Voice UDP vs the ship's Cloudflare-tunnel-only / zero-port-forward ingress** (voice smoke can't pass until resolved). No Java, no datapack, no runtime paths touched. Queued in MERGE-QUEUE. Next: captain rulings on the three escalations, then Lane 10 packaging.
 >
 > 2026-07-13: Lane 05 Structures & Loot — Sweety's Archaeology dig-table overrides **shipped** (`lane-05-sweety-override`, data-only). Closes the STRUCTURES_SPEC §9.3 keep-with-datapack call from the 2026-07-13 audit (`notes/lane-05-sweety-archaeology-audit.md`). Extracted the 4 originals from `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar` (Modrinth `Lwr07rKF`/`5gCrslwf`) and wrote same-path full-replacement overrides under `datapacks/newhaven-loot-firewall-v1/data/sweety_archaeology/loot_table/archaeology/` (`abandoned_mineshaft`, `desert_post`, `ritual_site`, `spruce_house`; `"type": "minecraft:block"`, `"replace": true` per pool). Stripped every UNSAFE entry from the audit's unsafe-drop summary — 11 from mineshaft (miner_brew, raw_iron/copper/gold, raw_iron/gold_block, iron_ingot, gold_ingot, coal, glow_berries, iron_pickaxe), 9 from desert_post (emerald, diamond, gold_ingot/nugget, golden_chestplate, iron_sword, iron/golden/diamond_horse_armor), 3 from ritual_site (emerald, amethyst_shard, ancient_berries), 5 from spruce_house (raw_gold, raw_gold_block, gold_ingot/nugget, iron_ingot) — while preserving all SAFE entries at original weights (pottery sherds, discs, mod trinkets/tools/idols, decor, low-value filler; borderline `minecart`/`bucket`/`rail`/`potion`/`dune_armor_trim_smithing_template` kept per audit). No re-weighting; thin pools left as-is. `prehistoric_remains.json` already clean → no override. No Java. All JSON parse-validated. Queued in MERGE-QUEUE. Next: captain: ocean-structure spacing §9.2 numbers.
 >
@@ -511,9 +512,16 @@ the spec holds the decisions and escalations.
 
 ## 06 Multiplayer Economy
 
-Status: Planning
+Status: Authored (docs)
 
 Goal: Neighbors, not rivals. Systems carry the server so no one has to be mayor.
+
+Config defaults authored 2026-07-14 in [config.md](config.md) §"Multiplayer economy (Lane 06)"
+— a mod | setting | value | rationale table covering claims, teams, shops, voice, and
+spawn protection, ready to hand to Lane 10 (packaging). Three numbers escalated to
+[NEEDS-CAPTAIN.md](NEEDS-CAPTAIN.md) §"Lane 06 Economy Config": exact per-player claim
+count, spawn/hub server-claim extent, and Plasmo Voice UDP over Cloudflare-tunnel ingress.
+Next milestone: captain rulings on the three escalations, then packaging.
 
 ### Scope
 
@@ -529,25 +537,32 @@ Goal: Neighbors, not rivals. Systems carry the server so no one has to be mayor.
 
 ### Questions
 
-- What are the default claim limits?
-- Are shops available day one?
-- Is voice required, optional, or just included?
-- What needs to be protected at spawn?
+Resolved in [config.md](config.md) §"Multiplayer economy (Lane 06)" (numbers marked
+→captain go to [NEEDS-CAPTAIN.md](NEEDS-CAPTAIN.md)):
+
+- ~~What are the default claim limits?~~ → OPAC `maxPlayerClaims` 144 chunks/player (exact →captain), `maxPlayerClaimForceloads` 0, `partyOwnedClaims` true.
+- ~~Are shops available day one?~~ → Yes; villager trade open day-one, no permission node. Player-run stands are deferred.
+- ~~Is voice required, optional, or just included?~~ → Included, not required; client mod needed for a player to use it. UDP-over-Cloudflare-tunnel →captain.
+- ~~What needs to be protected at spawn?~~ → The market/spawn hub, via an OPAC server claim (vanilla `spawn-protection = 0`); exact extent →captain.
 
 ### Decisions
 
 | Decision | State | Reason |
 |----------|-------|--------|
-| Claim limits | Open | Small server, avoid sprawl/grief |
-| Shop access | Open | Day-one trade vs progression |
-| Voice policy | Open | Multiplayer convenience |
+| Claim limits | Recommended (number → captain) | `maxPlayerClaims` 144 chunks/player, `maxPlayerClaimForceloads` 0 (Power Loader owns chunk-loading); exact per-player number escalated |
+| Shop access | Resolved | Open day-one, no permission node — v1 trade is talking to the villager backed by village stores; player-run stands are deferred (Farmer's Market branch) and gate on OPAC claim + `ShopClaim` owner, not a shop node |
+| Voice policy | Resolved (transport → captain) | Plasmo Voice included, not required; Side = Both (client mod needed to hear/speak); UDP-over-Cloudflare-tunnel escalated |
+| Teams behavior | Resolved | FTB Teams formable day-one, shared quest progression on (default), invite-only parties |
+| Spawn protection | Resolved (extent → captain) | Vanilla `spawn-protection = 0`; OPAC server claim over the hub replaces it; exact hub extent escalated (market square unbuilt) |
 
 ### Config Needed
 
-- Claims defaults.
-- Teams behavior.
-- Shop permissions.
-- Spawn protection.
+Authored in [config.md](config.md) §"Multiplayer economy (Lane 06)":
+
+- Claims defaults — OPAC `maxPlayerClaims` / `maxPlayerClaimForceloads` / `partyOwnedClaims` / server claim over hub.
+- Teams behavior — FTB Teams day-one, shared quest progress, invite-only.
+- Shop permissions — Hearthfolk villager trade open day-one; deferred stands gate on OPAC claim + `ShopClaim`.
+- Spawn protection — vanilla `spawn-protection = 0`, OPAC server claim over the market hub.
 
 ### Smoke Test
 
