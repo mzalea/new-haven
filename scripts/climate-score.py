@@ -29,7 +29,7 @@ LAND_BANDS = "FCTWH"
 CLASS_BAND = {"frozen": 0, "cold": 1, "temperate": 2, "warm": 3, "desert": 4}
 LAND_CLASSES = {"temperate", "desert", "warm"}
 # with pins: match + naturalness + biome coverage; without pins: naturalness + coverage
-SCORE_VERSION = 7  # bump when the formula changes; optimizer resets stale state
+SCORE_VERSION = 8  # bump when the formula changes; optimizer resets stale state
 W_MATCH, W_NAT, W_COV, W_SNOW = 0.20, 0.05, 0.65, 0.10
 COV_EXP = 4  # coverage enters the score as frac**COV_EXP: the last missing
              # biomes are worth far more than the first, so match/snow can no
@@ -174,6 +174,7 @@ def coverage(d):
     total = len(possible) or d.get("possible_biome_count", 0)
     seen = set(d.get("biome_grid", {}).get("legend", {}).values())
     seen |= set(d.get("underground_biomes", []))
+    seen |= set(d.get("fine_biomes", []))
     present = len(seen & set(possible)) if possible else len(seen)
     frac = (present / total) if total else 0.0
     missing = sorted(set(possible) - seen)
