@@ -30,7 +30,7 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### lane-05-sweety-override — queued 2026-07-13
+### lane-05-sweety-override — landed a6140f3 (2026-07-13)
 
 - Delivers: Lane 05 Structures & Loot — §9.3 archaeology firewall gap closed. Same-path
   overrides for Sweety's Archaeology's 4 unsafe dig tables under
@@ -46,7 +46,7 @@ it outranks dispatching new spike lanes.
 - Evidence: verify prints `all JSON valid` on the lane worktree; strip counts match the
   audit exactly (11 mineshaft / 9 desert_post / 3 ritual_site / 5 spruce_house).
 - Needs captain: none blocking.
-- Status: queued
+- Status: landed a6140f3 (2026-07-13)
 
 ### lane-03-demand-engine-stock — landed 5cceee1 (2026-07-13)
 
