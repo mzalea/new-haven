@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
 - Evidence: 90 rows annotated; Both = 67, Client = 16, Server = 7; custom mod sides sourced from *Mod.java event registrations
 - Needs captain: none
-- Status: queued
+- Status: landed dcf1a46 (2026-07-14)
 
 ### lane-05-sweety-override — landed a6140f3 (2026-07-13)
 
