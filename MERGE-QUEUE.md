@@ -44,7 +44,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
 - Evidence: docs-only; no Java, no datapack JSON, no server runtime paths touched. All config values sourced from config.md, notes/pack-boot-smoke.md, quests.md, modlist.md, and NEEDS-CAPTAIN.md. INSTALL.md structure matches .lane-brief.md §Goal exactly.
 - Needs captain: none blocking. Open fill-in-the-blanks (`[LANE-01-FINAL-SEED]`, `[LANE-05-SPACING-NUMBERS]`) and three NEEDS-CAPTAIN items from Lane 06 (claim count, spawn-hub extent, Plasmo Voice UDP) are non-blocking per the brief — they are placeholder lines in the checklist.
-- Status: queued
+- Status: landed ea81adb (2026-07-15)
 
 ### lane-06-economy-config — queued 2026-07-14
 
