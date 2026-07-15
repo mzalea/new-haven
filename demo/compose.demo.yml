@@ -1,0 +1,66 @@
+# Demo showcase server — BOTH custom mods (hearthfolk + gooddog) plus the
+# confirmed-core companion set they need to show their headline behaviors
+# (Dynamic Trees, Farmer's Delight, Aquaculture, Serene Seasons, Better Days).
+# A dev/validation harness — it ships nothing into the pack.
+#
+# Assemble mods, boot, stage the scene:
+#   ./demo/assemble-mods.sh
+#   DEMO_PLAYER=YourMcName docker compose -f demo/compose.demo.yml up -d
+#   ./demo/stage.sh
+# then join localhost:26700 and run  /function demo:go  in game.
+#
+# Flat world with a custom preset so the surface sits at a known y=63 — the
+# stage script builds everything on top of it. World lives in demo/data
+# (git-ignored); delete demo/data/world for a fresh scene.
+services:
+  minecraft-demo:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven-demo
+    restart: "no"
+    stdin_open: true
+    tty: true
+    ports:
+      # 267xx block: 257xx=seed-scan slots, 258xx=gooddog, 259xx=hearthfolk, 261xx=pack-boot.
+      - "${MC_PORT:-26700}:25565"
+      - "${RCON_HOST_PORT:-26710}:25575"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+      MEMORY: "6G"
+
+      # easy (not peaceful) so summoned creepers/zombies/skeletons persist for
+      # the Good Dog patrol demos; doMobSpawning is turned off in stage.sh so
+      # nothing else wanders in.
+      DIFFICULTY: easy
+      GAMEMODE: creative
+      ONLINE_MODE: "false"
+      SPAWN_PROTECTION: "0"
+      ALLOW_FLIGHT: "TRUE"
+      # Your MC name — needed so you can run /function and own the demo dogs.
+      OPS: "${DEMO_PLAYER:-}"
+      MOTD: "New Haven demo — hearthfolk + gooddog"
+
+      # Flat, single biome, surface at y=63 (bedrock + 123 stone + 3 dirt + grass).
+      LEVEL_TYPE: "minecraft:flat"
+      GENERATOR_SETTINGS: >-
+        {"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:stone","height":123},{"block":"minecraft:dirt","height":3},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}
+      SPAWN_NPCS: "false"
+      SPAWN_ANIMALS: "false"
+      SPAWN_MONSTERS: "false"
+
+      VIEW_DISTANCE: "10"
+      SIMULATION_DISTANCE: "10"
+      MAX_TICK_TIME: "-1"
+
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD:-demo}"
+
+    volumes:
+      - ./data:/data
+      # assemble-mods.sh fills ./data/mods with the pack + custom jars.
+      # The demo datapack is installed by stage.sh (docker cp) after the world
+      # exists — mounting it into /data/world here would make Docker pre-create
+      # /data/world as root and break the server's world lock.
