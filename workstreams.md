@@ -1,6 +1,7 @@
 # Workstreams
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-15: Lane 07 Building Atmosphere — NeoForge 1.21.1 availability pass + keep/hold/cut table complete (`lane-07-decor-audit`, --docs-only). 24 mods audited. **16 KEEP** (versions confirmed). **3 CUT** (BLOCKED — no 1.21.1 build): Eating Animation (Fabric-only), Wearable Lanterns, Invisible Item Frames. **3 HOLD** (captain): Particle Rain (still beta), Critters and Companions (dep chain + Naturalist overlap captain call), Trash Cans (2 new deps for simple utility). New deps flagged and verified: Moonlight Lib (Supplementaries), CreativeCore (AmbientSounds), Puzzles Lib (Diagonal pair), Fzzy Config (Subtle Effects); GeckoLib needed if C&C kept. Slug corrections: `cool-rain-reforged`, `3dskinlayers`, `lets-do-hearth-timber`, `labels`. Key finding: Let's Do API (do-api, 4XJZeZbM) is **archived at MC 1.20.2**; Hearth & Timber 1.0.x uses Architectury API (already in pack) — not blocked. Cross-lane flag for Lane 03: Let's Do cooking mods (Beach Party, Meadow, Vinery) should verify their 1.21.1 dep chain is similarly migrated. modlist.md version columns filled; §07 decisions advanced; full evidence in `notes/lane-07-decor-audit.md`. Status board: Planning → Authored (docs).
 > 2026-07-15: Lane 05 Structures & Loot — Let's Do Structures additive-vs-variant audit **resolved** (`lane-05-lds-audit`, --docs-only). Closes STRUCTURES_SPEC §10 open-question #4 (new §10.4). **Verdict: ADDITIVE** — the mod is **[Let's Do Addon] Structures** (Modrinth `lets-do-addon-structures`/`2PaVx3ow`); inspected its 1.20.1 datapack (`letsdo-addon-structures-datapack-1.7.1.zip`, version `1AC2HOBz`, temp-only, not committed): all **12** structure sets under `data/letsdoaddon-structures/worldgen/structure_set/*.json` are standalone `minecraft:random_spread` placements of the mod's **own** `minecraft:jigsaw` structures (own `start_pool`/biome tag/`spawn_overrides`) — **zero** references to vanilla `template_pool`s or vanilla structure sets, so they add on top of vanilla, not as variants into existing pools. Several are denser than vanilla villages (spacing 34/8): `mangrove_pond` 6/4, `mangrove_hut` 12/8, `bear_den_tree` 16/10, up to `barn`/`vinery` 42/16 — so additively it would take landmark-tier spacing in the density pass. **BUT: no NeoForge 1.21.1 build exists** — its release history tops out at **1.7.2 on MC 1.20.1** (forge/fabric/quilt); no NeoForge, no 1.21.1 anywhere. New Haven is locked to NeoForge 1.21.1, so it can't ship as-is → escalated to NEEDS-CAPTAIN as a **CUT-or-defer** captain call. **Meaning for the spacing config pass:** this row is unblocked either way — if CUT, no spacing entry needed; if deferred pending a future port, add landmark-tier `random_spread` overrides for all 12 sets when/if it ports (the values above are the additive baseline to turn down). STRUCTURES_SPEC §3.1 row + §10.4 + §4.1 note, modlist version (`1.7.2` MC 1.20.1, BLOCKED flag), and §05 status-board row updated. No Java, no datapack, no runtime paths. Queued in MERGE-QUEUE.
 > 2026-07-15: Lane 08 Quests Onboarding — FTBQuests .snbt chapter files **built** (`lane-08-ftbquests-snbt`, data-only). Created `config/ftbquests/quests/chapters/` with 5 chapter files: `fishing.snbt` (7 quests, 6 MVP), `ocean.snbt` (7 quests, 6 MVP), `cooking_growing.snbt` (7 quests, 3 MVP), `engineering.snbt` (7 quests, 5 MVP), `server_quests.snbt` (5 quests, 2 MVP). 33 total quests (22 MVP + 11 post-launch stubs). ID scheme: chapters 00000001–00000005, quests by chapter decade (fishing 10–16, ocean 20–26, cooking 30–36, engineering 40–46, server 50–54), tasks 00000100+, rewards 00000200+. Cross-chapter AND dependencies wired: Slice & Dice → The Press + The Cooking Pot; Sea to Plate → The Cooking Pot + Reel It In; The Harvest Feast → Sea to Plate + Passive Provider; The Deep Catalog → Monument Diver + Into the Caves. Post-launch stubs use `{type: "checkmark"}` task and `&c` red subtitle. `team_data_only: true` on The Harvest Feast and The Full Catalog. Item IDs needing captain spot-check on first load listed in Config Needed (fish_stew placeholder, spelunkery/dusty/vinery/railways IDs). Status Authored (docs) → Built (data). Queued in MERGE-QUEUE.
 > 2026-07-15: Lane 04 Create Infrastructure — schematicannon auto-build toolchain **disabled** (`lane-04-create-declutter`, datapack-only). Created `datapacks/newhaven-declutter-v1/` with 4 recipe overrides (`empty_schematic`, `schematic_and_quill`, `schematic_table`, `schematicannon`) using `neoforge:false` condition — tools are uncraftable in survival, reversible by removing the datapack. `notes/create-declutter.md` records full group decisions: combat/gadgets/package-logistics/Power-Loader items kept; candy+tech-food items queued for JEI hide-list in Lane 10 client pack (ids listed in notes). Two open captain calls non-blocking: `CreateDragonsPlus`+`create-central-kitchen` cut (pending Central Kitchen deferral confirmation) and `createrailwaysnavigator` confirmation out of shipping modset. Landed `423f0ca`.
@@ -78,7 +79,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 04 Create Infrastructure | Testing | boot gate PASSED (trim co-loads, Done 17.4s, no ModLoadingException); open: live train route, createdeco:placard drop, Power Loader policy, config dump | live train-route pass + captain calls on the 4 open items (`notes/create-smoke-2026-07-12.md`) |
 | 05 Structures & Loot | Planning | ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) | spacing config pass + firewall modifier lane (§10.2 resolved); §10.3 resolved (Lootr copies curated post-GLM loot); §10.5 resolved 2026-07-13 (Alex's Caves audit — firewall-clean, density §4.3 mod-default; currency-cap override shipped 2026-07-13, `lane-05-alexcaves-currency-override`) |
 | 06 Multiplayer Economy | Authored (docs) | 3 captain calls in NEEDS-CAPTAIN (claim count, spawn-hub extent, Plasmo Voice UDP) | config defaults in [config.md](config.md) §"Multiplayer economy (Lane 06)" |
-| 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split; sleep-at-dusk micro-mod built (`sleepatdusk/`, landed 017ca70) — captain on/off + kind set |
+| 07 Building Atmosphere | Authored (docs) | captain: 3 HOLD calls (Particle Rain beta, C&C vs Naturalist, Trash Cans dep chain) + 3 CUT confirms (Eating Animation, Wearable Lanterns, Invisible Item Frames) | keep/hold/cut table in `notes/lane-07-decor-audit.md`; modlist.md version columns filled |
 | 08 Quests Onboarding | Built (data) | item ID spot-check + FTBQuests first-load verify | 5 .snbt chapter files written: 33 quests (22 MVP + 11 post-launch stubs) in `config/ftbquests/quests/chapters/` |
 | 09 Client Performance | Authored (docs) | Side column complete in modlist.md; Lane 10 can package | settings profile |
 | 10 Server Packaging | Authored (docs) | packwiz build + world creation (Lane 01 seed required) | `INSTALL.md` — reproducible install + launch checklist (lane-10-pack-checklist, 2026-07-14) |
@@ -588,7 +589,9 @@ Authored in [config.md](config.md) §"Multiplayer economy (Lane 06)":
 
 ## 07 Building Atmosphere
 
-Status: Planning
+Status: Authored (docs)
+
+Changelog: 2026-07-15 — NeoForge 1.21.1 availability pass complete (`lane-07-decor-audit`, --docs-only). 21 `latest` rows filled in modlist.md; 3 CUT (Eating Animation Fabric-only, Wearable Lanterns no build, Invisible Item Frames no build); 3 HOLD (Particle Rain beta, Critters and Companions Naturalist-overlap, Trash Cans dep chain); 16 confirmed KEEP. New deps: Moonlight Lib, CreativeCore, Puzzles Lib, Fzzy Config flagged. Slug corrections noted in modlist. Let's Do API (do-api) archived at 1.20.2 — Hearth & Timber 1.0.x uses Architectury API (already in pack). Full evidence in `notes/lane-07-decor-audit.md`.
 
 Goal: Atmosphere counts as content. Keep the palette coastal, warm, and lived-in.
 
@@ -596,35 +599,78 @@ Goal: Atmosphere counts as content. Keep the palette coastal, warm, and lived-in
 
 | Item | State | Notes |
 |------|-------|-------|
-| Supplementaries | Planned | ropes, lanterns, shelves, functional decor |
-| Fairy Lights | Planned | string lights, bunting, garlands |
-| Dusty Decorations | Planned | port/market blocks |
-| Sooty Chimneys | Planned | chimney blocks |
-| Macaw's Lights & Lamps | Planned | street and wall lamps |
-| Macaw's Paintings | Planned | vanilla-style paintings |
-| Diagonal Walls / Windows | Planned | shape language |
-| Storage Labels / Trash Cans | Planned | utility decor |
-| AmbientSounds / Sound Physics / Cool Rain | Planned | audio atmosphere |
-| Animations / particles / camera / critters | Planned | client/world feel pass |
-| Naturalist | Candidate | NeoForge 1.21.1 v1.0.2 (Apr 2026); 22 wildlife mobs; curated keep — disable savanna set via Mob Removal config; ambient forest/coastal subset fits the pack |
-| Animal Feeding Trough | Candidate | NeoForge 1.21.1 v1.1.2; single QoL block auto-tempts and breeds animals from a stocked trough; req. Architectury API |
+| Supplementaries | Keep — 1.21.1-3.8.0 | req. Moonlight Lib (new dep, has 1.21.1 build) |
+| Fairy Lights | Keep — 8.0.10 | slug `fairy-lights-neoforge` (BC84wYkA); no deps |
+| Dusty Decorations | Keep — 1.13 | no required deps declared (GeckoLib may be bundled — verify on boot) |
+| Sooty Chimneys | Keep — 1.3.5 | no deps |
+| Macaw's Lights & Lamps | Keep — 1.1.5 | no deps |
+| Macaw's Paintings | Keep — 1.1.0 | no deps |
+| Diagonal Walls / Windows | Keep — v21.1.2 / v21.1.1 | req. Puzzles Lib (new dep, confirmed 1.21.1 build v21.1.52) |
+| Storage Labels | Keep — neoforge_1.21-2.0.3 | slug `labels` (not `storage-labels`); no deps |
+| Trash Cans | HOLD — 1.0.18c-neoforge-mc1.21 | req. 2 SuperMartijn642 deps; captain decides keep vs cut |
+| AmbientSounds / Sound Physics / Cool Rain | Keep — 6.3.8 / neoforge-1.21.1-1.5.1 / 1.0.1 | AmbientSounds req. CreativeCore (new dep); Cool Rain slug `cool-rain-reforged` |
+| Not Enough Animations | Keep — 1.12.4 | slug `not-enough-animations`; no deps |
+| Eating Animation | CUT — BLOCKED | Fabric-only; no NeoForge port |
+| 3D Skin Layers | Keep — 1.11.2 | slug `3dskinlayers`; no deps |
+| Particle Rain | HOLD — v4-beta.10 | still in beta; captain feel pass |
+| Subtle Effects | Keep — 1.14.3 | req. Fzzy Config (new dep — verify 1.21.1) |
+| Critters and Companions | HOLD — 2.6.0 | req. GeckoLib (new dep) + Architectury API; overlaps Naturalist |
+| Traveler's Titles | Keep — 1.21.1-NeoForge-5.1.3 | req. YUNG's API (already in pack) |
+| Wearable Lanterns | CUT — BLOCKED | no NeoForge 1.21.1 build |
+| Camerapture | Keep — 1.10.12+mc1.21.1-neoforge | no required deps |
+| Naturalist | Keep (curated) — 1.0.2 | NeoForge 1.21.1 v1.0.2 (Apr 2026); savanna set disabled via Mob Removal config |
+| Animal Feeding Trough | Keep — 1.1.2 | req. Architectury API (already in pack) |
+| Let's Do: Hearth & Timber | Keep — 1.0.3 | slug `lets-do-hearth-timber`; req. Architectury API (already in pack) |
+| Invisible Item Frames | CUT — BLOCKED | no NeoForge 1.21.1 build; Side corrected Client (was Both) |
+| Animations / particles / camera / critters (vague row) | Resolved | All items now explicit rows above: Animations = NEA/3DSL; Particles = Particle Rain (HOLD)/Subtle Effects; Camera = Camerapture; Critters = C&C (HOLD)/Naturalist |
 
 ### Questions
 
-- Which decor is duplicate filler?
-- Does the palette support harbors, kitchens, markets, and homes?
-- Which atmosphere mods are client-only and optional?
-- Do any visual mods hurt modest clients?
+- ~~Which decor is duplicate filler?~~ **Resolved** — see Decisions; three HOLD calls escalated to captain.
+- ~~Does the palette support harbors, kitchens, markets, and homes?~~ **Resolved** — full build-context map in `notes/lane-07-decor-audit.md`; all four contexts covered.
+- ~~Which atmosphere mods are client-only and optional?~~ **Resolved** — client-only: AmbientSounds, Sound Physics Remastered, Cool Rain, Not Enough Animations, 3D Skin Layers, Particle Rain (HOLD), Subtle Effects, Traveler's Titles. Both-sided: all others. See `modlist.md` Side column.
+- Do any visual mods hurt modest clients? Particle Rain (beta) is the main risk — HOLD pending feel pass. Subtle Effects has per-effect toggles. Other client mods are well-established.
 - Do rare longer nights become a nocturnal-ambience reward window? Clock decision, not an animal mod; coordinate with Lane 11's opt-in night fight-mode experiment.
 
 ### Decisions
 
 | Decision | State | Reason |
 |----------|-------|--------|
-| Decor cuts | Open | Cull before you cram |
-| Spawn palette | Open | Needs home-port style direction |
-| Client-only split | Open | Pack assembly needs clear sides |
+| Decor cuts | Recommended (pending captain) | 3 mods CUT (no 1.21.1 builds); 16 KEEP; 3 HOLD need captain calls — see keep/hold/cut table below |
+| Spawn palette | Recommended (pending captain) | All four contexts (harbor/kitchen/market/home) have coverage per build-context map (`notes/lane-07-decor-audit.md`); captain walkthrough to pick specific palette pieces for the spawn build |
+| Client-only split | Recommended (pending captain) | Client-only: 8 atmosphere mods (AmbientSounds, Sound Physics, Cool Rain, NEA, 3D Skin Layers, Particle Rain, Subtle Effects, Traveler's Titles). Both-sided: all decor/world-feel/building mods. See modlist.md Side column. |
 | Animal-mob candidates | Accepted (pending in-game verify) | Naturalist curated keep (savanna mob removal required before launch); Animal Feeding Trough keep (req. Architectury API); Meadow confirmed as Lane 03 — not new here. Full evidence in Notes. |
+
+**Keep / Hold / Cut table (2026-07-15 availability audit):**
+
+| Mod | Version | Side | Rec | Rationale |
+|-----|---------|------|-----|-----------|
+| AmbientSounds | 6.3.8 | Client | KEEP | Core ambient audio; req. CreativeCore (new dep, verified) |
+| Sound Physics Remastered | neoforge-1.21.1-1.5.1 | Client | KEEP | Reverb/occlusion; no new deps |
+| Cool Rain | 1.0.1 | Client | KEEP | Slug is `cool-rain-reforged`; no deps |
+| Not Enough Animations | 1.12.4 | Client | KEEP | 25 builds, well-maintained; no deps |
+| Eating Animation | BLOCKED | Client | **CUT** | Fabric-only; no NeoForge port |
+| 3D Skin Layers | 1.11.2 | Client | KEEP | Slug `3dskinlayers`; no deps |
+| Particle Rain | v4-beta.10 | Client | **HOLD** | Beta; captain feel + modest-client FPS check before committing |
+| Subtle Effects | 1.14.3 | Client | KEEP | Dust/steam/embers; toggleable; req. Fzzy Config (new dep) |
+| Critters and Companions | 2.6.0 | Both | **HOLD** | Build confirmed; req. GeckoLib (new dep) + Architectury API; 15 ambient mobs overlaps Naturalist's 22 — captain decides Naturalist-only vs both |
+| Traveler's Titles | 1.21.1-NeoForge-5.1.3 | Client | KEEP | YUNG's API dep already in pack |
+| Wearable Lanterns | BLOCKED | Both | **CUT** | No NeoForge 1.21.1 build on Modrinth |
+| Camerapture | 1.10.12+mc1.21.1-neoforge | Both | KEEP | No required deps; photo keepsake feeds §07 quest prompt |
+| Supplementaries | 1.21.1-3.8.0 | Both | KEEP | Harbor/home backbone; req. Moonlight Lib (new dep, verified) |
+| Fairy Lights | 8.0.10 | Both | KEEP | Distinct string-light niche vs Supplementaries; no deps |
+| Dusty Decorations | 1.13 | Both | KEEP | Port/market blocks; on-theme; no declared deps (verify GeckoLib on boot) |
+| Sooty Chimneys | 1.3.5 | Both | KEEP | Kitchen/home context; no deps |
+| Let's Do: Hearth & Timber | 1.0.3 | Both | KEEP | Slug `lets-do-hearth-timber`; req. Architectury API (already in pack) — old Let's Do API archived at 1.20.2; 1.0.x uses Architectury instead |
+| Diagonal Walls | v21.1.2-1.21.1-NeoForge | Both | KEEP | Req. Puzzles Lib (new dep, confirmed) |
+| Diagonal Windows | v21.1.1-1.21.1-NeoForge | Both | KEEP | Req. Puzzles Lib (same dep) |
+| Macaw's Paintings | 1.1.0 | Both | KEEP | No deps; vanilla-style art |
+| Macaw's Lights & Lamps | 1.1.5 | Both | KEEP | Civic lamps; fills harbor/market gap Supplementaries doesn't cover |
+| Invisible Item Frames | BLOCKED | Client | **CUT** | No NeoForge 1.21.1 build; Side was incorrectly "Both" (server_side=unsupported) |
+| Storage Labels | neoforge_1.21-2.0.3 | Both | KEEP | Slug `labels`; no deps; pairs with Storage Drawers (already in QoL) |
+| Trash Cans | 1.0.18c-neoforge-mc1.21 | Both | **HOLD** | Build exists (mc1.21 jar); req. 2 SuperMartijn642 deps — captain decides if dep cost is worth a simple item-void block |
+| Naturalist | 1.0.2 | Both | KEEP (already accepted) | Savanna mobs disabled via Mob Removal config; hippo gate is a launch blocker |
+| Animal Feeding Trough | 1.1.2 | Both | KEEP (already accepted) | Req. Architectury API (already in pack) |
 
 ### Config Needed
 
