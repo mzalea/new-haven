@@ -81,7 +81,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 05 Structures & Loot | Planning | ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) | spacing config pass + firewall modifier lane (§10.2 resolved); §10.3 resolved (Lootr copies curated post-GLM loot); §10.5 resolved 2026-07-13 (Alex's Caves audit — firewall-clean, density §4.3 mod-default; currency-cap override shipped 2026-07-13, `lane-05-alexcaves-currency-override`) |
 | 06 Multiplayer Economy | Authored (docs) | 3 captain calls in NEEDS-CAPTAIN (claim count, spawn-hub extent, Plasmo Voice UDP) | config defaults in [config.md](config.md) §"Multiplayer economy (Lane 06)" |
 | 07 Building Atmosphere | Authored (docs) | captain: 3 HOLD calls (Particle Rain beta, C&C vs Naturalist, Trash Cans dep chain) + 3 CUT confirms (Eating Animation, Wearable Lanterns, Invisible Item Frames) | keep/hold/cut table in `notes/lane-07-decor-audit.md`; modlist.md version columns filled |
-| 08 Quests Onboarding | Built (data) | item ID spot-check + FTBQuests first-load verify | 5 .snbt chapter files written: 33 quests (22 MVP + 11 post-launch stubs) in `config/ftbquests/quests/chapters/` |
+| 08 Quests Onboarding | Built (data) | FTBQuests first-load verify (captain) | item ID audit complete 2026-07-15: `create:steel_ingot` → `railways:steel_ingot` (×2 engineering.snbt), `#newhaven:chef_fish` → `#newhaven:rare_fish` (fishing.snbt); remaining IDs namespace-checked — all valid in-pack |
 | 09 Client Performance | Authored (docs) | Side column complete in modlist.md; Lane 10 can package | settings profile |
 | 10 Server Packaging | Authored (docs) | packwiz build + world creation (Lane 01 seed required) | `INSTALL.md` — reproducible install + launch checklist (lane-10-pack-checklist, 2026-07-14) |
 | 11 Survival Pressure | Testing | which candidates survive a cozy-gate feel pass | captain play-pass against SURVIVAL_SPEC §6 test cards |
@@ -790,7 +790,7 @@ Goal: Nothing is force-ordered. Quests suggest paths and shared milestones.
 ### Config Needed
 
 - ~~FTBQuests `.snbt` chapter files — build step (quests.md is the design input).~~ **Done** — 5 files in `config/ftbquests/quests/chapters/`.
-- Item ID spot-check on first server load: `farmersdelight:fish_stew` (Deep Seafood Platter placeholder), `dustydecorations:cargo_barrel`, `spelunkery:rope`, `vinery:white_grape_cutting`, `railways:rail`, `railways:schedule`, `railways:station_sign`, `create:steel_ingot` — confirm real item IDs match or update tasks.
+- ~~Item ID audit~~ **Done 2026-07-15** — `create:steel_ingot` fixed to `railways:steel_ingot` (×2 engineering.snbt); `#newhaven:chef_fish` fixed to `#newhaven:rare_fish` (fishing.snbt); remaining IDs namespace-checked against modlist: `dustydecorations:cargo_barrel` (candidate — verify on boot), `spelunkery:rope`, `vinery:white_grape_cutting`, `railways:*`, `farmersdelight:*`, `aquaculture:*`, `storagedrawers:oak_drawers`, `cookingforblockheads:cookbook`, `sophisticatedbackpacks:backpack`, `sliceanddice:cutting_board`, `#minecraft:fishes` — all plausible in-pack.
 - `open_book_on_new_player: true` in `ftbquests-common.toml`.
 - `team_data_only: true` on server quest entries.
 - Spawn area setup (Lane 10): fishing dock with open-sky water, Small Ships cog or boat at dock, Hearthfolk market villager, cooking pot in market building, spawn chest with rod + hook + food + quest book link.

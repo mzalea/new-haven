@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-08-item-id-audit — queued 2026-07-15 (--docs-only)
+
+- Delivers: Lane 08 Quests Onboarding — item ID audit complete. Fixed two bad IDs in .snbt chapter files: `create:steel_ingot` → `railways:steel_ingot` (×2 in engineering.snbt; Create 6.x has no steel ingot, Steam 'n' Rails provides it); `#newhaven:chef_fish` → `#newhaven:rare_fish` (fishing.snbt; chef_fish tag was never defined, rare_fish covers the same semantic and is already defined in newhaven-loot-firewall-v1). Full namespace audit of all 5 chapters against modlist.md — remaining IDs all plausible in-pack (`dustydecorations:cargo_barrel` noted as candidate — verify on boot). workstreams.md §08 status-board row + Config Needed updated.
+- Verify: `python3 -c "import json,os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/') for f in fs if f.endswith('.json')]; print('ok')"`
+- Evidence: docs-only (2 .snbt files + 2 .md files). JSON parse gate passes. No Java, no datapacks, no modlist changes.
+- Needs captain: FTBQuests first-load verify — `dustydecorations:cargo_barrel` still needs boot confirmation.
+- Status: queued
+
 ### lane-03-lets-do-dep-audit — queued 2026-07-15 (--docs-only)
 
 - Delivers: Lane 03 Cooking & Seasons — verifies the three Let's Do cooking mods have valid NeoForge 1.21.1 builds and clears the cross-lane flag raised by the Lane 07 decor audit (Let's Do API archived at 1.20.2). **All three KEEP, no blocker.** Modrinth API (2026-07-15): Beach Party (`lets-do-beachparty`/GyKzAh3l) → 2.1.4 NeoForge 1.21.1 (2026-02-24); Meadow (`lets-do-meadow`/ra7o6Sl7) → 1.4.8 NeoForge 1.21.1 (2026-02-24); Vinery (`lets-do-vinery`/1DWmBJVA) → 1.5.3 NeoForge 1.21.1 (2026-01-28). Every one migrated to Architectury API (lhGA9TYQ, already in pack); none depends on the old Let's Do API (do-api, 4XJZeZbM, archived MC 1.20.2). One new dep: Curios API (vvuO3ImH, NeoForge 1.21.1 build 9.5.1+1.21.1), required by Beach Party only. modlist.md Cooking table version columns filled + the incorrect "All Let's Do mods require Let's Do API" line replaced with the audited dep chain; workstreams.md §03 status-board row + Scope rows + changelog + §07 flag marked resolved.
