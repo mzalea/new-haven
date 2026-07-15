@@ -44,7 +44,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
 - Evidence: docs-only, gate prints `ok`; no Java/datapack/runtime paths touched.
 - Needs captain: none — all chapter structure and mod list inputs were locked; no captain decisions required per brief.
-- Status: queued
+- Status: landed 126f49e (2026-07-14)
 
 ### lane-09-client-side-split — queued 2026-07-14
 
