@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
 - Evidence: docs-only, gate prints `ok`; OPAC defaults read from the mod's `ServerConfig.java` (`maxPlayerClaims` 500→144, `maxPlayerClaimForceloads` 10→0, `partyOwnedClaims` false→true); Plasmo Voice side confirmed Both (client mod required); no Java/datapack/runtime paths touched.
 - Needs captain: 3 non-blocking escalations (exact claim count, spawn-hub claim extent, Plasmo Voice UDP vs Cloudflare-tunnel ingress) in NEEDS-CAPTAIN §"Lane 06 Economy Config". Docs are internally consistent without them — do not block the landing.
-- Status: queued 2026-07-14
+- Status: landed d0334f5 (2026-07-14)
 
 ### lane-09-client-side-split — queued 2026-07-14
 
