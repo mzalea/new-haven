@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"`
 - Evidence: docs-only (modlist.md + workstreams.md + notes/lane-07-decor-audit.md). No Java, no datapack, no runtime paths. All version strings from Modrinth API queries (2026-07-15).
 - Needs captain: (1) HOLD calls — Particle Rain (beta feel pass), Critters and Companions (Naturalist-only vs both), Trash Cans (dep-chain worth it?); (2) 3 CUT confirms (Eating Animation, Wearable Lanterns, Invisible Item Frames); (3) new deps to add to pack: Moonlight Lib, CreativeCore, Puzzles Lib, Fzzy Config (all have 1.21.1 builds; GeckoLib and SuperMartijn642 libs only if HOLD mods kept); (4) spawn palette captain walkthrough using the build-context map; (5) Cross-lane: verify Let's Do cooking mods (Lane 03) dep chain after Let's Do API archived at 1.20.2.
-- Status: queued
+- Status: landed 0a2c661 (2026-07-15)
 
 ### lane-05-lds-audit — queued 2026-07-15 (--docs-only)
 
@@ -44,7 +44,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"`
 - Evidence: docs-only (4 .md files). Test gate `python3 -c "import re, sys; print('ok')"` → `ok`. No Java, no datapack authored, no runtime/worldgen paths touched. Downloaded jar/datapack inspected at a temp path only, not committed.
 - Needs captain: CUT Let's Do Structures from the launch set vs defer pending a future 1.21.1 port (NEEDS-CAPTAIN §lane-05-lds-audit). Non-blocking — the spacing config pass is unblocked either way.
-- Status: queued
+- Status: landed 57f4771 (2026-07-15)
 
 ### lane-08-ftbquests-snbt — queued 2026-07-15
 
