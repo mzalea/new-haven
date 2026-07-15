@@ -1,6 +1,7 @@
 # Workstreams
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-14: Lane 10 Server Packaging — reproducible install + launch checklist **authored** (`lane-10-pack-checklist`, --docs-only). `INSTALL.md` written at repo root: (1) Prerequisites — NeoForge 21.1.235, Java 21, 8 GB heap, Cloudflare Tunnel only/zero port forwards; (2) Mod assembly — 111 confirmed-core jars (minus Stardew Fishing CUT, worldgen swap Tectonic→Still Life/Lithosphere per Lane 01), candidate overlay status, version drift from pack-boot-smoke; (3) Custom mods — 5 builds from merged main (gooddog Both, hearthfolk/tempo/sleepatdusk/foodeffects Server), build command + output path per mod; (4) Datapack assembly — 4 gameplay datapacks + `zz_new_haven_still_life_tuning` worldgen overlay, copy-before-first-launch; (5) Server config — Better Days 25/5, OPAC 144 chunks/player + forceloads=0 + partyOwnedClaims=true, FTBQuests auto-open, spawn-protection=0, GraveStone/Aileron/Small Ships/Naturalist Mob Removal settings; (6) World setup sequence — seed generate → Chunky pregen → SS last-day-of-winter → OPAC server claim → spawn area (dock/villager/cooking pot/chest/signs per quests.md walkthrough); (7) Launch checklist — RCON smoke, datapack list, villager trading, quest book auto-open, day/night timing, custom mod rebuild check; (8) Post-launch gates — Plasmo Voice UDP, `[LANE-05-SPACING-NUMBERS]`, client profile, candidate resolutions. Two fill-in-the-blank placeholders: `[LANE-01-FINAL-SEED]` and `[LANE-05-SPACING-NUMBERS]`. §10 status board row updated Planning → Authored (docs). Queued in MERGE-QUEUE.
 > 2026-07-14: Lane 08 Quests Onboarding — first-session quest flow **authored** (`lane-08-quest-flow`, --docs-only). `quests.md` upgraded from chapter headings to a complete first-session spec: (1) first-30-minutes walkthrough narrative (spawn → dock → first cast → cook → market loop — design requirements for Lane 10 spawn setup listed explicitly); (2) per-quest specs for all 26 quests across Fishing, Ocean, Cooking & Growing, Engineering, and Server Quests — each with trigger/prerequisite, one-line flavor+directive description, suggested reward, MVP flag, and cross-lane notes; (3) FTBQuests structure notes — chapter file layout (`fishing.snbt`, `ocean.snbt`, `cooking_growing.snbt`, `engineering.snbt`, `server_quests.snbt`), AND vs OR dependency patterns (tag-based task OR via `#newhaven:chef_fish`, AND via dependency list, workaround for quest-dependency OR), team/shared-progress task shape, and seasonal flavor text placement (subtitle + &e description line, no visibility_condition gates); (4) MVP vs post-launch call: **19 MVP quests** ship at launch (all Fishing except Spring Run, all Ocean except The Deep Catalog, Break Ground + The Cooking Pot + Sea to Plate, all Engineering except Full Steam Ahead + The Network, Harvest Feast + Full Catalog) — **7 post-launch quests** deferred (seasonal arc, Steam 'n' Rails route gate, two-settlement requirement, final-seed-dependent exploration). Open decisions answered: smallest useful launch quest book = 19 quests; reward philosophy = helpful without warping (never best-in-slot, always earnable); seasonal automation = flavor text only at launch (no FTBQuests visibility_condition). Cross-lane flags propagated: Sea to Plate (TABLE_SPEC §5 demand engine, Hearthfolk butcher moment), Harvest Feast (TABLE_SPEC §4.3 feast mechanic), The Deep Catalog (Lane 01 + Lane 05 stub until final seed + structure configs lock). Status advances Planning → Authored (docs).
 > 2026-07-14: Lane 06 Multiplayer Economy — config-defaults pass **authored** (`lane-06-economy-config`, --docs-only). §06 advanced Planning → Authored (docs). Wrote the mod | setting | recommended value | rationale table into [config.md](config.md) §"Multiplayer economy (Lane 06)" — the deliverable the brief named "CONFIG.md", placed in config.md to avoid a case-colliding second config file and keep Lane 10 reading one assembly-directives doc. All four §06 open questions resolved: **claims** — OPAC `maxPlayerClaims` 144 chunks/player (exact →captain), `maxPlayerClaimForceloads` 0 (Create Power Loader owns chunk-loading, config.md §Engineering), `partyOwnedClaims` true (change from upstream false), `claimBonusPerPartyMember` 100; **teams** — FTB Teams formable day-one, shared FTBQuests progression on (default), invite-only parties; **shops** — Hearthfolk villager trade open day-one with no permission node (corrects the brief's premise: v1 has no player-run stand — parked on the Farmer's Market branch, VILLAGE_MOD_IDEA §6 — so no "shop open" node exists; deferred stands gate on OPAC claim + `ShopClaim` owner); **voice** — Plasmo Voice included-not-required, Side = Both (client mod needed to hear/speak, not server-only; modlist already Both, no change); **spawn** — vanilla `spawn-protection = 0` replaced by an OPAC server claim over the market/spawn hub. OPAC defaults read from the mod's `ServerConfig.java`. Three genuinely-captain numbers escalated to NEEDS-CAPTAIN §"Lane 06 Economy Config": exact per-player claim count, spawn/hub server-claim extent (market square unbuilt), and **Plasmo Voice UDP vs the ship's Cloudflare-tunnel-only / zero-port-forward ingress** (voice smoke can't pass until resolved). No Java, no datapack, no runtime paths touched. Queued in MERGE-QUEUE. Next: captain rulings on the three escalations, then Lane 10 packaging.
 >
@@ -77,7 +78,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split; sleep-at-dusk micro-mod built (`sleepatdusk/`, queued) — captain on/off + kind set |
 | 08 Quests Onboarding | Authored (docs) | FTBQuests .snbt build (Lane 10 input) | 19 MVP quests + 7 post-launch; first-session walkthrough + chapter specs in quests.md |
 | 09 Client Performance | Authored (docs) | Side column complete in modlist.md; Lane 10 can package | settings profile |
-| 10 Server Packaging | Planning | reproducible install | pack + launch checklist |
+| 10 Server Packaging | Authored (docs) | packwiz build + world creation (Lane 01 seed required) | `INSTALL.md` — reproducible install + launch checklist (lane-10-pack-checklist, 2026-07-14) |
 | 11 Survival Pressure | Testing | which candidates survive a cozy-gate feel pass | captain play-pass against SURVIVAL_SPEC §6 test cards |
 
 ## Current Focus
@@ -869,59 +870,71 @@ Use this as Lane 10 input, not a lock. Exact sides still need pack metadata plus
 
 ## 10 Server Packaging
 
-Status: Planning
+Status: Authored (docs)
 
 Goal: Make the launch reproducible. Keep secrets and runtime data out of git.
+
+Reproducible install procedure and launch checklist authored 2026-07-14 in
+[INSTALL.md](INSTALL.md) — ready for Lane 01 seed and Lane 05 spacing fills.
+Next milestone: packwiz build + world creation once `[LANE-01-FINAL-SEED]` and
+`[LANE-05-SPACING-NUMBERS]` are delivered.
 
 ### Scope
 
 | Item | State | Notes |
 |------|-------|-------|
-| Server mod list | Planned | exact versions and sides |
-| Client pack | Planned | packwiz or final distribution path |
-| Docker compose | Planned | production server setup |
+| Server mod list | Authored | 111-jar confirmed-core (minus Stardew Fishing + worldgen swap to Still Life/Lithosphere); candidate overlay in `server/pack-candidates/mods/` |
+| Custom mod builds | Authored | 5 mods: gooddog (Both), hearthfolk/tempo/sleepatdusk/foodeffects (Server); build from merged main before shipping |
+| Datapack assembly | Authored | 4 gameplay datapacks + `zz_new_haven_still_life_tuning` worldgen overlay; all in `INSTALL.md` §4 |
+| Server config | Authored | Better Days 25/5, OPAC claims, FTBQuests auto-open, spawn-protection=0, GraveStone, Aileron, Small Ships, Naturalist Mob Removal; all in `INSTALL.md` §5 |
+| World setup sequence | Authored | Seed generation → Chunky pregen → SS starting season → OPAC server claim → spawn area setup; in `INSTALL.md` §6 |
+| Launch checklist | Authored | RCON smoke, datapack list, spawn/villager/quest checks; in `INSTALL.md` §7 |
+| Post-launch gates | Authored | Plasmo Voice UDP, ocean-structure spacing, client profile, candidate resolutions; in `INSTALL.md` §8 |
+| Client pack | Open | packwiz assembly — after Lane 01 seed and Lane 05 spacing |
+| Docker compose (production) | Open | Orchard production stack — after worldgen reconciliation |
 | `.env` handling | Planned | never commit secrets |
-| RCON | Planned | admin and automation |
-| Chunky pregen | Planned | move worldgen cost off clients |
 | Backups | Planned | before launch and cadence after |
-| Whitelist / launch checklist | Planned | opening plan |
+| Whitelist / opening | Open | After §8 post-launch gates resolved |
 
 ### Questions
 
-- How do players install the client pack?
-- What is the backup cadence?
-- What world border and pregen radius ship?
-- What must never be committed?
+- ~~What is the reproducible install procedure?~~ **Resolved** — `INSTALL.md`
+- What world border and pregen radius ship? **Open** — Lane 01 call
+- How do players install the client pack? **Open** — packwiz assembly lane
+- What is the backup cadence? **Open** — ops plan
+- What must never be committed? Secrets in `.env` files and runtime data under `server/pack/`, `server/pack-candidates/`
 
 ### Decisions
 
 | Decision | State | Reason |
 |----------|-------|--------|
-| Pack distribution | Open | Packwiz assembly currently not started |
-| Backup cadence | Open | Needs launch ops plan |
-| World border / pregen radius | Open | Depends on final seed and server capacity |
+| Install procedure | Authored (INSTALL.md) | Prerequisites → mod assembly → custom builds → datapack assembly → server config → world setup → launch checklist → post-launch gates |
+| Two fill-in-the-blank values | Open | `[LANE-01-FINAL-SEED]` (Lane 01) and `[LANE-05-SPACING-NUMBERS]` (Lane 05) |
+| Stardew Fishing removal | Decided | CUT from `server/pack/mods/`; rode along in the scanning set but modlist marks it CUT |
+| Worldgen jar swap | Decided (pending execution) | Remove Tectonic/Terralith stack; add Still Life + Lithosphere jars; Lane 01 executes this |
+| gooddog/hearthfolk rebuild | Decided | Boot smoke used 2026-07-06 jars; rebuild from merged main before any real pack ships |
 
 ### Config Needed
 
-- Exact mod versions and URLs.
-- Server/client split.
-- `.gitignore` and secret hygiene pass.
-- Backup and pregen scripts or runbook.
+All authored in `INSTALL.md` §5. Open items: exact OPAC claim count (captain), spawn-hub claim extent (captain), Plasmo Voice UDP resolution (captain).
 
 ### Smoke Test
 
-- Fresh setup can reproduce the server.
-- Fresh client install can join.
-- Dedicated server boots without manual jar surprises.
-- World is pregenned and backed up before players join.
+Authored in `INSTALL.md` §7. Summary:
+- RCON responsive; all 5 datapacks enabled in `datapack list`
+- Spawn area present; Hearthfolk market villager trading; cooking pot accessible
+- FTBQuests book auto-opens; Fishing chapter default view; First Cast visible
+- Day runs 25 min, night 5 min; no night skip
+- Custom mod jars are merged-main builds
 
 ### Quest Notes
 
-- Launch checklist should mention first-session onboarding and server goals.
+- Launch checklist in `INSTALL.md` §7 cross-references first-session walkthrough from `quests.md`.
 
 ### Notes
 
 - Runtime data and secrets do not belong in the repo.
+- 2026-07-14 (lane-10-pack-checklist): `INSTALL.md` authored — step-by-step reproducible install procedure and launch checklist. Two fill-in-the-blank values (`[LANE-01-FINAL-SEED]`, `[LANE-05-SPACING-NUMBERS]`) are the only open items before the checklist is fully executable. Status advances Planning → Authored (docs).
 - 2026-07-12 (lane-10-pack-boot): confirmed-core boot smoke DONE. The 111-jar
   confirmed-core set (109-jar worldgen `server/data/mods` set + gooddog +
   hearthfolk) co-loads in one NeoForge 21.1.235 JVM and reaches `Done (16.605s)!`

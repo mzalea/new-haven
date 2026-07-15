@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-10-pack-checklist — queued 2026-07-14
+
+- Delivers: Lane 10 Server Packaging — reproducible install + launch checklist. `INSTALL.md` written at repo root: prerequisites (NeoForge 21.1.235, Java 21, Cloudflare Tunnel only), mod assembly (111 confirmed-core jars minus Stardew Fishing CUT + worldgen swap to Still Life/Lithosphere, candidate overlay status, version drift notes), 5 custom mod build commands (gooddog/hearthfolk/tempo/sleepatdusk/foodeffects), 4 gameplay datapacks + worldgen overlay assembly, server config (Better Days 25/5, OPAC, FTBQuests, spawn-protection=0, GraveStone/Aileron/Small Ships/Naturalist), world setup sequence (seed → Chunky pregen → SS starting season → OPAC server claim → spawn area per quests.md walkthrough), launch checklist (RCON smoke, datapacks, villager/quest/day-night checks), and post-launch gates (Plasmo Voice UDP, `[LANE-05-SPACING-NUMBERS]`, client profile). Two fill-in-the-blank placeholders (`[LANE-01-FINAL-SEED]`, `[LANE-05-SPACING-NUMBERS]`) are the only open items. §10 workstreams status advanced Planning → Authored (docs).
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only; no Java, no datapack JSON, no server runtime paths touched. All config values sourced from config.md, notes/pack-boot-smoke.md, quests.md, modlist.md, and NEEDS-CAPTAIN.md. INSTALL.md structure matches .lane-brief.md §Goal exactly.
+- Needs captain: none blocking. Open fill-in-the-blanks (`[LANE-01-FINAL-SEED]`, `[LANE-05-SPACING-NUMBERS]`) and three NEEDS-CAPTAIN items from Lane 06 (claim count, spawn-hub extent, Plasmo Voice UDP) are non-blocking per the brief — they are placeholder lines in the checklist.
+- Status: queued
+
 ### lane-06-economy-config — queued 2026-07-14
 
 - Delivers: Lane 06 Multiplayer Economy — config-defaults pass. §06 advanced Planning → Authored (docs); `config.md` §"Multiplayer economy (Lane 06)" holds the mod | setting | value | rationale table for claims (OPAC), teams (FTB Teams), shops (Hearthfolk), voice (Plasmo Voice), and spawn protection, ready for Lane 10 packaging. All four §06 open questions resolved; three captain-call numbers escalated to NEEDS-CAPTAIN.
