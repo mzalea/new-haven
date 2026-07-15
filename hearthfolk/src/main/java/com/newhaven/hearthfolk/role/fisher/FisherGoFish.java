@@ -7,6 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -85,8 +87,13 @@ public final class FisherGoFish {
             return false;
         }
         equipRod(villager);
-        villager.getLookControl().setLookAt(
-                spot.bob().getX() + 0.5, spot.bob().getY(), spot.bob().getZ() + 0.5);
+        // Face the water and HOLD it: write the bob point into LOOK_TARGET every
+        // tick so the CORE LookAtTargetSink drives his head at the water and the
+        // day-package's social look-at-villager filler can never steal his gaze
+        // (that flicker toward a nearby villager is the "distracted Fisher" bug).
+        Vec3 bobCenter = new Vec3(spot.bob().getX() + 0.5, spot.bob().getY(), spot.bob().getZ() + 0.5);
+        villager.getLookControl().setLookAt(bobCenter.x, bobCenter.y, bobCenter.z);
+        villager.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(bobCenter));
 
         Vec3 standCenter = Vec3.atBottomCenterOf(spot.stand().above());
         if (villager.distanceToSqr(standCenter) > AT_SPOT_SQ) {
@@ -123,6 +130,7 @@ public final class FisherGoFish {
      */
     public void release(Villager villager) {
         villager.getNavigation().stop();
+        villager.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
         if (!pendingCatch.isEmpty()) {
             villager.getInventory().addItem(pendingCatch);
             pendingCatch = ItemStack.EMPTY;
