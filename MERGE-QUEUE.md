@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import os; files=list(os.walk('config/ftbquests/quests/chapters/')); assert len(files[0][2])==5; print('ok')"`
 - Evidence: 5 .snbt files written; verify gate passes (5 files confirmed). No Java, no existing datapacks touched, no modlist.md changes. Item IDs use best-guess mod namespaces for placeholder rewards — spot-check needed on first server load (listed in workstreams.md §08 Config Needed).
 - Needs captain: item ID spot-check on first FTBQuests load — see workstreams.md §08 Config Needed for the list of placeholder IDs that may need correction.
-- Status: queued
+- Status: landed 12544dd (2026-07-15)
 
 ### lane-04-create-declutter — queued 2026-07-15
 

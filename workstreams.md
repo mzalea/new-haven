@@ -72,12 +72,12 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | Lane | Status | Current Question | Next Output |
 |------|--------|------------------|-------------|
 | 01 Worldgen & Seed | Testing | final seed / spawn region | Phase 1 map review + BlueMap finalists |
-| 02 Fishing & Oceans | Authored (docs) | biome-cell loot datapack pass (SEA_SPEC §4.6 via loot tables) | §11.4 crate mechanic resolved: `aquaculture:lockbox` override via datapack; §11.2 biome→cell mapping + §11.1 smoke all done — next: captain client fishing verification, then biome-cell loot datapack |
+| 02 Fishing & Oceans | Built (data) | captain client fishing verification (§11.1 feel pass on live server) | catch wrapper V1 (e6acd76) + fishing-v1-datapack (36c377b) landed 2026-07-13 — next: captain client feel pass, then catch wrapper V2 (§11.3 SS band shift) |
 | 03 Cooking & Seasons | Authored (docs) | §6.5 Still Life season-mapping (blocked on Lane 01) | food-effects mod (c6370fa) + §4.2/§4.3 effect-map datapack (dfbfe19) + §5.1 demand stock (d3b05e4) + §5.2 recipe gates (017b65b) landed — §6.5 awaits Lane 01 final biome set |
 | 04 Create Infrastructure | Testing | boot gate PASSED (trim co-loads, Done 17.4s, no ModLoadingException); open: live train route, createdeco:placard drop, Power Loader policy, config dump | live train-route pass + captain calls on the 4 open items (`notes/create-smoke-2026-07-12.md`) |
 | 05 Structures & Loot | Planning | ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) | spacing config pass + firewall modifier lane (§10.2 resolved); §10.3 resolved (Lootr copies curated post-GLM loot); §10.5 resolved 2026-07-13 (Alex's Caves audit — firewall-clean, density §4.3 mod-default; currency-cap override shipped 2026-07-13, `lane-05-alexcaves-currency-override`) |
 | 06 Multiplayer Economy | Authored (docs) | 3 captain calls in NEEDS-CAPTAIN (claim count, spawn-hub extent, Plasmo Voice UDP) | config defaults in [config.md](config.md) §"Multiplayer economy (Lane 06)" |
-| 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split; sleep-at-dusk micro-mod built (`sleepatdusk/`, queued) — captain on/off + kind set |
+| 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split; sleep-at-dusk micro-mod built (`sleepatdusk/`, landed 017ca70) — captain on/off + kind set |
 | 08 Quests Onboarding | Built (data) | item ID spot-check + FTBQuests first-load verify | 5 .snbt chapter files written: 33 quests (22 MVP + 11 post-launch stubs) in `config/ftbquests/quests/chapters/` |
 | 09 Client Performance | Authored (docs) | Side column complete in modlist.md; Lane 10 can package | settings profile |
 | 10 Server Packaging | Authored (docs) | packwiz build + world creation (Lane 01 seed required) | `INSTALL.md` — reproducible install + launch checklist (lane-10-pack-checklist, 2026-07-14) |
