@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-08-ftbquests-snbt — queued 2026-07-15
+
+- Delivers: Lane 08 Quests Onboarding — FTBQuests .snbt chapter files built. `config/ftbquests/quests/chapters/` created with 5 chapter files: `fishing.snbt` (7 quests, 6 MVP), `ocean.snbt` (7 quests, 6 MVP), `cooking_growing.snbt` (7 quests, 3 MVP), `engineering.snbt` (7 quests, 5 MVP), `server_quests.snbt` (5 quests, 2 MVP). 33 total quests (22 MVP + 11 post-launch stubs). Cross-chapter AND dependencies wired. Post-launch stubs use `{type: "checkmark"}` task. `team_data_only: true` on server team quests. workstreams.md §08 status advanced Authored (docs) → Built (data).
+- Verify: `python3 -c "import os; files=list(os.walk('config/ftbquests/quests/chapters/')); assert len(files[0][2])==5; print('ok')"`
+- Evidence: 5 .snbt files written; verify gate passes (5 files confirmed). No Java, no existing datapacks touched, no modlist.md changes. Item IDs use best-guess mod namespaces for placeholder rewards — spot-check needed on first server load (listed in workstreams.md §08 Config Needed).
+- Needs captain: item ID spot-check on first FTBQuests load — see workstreams.md §08 Config Needed for the list of placeholder IDs that may need correction.
+- Status: queued
+
 ### lane-04-create-declutter — queued 2026-07-15
 
 - Delivers: Lane 04 Create — disables the Create schematicannon auto-build toolchain (`empty_schematic`, `schematic_and_quill`, `schematic_table`, `schematicannon`) via `datapacks/newhaven-declutter-v1/` recipe overrides using `neoforge:false` condition. Creates the declutter datapack, adds `notes/create-declutter.md` with full group decisions and JEI hide-list for Lane 10.
