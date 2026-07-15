@@ -105,7 +105,7 @@ Settlement density is tuned down so towns read as landmarks, not clutter — see
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
 | Repurposed Structures | latest | Both | More structure variants per biome; use `repurposed-structures-forge` on Modrinth |
-| Let's Do Structures | latest | Both | Structures from the Let's Do team — kept for aesthetic fit with the pack's Let's Do set. If its structure sets spawn additively (not as variants into existing pools), they get landmark-tier spacing in the density pass (config.md). |
+| Let's Do Structures | **1.7.2 (MC 1.20.1 only — no 1.21.1)** | Both | **[Let's Do Addon] Structures** (Modrinth `lets-do-addon-structures`/`2PaVx3ow`). **BLOCKED: no NeoForge 1.21.1 build** — top release is 1.7.2 on MC 1.20.1 (forge/fabric/quilt); can't ship on locked NeoForge 1.21.1 → CUT/defer captain call (NEEDS-CAPTAIN). Audit result (STRUCTURES_SPEC §10.4, 2026-07-15): all 12 structure sets spawn **additively** (standalone `random_spread`, not variants into existing pools), so it would take landmark-tier spacing in the density pass **if** it were ever ported. |
 | Spelunkery | latest | Both | Cave tools — lanterns, rope, depth mechanics; pairs with Alex's Caves |
 | Friends & Foes | latest | Both | Mob vote losers: Copper Golem, Tuff Golem, Glare, Crab, Illusioner |
 
