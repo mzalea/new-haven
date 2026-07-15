@@ -72,7 +72,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 03 Cooking & Seasons | Authored (docs) | §6.5 Still Life season-mapping (blocked on Lane 01) | food-effects mod (c6370fa) + §4.2/§4.3 effect-map datapack (dfbfe19) + §5.1 demand stock (d3b05e4) + §5.2 recipe gates (017b65b) landed — §6.5 awaits Lane 01 final biome set |
 | 04 Create Infrastructure | Testing | boot gate PASSED (trim co-loads, Done 17.4s, no ModLoadingException); open: live train route, createdeco:placard drop, Power Loader policy, config dump | live train-route pass + captain calls on the 4 open items (`notes/create-smoke-2026-07-12.md`) |
 | 05 Structures & Loot | Planning | ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) | spacing config pass + firewall modifier lane (§10.2 resolved); §10.3 resolved (Lootr copies curated post-GLM loot); §10.5 resolved 2026-07-13 (Alex's Caves audit — firewall-clean, density §4.3 mod-default; currency-cap override shipped 2026-07-13, `lane-05-alexcaves-currency-override`) |
-| 06 Multiplayer Economy | Planning | claims / shops defaults | config + rules pass |
+| 06 Multiplayer Economy | Authored (docs) | 3 captain calls in NEEDS-CAPTAIN (claim count, spawn-hub extent, Plasmo Voice UDP) | config defaults in [config.md](config.md) §"Multiplayer economy (Lane 06)" |
 | 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split; sleep-at-dusk micro-mod built (`sleepatdusk/`, queued) — captain on/off + kind set |
 | 08 Quests Onboarding | Planning | launch MVP quest book | first-session flow |
 | 09 Client Performance | Authored (docs) | Side column complete in modlist.md; Lane 10 can package | settings profile |
