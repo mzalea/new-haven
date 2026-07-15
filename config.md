@@ -1,6 +1,7 @@
 # Configuration & Tuning
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-14: Lane 06 — added the "Multiplayer economy (Lane 06)" defaults section (claims / teams / shops / voice / spawn protection). This is the config-defaults deliverable the brief named "CONFIG.md"; it lives here instead of a separate `CONFIG.md` to avoid a second, case-colliding config file and to keep Lane 10 reading one assembly-directives doc. Three numbers escalated to NEEDS-CAPTAIN §"Lane 06 Economy Config".
 > 2026-07-10: Retired old Tectonic/Terralith/Terratonic worldgen guidance from active tuning; launch worldgen tuning now targets Still Life + Lithosphere through `zz_new_haven_still_life_tuning` only.
 > 2026-07-05: Added edit-log prompt; no config directive changes.
 > 2026-07-06: Updated Better Days directive to the decided 25/10 day length (SURVIVAL_SPEC §5.1); clarified the Serene Seasons conflict is the SEASON speed mode, not day length itself.
@@ -115,3 +116,55 @@ Dissolve the "Mayor" role into systems so the server doesn't depend on one organ
 - **Standing gathering** → a permanent market square (Hearthfolk player stands, [VILLAGE_MOD_IDEA.md](VILLAGE_MOD_IDEA.md)) + always-available server quests; no host needed.
 
 For a 5–8 person core, the self-running seasonal quests + the build-once spawn hub carry the load; the announcement layer is optional. Automation covers the recurring chores — it doesn't replace the one-time setup, which the core does together before launch.
+
+## Multiplayer economy (Lane 06)
+
+The social-layer config: land claims, teams, player shops, proximity voice, and
+spawn protection. Goal is **neighbors, not rivals** — systems carry the server so
+no one has to be mayor ([workstreams.md §06](workstreams.md); [vision.md](vision.md)).
+Mods and sides confirmed against [modlist.md](modlist.md): FTB Teams (Both), Open
+Parties and Claims (Both), Hearthfolk (Server; the shop layer — no third-party
+economy mod, [VILLAGE_MOD_IDEA.md](VILLAGE_MOD_IDEA.md)), Plasmo Voice (Both),
+Lootr (Both). OPAC default values below were read from the mod's
+`ServerConfig.java` (`maxPlayerClaims = 500`, `maxPlayerClaimForceloads = 10`,
+`partyOwnedClaims = false`, `claimBonusPerPartyMember = 100` are the upstream
+defaults we are changing away from).
+
+### Recommended defaults
+
+| Mod | Setting | Recommended value | Rationale |
+|-----|---------|-------------------|-----------|
+| Open Parties and Claims | `maxPlayerClaims` (chunks/player) | **144** — *captain to confirm exact number* | Upstream 500 chunks/player is sprawl on a 5–10 player cozy server. 144 chunks ≈ a 12×12-chunk (192×192-block) homestead each — generous without carpeting the coast. Exact number escalated to NEEDS-CAPTAIN. |
+| Open Parties and Claims | `maxPlayerClaimForceloads` | **0** | Player forceloads keep chunks ticking on Orchard and would bypass the admin-gated Create Power Loader path (see *Engineering (Create)* above). Keep chunk-loading an admin / Power-Loader decision, not a per-player faucet. |
+| Open Parties and Claims | `claimsEnabled`, `partiesEnabled` | **true** (upstream default) | Claiming + parties are the anti-grief spine; available day-one. |
+| Open Parties and Claims | `partyOwnedClaims` | **true** (change from default `false`) | Neighbors-not-rivals: OPAC party members co-build inside shared claims instead of each fencing a private plot. Note: OPAC parties are a **separate** system from FTB Teams — see papercut below. |
+| Open Parties and Claims | `claimBonusPerPartyMember` | **100** (upstream default) | Teams get proportional extra room on top of the per-player base without raising the base. |
+| Open Parties and Claims | server claim over spawn/market hub | **Claim the hub chunks as an OPAC server claim** (OP-only edit, interactions allowed); exact extent = *captain / build call* | Precise, visible on Xaero's map, lets players use shops and paths inside the hub while blocking griefing. Replaces vanilla spawn-protection (see below). Extent depends on the market square, which isn't built yet — escalated. |
+| Vanilla (`server.properties`) | `spawn-protection` | **0** | Turned off in favor of the OPAC server claim. Two overlapping protections is the papercut to avoid — vanilla `spawn-protection` blocks legitimate block interaction (e.g. using a shop/door) for non-ops inside its radius, which fights the hub's purpose. |
+| FTB Teams | team creation | **Open day-one** (no permission node denied) | Co-op from the first session; `command.ftbteams.party.create/join/invite/leave` stay granted. No progression gate. |
+| FTB Teams | shared quest progression | **On** (default) | Play-together pack: FTBQuests progression is shared within an FTB party. Solo-in-team progression is not supported by FTB by default — accepted, not worth a Java workaround for a co-op server. |
+| FTB Teams | party type | **Invite-only** (default) | Prevents accidental joins; "allies" cover trusted non-members without a full invite. |
+| Hearthfolk | shop access (v1) | **Open day-one, no permission node** | v1 trade is *talking to the villager* backed by village stores — there is no player-run stand yet (parked on the Farmer's Market branch, [VILLAGE_MOD_IDEA.md](VILLAGE_MOD_IDEA.md) §6). No FTB Teams / OPAC node gates villager trade. This corrects the brief's premise that a "shop open" permission node is needed at launch — it isn't. |
+| Hearthfolk | player-run stand access (**deferred**) | OPAC claim membership + Hearthfolk `ShopClaim` owner | When the Farmer's Market branch lands: the stand block-entity is theft-proof by design; who may place/break a stand follows the OPAC claim the chunk sits in; the `ShopClaim` records the owner. Still no separate shop-permission node — access is claim-based + owner-based. |
+| Plasmo Voice | `modlist.md` Side | **Both** (bundle client-side; no change — already Both) | Proximity voice needs a **client** mod to hear/speak; it is **not** server-side-only. Ship it in the client pack. A client that opts out degrades gracefully to silent — the server still runs. |
+| Plasmo Voice | required vs optional | **Included, not required** | On by default as a convenience; not a gate on playing. |
+| Plasmo Voice | voice transport / port | ⚠ **UDP — escalated** | Plasmo Voice carries audio over UDP. The ship's ingress is **Cloudflare Tunnel only, zero port forwards**, which does not proxy arbitrary UDP. "Voice works" cannot pass smoke until this is resolved (dedicated relay host/port, LAN-only voice, or accept-broken). Escalated to NEEDS-CAPTAIN. |
+| Lootr | claims/teams intersection | **No Lootr-specific claim/team config needed** | Lootr's per-player loot is orthogonal to claims and teams; Lane 05 already verified Lootr copies post-firewall loot per player ([STRUCTURES_SPEC](STRUCTURES_SPEC.md) §10.3). No setting here. |
+
+### Two-systems papercut (FTB Teams vs OPAC parties)
+
+FTB Teams (quest progression + team identity) and OPAC parties (shared claim
+editing) are **independent** — forming one does not form the other, and OPAC does
+not auto-sync FTB team membership. On a small cozy server the practical guidance
+is: form an **FTB Team** for questing together, and an **OPAC party** for
+co-building in shared claims; they can have the same members. This is a minor UX
+papercut, not a blocker, and does not need a bridge mod at launch. Flag for
+onboarding docs (Lane 08 quest intro) so the two "team" concepts aren't confusing.
+
+### Smoke test (from §06)
+
+- Two players can form an FTB Team, form an OPAC party, claim adjacent land, trade
+  at a Hearthfolk villager, and each open Lootr chests separately (independent loot).
+- Claims render on Xaero's map (OPAC integration).
+- Hearthfolk villager trade works with no admin intervention.
+- Voice works **or fails gracefully** — pending the UDP/Cloudflare resolution.

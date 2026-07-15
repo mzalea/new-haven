@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-06-economy-config — queued 2026-07-14
+
+- Delivers: Lane 06 Multiplayer Economy — config-defaults pass. §06 advanced Planning → Authored (docs); `config.md` §"Multiplayer economy (Lane 06)" holds the mod | setting | value | rationale table for claims (OPAC), teams (FTB Teams), shops (Hearthfolk), voice (Plasmo Voice), and spawn protection, ready for Lane 10 packaging. All four §06 open questions resolved; three captain-call numbers escalated to NEEDS-CAPTAIN.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only, gate prints `ok`; OPAC defaults read from the mod's `ServerConfig.java` (`maxPlayerClaims` 500→144, `maxPlayerClaimForceloads` 10→0, `partyOwnedClaims` false→true); Plasmo Voice side confirmed Both (client mod required); no Java/datapack/runtime paths touched.
+- Needs captain: 3 non-blocking escalations (exact claim count, spawn-hub claim extent, Plasmo Voice UDP vs Cloudflare-tunnel ingress) in NEEDS-CAPTAIN §"Lane 06 Economy Config". Docs are internally consistent without them — do not block the landing.
+- Status: queued 2026-07-14
+
 ### lane-09-client-side-split — queued 2026-07-14
 
 - Delivers: Lane 09 Client Performance — Side column annotated on every row in `modlist.md` (Both/Client/Server); Custom Mods section added for gooddog/tempo/sleepatdusk/foodeffects; §09 workstreams status updated to Authored (docs). Closes the Cross-Lane Contract in LANES.md ("every retained mod needs an explicit side before packaging"). Lane 10 can proceed.
