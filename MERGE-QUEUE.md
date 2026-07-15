@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"`
 - Evidence: docs-only (modlist.md + workstreams.md + MERGE-QUEUE.md). No Java, no datapack, no runtime paths. All version strings, project IDs, and dep IDs from Modrinth API queries (2026-07-15): each mod's `/version?loaders=["neoforge"]&game_versions=["1.21.1"]` returned a build; dep `lhGA9TYQ` resolved to Architectury API, `vvuO3ImH` to Curios API; grep for `4XJZeZbM` (do-api) in all three mods' 1.21.1 version payloads = 0 hits.
 - Needs captain: none blocking. New pack dep to add at assembly if Beach Party ships: Curios API (has NeoForge 1.21.1 build). Architectury API already in pack.
-- Status: queued
+- Status: landed 9e5a6e2 (2026-07-15)
 
 ### lane-07-decor-audit — queued 2026-07-15 (--docs-only)
 
