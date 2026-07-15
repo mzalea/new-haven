@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-04-create-declutter — queued 2026-07-15
+
+- Delivers: Lane 04 Create — disables the Create schematicannon auto-build toolchain (`empty_schematic`, `schematic_and_quill`, `schematic_table`, `schematicannon`) via `datapacks/newhaven-declutter-v1/` recipe overrides using `neoforge:false` condition. Creates the declutter datapack, adds `notes/create-declutter.md` with full group decisions and JEI hide-list for Lane 10.
+- Verify: `python3 -c "import json,os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/newhaven-declutter-v1') for f in fs if f.endswith('.json')]; print('ok')"`
+- Evidence: 4 recipe JSON files + pack.mcmeta; all parse cleanly. No Java, no Java tests, no server runtime paths touched.
+- Needs captain: none blocking. Two future decisions in notes: `CreateDragonsPlus`+`create-central-kitchen` cut (pending Central Kitchen deferral confirmation) and `createrailwaysnavigator` confirmation out of shipping modset. Non-blocking for this datapack.
+- Status: queued
+
 ### lane-10-pack-checklist — queued 2026-07-14
 
 - Delivers: Lane 10 Server Packaging — reproducible install + launch checklist. `INSTALL.md` written at repo root: prerequisites (NeoForge 21.1.235, Java 21, Cloudflare Tunnel only), mod assembly (111 confirmed-core jars minus Stardew Fishing CUT + worldgen swap to Still Life/Lithosphere, candidate overlay status, version drift notes), 5 custom mod build commands (gooddog/hearthfolk/tempo/sleepatdusk/foodeffects), 4 gameplay datapacks + worldgen overlay assembly, server config (Better Days 25/5, OPAC, FTBQuests, spawn-protection=0, GraveStone/Aileron/Small Ships/Naturalist), world setup sequence (seed → Chunky pregen → SS starting season → OPAC server claim → spawn area per quests.md walkthrough), launch checklist (RCON smoke, datapacks, villager/quest/day-night checks), and post-launch gates (Plasmo Voice UDP, `[LANE-05-SPACING-NUMBERS]`, client profile). Two fill-in-the-blank placeholders (`[LANE-01-FINAL-SEED]`, `[LANE-05-SPACING-NUMBERS]`) are the only open items. §10 workstreams status advanced Planning → Authored (docs).
