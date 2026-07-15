@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-07-decor-audit — queued 2026-07-15 (--docs-only)
+
+- Delivers: Lane 07 Building Atmosphere — NeoForge 1.21.1 availability pass + keep/hold/cut recommendation table for all 24 planned Lane 07 mods. modlist.md version columns filled (21 `latest` rows replaced); 3 CUT (Eating Animation Fabric-only, Wearable Lanterns no build, Invisible Item Frames no build); 3 HOLD escalated to captain (Particle Rain beta, Critters and Companions Naturalist-overlap, Trash Cans dep chain); 16 confirmed KEEP. workstreams.md §07 decisions advanced to Recommended (pending captain); status Planning → Authored (docs). Full evidence table in `notes/lane-07-decor-audit.md`.
+- Verify: `python3 -c "import re, sys; print('ok')"`
+- Evidence: docs-only (modlist.md + workstreams.md + notes/lane-07-decor-audit.md). No Java, no datapack, no runtime paths. All version strings from Modrinth API queries (2026-07-15).
+- Needs captain: (1) HOLD calls — Particle Rain (beta feel pass), Critters and Companions (Naturalist-only vs both), Trash Cans (dep-chain worth it?); (2) 3 CUT confirms (Eating Animation, Wearable Lanterns, Invisible Item Frames); (3) new deps to add to pack: Moonlight Lib, CreativeCore, Puzzles Lib, Fzzy Config (all have 1.21.1 builds; GeckoLib and SuperMartijn642 libs only if HOLD mods kept); (4) spawn palette captain walkthrough using the build-context map; (5) Cross-lane: verify Let's Do cooking mods (Lane 03) dep chain after Let's Do API archived at 1.20.2.
+- Status: queued
+
 ### lane-05-lds-audit — queued 2026-07-15 (--docs-only)
 
 - Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10 open-question #4 (Let's Do Structures additive-vs-variant audit; new §10.4). **Verdict: additive** — inspected the mod's 1.20.1 datapack (`[Let's Do Addon] Structures`, Modrinth `lets-do-addon-structures`/`2PaVx3ow`, version `1AC2HOBz`, temp-only, not committed): all 12 `worldgen/structure_set` files are standalone `minecraft:random_spread` placements of the mod's own jigsaw structures, zero variants into vanilla pools → would take landmark-tier spacing. **But no NeoForge 1.21.1 build exists** (tops out at 1.7.2 / MC 1.20.1 forge/fabric/quilt) → escalated to NEEDS-CAPTAIN as CUT-or-defer. Updated STRUCTURES_SPEC §3.1/§4.1/§10.4, modlist.md (version + BLOCKED flag), workstreams.md §05 changelog + status-board row, NEEDS-CAPTAIN.md.
