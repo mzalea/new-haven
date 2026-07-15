@@ -1,5 +1,7 @@
 # One-shot setup: build the scene, stage the dogs to you, print the walkthrough.
 function demo:build
+tp @p 0 64 6
+spawnpoint @p 0 64 6
 function demo:dogs
 tellraw @p {"text":"=== New Haven demo ready ===","color":"gold","bold":true}
 tellraw @p [{"text":"Hearthfolk ring is around spawn. Right-click any villager to trade. ","color":"yellow"},{"text":"Fire every work beat at once: ","color":"yellow"},{"text":"/function demo:work","color":"white"}]
