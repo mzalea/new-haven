@@ -131,6 +131,8 @@ Settlement density is tuned down so towns read as landmarks, not clutter — see
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
 | Critters and Companions | latest | Both | Ambient critters and tameable pets |
+| Naturalist | 1.0.2 | Both | 22 wildlife mobs; savanna set disabled via Mob Removal config (hippo/lion/elephant/giraffe/rhino/zebra); ambient forest/coastal subset retained (bear, bird, butterfly, deer, duck, firefly, lizard, snail, tortoise); req. in-game verify before launch |
+| Animal Feeding Trough | 1.1.2 | Both | QoL block auto-tempts and breeds animals from a stocked trough; req. Architectury API |
 | Traveler's Titles | latest | Client | Biome title cards on entry |
 | Wearable Lanterns | latest | Both | Hold a lit lantern while equipped |
 | Camerapture | latest | Both | In-game camera; photos can be hung in frames |
