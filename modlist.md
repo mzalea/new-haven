@@ -46,11 +46,11 @@ Ocean threats should be opt-in or situational: storms, depth, monuments, caves, 
 |-----|---------|------|-------|
 | Farmer's Delight | 1.3.2 | Both | Core cooking framework |
 | Cooking for Blockheads | latest | Both | Kitchen UI for FD recipes |
-| Let's Do: Beach Party | latest | Both | Coastal foods and drinks |
-| Let's Do: Meadow | latest | Both | Seasonal foraging foods |
-| Let's Do: Vinery | latest | Both | Wine and grape farming |
+| Let's Do: Beach Party | 2.1.4 | Both | Coastal foods and drinks; Modrinth slug `lets-do-beachparty` (GyKzAh3l). req. Architectury API (already in pack) + **Curios API** (new dep — vvuO3ImH, has NeoForge 1.21.1 build 9.5.1+1.21.1) |
+| Let's Do: Meadow | 1.4.8 | Both | Seasonal foraging foods; Modrinth slug `lets-do-meadow` (ra7o6Sl7). req. Architectury API (already in pack) |
+| Let's Do: Vinery | 1.5.3 | Both | Wine and grape farming; Modrinth slug `lets-do-vinery` (1DWmBJVA). req. Architectury API (already in pack) |
 
-All Let's Do mods require **Let's Do API**.
+**Dep chain audited 2026-07-15** (`lane-03-lets-do-dep-audit`): all three cooking mods have NeoForge 1.21.1 builds and have **migrated to Architectury API** — none depend on the old **Let's Do API** (do-api, 4XJZeZbM), which is archived at MC 1.20.2 (same finding as Hearth & Timber, Lane 07). Architectury API is already in the pack (Animal Feeding Trough). Only new dep is **Curios API** (vvuO3ImH), required by Beach Party.
 
 ### World Generation
 

@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-03-lets-do-dep-audit — queued 2026-07-15 (--docs-only)
+
+- Delivers: Lane 03 Cooking & Seasons — verifies the three Let's Do cooking mods have valid NeoForge 1.21.1 builds and clears the cross-lane flag raised by the Lane 07 decor audit (Let's Do API archived at 1.20.2). **All three KEEP, no blocker.** Modrinth API (2026-07-15): Beach Party (`lets-do-beachparty`/GyKzAh3l) → 2.1.4 NeoForge 1.21.1 (2026-02-24); Meadow (`lets-do-meadow`/ra7o6Sl7) → 1.4.8 NeoForge 1.21.1 (2026-02-24); Vinery (`lets-do-vinery`/1DWmBJVA) → 1.5.3 NeoForge 1.21.1 (2026-01-28). Every one migrated to Architectury API (lhGA9TYQ, already in pack); none depends on the old Let's Do API (do-api, 4XJZeZbM, archived MC 1.20.2). One new dep: Curios API (vvuO3ImH, NeoForge 1.21.1 build 9.5.1+1.21.1), required by Beach Party only. modlist.md Cooking table version columns filled + the incorrect "All Let's Do mods require Let's Do API" line replaced with the audited dep chain; workstreams.md §03 status-board row + Scope rows + changelog + §07 flag marked resolved.
+- Verify: `python3 -c "import re, sys; print('ok')"`
+- Evidence: docs-only (modlist.md + workstreams.md + MERGE-QUEUE.md). No Java, no datapack, no runtime paths. All version strings, project IDs, and dep IDs from Modrinth API queries (2026-07-15): each mod's `/version?loaders=["neoforge"]&game_versions=["1.21.1"]` returned a build; dep `lhGA9TYQ` resolved to Architectury API, `vvuO3ImH` to Curios API; grep for `4XJZeZbM` (do-api) in all three mods' 1.21.1 version payloads = 0 hits.
+- Needs captain: none blocking. New pack dep to add at assembly if Beach Party ships: Curios API (has NeoForge 1.21.1 build). Architectury API already in pack.
+- Status: queued
+
 ### lane-07-decor-audit — queued 2026-07-15 (--docs-only)
 
 - Delivers: Lane 07 Building Atmosphere — NeoForge 1.21.1 availability pass + keep/hold/cut recommendation table for all 24 planned Lane 07 mods. modlist.md version columns filled (21 `latest` rows replaced); 3 CUT (Eating Animation Fabric-only, Wearable Lanterns no build, Invisible Item Frames no build); 3 HOLD escalated to captain (Particle Rain beta, Critters and Companions Naturalist-overlap, Trash Cans dep chain); 16 confirmed KEEP. workstreams.md §07 decisions advanced to Recommended (pending captain); status Planning → Authored (docs). Full evidence table in `notes/lane-07-decor-audit.md`.
