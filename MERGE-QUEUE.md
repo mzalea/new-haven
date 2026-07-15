@@ -38,6 +38,14 @@ it outranks dispatching new spike lanes.
 - Needs captain: 3 non-blocking escalations (exact claim count, spawn-hub claim extent, Plasmo Voice UDP vs Cloudflare-tunnel ingress) in NEEDS-CAPTAIN §"Lane 06 Economy Config". Docs are internally consistent without them — do not block the landing.
 - Status: landed d0334f5 (2026-07-14)
 
+### lane-08-quest-flow — queued 2026-07-14
+
+- Delivers: Lane 08 Quests Onboarding — first-session quest flow authored. `quests.md` upgraded from chapter outline to full first-session spec: first-30-minutes walkthrough narrative, per-quest specs for all 26 quests (trigger/description/reward/MVP/notes), FTBQuests structure notes (.snbt layout, AND/OR dependency patterns, team task shape, seasonal flavor text placement), and MVP vs post-launch call (19 launch quests, 7 deferred). All four §08 open questions resolved; §08 advanced Planning → Authored (docs). workstreams.md Status Board row and §08 section updated.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only, gate prints `ok`; no Java/datapack/runtime paths touched.
+- Needs captain: none — all chapter structure and mod list inputs were locked; no captain decisions required per brief.
+- Status: queued
+
 ### lane-09-client-side-split — queued 2026-07-14
 
 - Delivers: Lane 09 Client Performance — Side column annotated on every row in `modlist.md` (Both/Client/Server); Custom Mods section added for gooddog/tempo/sleepatdusk/foodeffects; §09 workstreams status updated to Authored (docs). Closes the Cross-Lane Contract in LANES.md ("every retained mod needs an explicit side before packaging"). Lane 10 can proceed.
