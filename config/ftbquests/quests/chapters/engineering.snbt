@@ -121,7 +121,7 @@
 				{
 					id: "00000118"
 					type: "item"
-					item: "create:steel_ingot"
+					item: "railways:steel_ingot"
 					count: 1
 				}
 			]
@@ -129,7 +129,7 @@
 				{
 					id: "00000224"
 					type: "item"
-					item: "create:steel_ingot"
+					item: "railways:steel_ingot"
 					count: 8
 				}
 			]
