@@ -44,7 +44,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import json,os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/newhaven-declutter-v1') for f in fs if f.endswith('.json')]; print('ok')"`
 - Evidence: 4 recipe JSON files + pack.mcmeta; all parse cleanly. No Java, no Java tests, no server runtime paths touched.
 - Needs captain: none blocking. Two future decisions in notes: `CreateDragonsPlus`+`create-central-kitchen` cut (pending Central Kitchen deferral confirmation) and `createrailwaysnavigator` confirmation out of shipping modset. Non-blocking for this datapack.
-- Status: queued
+- Status: landed 423f0ca (2026-07-15)
 
 ### lane-10-pack-checklist — queued 2026-07-14
 

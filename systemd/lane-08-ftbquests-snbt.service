@@ -1,0 +1,9 @@
+[Unit]
+Description=New Haven lane — 08-ftbquests-snbt — build FTBQuests chapter .snbt files from quests.md spec (Lane 08)
+
+[Service]
+Type=exec
+WorkingDirectory=/home/michael/worktrees/lane-08-ftbquests-snbt
+ExecStart=/home/michael/.npm-global/bin/claude --model claude-sonnet-4-6 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
+Restart=no
+RuntimeMaxSec=14400
