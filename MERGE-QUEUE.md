@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-05-lds-audit — queued 2026-07-15 (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10 open-question #4 (Let's Do Structures additive-vs-variant audit; new §10.4). **Verdict: additive** — inspected the mod's 1.20.1 datapack (`[Let's Do Addon] Structures`, Modrinth `lets-do-addon-structures`/`2PaVx3ow`, version `1AC2HOBz`, temp-only, not committed): all 12 `worldgen/structure_set` files are standalone `minecraft:random_spread` placements of the mod's own jigsaw structures, zero variants into vanilla pools → would take landmark-tier spacing. **But no NeoForge 1.21.1 build exists** (tops out at 1.7.2 / MC 1.20.1 forge/fabric/quilt) → escalated to NEEDS-CAPTAIN as CUT-or-defer. Updated STRUCTURES_SPEC §3.1/§4.1/§10.4, modlist.md (version + BLOCKED flag), workstreams.md §05 changelog + status-board row, NEEDS-CAPTAIN.md.
+- Verify: `python3 -c "import re, sys; print('ok')"`
+- Evidence: docs-only (4 .md files). Test gate `python3 -c "import re, sys; print('ok')"` → `ok`. No Java, no datapack authored, no runtime/worldgen paths touched. Downloaded jar/datapack inspected at a temp path only, not committed.
+- Needs captain: CUT Let's Do Structures from the launch set vs defer pending a future 1.21.1 port (NEEDS-CAPTAIN §lane-05-lds-audit). Non-blocking — the spacing config pass is unblocked either way.
+- Status: queued
+
 ### lane-08-ftbquests-snbt — queued 2026-07-15
 
 - Delivers: Lane 08 Quests Onboarding — FTBQuests .snbt chapter files built. `config/ftbquests/quests/chapters/` created with 5 chapter files: `fishing.snbt` (7 quests, 6 MVP), `ocean.snbt` (7 quests, 6 MVP), `cooking_growing.snbt` (7 quests, 3 MVP), `engineering.snbt` (7 quests, 5 MVP), `server_quests.snbt` (5 quests, 2 MVP). 33 total quests (22 MVP + 11 post-launch stubs). Cross-chapter AND dependencies wired. Post-launch stubs use `{type: "checkmark"}` task. `team_data_only: true` on server team quests. workstreams.md §08 status advanced Authored (docs) → Built (data).
