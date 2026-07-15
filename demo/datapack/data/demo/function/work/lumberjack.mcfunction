@@ -1,2 +1,2 @@
-hearthfolk work @e[tag=demo_lumberjack,limit=1]
-tellraw @p {"text":"[demo] Lumberjack: walk to the grove, fell, haul a log home","color":"green"}
+time set 3000
+tellraw @p {"text":"[demo] MORNING set -> Lumberjack walks to the DT grove, fells an oak, hauls a log home (tick-driven, watch ~10-20s)","color":"green"}

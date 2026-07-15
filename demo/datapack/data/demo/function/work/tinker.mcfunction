@@ -1,2 +1,2 @@
-hearthfolk work @e[tag=demo_tinker,limit=1]
-tellraw @p {"text":"[demo] Tinker: anvil clang beat (carries far)","color":"green"}
+time set 3000
+tellraw @p {"text":"[demo] MORNING set -> Tinker works the anvil (clang carries far). Tick-driven, watch ~10-20s","color":"green"}

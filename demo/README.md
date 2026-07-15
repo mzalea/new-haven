@@ -119,9 +119,14 @@ villagers, dogs, and the herd cows). Tear down the server with
 
 - Flat world, surface grass at y=63; the scene is built on y=64. Creative + flight,
   `keepInventory`, mob spawning off (summoned demo mobs are persistent).
-- **Lumberjack felling:** the grove is vanilla oak, so Lumberjack shows the walk-out +
-  job-site beat. Real Dynamic Trees felling needs a DT tree in the grove (see the
-  stage script if you want to swap one in).
+- **Roles run two ways.** Farmer/Fisher/Shepherd/Butcher have force commands
+  (`demo:work/*` fires an instant beat). Lumberjack/Herbalist/Tinker/Cartographer are
+  driven by per-tick drivers gated on the day band — their `demo:work/*` sets the clock
+  to MORNING and they perform over the next ~10-20s. `demo:work` does both at once.
+- **Lumberjack felling is real Dynamic Trees.** The grove is three genuine DT oaks
+  (rooted `settree` trees with the trunk base thickened to a mature radius), so the
+  Lumberjack detects a fellable DT trunk and runs its real DT fell path — walks out,
+  fells an oak, hauls the log home — not a vanilla stand-in.
 - The mod set is the confirmed-core pack (109 jars) plus the two custom jars — the same
   set that boots clean for pack-boot — so every companion-dependent behavior (Farmer's
   Delight dishes, Aquaculture catch, Serene Seasons, Better Days) is present.

@@ -62,12 +62,43 @@ setblock -12 64 15 minecraft:red_bed[facing=south,part=head]
 setblock -12 65 9 minecraft:oak_sign{front_text:{messages:['{"text":"SHEPHERD"}','{"text":"demo:work/shepherd"}','{"text":""}','{"text":""}']}}
 # --- Lumberjack (W) ---
 setblock -17 64 0 minecraft:fletching_table
-fill -24 64 -1 -24 68 -1 minecraft:oak_log
-fill -25 68 -2 -23 70 0 minecraft:oak_leaves
-fill -22 64 -1 -22 68 -1 minecraft:oak_log
-fill -23 68 -2 -21 70 0 minecraft:oak_leaves
-fill -20 64 -1 -20 68 -1 minecraft:oak_log
-fill -21 68 -2 -19 70 0 minecraft:oak_leaves
+# Real Dynamic Trees grove: settree makes a rooted tree (root + canopy persist,
+# no orphan-cull), then the trunk base is thickened to radius 5 so the Lumberjack
+# detects it as a mature, fellable trunk (DynamicTrees.MATURE_RADIUS). fertility 0
+# stops DT from re-normalising the thickened trunk. Re-runnable.
+dt settree -24 64 -1 dynamictrees:oak
+dt fertility -24 64 -1 15
+dt growpulse -24 64 -1 50
+dt growpulse -24 64 -1 50
+dt growpulse -24 64 -1 50
+dt growpulse -24 64 -1 50
+dt growpulse -24 64 -1 50
+dt growpulse -24 64 -1 50
+setblock -24 65 -1 dynamictrees:oak_branch[radius=5]
+setblock -24 66 -1 dynamictrees:oak_branch[radius=4]
+dt fertility -24 64 -1 0
+dt settree -28 64 -2 dynamictrees:oak
+dt fertility -28 64 -2 15
+dt growpulse -28 64 -2 50
+dt growpulse -28 64 -2 50
+dt growpulse -28 64 -2 50
+dt growpulse -28 64 -2 50
+dt growpulse -28 64 -2 50
+dt growpulse -28 64 -2 50
+setblock -28 65 -2 dynamictrees:oak_branch[radius=5]
+setblock -28 66 -2 dynamictrees:oak_branch[radius=4]
+dt fertility -28 64 -2 0
+dt settree -25 64 -6 dynamictrees:oak
+dt fertility -25 64 -6 15
+dt growpulse -25 64 -6 50
+dt growpulse -25 64 -6 50
+dt growpulse -25 64 -6 50
+dt growpulse -25 64 -6 50
+dt growpulse -25 64 -6 50
+dt growpulse -25 64 -6 50
+setblock -25 65 -6 dynamictrees:oak_branch[radius=5]
+setblock -25 66 -6 dynamictrees:oak_branch[radius=4]
+dt fertility -25 64 -6 0
 summon minecraft:villager -16 64 0 {Tags:["demo","demo_lumberjack"],PersistenceRequired:1b,VillagerData:{profession:"minecraft:fletcher",level:5,type:"minecraft:plains"},CustomName:'{"text":"demo_lumberjack"}',CustomNameVisible:1b}
 setblock -16 64 -3 minecraft:red_bed[facing=north,part=foot]
 setblock -16 64 -4 minecraft:red_bed[facing=north,part=head]
