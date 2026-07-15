@@ -1,6 +1,7 @@
 # Workstreams
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-07-14: Lane 08 Quests Onboarding — first-session quest flow **authored** (`lane-08-quest-flow`, --docs-only). `quests.md` upgraded from chapter headings to a complete first-session spec: (1) first-30-minutes walkthrough narrative (spawn → dock → first cast → cook → market loop — design requirements for Lane 10 spawn setup listed explicitly); (2) per-quest specs for all 26 quests across Fishing, Ocean, Cooking & Growing, Engineering, and Server Quests — each with trigger/prerequisite, one-line flavor+directive description, suggested reward, MVP flag, and cross-lane notes; (3) FTBQuests structure notes — chapter file layout (`fishing.snbt`, `ocean.snbt`, `cooking_growing.snbt`, `engineering.snbt`, `server_quests.snbt`), AND vs OR dependency patterns (tag-based task OR via `#newhaven:chef_fish`, AND via dependency list, workaround for quest-dependency OR), team/shared-progress task shape, and seasonal flavor text placement (subtitle + &e description line, no visibility_condition gates); (4) MVP vs post-launch call: **19 MVP quests** ship at launch (all Fishing except Spring Run, all Ocean except The Deep Catalog, Break Ground + The Cooking Pot + Sea to Plate, all Engineering except Full Steam Ahead + The Network, Harvest Feast + Full Catalog) — **7 post-launch quests** deferred (seasonal arc, Steam 'n' Rails route gate, two-settlement requirement, final-seed-dependent exploration). Open decisions answered: smallest useful launch quest book = 19 quests; reward philosophy = helpful without warping (never best-in-slot, always earnable); seasonal automation = flavor text only at launch (no FTBQuests visibility_condition). Cross-lane flags propagated: Sea to Plate (TABLE_SPEC §5 demand engine, Hearthfolk butcher moment), Harvest Feast (TABLE_SPEC §4.3 feast mechanic), The Deep Catalog (Lane 01 + Lane 05 stub until final seed + structure configs lock). Status advances Planning → Authored (docs).
 > 2026-07-14: Lane 06 Multiplayer Economy — config-defaults pass **authored** (`lane-06-economy-config`, --docs-only). §06 advanced Planning → Authored (docs). Wrote the mod | setting | recommended value | rationale table into [config.md](config.md) §"Multiplayer economy (Lane 06)" — the deliverable the brief named "CONFIG.md", placed in config.md to avoid a case-colliding second config file and keep Lane 10 reading one assembly-directives doc. All four §06 open questions resolved: **claims** — OPAC `maxPlayerClaims` 144 chunks/player (exact →captain), `maxPlayerClaimForceloads` 0 (Create Power Loader owns chunk-loading, config.md §Engineering), `partyOwnedClaims` true (change from upstream false), `claimBonusPerPartyMember` 100; **teams** — FTB Teams formable day-one, shared FTBQuests progression on (default), invite-only parties; **shops** — Hearthfolk villager trade open day-one with no permission node (corrects the brief's premise: v1 has no player-run stand — parked on the Farmer's Market branch, VILLAGE_MOD_IDEA §6 — so no "shop open" node exists; deferred stands gate on OPAC claim + `ShopClaim` owner); **voice** — Plasmo Voice included-not-required, Side = Both (client mod needed to hear/speak, not server-only; modlist already Both, no change); **spawn** — vanilla `spawn-protection = 0` replaced by an OPAC server claim over the market/spawn hub. OPAC defaults read from the mod's `ServerConfig.java`. Three genuinely-captain numbers escalated to NEEDS-CAPTAIN §"Lane 06 Economy Config": exact per-player claim count, spawn/hub server-claim extent (market square unbuilt), and **Plasmo Voice UDP vs the ship's Cloudflare-tunnel-only / zero-port-forward ingress** (voice smoke can't pass until resolved). No Java, no datapack, no runtime paths touched. Queued in MERGE-QUEUE. Next: captain rulings on the three escalations, then Lane 10 packaging.
 >
 > 2026-07-13: Lane 05 Structures & Loot — Sweety's Archaeology dig-table overrides **shipped** (`lane-05-sweety-override`, data-only). Closes the STRUCTURES_SPEC §9.3 keep-with-datapack call from the 2026-07-13 audit (`notes/lane-05-sweety-archaeology-audit.md`). Extracted the 4 originals from `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar` (Modrinth `Lwr07rKF`/`5gCrslwf`) and wrote same-path full-replacement overrides under `datapacks/newhaven-loot-firewall-v1/data/sweety_archaeology/loot_table/archaeology/` (`abandoned_mineshaft`, `desert_post`, `ritual_site`, `spruce_house`; `"type": "minecraft:block"`, `"replace": true` per pool). Stripped every UNSAFE entry from the audit's unsafe-drop summary — 11 from mineshaft (miner_brew, raw_iron/copper/gold, raw_iron/gold_block, iron_ingot, gold_ingot, coal, glow_berries, iron_pickaxe), 9 from desert_post (emerald, diamond, gold_ingot/nugget, golden_chestplate, iron_sword, iron/golden/diamond_horse_armor), 3 from ritual_site (emerald, amethyst_shard, ancient_berries), 5 from spruce_house (raw_gold, raw_gold_block, gold_ingot/nugget, iron_ingot) — while preserving all SAFE entries at original weights (pottery sherds, discs, mod trinkets/tools/idols, decor, low-value filler; borderline `minecart`/`bucket`/`rail`/`potion`/`dune_armor_trim_smithing_template` kept per audit). No re-weighting; thin pools left as-is. `prehistoric_remains.json` already clean → no override. No Java. All JSON parse-validated. Queued in MERGE-QUEUE. Next: captain: ocean-structure spacing §9.2 numbers.
@@ -74,7 +75,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 05 Structures & Loot | Planning | ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) | spacing config pass + firewall modifier lane (§10.2 resolved); §10.3 resolved (Lootr copies curated post-GLM loot); §10.5 resolved 2026-07-13 (Alex's Caves audit — firewall-clean, density §4.3 mod-default; currency-cap override shipped 2026-07-13, `lane-05-alexcaves-currency-override`) |
 | 06 Multiplayer Economy | Authored (docs) | 3 captain calls in NEEDS-CAPTAIN (claim count, spawn-hub extent, Plasmo Voice UDP) | config defaults in [config.md](config.md) §"Multiplayer economy (Lane 06)" |
 | 07 Building Atmosphere | Planning | decor bloat vs vibe | palette + client split; sleep-at-dusk micro-mod built (`sleepatdusk/`, queued) — captain on/off + kind set |
-| 08 Quests Onboarding | Planning | launch MVP quest book | first-session flow |
+| 08 Quests Onboarding | Authored (docs) | FTBQuests .snbt build (Lane 10 input) | 19 MVP quests + 7 post-launch; first-session walkthrough + chapter specs in quests.md |
 | 09 Client Performance | Authored (docs) | Side column complete in modlist.md; Lane 10 can package | settings profile |
 | 10 Server Packaging | Planning | reproducible install | pack + launch checklist |
 | 11 Survival Pressure | Testing | which candidates survive a cozy-gate feel pass | captain play-pass against SURVIVAL_SPEC §6 test cards |
@@ -702,7 +703,7 @@ no-op-verified headless — no Naturalist in the test env).
 
 ## 08 Quests Onboarding
 
-Status: Planning
+Status: Authored (docs)
 
 Goal: Nothing is force-ordered. Quests suggest paths and shared milestones.
 
@@ -711,51 +712,55 @@ Goal: Nothing is force-ordered. Quests suggest paths and shared milestones.
 | Item | State | Notes |
 |------|-------|-------|
 | FTB Quests | Planned | core quest framework |
-| ExtraQuests | Planned | extra task/reward types |
-| Intro chapter | Planned | first-session orientation |
-| Fishing chapter | Planned | year-round anchor |
-| Ocean chapter | Planned | sail and dive branch |
-| Cooking chapter | Planned | seasonal food loop |
-| Engineering chapter | Planned | Create as infrastructure |
-| Server quests | Planned | shared milestones |
-| Spawn signs / welcome flow | Planned | built-once onboarding |
+| ExtraQuests | Planned | extra task/reward types for per-species tracking (The Full Catalog) |
+| Fishing chapter | Authored (docs) | 7 quests, 6 MVP; see quests.md |
+| Ocean chapter | Authored (docs) | 7 quests, 6 MVP; The Deep Catalog is post-launch stub |
+| Cooking & Growing chapter | Authored (docs) | 7 quests, 3 MVP; seasonal arc is post-launch |
+| Engineering chapter | Authored (docs) | 7 quests, 5 MVP; Full Steam Ahead + The Network post-launch |
+| Server quests | Authored (docs) | 5 quests, 2 MVP; all 5 stub-visible at launch |
+| Spawn signs / welcome flow | Planned | Lane 10 setup; requirements listed in quests.md §First-Session Walkthrough |
 
 ### Questions
 
-- What is the smallest useful launch quest book?
-- Which rewards are helpful without warping progression?
-- Which seasonal prompts can be automated later?
-- How much onboarding should be signs vs quests?
+- ~~What is the smallest useful launch quest book?~~ **Resolved** (quests.md §Minimal Launch Set): 19 MVP quests across 5 chapters; 7 post-launch quests deferred on season cycle, route gate, or settlement existence.
+- ~~Which rewards are helpful without warping progression?~~ **Resolved** (quests.md per-quest Reward column): helpful starter items, never best-in-slot; emerald rewards teach the Hearthfolk economy loop; signature dish rewards demonstrate the TABLE_SPEC buff-food layer.
+- ~~Which seasonal prompts can be automated later?~~ **Resolved** (quests.md §FTBQuests Structure Notes): seasonal flavor lives in `subtitle` + `&e` description prefix only; no FTBQuests `visibility_condition` gates. Post-launch seasonal quests (Spring Run, Spring Planting, Summer Harvest, Autumn Stores, Winter Table, Winter's Bounty) are available year-round with season as narrative context.
+- How much onboarding should be signs vs quests? **Partially resolved**: spawn signs point to dock, market, quest book only — three directions, nothing else. Quest book auto-opens on first join (`open_book_on_new_player: true`). The quest text carries the onboarding weight; signs are orientation only.
 
 ### Decisions
 
 | Decision | State | Reason |
 |----------|-------|--------|
-| Launch quest MVP | Open | Must be useful, not exhaustive |
-| Reward philosophy | Open | Avoid forcing progression |
-| Seasonal automation | Open | Nice to have after core launch |
+| Launch quest MVP | Decided (quests.md) | 19 quests: all Fishing except Spring Run, all Ocean except The Deep Catalog, Break Ground + The Cooking Pot + Sea to Plate, all Engineering except Full Steam Ahead + The Network, Harvest Feast + Full Catalog |
+| Reward philosophy | Decided (quests.md) | Helpful starter items and economy introductions, never best-in-slot; emerald rewards teach Hearthfolk loop; signature dish rewards demonstrate buff-food layer |
+| Seasonal automation | Decided | Flavor text only (subtitle + description prefix); no FTBQuests visibility_condition; post-launch seasonal quests are available year-round |
+| FTBQuests chapter structure | Decided (quests.md) | 5 .snbt files, one per chapter; auto-open on first join; team/shared progress for server quests only |
 
 ### Config Needed
 
-- FTB Quests files.
-- Team/shared progress behavior.
-- Reward tables if used.
+- FTBQuests `.snbt` chapter files — build step (quests.md is the design input).
+- `open_book_on_new_player: true` in `ftbquests-common.toml`.
+- `team_data_only: true` on server quest entries.
+- Spawn area setup (Lane 10): fishing dock with open-sky water, Small Ships cog or boat at dock, Hearthfolk market villager, cooking pot in market building, spawn chest with rod + hook + food + quest book link.
 
 ### Smoke Test
 
 - New player understands New Haven in 10 minutes.
-- Quest book points outward without assigning roles.
-- At least one shared server goal exists at launch.
-- Quest progression works with teams.
+- Quest book opens automatically on first join; Fishing is the default chapter view.
+- Quest book points outward without assigning roles — no quest requires a specific playstyle.
+- At least one shared server goal is visible at launch (The Harvest Feast, The Full Catalog).
+- Quest progression works with FTB Teams shared progress.
+- Seasonal quests are visible year-round; flavor text marks the intended season.
 
 ### Quest Notes
 
-- Use `quests.md` as chapter outline.
-- Keep season tags as flavor unless automation is proven.
+- Design input is now `quests.md`; the chapter outline is replaced by the full first-session spec.
+- Season tags remain flavor only — confirmed no FTBQuests gate on season state.
 
 ### Notes
 
 - Quests are guidance, not gates.
+- Next: FTBQuests .snbt build (Lane 10 packaging input). The Deep Catalog and The Deep Charter are stubs until Lane 01 final seed + Lane 05 structure spacing lock.
 
 ## 09 Client Performance
 
