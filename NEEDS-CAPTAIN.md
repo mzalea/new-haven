@@ -153,3 +153,22 @@ captain calls — recommendations are given but not committed as final.
   fails gracefully" smoke test cannot pass. **Ruling needed:** stand up a dedicated
   relay host/port for Plasmo Voice (outside the tunnel), accept voice as LAN-only, or
   cut Plasmo Voice from the launch set. This is an infra decision, not a mod-config one.
+
+# Needs captain — lane-05-rs-loot-override
+
+## Deferred Repurposed Structures loot tables (frequency-data call)
+
+The RS netherite/ancient-debris overrides shipped (STRUCTURES_SPEC §10.6, 6 tables
+stripped). Three RS tables were **left untouched by directive**, pending structure
+frequency data before deciding whether to cap:
+
+- **Priority 1 — `bastion/underground/treasure.json`** (diamond gear). RS bastion
+  variant treasure. Diamond-gear faucet; whether it needs a currency/prestige cap
+  depends on how often RS bastions generate under the §4 spacing pass. **Not modified.**
+- **`mushroom_house.json`** (emerald). Emerald leakage vs the Hearthfolk earn-by-selling
+  loop (§5.2 #2), but structure frequency unknown. **Not modified.**
+- **`ocean_house.json`** (emerald). Same as above. **Not modified.**
+
+**Ask:** once RS structure spacing / frequency is locked (chains to §9.2 ocean-structure
+numbers), decide whether each of the three needs a same-path override. If yes, it's the
+same mechanical treatment as the shipped six — one file each, no Java.

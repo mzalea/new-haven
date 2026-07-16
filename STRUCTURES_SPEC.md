@@ -78,7 +78,7 @@ keep/cut/number calls are escalated in §9 (NEEDS-CAPTAIN) rather than guessed.
 |-----|------|--------|-------------------|
 | Towns & Towers | **Keep** | Variants into existing village/outpost pools | Leave full (variety only) |
 | Villages & Pillages | **Keep** | Village/pillager variants into existing pools | Leave full (variety only) |
-| Repurposed Structures | **Keep (split)** | Biome variants are free variety; standalone extras stack on vanilla | Variants full; **thin/disable redundant standalone extras** in RS config (config.md how-#2) |
+| Repurposed Structures | **Keep (split)** | Biome variants are free variety; standalone extras stack on vanilla. Loot audited (2026-07-16): no rare-fish/prestige leakage; netherite/ancient-debris faucets in 6 Nether tables → **overrides shipped** (§10.6), diamond/emerald tables deferred (NEEDS-CAPTAIN). | Variants full; **thin/disable redundant standalone extras** in RS config (config.md how-#2) |
 | Tidal Towns | **Keep, turn down** | Additive ocean villages — new spawns on top of vanilla | Landmark-tier spacing (§4.1) |
 | Ribbits | **Keep, turn down** | Additive swamp settlements — new spawns | Landmark-tier spacing (§4.1); on-theme (frog-villager coastal-wetland fit) |
 | Let's Do Structures | **Blocked — CUT/defer (captain)** | Audited additive (all 12 sets standalone `random_spread`, §10.4) → would take landmark spacing, **but no NeoForge 1.21.1 build exists** (tops out at MC 1.20.1 forge/fabric/quilt) → can't ship as-is | Additive → landmark-tier spacing **if** ported; else no entry (nothing to space). Resolved 2026-07-15 (§10.4) |
@@ -535,3 +535,30 @@ closed. The optional secondary faucets (`underground_cabin` diamond w2, the two
 `deep_one_*_barter` diamond/raw_gold entries) are minor and left for the captain — one
 file, one fix. Same posture as the Sweety's override lane: same-path, no Java, nothing
 touching the tag firewall.
+
+### 10.6 resolved — Repurposed Structures netherite/debris overrides shipped (§5.2 #2 currency/prestige cap)
+
+**Decision: strip netherite ingot, netherite scrap, and ancient debris from the 6 RS
+Nether-loot tables the audit flagged. Same-path datapack overrides, no Java, no GLM.**
+The Repurposed Structures loot audit (2026-07-16) found no rare-fish / prestige cooking
+ingredient leakage from RS, but flagged netherite/ancient-debris faucets in 6 tables
+(Nether city, three Nether-shipwreck treasure tables, both weaponsmith villages) — clear
+economy-breaking drops under §5.2 #2. Shipped
+(lane-05-rs-loot-override, 2026-07-16) as full-replacement same-path overrides under
+`datapacks/newhaven-loot-firewall-v1/data/repurposed_structures/loot_table/chests/`, each
+with `"replace": true` at pool level, striking only the named items and re-weighting
+nothing:
+
+- `cities/nether.json` — dropped `netherite_scrap` (×2 pools) + `netherite_ingot` (×2); gold/XP/flavor kept.
+- `shipwrecks/crimson/treasure.json` — dropped `netherite_ingot` + `netherite_scrap` + `ancient_debris` (×2); iron/gold/XP kept.
+- `shipwrecks/warped/treasure.json` — same treatment.
+- `shipwrecks/nether_bricks/treasure.json` — dropped `ancient_debris` + `netherite_scrap` + `netherite_ingot`; rest kept.
+- `villages/crimson_weaponsmith.json` — dropped `netherite_scrap` + `netherite_ingot`; diamonds (frequency-unknown, soft cap deferred), gold/iron/tools kept.
+- `villages/warped_weaponsmith.json` — same treatment.
+
+19 entries removed total; all 6 outputs parse-clean; zero residual `netherite`/`ancient_debris`
+across the RS override tree.
+
+**Deferred (captain frequency call, see NEEDS-CAPTAIN.md):** RS Priority-1 diamond-gear
+tables (`bastion/underground/treasure.json`) and the emerald tables
+(`mushroom_house.json`, `ocean_house.json`) — all held pending structure-frequency data.
