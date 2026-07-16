@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "oceansdelight:fugu_slice"
+    },
+    {
+      "item": "oceansdelight:fugu_slice"
+    },
+    {
+      "item": "farmersdelight:cooked_rice"
+    },
+    {
+      "tag": "newhaven:reef_fish"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "oceansdelight:fugu_roll"
+  }
+}

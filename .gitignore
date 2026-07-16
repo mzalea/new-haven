@@ -22,3 +22,17 @@ preview-shots/worldgen-phase-1/finalists/climate-424/
 preview-shots/worldgen-phase-1/finalists/40k/
 preview-shots/worldgen-phase-1/finalists/80k/
 preview-shots/worldgen-phase-1/finalists/seed-center-locks.json
+/.lane-brief.md
+# Lane 10 pack-boot: assembled jars, world data, and quarantined jars are
+# local boot artifacts, never committed. The note + compose ARE tracked.
+server/pack/mods/
+server/pack/data/
+server/pack/quarantine/
+# Lane 10 candidates: same rule for the candidate overlay boot artifacts.
+server/pack-candidates/mods/
+server/pack-candidates/data/
+server/pack-candidates/quarantine/
+# Lane 02 aquaculture-smoke: throwaway boot artifacts + hardlinked single jar.
+# The compose + datapack ARE tracked; the world/mods dirs are not.
+server/aquaculture-smoke/
+server/create-smoke/

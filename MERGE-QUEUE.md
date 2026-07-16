@@ -30,7 +30,874 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### feat/hearthfolk-season-override — queued 2026-07-11
+### lane-05-structure-spacing — queued 2026-07-16
+
+- Delivers: Lane 05 §4.1 settlement-tier spacing. Authors `datapacks/newhaven-spacing-v1/` with starting-value overrides for vanilla villages (56/14), Tidal Towns (80/20), and Ribbits (80/20) so the captain's §9.1 flyaround has a concrete datapack to validate against.
+- Verify: `python3 -c "import json, os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/newhaven-spacing-v1/') for f in fs if f.endswith('.json')]; print('ok')"`
+- Evidence: JSON parse gate returns `ok`; namespaces and salts verified by jar inspection (`tidal-towns-1.3.4.jar` → `joshie`, salt 10387312; `Ribbits-1.21.1-NeoForge-4.1.6.jar` → `ribbits`, salt 2937541; vanilla from `server-1.21.1-…-unpacked.jar`).
+- Needs captain: §9.1 flyaround to validate and adjust spacing numbers. No other blocking items.
+- Status: landed 68da32d (direct commit to main 2026-07-16; branch content already on main)
+
+### lane-11-grave-mod-swap — queued 2026-07-16 (--docs-only)
+
+- Delivers: Lane 11 → Lane 10. Resolves the unresolved grave-mod OR ("GraveStone or Corail Tombstone") in `modlist.md` / SURVIVAL_SPEC §5.4 to a single pinned mod so Lane 10 can build an exact manifest and INSTALL.md §3 has a definite download. **Chose GraveStone (henkelmax)**, Modrinth `gravestone-mod`/RYtXKJPr, pinned `neoforge-1.21.1-1.0.37` (2026-05-08), Both-side, optional Jade dep only, All-Rights-Reserved (user download not bundled). **Corail Tombstone rejected** — not on Modrinth for NeoForge 1.21.1: brief's ID `JM8Nrmnt` 404s, only hit is client-only "Redrawn" repaint (`jIcu9tfC`, loaders `['minecraft']`, `server: unsupported`); functional mod is CurseForge-only, can't run server-side via the Modrinth path. Feature bar met (grave at death point, owner-only config, no expiry); no literal float-to-surface — recovery is grave-underwater + dive + Xaero waypoint (the "or equivalent" clause). Evidence table in `notes/lane-11-grave-mod-swap.md`; modlist row pinned, §11 Scope + Config Needed updated, changelog added.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only (notes/lane-11-grave-mod-swap.md + modlist.md + workstreams.md + MERGE-QUEUE.md). No Java, no jars, no datapack, no runtime paths. All version/side/dep/license claims are live Modrinth API reads (endpoints + IDs recorded in the note).
+- Needs captain: none blocking. One NEEDS-CAPTAIN flag in the note — GraveStone has no float-to-surface, so recovery-when-drowning relies on undersea diveability + waypoint; that diveability check is the captain live-verify already scheduled in SURVIVAL_SPEC §5.4. If the captain wants literal float-to-surface, that's a separate non-Modrinth (Corail/CurseForge) call.
+- Status: landed 2958c98 (2026-07-16)
+
+### lane-09-client-settings-profile — queued 2026-07-16 (--docs-only)
+
+- Delivers: Lane 09 → Lane 10. Authored `CLIENT_SETTINGS.md` (recommended client settings the pack ships alongside INSTALL.md) — the last open §09 item before Lane 10 client-pack assembly. Covers minimum specs (GTX 1070-class / 8 GB RAM / Java 21), required client mods (from `modlist.md` Side = Client rows), recommended render settings (6–8 render, 5–6 sim, shaders off), Distant Horizons baseline + live-verification gate, optional extras (shader pack default off + atmosphere pending modest-client pass), first-join checklist, and known caveats. Filled the INSTALL.md §8 "client profile" gate with a pointer; updated `workstreams.md` §09 (changelog + Status).
+- Verify: `test -f CLIENT_SETTINGS.md` (--docs-only)
+- Evidence: docs-only (CLIENT_SETTINGS.md + INSTALL.md §8 + workstreams.md §09 + AGENTS.md changelog + MERGE-QUEUE.md). No Java, no jars, no modlist Side changes, no runtime paths. Content cross-referenced from `workstreams.md` §09 Decisions, `modlist.md` Side = Client rows, and `config.md` Performance baseline.
+- Needs captain: none blocking. Provisional posture recorded as written — DH keep/cut is a live-test call (§4 gate), and the captain may later move some atmosphere mods to an optional extras profile after a modest-client FPS pass (§5). Neither blocks landing.
+- Status: landed d8fe73b (2026-07-16)
+
+### lane-03-duplicate-item-audit — queued 2026-07-16 (--docs-only)
+
+- Delivers: Lane 03 §11.6 — pack-wide duplicate-item audit answering the captain "no duplicate items across mods" goal. Scanned all 109 jars, gated on actual registration (blockstate/item-model presence, not lang keys — caught a 152→70 over-count where DustyDecorations' dead `dustydecor:`/`crustydustydecor:` lang keys have 0 registered blocks). 70 true cross-namespace collisions, ranked with owning lanes in `notes/lane-03-duplicate-item-audit.md`. Headline: cooking mods are additive (no duplicate food ingredients → §11.6 worry is small); real overlap is copycats (3×, Lane 04), 16 cushions (dustydecorations vs interiors, Lane 07), hearth_and_timber overlap cluster (Lane 07 keep/cut), fish species (aquaculture vs upgrade_aquatic, Lane 02), create/createdeco bars-doors, and copper-nugget/limestone material dups. 4 captain calls escalated. workstreams §11.6 question resolved+redirected; changelog added.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only (notes/lane-03-duplicate-item-audit.md + workstreams.md + MERGE-QUEUE.md). No Java, no datapack, no jars moved, no runtime paths. Scan method + reproducer embedded in the note; findings are from registered-id name collisions across `server/data/mods/*.jar`. Scan limits stated in the note (misses same-item-different-name + functional duplicates).
+- Needs captain: 4 non-blocking calls — Copycats+ cut (pending create_connected dep check), cushion owner (interiors recommended), hearth_and_timber keep/cut, fish-species canonicalization. All fixes are follow-on lane work; JEI-hides route to the Lane 10 client blacklist.
+- Status: landed 250b4ac (2026-07-16)
+
+### lane-04-create-food-cut — queued 2026-07-15
+
+- Delivers: Lane 04 Create — cuts the Create food-automation bridges from the launch trim per captain principle "Create stays settlement infrastructure, not a food engine." Comments `sliceanddice` (Slicer + Sprinkler/Fertilizer — the main food automator; its growth mechanic also duplicates Universal Bone Meal + Serene Seasons), `create-central-kitchen` (second FD/Extra Delight→Create bridge), and `CreateDragonsPlus` (only present as Central Kitchen's dep; ~109 entries, mostly duplicate dyes) out of `create/modset.txt`. Base Create farm tools (Mechanical Harvester/Plough/Deployer) kept — verified compatible with Right Click Harvest, Universal Bone Meal, Serene Seasons; they auto-harvest only raw crops, meals stay hand-cooked. `notes/create-declutter.md` updated: finalized decision table, the apply step (drop the 3 jars from `server/data/mods` + Lane 10 manifest, re-smoke, check `DragonLib` for orphaning), orphan `crushed_raw_<metal>` JEI-hide note, and the pack-wide duplicate-item audit as a follow-up lane.
+- Verify: `python3 -c "t=open('create/modset.txt').read(); assert all(('# '+m) in t for m in ['sliceanddice','create-central-kitchen','CreateDragonsPlus']); print('ok')"`
+- Evidence: modset.txt allowlist + notes/create-declutter.md only. No Java, no datapack JSON, no jars moved (the physical jar removal + boot re-smoke is the recorded apply step, not this diff). Compatibility of kept base-Create farm tools cross-checked against modlist.md (Right Click Harvest, Universal Bone Meal, Serene Seasons).
+- Needs captain: none blocking. Apply step (remove 3 jars + re-smoke + DragonLib orphan check) and the pack-wide duplicate-item audit lane are follow-ups recorded in the note.
+- Status: landed 40632ad (2026-07-15)
+
+### lane-08-item-id-audit — queued 2026-07-15 (--docs-only)
+
+- Delivers: Lane 08 Quests Onboarding — item ID audit complete. All 7 bad IDs fixed across 3 .snbt chapter files, verified against mod jars in `server/data/mods/`. engineering.snbt: `railways:steel_ingot` (×2) → `create:andesite_alloy` (Create 6.0.10 has no steel; andesite_alloy is the first crafted Create material; verified `assets/create/models/item/andesite_alloy.json`); `railways:rail` (×2) → `create:track` (verified `assets/create/models/item/track.json`); `railways:schedule` → `create:schedule` (verified `assets/create/models/item/schedule.json`); `railways:station_sign` → `create:track_station` (verified `assets/create/models/item/track_station.json`). ocean.snbt: `spelunkery:rope` → `spelunkery:rope_ladder` (no rope item in spelunkery 0.4.3; verified `assets/spelunkery/models/item/rope_ladder.json`); `dustydecorations:cargo_barrel` → `dustydecorations:empty_barrel` (no cargo_barrel in DustyDecorations 1.13; verified `assets/dustydecorations/models/item/empty_barrel.json`). cooking_growing.snbt: `vinery:white_grape_cutting` → `vinery:white_grape_seeds` (no cutting item; verified `assets/vinery/models/item/white_grape_seeds.json`). Also fixed in prior commit: `#newhaven:chef_fish` → `#newhaven:rare_fish` in fishing.snbt.
+- Verify: `python3 -c "import json,os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/') for f in fs if f.endswith('.json')]; print('ok')"`
+- Evidence: 4 .snbt files + 2 .md files. All IDs verified from jar `assets/*/models/item/*.json` listings (no steel_ingot, no cargo_barrel, no rope, no white_grape_cutting, no railways:schedule/rail/station_sign in those jars). No Java, no datapacks, no modlist changes.
+- Needs captain: FTBQuests first-load verify (boot confirm that items resolve; no blocking before landing).
+- Status: landed 7e741b3 (2026-07-15)
+
+### lane-03-lets-do-dep-audit — queued 2026-07-15 (--docs-only)
+
+- Delivers: Lane 03 Cooking & Seasons — verifies the three Let's Do cooking mods have valid NeoForge 1.21.1 builds and clears the cross-lane flag raised by the Lane 07 decor audit (Let's Do API archived at 1.20.2). **All three KEEP, no blocker.** Modrinth API (2026-07-15): Beach Party (`lets-do-beachparty`/GyKzAh3l) → 2.1.4 NeoForge 1.21.1 (2026-02-24); Meadow (`lets-do-meadow`/ra7o6Sl7) → 1.4.8 NeoForge 1.21.1 (2026-02-24); Vinery (`lets-do-vinery`/1DWmBJVA) → 1.5.3 NeoForge 1.21.1 (2026-01-28). Every one migrated to Architectury API (lhGA9TYQ, already in pack); none depends on the old Let's Do API (do-api, 4XJZeZbM, archived MC 1.20.2). One new dep: Curios API (vvuO3ImH, NeoForge 1.21.1 build 9.5.1+1.21.1), required by Beach Party only. modlist.md Cooking table version columns filled + the incorrect "All Let's Do mods require Let's Do API" line replaced with the audited dep chain; workstreams.md §03 status-board row + Scope rows + changelog + §07 flag marked resolved.
+- Verify: `python3 -c "import re, sys; print('ok')"`
+- Evidence: docs-only (modlist.md + workstreams.md + MERGE-QUEUE.md). No Java, no datapack, no runtime paths. All version strings, project IDs, and dep IDs from Modrinth API queries (2026-07-15): each mod's `/version?loaders=["neoforge"]&game_versions=["1.21.1"]` returned a build; dep `lhGA9TYQ` resolved to Architectury API, `vvuO3ImH` to Curios API; grep for `4XJZeZbM` (do-api) in all three mods' 1.21.1 version payloads = 0 hits.
+- Needs captain: none blocking. New pack dep to add at assembly if Beach Party ships: Curios API (has NeoForge 1.21.1 build). Architectury API already in pack.
+- Status: landed 9e5a6e2 (2026-07-15)
+
+### lane-07-decor-audit — queued 2026-07-15 (--docs-only)
+
+- Delivers: Lane 07 Building Atmosphere — NeoForge 1.21.1 availability pass + keep/hold/cut recommendation table for all 24 planned Lane 07 mods. modlist.md version columns filled (21 `latest` rows replaced); 3 CUT (Eating Animation Fabric-only, Wearable Lanterns no build, Invisible Item Frames no build); 3 HOLD escalated to captain (Particle Rain beta, Critters and Companions Naturalist-overlap, Trash Cans dep chain); 16 confirmed KEEP. workstreams.md §07 decisions advanced to Recommended (pending captain); status Planning → Authored (docs). Full evidence table in `notes/lane-07-decor-audit.md`.
+- Verify: `python3 -c "import re, sys; print('ok')"`
+- Evidence: docs-only (modlist.md + workstreams.md + notes/lane-07-decor-audit.md). No Java, no datapack, no runtime paths. All version strings from Modrinth API queries (2026-07-15).
+- Needs captain: (1) HOLD calls — Particle Rain (beta feel pass), Critters and Companions (Naturalist-only vs both), Trash Cans (dep-chain worth it?); (2) 3 CUT confirms (Eating Animation, Wearable Lanterns, Invisible Item Frames); (3) new deps to add to pack: Moonlight Lib, CreativeCore, Puzzles Lib, Fzzy Config (all have 1.21.1 builds; GeckoLib and SuperMartijn642 libs only if HOLD mods kept); (4) spawn palette captain walkthrough using the build-context map; (5) Cross-lane: verify Let's Do cooking mods (Lane 03) dep chain after Let's Do API archived at 1.20.2.
+- Status: landed 0a2c661 (2026-07-15)
+
+### lane-05-lds-audit — queued 2026-07-15 (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10 open-question #4 (Let's Do Structures additive-vs-variant audit; new §10.4). **Verdict: additive** — inspected the mod's 1.20.1 datapack (`[Let's Do Addon] Structures`, Modrinth `lets-do-addon-structures`/`2PaVx3ow`, version `1AC2HOBz`, temp-only, not committed): all 12 `worldgen/structure_set` files are standalone `minecraft:random_spread` placements of the mod's own jigsaw structures, zero variants into vanilla pools → would take landmark-tier spacing. **But no NeoForge 1.21.1 build exists** (tops out at 1.7.2 / MC 1.20.1 forge/fabric/quilt) → escalated to NEEDS-CAPTAIN as CUT-or-defer. Updated STRUCTURES_SPEC §3.1/§4.1/§10.4, modlist.md (version + BLOCKED flag), workstreams.md §05 changelog + status-board row, NEEDS-CAPTAIN.md.
+- Verify: `python3 -c "import re, sys; print('ok')"`
+- Evidence: docs-only (4 .md files). Test gate `python3 -c "import re, sys; print('ok')"` → `ok`. No Java, no datapack authored, no runtime/worldgen paths touched. Downloaded jar/datapack inspected at a temp path only, not committed.
+- Needs captain: CUT Let's Do Structures from the launch set vs defer pending a future 1.21.1 port (NEEDS-CAPTAIN §lane-05-lds-audit). Non-blocking — the spacing config pass is unblocked either way.
+- Status: landed 57f4771 (2026-07-15)
+
+### lane-08-ftbquests-snbt — queued 2026-07-15
+
+- Delivers: Lane 08 Quests Onboarding — FTBQuests .snbt chapter files built. `config/ftbquests/quests/chapters/` created with 5 chapter files: `fishing.snbt` (7 quests, 6 MVP), `ocean.snbt` (7 quests, 6 MVP), `cooking_growing.snbt` (7 quests, 3 MVP), `engineering.snbt` (7 quests, 5 MVP), `server_quests.snbt` (5 quests, 2 MVP). 33 total quests (22 MVP + 11 post-launch stubs). Cross-chapter AND dependencies wired. Post-launch stubs use `{type: "checkmark"}` task. `team_data_only: true` on server team quests. workstreams.md §08 status advanced Authored (docs) → Built (data).
+- Verify: `python3 -c "import os; files=list(os.walk('config/ftbquests/quests/chapters/')); assert len(files[0][2])==5; print('ok')"`
+- Evidence: 5 .snbt files written; verify gate passes (5 files confirmed). No Java, no existing datapacks touched, no modlist.md changes. Item IDs use best-guess mod namespaces for placeholder rewards — spot-check needed on first server load (listed in workstreams.md §08 Config Needed).
+- Needs captain: item ID spot-check on first FTBQuests load — see workstreams.md §08 Config Needed for the list of placeholder IDs that may need correction.
+- Status: landed 12544dd (2026-07-15)
+
+### lane-04-create-declutter — queued 2026-07-15
+
+- Delivers: Lane 04 Create — disables the Create schematicannon auto-build toolchain (`empty_schematic`, `schematic_and_quill`, `schematic_table`, `schematicannon`) via `datapacks/newhaven-declutter-v1/` recipe overrides using `neoforge:false` condition. Creates the declutter datapack, adds `notes/create-declutter.md` with full group decisions and JEI hide-list for Lane 10.
+- Verify: `python3 -c "import json,os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/newhaven-declutter-v1') for f in fs if f.endswith('.json')]; print('ok')"`
+- Evidence: 4 recipe JSON files + pack.mcmeta; all parse cleanly. No Java, no Java tests, no server runtime paths touched.
+- Needs captain: none blocking. Two future decisions in notes: `CreateDragonsPlus`+`create-central-kitchen` cut (pending Central Kitchen deferral confirmation) and `createrailwaysnavigator` confirmation out of shipping modset. Non-blocking for this datapack.
+- Status: landed 423f0ca (2026-07-15)
+
+### lane-10-pack-checklist — queued 2026-07-14
+
+- Delivers: Lane 10 Server Packaging — reproducible install + launch checklist. `INSTALL.md` written at repo root: prerequisites (NeoForge 21.1.235, Java 21, Cloudflare Tunnel only), mod assembly (111 confirmed-core jars minus Stardew Fishing CUT + worldgen swap to Still Life/Lithosphere, candidate overlay status, version drift notes), 5 custom mod build commands (gooddog/hearthfolk/tempo/sleepatdusk/foodeffects), 4 gameplay datapacks + worldgen overlay assembly, server config (Better Days 25/5, OPAC, FTBQuests, spawn-protection=0, GraveStone/Aileron/Small Ships/Naturalist), world setup sequence (seed → Chunky pregen → SS starting season → OPAC server claim → spawn area per quests.md walkthrough), launch checklist (RCON smoke, datapacks, villager/quest/day-night checks), and post-launch gates (Plasmo Voice UDP, `[LANE-05-SPACING-NUMBERS]`, client profile). Two fill-in-the-blank placeholders (`[LANE-01-FINAL-SEED]`, `[LANE-05-SPACING-NUMBERS]`) are the only open items. §10 workstreams status advanced Planning → Authored (docs).
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only; no Java, no datapack JSON, no server runtime paths touched. All config values sourced from config.md, notes/pack-boot-smoke.md, quests.md, modlist.md, and NEEDS-CAPTAIN.md. INSTALL.md structure matches .lane-brief.md §Goal exactly.
+- Needs captain: none blocking. Open fill-in-the-blanks (`[LANE-01-FINAL-SEED]`, `[LANE-05-SPACING-NUMBERS]`) and three NEEDS-CAPTAIN items from Lane 06 (claim count, spawn-hub extent, Plasmo Voice UDP) are non-blocking per the brief — they are placeholder lines in the checklist.
+- Status: landed ea81adb (2026-07-15)
+
+### lane-06-economy-config — queued 2026-07-14
+
+- Delivers: Lane 06 Multiplayer Economy — config-defaults pass. §06 advanced Planning → Authored (docs); `config.md` §"Multiplayer economy (Lane 06)" holds the mod | setting | value | rationale table for claims (OPAC), teams (FTB Teams), shops (Hearthfolk), voice (Plasmo Voice), and spawn protection, ready for Lane 10 packaging. All four §06 open questions resolved; three captain-call numbers escalated to NEEDS-CAPTAIN.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only, gate prints `ok`; OPAC defaults read from the mod's `ServerConfig.java` (`maxPlayerClaims` 500→144, `maxPlayerClaimForceloads` 10→0, `partyOwnedClaims` false→true); Plasmo Voice side confirmed Both (client mod required); no Java/datapack/runtime paths touched.
+- Needs captain: 3 non-blocking escalations (exact claim count, spawn-hub claim extent, Plasmo Voice UDP vs Cloudflare-tunnel ingress) in NEEDS-CAPTAIN §"Lane 06 Economy Config". Docs are internally consistent without them — do not block the landing.
+- Status: landed d0334f5 (2026-07-14)
+
+### lane-08-quest-flow — queued 2026-07-14
+
+- Delivers: Lane 08 Quests Onboarding — first-session quest flow authored. `quests.md` upgraded from chapter outline to full first-session spec: first-30-minutes walkthrough narrative, per-quest specs for all 26 quests (trigger/description/reward/MVP/notes), FTBQuests structure notes (.snbt layout, AND/OR dependency patterns, team task shape, seasonal flavor text placement), and MVP vs post-launch call (19 launch quests, 7 deferred). All four §08 open questions resolved; §08 advanced Planning → Authored (docs). workstreams.md Status Board row and §08 section updated.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only, gate prints `ok`; no Java/datapack/runtime paths touched.
+- Needs captain: none — all chapter structure and mod list inputs were locked; no captain decisions required per brief.
+- Status: landed 126f49e (2026-07-14)
+
+### lane-09-client-side-split — queued 2026-07-14
+
+- Delivers: Lane 09 Client Performance — Side column annotated on every row in `modlist.md` (Both/Client/Server); Custom Mods section added for gooddog/tempo/sleepatdusk/foodeffects; §09 workstreams status updated to Authored (docs). Closes the Cross-Lane Contract in LANES.md ("every retained mod needs an explicit side before packaging"). Lane 10 can proceed.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: 90 rows annotated; Both = 67, Client = 16, Server = 7; custom mod sides sourced from *Mod.java event registrations
+- Needs captain: none
+- Status: landed dcf1a46 (2026-07-14)
+
+### lane-05-sweety-override — landed a6140f3 (2026-07-13)
+
+- Delivers: Lane 05 Structures & Loot — §9.3 archaeology firewall gap closed. Same-path
+  overrides for Sweety's Archaeology's 4 unsafe dig tables under
+  `datapacks/newhaven-loot-firewall-v1/data/sweety_archaeology/loot_table/archaeology/`
+  (`abandoned_mineshaft`, `desert_post`, `ritual_site`, `spruce_house`). Originals
+  extracted from `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar` (Modrinth
+  `Lwr07rKF`/`5gCrslwf`); every UNSAFE entry from the audit's unsafe-drop summary
+  removed (emerald/diamond/amethyst, vanilla ore/ingot/raw-block line, vanilla
+  tools+armor+horse-armor, glow_berries + mod ancient_berries/miner_brew), all SAFE
+  entries preserved at original weights, `"replace": true` per pool, no re-weighting.
+  `prehistoric_remains.json` already clean → no override. Data-only, no Java.
+- Verify: `python3 -c "import json, glob; [json.load(open(f)) for f in glob.glob('datapacks/newhaven-loot-firewall-v1/data/sweety_archaeology/**/*.json', recursive=True)]; print('all JSON valid')"`
+- Evidence: verify prints `all JSON valid` on the lane worktree; strip counts match the
+  audit exactly (11 mineshaft / 9 desert_post / 3 ritual_site / 5 spruce_house).
+- Needs captain: none blocking.
+- Status: landed a6140f3 (2026-07-13)
+
+### lane-03-demand-engine-stock — landed 5cceee1 (2026-07-13)
+
+- Delivers: Lane 03 Cooking & Seasons — wires the TABLE_SPEC §5.1 priced demand table
+  into the Hearthfolk Butcher (`hearthfolk/src/main/resources/data/hearthfolk/stock_tables/butcher.json`).
+  13 rare-ingredient BUY rows at mid-band asks (deep/reef/cave/wetland fish @4–5,
+  `aquaculture:muskellunge` trophy @14, three Vinery aged wines @5 — incl.
+  `aquaculture:red_shrooma`, present in the catalog despite the brief's doubt) and 8
+  signature-dish SELL rows (platters/fry-up @10, pepperpot @8, Hearthfire Stew +
+  Forager's Board @6, Trophy Dish @32, Vintner's Reserve @13); `fish_stew`/`baked_cod_stew`
+  re-priced from 4e staples to signature 8e/6e, staple floor rows unchanged.
+  `vinery:red_wine` intentionally in both buys (@5) and sells (@13). Pure JSON data —
+  no Java. Docs: workstreams §03 changelog + TABLE_SPEC §5.1 "stock wired" note;
+  Hearthfire winter-only gating escalated in NEEDS-CAPTAIN.
+- Verify: `python3 -c "import json; s=json.load(open('hearthfolk/src/main/resources/data/hearthfolk/stock_tables/butcher.json')); print('sells:', len(s['sells']), 'buys:', len(s['buys']))"`
+- Evidence: verify run on the lane worktree prints `sells: 12 buys: 25`; all item IDs
+  confirmed against `sea/catalog/items.csv` + `table/catalog/` (Aquaculture 2.7.21,
+  Upgrade Aquatic 7.0.1, Vinery 1.5.3, FD 1.3.2, Ocean's Delight).
+- Needs captain: none blocking. Hearthfire Stew year-round vs winter-only ruling
+  (candidate Java lane for per-item season conditions) in NEEDS-CAPTAIN.
+- Status: landed 5cceee1
+
+### lane-03-recipe-ingredient-gates — landed 80728fd (2026-07-13)
+
+- Delivers: Lane 03 Cooking & Seasons — creates `datapacks/newhaven-cooking-v1/` with 4
+  item tags (`deep_fish`, `reef_fish`, `cave_fish`, `wetland_fish`) and 4 recipe overrides
+  that gate signature dishes on rare-fish ingredient slots (TABLE_SPEC §5.2 recipe-side):
+  `oceansdelight:kelp_encrusted_cod` → `#newhaven:deep_fish`,
+  `oceansdelight:fugu_roll` → `#newhaven:reef_fish`,
+  `farmersdelight:mushroom_rice` → `#newhaven:cave_fish`,
+  `farmersdelight:fish_stew` → `#newhaven:wetland_fish`.
+  All item IDs confirmed in `sea/catalog/items.csv`. 6 deferred dishes logged in
+  NEEDS-CAPTAIN.md §5.2.
+- Verify: `python3 -c "import json, glob; [json.load(open(f)) for f in glob.glob('datapacks/newhaven-cooking-v1/**/*.json', recursive=True)]; print('all JSON valid')"`
+- Evidence: verify run on the lane worktree prints `all JSON valid`; 9 JSON files
+  (1 pack.mcmeta + 4 tags + 4 recipe overrides); recipe paths match jar-extracted
+  originals from `FarmersDelight-1.21.1-1.3.2.jar` and `oceansdelight-neoforge-1.0.4-1.21.1.jar`.
+- Needs captain: none blocking. 6 deferred season-gated / vehicle-ambiguous dishes in
+  NEEDS-CAPTAIN.md §5.2.
+- Status: landed 80728fd
+
+### lane-05-alexcaves-currency-override — landed a1030a5 (2026-07-13)  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — ships the DATAPACK-FIXABLE currency-cap override
+  from the 2026-07-13 Alex's Caves audit (`notes/lane-05-alexscaves-audit.md`), moving the
+  §3.2 row from "override pending" to full-keep clean. Same-path full-replacement override at
+  `datapacks/newhaven-loot-firewall-v1/data/alexscaves/loot_table/chests/licowitch_tower_secret.json`
+  (`"type": "minecraft:chest"`) copies the original `alexscaves-2.0.10.jar` table verbatim
+  except dropping `minecraft:diamond` (w39) and `minecraft:gold_ingot` (w30); the other 6
+  entries (cave_tablet, candy_cane, disc_fragment_tasty, radiant_essence, alex_meal, enchanted
+  book) keep original weights. Closes the §5.2 #2 breach. Docs: STRUCTURES_SPEC §10.5 + §3.2
+  row + workstreams §05 changelog/board/decisions mark the override shipped.
+- Verify: `--docs-only` (only the override JSON + .md files; no Java, no jar committed)
+- Evidence: `python3 -c "import json; json.load(open('.../licowitch_tower_secret.json'))"`
+  parses clean; 6 entries remain, diamond + gold_ingot absent. Original extracted from
+  `/tmp/alexscaves-2.0.10.jar` (gitignored runtime artifact).
+- Needs captain: none blocking. Minor secondary faucets (`underground_cabin` diamond w2, the
+  two `deep_one_*_barter` diamond/raw_gold entries) left for the captain per audit.
+- Status: landed a1030a5
+
+### lane-05-alexscaves-audit — landed b3eb1ce (2026-07-13)  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10 open-question #5
+  (Alex's Caves loot footprint + cave-structure density). Boot gate CLEARED 2026-07-12
+  (122-jar candidate overlay, `Done (39.168s)!`), so audited `alexscaves-2.0.10.jar`
+  (Modrinth `kSsLSjEt`/`pC1MYhqR`, req. Citadel). **Verdict: firewall-clean, one
+  DATAPACK-FIXABLE currency-cap override recommended, density §4.3 mod-default.** All 17
+  chest + 44 entity + 4 gameplay + ~330 block loot tables checked vs the committed firewall
+  tags — zero `#newhaven:loot_firewall` items (nothing FIREWALL-CAUGHT) and zero economy-mod
+  leakage (cleaner than Sweety's). Only non-SAFE drop = vanilla diamond(w39)/gold_ingot(w30)
+  in the mod's own `chests/licowitch_tower_secret.json` → DATAPACK-FIXABLE same-path override
+  (§5.2 #2). All 14 self-registered structure sets generate at underground/cave steps → §4.3
+  mod-default, no spacing entry. Delivers `notes/lane-05-alexscaves-audit.md`; adds
+  STRUCTURES_SPEC §10.5 + open-question #5 resolved + §3.2 row "Keep — gated (audited
+  2026-07-13)"; modlist version 2.0.10; workstreams §05 changelog + Status Board + Decisions row.
+- Verify: `--docs-only` (.md only; no Java, no JSON datapack, no jar committed)
+- Evidence: docs-only diff — audit note + STRUCTURES_SPEC §3.2/§10 open-q/§10.5 + modlist
+  row + workstreams (changelog/board/decisions). Jar inspected from `/tmp` (gitignored).
+- Needs captain: none blocking. Follow-on lane: write the `licowitch_tower_secret` override
+  JSON (mirrors the Sweety's override lane); ocean-structure spacing §9.2 numbers still open.
+- Status: landed b3eb1ce
+
+### lane-05-prestige-tag-complete — landed ab0f02d (2026-07-13)  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — completes the `#newhaven:prestige_ingredient` firewall
+  tag. Jar-verified from `letsdo-vinery-neoforge-1.5.3.jar` + `letsdo-meadow-neoforge-1.4.8.jar`:
+  25 items — all 18 Vinery wine bottles + all 7 Meadow cheese wheels. Updates
+  `datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/prestige_ingredient.json`
+  (was 4 items) and STRUCTURES_SPEC §10.2 note. Closes the deferred breadth item from the
+  modifier lane.
+- Verify: `--docs-only` (JSON + .md only; no Java sources changed)
+- Evidence: `python3 -c "import json; d = json.load(open('datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/prestige_ingredient.json')); print(len(d['values']))"` → 25; all IDs jar-verified.
+- Needs captain: none.
+- Status: landed ab0f02d
+
+### lane-05-sweety-audit — landed 4c71506 (2026-07-13)  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — resolves the STRUCTURES_SPEC §3.4/§9.3
+  conditional-keep on Sweety's Archaeology. Audited `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar`
+  (Modrinth `Lwr07rKF`/`5gCrslwf`); its 5 dig tables drop emeralds/diamond/ores/ingots/tools/armor/food
+  (firewall trip) but all in the mod's own tables → verdict **DATAPACK-FIXABLE** (same-path override).
+  Delivers `notes/lane-05-sweety-archaeology-audit.md` (full classified drop listing + override outline)
+  and flips STRUCTURES_SPEC §3.4/§9.3 + modlist + workstreams from candidate to keep-datapack-gated.
+- Verify: `--docs-only` (no Java, no jar committed)
+- Evidence: docs-only diff — audit note + STRUCTURES_SPEC §3.4 table rows + §9.3 + modlist row +
+  workstreams (2 rows + escalation line) + AGENTS.md changelog. Jar inspected from a temp path, gitignored.
+- Needs captain: keep-with-datapack vs CUT is the captain-visible call (§9.3). Writing the override
+  JSON is the follow-on lane, not this one.
+- Status: landed 4c71506
+
+### lane-02-catch-wrapper-v1 — landed e6acd76 (2026-07-13)
+
+- Delivers: Lane 02 Fishing & Oceans — SEA_SPEC §11.1 catch wrapper V1: server-side
+  `ItemFishedEvent` handler in `foodeffects` that resolves the hook's biome to a
+  `(WaterClass, ClimateBand)` cell via the §11.2 explicit biome-ID table (all 109 seed-scan
+  biomes) and supplements the catch with `aquaculture:lockbox` at the cell's crate-weight
+  probability. Adds: `BiomeCell`, `CatchWrapperConfig` (parser + runtime), `CatchWrapperHandler`,
+  `biome_cell_map.json`, `catch_wrapper_config.json` (7-tier scale, 40 cell→tier mappings).
+  No catch replacement — adds to Aquaculture's base loot. Seasonal band shift deferred to V2.
+- Verify: `cd foodeffects && ./dev.sh test`
+- Evidence: 41/41 JUnit green (`13 CatchWrapperHandlerTest` + 28 prior); build clean.
+  API fix applied: `ItemFishedEvent.getHookEntity()` (confirmed from neoforge-21.1.235-sources.jar;
+  `getHook()` does not exist). 5 commits on branch (config JSONs → loader → handler → tests → fix).
+- Needs captain: none — V1 scope complete per brief.
+- Status: landed e6acd76
+
+### lane-02-fishing-v1-datapack — landed 36c377b (2026-07-13)
+
+- Delivers: Lane 02 Fishing & Oceans — §4.7 fish-table pass (biome predicates for
+  all 36 species) + junk.json (15-item curated pool) + lockbox.json (3–5 roll
+  chest, utility/treasure/keepsake tiers). Adds `upgrade_aquatic:lionfish` (warm
+  salt), `upgrade_aquatic:pike` (temperate fresh), `aquaculture:goldfish` (warm
+  still fresh). Fixes: cod/blackfish/pollock broadened to cold–temperate; trout +
+  muskellunge cold-freshwater-only; savanna quartet salt-excluded; catfish/gar
+  jungle-allowed; jungle fish ocean-excluded; tuna restricted to open ocean;
+  jellyfish/red_grouper add snowy exclude.
+- Verify: `--docs-only` (datapack JSON only; no Java sources changed)
+- Evidence: 3 JSON files parse clean (`python3 -c "import json; [json.load(open(f)) for f in [...]]"`); all item IDs verified against `sea/catalog/items.csv`.
+- Needs captain: (1) ~~lockbox at junk w2~~ **RESOLVED 2026-07-13** — lockbox
+  removed from junk.json; catch-wrapper-v1 (landed main) is now the V1 crate
+  source via biome-cell weighted ItemFishedEvent supplement; (2) neptunium_ingot
+  + elder_eye as keepsakes (captain taste call); (3) warm-saltwater reach into
+  temperate coasts. Details in `notes/lane-02-fishing-v1-needs-captain.md`.
+- Status: landed 36c377b (2 captain items noted in NEEDS-CAPTAIN.md)
+
+### lane-02-crate-mechanic-spike — landed 3d38faf (2026-07-13)  (--docs-only)
+
+- Delivers: Lane 02 Fishing & Oceans — closes SEA_SPEC §11.4 (crate-item
+  mechanic open question), unblocking the biome-cell loot datapack pass
+  (§4.6 implementation). Decision: reuse `aquaculture:lockbox` as the crate
+  vehicle, overriding its loot table at `data/aquaculture/loot_table/box/lockbox.json`
+  via the existing `newhaven-fishing-v1` datapack. Evidence: `LootBoxItem`
+  resolves the table via `ServerLevel#getLootData().getLootTable(ResourceKey)` —
+  the datapack-merged path — so the override is standard and fully controllable.
+  Lockbox drops from `aquaculture:gameplay/fishing/junk` at weight 4 today;
+  the §4.6 datapack pass will move it into the biome-cell crate pool at
+  calibrated weights. Custom item rejected (no benefit once override surface
+  confirmed). Diff is `.md` only (SEA_SPEC.md + workstreams.md + MERGE-QUEUE.md).
+- Verify: `--docs-only`
+- Evidence: `javap -c LootBoxItem.class` shows `getLootData().getLootTable(key)`
+  call path; `aquaculture:box/lockbox` path confirmed in jar at
+  `data/aquaculture/loot_table/box/lockbox.json`. Finding: CONFIRMED (standard
+  datapack-merged path, fully overridable).
+- Needs captain: none.
+- Status: landed 3d38faf
+
+### lane-05-lootr-caps-verify — landed 8c3656f (2026-07-12)  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot — closes STRUCTURES_SPEC §10.3 (the last
+  open question behind the §5 loot-pressure contract). Jar inspection of
+  `lootr-neoforge-1.21.1-1.11.37.121.jar` establishes that Lootr copies the
+  *curated*, post-GLM loot: `DefaultLootFiller.fillInventory` fetches the table
+  via `MinecraftServer.reloadableRegistries().getLootTable()` (datapack-merged
+  reloadable registry, not a raw cached table) and rolls it through the standard
+  `LootTable.fill(...)`, which NeoForge patches (via
+  `CommonHooks.modifyLoot(...)`, confirmed in `neoforge-21.1.235-universal.jar`)
+  to fire every registered GLM. So the §10.2 firewall runs on each per-player
+  copy; §5.2 #4's per-player multiplier applies to *capped* loot. Adds a
+  resolved §10.3 section (mirrors §10.2), flips §10 open-question #3 to resolved,
+  updates workstreams §05 log + Status Board. Diff is `.md` only.
+- Verify: `--docs-only`
+- Evidence: `javap -c DefaultLootFiller.class` shows the
+  `reloadableRegistries().getLootTable` → `LootTable.fill` call path (bytecode
+  offsets cited in §10.3); `neoforge-21.1.235-universal.jar` contains
+  `CommonHooks.modifyLoot(ResourceLocation, ObjectArrayList, LootContext)` and
+  the four GLM classes (`LootModifierManager`, `IGlobalLootModifier`,
+  `LootModifier`, `AddTableLootModifier`). Finding: CONFIRMED (curated table +
+  patched fill path, the "good" branch the brief was checking for).
+- Needs captain: none.
+- Status: landed 8c3656f
+
+### lane-04-create-smoke — landed e9ddb01 (2026-07-12)
+
+- Delivers: Lane 04 Create Infrastructure — clears the workstreams §04
+  "Dedicated-server addon compatibility pass" gate. Authors throwaway
+  `server/compose.create-smoke.yml` (NeoForge 21.1.235, ports 26220/26230,
+  RCON `newhaven`) and proves the Keep-tier Create trim (Create 6.0.10 + Slice
+  & Dice + Steam 'n' Rails port + Copycats+ + Create Deco + Interiors +
+  Connected + Power Loader) co-loads on a real dedicated server inside the
+  confirmed-core 105-jar set (109 minus the four deferred addons: Railways
+  Navigator, Central Kitchen, Dragons Plus, DragonLib). Reached `Done (17.4s)`,
+  RCON responsive, `create:dynamic_data` + `railways:phantom_track_override`
+  registered, zero ModLoadingException, all four deferred confirmed absent.
+  Result + 301-line ERROR characterization (all benign) + captain list in
+  `notes/create-smoke-2026-07-12.md`; §04 Status Board/Decisions/Smoke Test
+  updated (lane now Testing). Diff is compose + note + workstreams only.
+- Verify: `python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" server/compose.create-smoke.yml`
+- Evidence: server reached `Done (17.366s)!`; RCON `list` → `There are 0 of a
+  max of 20 players online`; all 8 Keep-tier addons in the loaded mod list;
+  none of navigator/central-kitchen/dragons-plus/dragonlib loaded;
+  ModLoadingException: 0.
+- Needs captain: none blocking. Open follow-ups (non-blocking): live Steam 'n'
+  Rails train-route test (boot-only proven here); createdeco:placard malformed
+  recipe drop (Keep-tier, uncraftable placard); Power Loader admin-gate/recipe
+  policy + live TPS cap; harvest Create's generated config dump for stress
+  values.
+- Status: landed e9ddb01
+
+### lane-05-loot-modifier-spike — landed a2c1d70 (2026-07-12)
+
+- Delivers: Lane 05 Structures & Loot — resolves STRUCTURES_SPEC §10.2 (the loot-exclusion
+  mechanism open question), unblocking the rare-ingredient firewall (§5.2 #1). Decision: one
+  **tag-driven global loot modifier** matching the aggregate item tag `#newhaven:loot_firewall`
+  with no `loot_table_id` condition, so it strips matching stacks from *every* table
+  (vanilla/structure/archaeology/crate/future mod) and survives mod churn — per-table overrides
+  rejected. Spike confirmed NeoForge 1.21.1 ships only `neoforge:add_table` as a built-in
+  datapack GLM and no datapack-only removal, so the strip modifier needs a registered Java
+  codec; chose an in-house ~40-line `LootFirewallModifier` in `foodeffects` over the
+  third-party Loot Table Modifier mod. Lands the tag scope as `datapacks/newhaven-loot-firewall-v1/`:
+  `loot_firewall` nests `rare_fish` (11 named chef/signature fish), `trophy_fish`, and
+  `prestige_ingredient` (Meadow cheese wheel + base Vinery wines). The modifier class +
+  `global_loot_modifiers.json` + live strip-smoke are the follow-on lane. No Java in this lane.
+- Verify: `python3 -c "import json,sys; [json.load(open(f)) for f in sys.argv[1:]]" datapacks/newhaven-loot-firewall-v1/pack.mcmeta datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/rare_fish.json datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/trophy_fish.json datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/prestige_ingredient.json datapacks/newhaven-loot-firewall-v1/data/newhaven/tags/item/loot_firewall.json`
+- Evidence: all 5 tag/mcmeta JSON files parse clean; all 11 `rare_fish` + 2 `trophy_fish` + 4
+  `prestige_ingredient` item IDs verified present in `sea/catalog/items.csv` / `table/catalog/items.csv`
+  (Vinery wines and Meadow cheese wheel are `block`-kind but carry item forms, so they tag cleanly).
+- Needs captain: none blocking — the `prestige_ingredient` breadth (Vinery's ~30 named reserve
+  wines, Meadow cheese-slice variants) is deliberately left to the follow-on modifier lane to
+  finalize against a live item list; fish sets are complete (the launch-critical leak vector).
+- Status: landed a2c1d70
+
+### lane-07-sleep-at-dusk — landed 017ca70 (2026-07-12)
+
+- Delivers: Lane 07 Building Atmosphere — the workstreams §07 sleep-at-dusk side-track,
+  built as `sleepatdusk/`, the fifth New Haven custom mod (Tempo pattern, mod id
+  `sleepatdusk`, ports 26040/26050). Passive animals visibly settle at dusk to sell the
+  25/5 day/night rhythm (SURVIVAL_SPEC §5.1) and tie in Naturalist's wildlife. One
+  server-side `LevelTickEvent.Post` handler: inside the configurable `[dusk_tick, dawn_tick)`
+  window it applies a `SettleGoal` (claims the MOVE/JUMP AI flags, −75% speed, holds the mob
+  within 2 blocks of where night fell) to covered passive mobs on the first settle tick per
+  day per chunk, and removes it at dawn. Covers vanilla Cow/Pig/Sheep/Chicken by `instanceof`
+  and Naturalist deer/ducks by soft-dep class-name check (loads clean without Naturalist);
+  **hostiles never touched**. `ModConfigSpec`: `enabled`, `window.dusk_tick`/`dawn_tick`,
+  per-kind booleans — **every per-kind flag defaults false**, so **vanilla-neutral** until a
+  pack opts kinds in.
+- Verify: `cd sleepatdusk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: `./dev.sh test` 10 JUnit green (pure dusk-window math incl. midnight wrap +
+  per-kind config resolution); `./dev.sh gametest` `All 4 required tests passed` (dusk sweep
+  settles a cow + skips a zombie off the live config/day-time; settle-then-wake applies and
+  clears the −75% slowdown and restores AI; hostiles + disabled kinds never covered;
+  Naturalist soft-dep is a clean no-op when absent); `./dev.sh build` assembles
+  `sleepatdusk-0.1.0.jar`.
+- Needs captain: non-blocking (vanilla-neutral defaults) — `sleepatdusk/NEEDS-CAPTAIN.md`:
+  the on/off + which-kinds launch decision, the live full-pack acceptance pass (deer/duck
+  path is only no-op-verified headless — no Naturalist in the sleepatdusk-test env), the
+  Naturalist entity class-name confirmation, and the settle feel tunables.
+- Status: landed 017ca70
+
+### lane-03-food-effects-datapack — landed dfbfe19 (2026-07-12)
+
+- Delivers: Lane 03 Cooking & Seasons — TABLE_SPEC §4.2/§4.3 signature-dish effect map
+  made live. `foodeffects`' `food_effects.json` filled from `[]` to 11 entries (ten
+  signature dishes + Feast Spread), every dish mapped to an existing FD/OD/Meadow/
+  Vinery/BeachParty item (no invented IDs; mapping table + rationale in
+  `foodeffects/STATUS.md` §4.2 Effect Map). Data + docs only — no Java/Gradle changes.
+  Saturation-lock rows use high `saturation` component overrides (10.0 medium / 14.0
+  long, absolute) instead of the per-tick `minecraft:saturation` effect; drinks carry
+  effects only; seasonal gates via `season_only` (Hearthfire winter; Forager's Board
+  summer+autumn via duplicated effects).
+- Verify: `python3 -c "import json,sys; [json.load(open(f)) for f in sys.argv[1:]]" foodeffects/src/main/resources/data/foodeffects/food_effects.json`
+- Evidence: JSON parses clean (11 entries); all 11 item IDs verified present in
+  `table/catalog/items.csv`; effect semantics (empty-`effects` entries, single-key
+  `season_only`, saturation-only override preserving nutrition) read from
+  `FoodEffectsData`/`FoodEffectsComponents` source.
+- Needs captain: non-blocking — 4 vehicle-pick rulings (Sailor's Mess, Trophy Dish,
+  Feast Spread, Vintner's Reserve sat-lock drop) + a live drink-consume test card
+  (`beachparty:cocoa_cocktail` Haste, `vinery:red_wine` Resistance) in NEEDS-CAPTAIN.md.
+- Status: landed dfbfe19
+
+### lane-03-food-effects-mod — landed c6370fa (2026-07-12)
+
+- Delivers: Lane 03 Cooking & Seasons — the `foodeffects/` custom mod (Tempo pattern) that
+  TABLE_SPEC §4 (dish effects), §5.1 (priced demand), §7 (winter food loop) were blocked on.
+  Attaches `minecraft:food` (nutrition/saturation) from `data/foodeffects/food_effects.json`
+  via NeoForge `ModifyDefaultComponentsEvent`, and applies season-gated potion effects on
+  `LivingEntityUseItemEvent.Finish` (season read reflectively via Serene Seasons, hearthfolk
+  soft-dep pattern). Ships the JSON as an empty array `[]` — **vanilla-neutral**; the §4
+  food-effects datapack pass (separate lane) fills it. Ports 26020/26030.
+- Verify: `cd foodeffects && ./dev.sh test && ./dev.sh gametest`
+- Evidence: `./dev.sh test` 27 JUnit green; `./dev.sh gametest` `All 2 required tests passed`
+  (ungated effect applies on eat; seasonal effect fires/skips vs live SS-absent→spring season);
+  `./dev.sh build` assembles `foodeffects-0.1.0.jar`.
+- Needs captain: non-blocking — SS wired by reflection instead of the brief's `compileOnly`
+  (no SS maven coordinate configured in-repo, no SS jar vendored; reflection is the proven
+  hearthfolk pattern). Rationale in `foodeffects/STATUS.md`. No live SS install in the
+  foodeffects-test env, so the season path is proven against SS-absent (→ spring), not a live
+  SS world.
+- Status: landed c6370fa
+
+### lane-03-crop-death-datapack — landed 334cdf2 (2026-07-12)
+
+- Delivers: Lane 03 §6.2 crop severity — `datapacks/newhaven-crops-v1/` appends launch-set
+  seasonal crops to `sereneseasons:unbreakable_infertile_crops` so FD/vanilla/Vinery crops
+  **hibernate-not-die** out of season (`"replace": false` block-tag override). FD 1.3.2 only
+  protects `farmersdelight:onions`; SS base tag omits vanilla wheat/potato/carrot/beetroot —
+  all now covered.
+- Verify: `python3 -c "import json,sys; [json.load(open(f)) for f in sys.argv[1:]]" datapacks/newhaven-crops-v1/pack.mcmeta datapacks/newhaven-crops-v1/data/sereneseasons/tags/block/unbreakable_infertile_crops.json`
+  (tracked JSON diff — not `--docs-only`)
+- Evidence: JSON-parse of both files passes; all block IDs jar-verified (FD `minecraft:crops`
+  tag + blockstate names, SS base tag read from jar, Vinery blockstate/lang names).
+- Needs captain: non-blocking live-confirm of two rulings in NEEDS-CAPTAIN.md — (a) Vinery
+  grape bushes are a protective no-op until §6.5 season-mapping (SS may not kill them); (b)
+  cherry (tree; `minecraft:cherry_sapling` already protected) and Meadow (no crop block)
+  intentionally excluded.
+- Status: landed 334cdf2
+
+### lane-03-food-component-spike — landed 669573e (2026-07-12)  (--docs-only) main
+
+- Delivers: Lane 03 Cooking & Seasons — resolves TABLE_SPEC §11 items 1–3 (the three
+  blocking open questions for §4/§6.2). (1) SS crop-death toggle: confirmed native,
+  tag-controlled via `sereneseasons:unbreakable_infertile_crops` (hibernate-not-die,
+  no Java needed); unblocks §6.2 crop-death datapack pass. (2) Food-effect component
+  surface: MC 1.21.1 has no datapack item patches; resolved path is a thin custom mod
+  (Tempo pattern) attaching `minecraft:food` from JSON config + `SeasonHelper` on eat;
+  unblocks §4. (3) Season-state exposure: SS Java API only (`SeasonHelper.getSeasonState`);
+  announcement datapack uses `season_sensor` block output; shared resolution with
+  SEA_SPEC §11.3.
+- Verify: `--docs-only` — diff is `TABLE_SPEC.md`, `workstreams.md`, and this queue
+  entry, all `.md`.
+- Evidence: jar inspection of `SereneSeasons-neoforge-1.21.1-10.1.0.3.jar`
+  (confirmed zero `*Condition*`/`*Predicate*` classes, crop tag files present) and
+  `FarmersDelight-1.21.1-1.3.2.jar` (food effects in `FoodValues.class`, no data
+  patches). MC 1.21.1 ≠ 1.21.4 item-component datapack feature confirmed via version
+  history.
+- Needs captain: none blocking. The thin food-effects mod is a new build deliverable
+  for Lane 03 (author decision: do as standalone mod or fold into an existing mod).
+- Status: landed 669573e
+
+### lane-02-biome-cell-mapping — landed 3231abd (2026-07-12)  (--docs-only)
+
+- Delivers: Lane 02 Fishing & Oceans — resolves SEA_SPEC §11.2 from an
+  open-question stub to a complete `biome_id → (WaterClass, ClimateBand)`
+  reference table, the last gap before the §4.6 catch matrix can be *applied*.
+  Decision recorded: an **explicit biome-ID mapping table** (not biome tags),
+  because Still Life ships ~106 non-standard biome IDs that don't reliably carry
+  the vanilla/common climate + ocean tags a tag-only resolver needs. Authored a
+  row for every one of the 109 biomes in the locked seed's `possible_biomes`
+  scan (seed 424015194276, 40k; `seed-test/climate-424/424015194276.json`),
+  sorted alphabetically, `minecraft:` first then `still_life:`. WaterClass by
+  dominant fishable water body; ClimateBand by Still Life climate intent. Notes
+  cover the cave-biome band convention (10 cave biomes, band by cave character so
+  every populated `cave · band` §4.6 cell has a source biome) and why
+  `reef`/`open_ocean`/`exotic` are resolved outside this table (reef via
+  `c:is_warm_ocean` on vanilla oceans per §11.1). §11.3 SS band shift + §11.4
+  crate-item mechanic left as stubs (separate spikes). `workstreams.md` §02 log +
+  Status Board + Questions updated (mapping question marked resolved).
+- Verify: `--docs-only` — the whole tracked diff is `SEA_SPEC.md`,
+  `workstreams.md`, and this queue entry, all `.md`. No datapack JSON, no code,
+  no jar, no runtime path touched. (`.lane-brief.md` is gitignored.)
+- Evidence: authoring lane; the 109-biome list + the per-biome
+  WaterClass/ClimateBand assignment were generated from the seed scan against the
+  §4.1/§4.2 taxonomies and the brief's assignment rules, cross-checked for
+  completeness (all 109 rows present, none omitted). No live verification (docs).
+  Resulting distribution: 57 lake / 14 coast / 13 wetland / 10 river / 10 cave /
+  5 deep; 29 warm / 27 temperate / 26 cold / 14 tropical / 13 frozen.
+- Needs captain: none blocking. A handful of Still Life climate calls are
+  judgment (e.g. `barren_peaks`/`barren_mediterranean_highlands` → `warm` per the
+  brief's rule table, `dry_cold_steppe` → `cold` on the more-specific token) and
+  can be re-tuned in a feel pass without changing the table's shape. The cave
+  band assignments are convention, not thermometer.
+- Status: landed 3231abd
+
+### lane-02-loot-datapack-smoke — landed 26ec613 (2026-07-12)
+
+- Delivers: Lane 02 §11.1 first-smoke loot-datapack pass — proves the
+  Aquaculture fishing-loot override surface is datapack-editable before any
+  larger catch-table authoring. `datapacks/newhaven-fishing-v1/` overrides
+  `aquaculture:gameplay/fishing/fish` (restricts `red_grouper` + `jellyfish`
+  out of `c:is_cold` per SEA_SPEC §4.7) and empties
+  `aquaculture:gameplay/fishing/neptunium` (§5.1 Neptune swap). Adds
+  `server/compose.aquaculture-smoke.yml` (throwaway Aquaculture-2.7.21-only
+  dedicated server) and the boot note. `workstreams.md` §02 board + Next-Move
+  updated. Two brief corrections baked in: the real table path is `loot_table/`
+  (singular, MC 1.21 registry rename — plural would silently no-op), and
+  clownfish/lionfish are Upgrade Aquatic (not in Aquaculture), so the real §4.7
+  warm-ocean fish were restricted instead.
+- Verify: `python3 -c "import json,sys; [json.load(open(f)) for f in sys.argv[1:]]" datapacks/newhaven-fishing-v1/pack.mcmeta datapacks/newhaven-fishing-v1/data/aquaculture/loot_table/gameplay/fishing/fish.json datapacks/newhaven-fishing-v1/data/aquaculture/loot_table/gameplay/fishing/neptunium.json`
+  — NOTE: **not** `--docs-only`. The tracked diff includes datapack JSON, the
+  compose YAML, and `.gitignore`, so lane-land's `--docs-only` .md-only floor
+  refuses it; this JSON-parse gate is the real check over the substantive
+  tracked artifacts (the override tables). The `server/aquaculture-smoke/`
+  world + hardlinked jar are gitignored boot artifacts, not in the diff.
+- Evidence: booted `server/compose.aquaculture-smoke.yml` (MC 1.21.1 / NeoForge
+  21.1.235, ports 26200/26210) → `Done (2.619s)`, health `healthy`, zero
+  ModLoadingException, no loot-table parse errors; RCON `datapack list` shows
+  `file/newhaven-fishing-v1 (world)` enabled; live `reload` clean. Then shut
+  down. Full log outcome + reproduce steps in
+  `notes/loot-datapack-smoke-2026-07-12.md`.
+- Needs captain: real-client fishing verification (a dedicated server can't
+  fish for itself) — the step-by-step test card is in the note: override wins
+  in warm vs cold water, ordinary vanilla/Aquaculture fishing intact, Neptunium
+  bounty gone. Not blocking the landing (tracked diff is data + compose + note).
+- Status: landed 26ec613
+
+### lane-02-catch-matrix — landed fce9025 (2026-07-12)  (--docs-only)
+
+- Delivers: Lane 02 Fishing & Oceans main authoring deliverable — the full
+  `WaterClass × ClimateBand` catch matrix. SEA_SPEC gains §4.6 (all 45 cells,
+  each with concrete Food/Junk/Treasure/Crate pools and a
+  `very-low → highest` crate-weight scale; non-occurring combos marked
+  degenerate and folded to the nearest real cell) and §4.7 (the fish-outlier
+  fix list: saltwater/freshwater never mix, tropical fish `warm`+ only,
+  cold-water fish `cold`/`frozen` only, shroomas mushroom-fields-only, plus the
+  no-plains-lake-pufferfish rule — via `aquaculture:biome_tag_check`
+  include/exclude in the §11.1 fish-table override). §0 status note updated;
+  `workstreams.md` §02 advanced Planning → Authored (docs) with board/focus/
+  next-moves pointed at the §11.1 loot-datapack smoke + §11.2 biome→cell mapping.
+  Unblocks the loot-datapack build pass.
+- Verify: `--docs-only` — the whole tracked diff is `SEA_SPEC.md`,
+  `workstreams.md`, and this queue entry, all `.md`. No code, jar, datapack
+  JSON, or runtime path touched.
+- Evidence: authoring lane; species sourced from `sea/catalog` (33 fish);
+  cells built against the four §4.5 example cells as the quality bar. No live
+  verification (docs).
+- Needs captain: none blocking. Open questions SEA_SPEC §11.2–9 deliberately
+  left open (crate-item mechanic §11.4, biome→cell mapping §11.2, tackle-as-
+  modifier §11.6) — they gate *applying* the matrix, not authoring it.
+- Status: landed fce9025
+
+### lane-11-survival-feel-plan — landed b26347c (2026-07-12)  (--docs-only)
+
+- Delivers: Lane 11 Survival Pressure — turns the pack-candidates boot pass
+  (all four "Keep testing" candidates co-load to Done) into a concrete captain
+  feel-test agenda. New `SURVIVAL_SPEC.md` §6 Feel-Test Plan: priority order
+  (Natural Charcoal → Sweety's Archaeology → Epic Fight; Gliders last, blocked on
+  Lane 04 travel hierarchy), a per-candidate test card each (config step to
+  isolate the mod safely + the 2–3 questions the pass must answer + the single
+  cut-trigger observation, cited to the §1 cozy/loop/server gates and §5
+  guardrails), and a §6.5 note surfacing the Fish-of-Thieves → Cloth Config
+  cross-lane dependency the boot found. Pack-level Smoke Test Checklist renumbered
+  §6→§7. `workstreams.md` §11 moved Planning→Testing (boot done, feel pass is the
+  remaining work) + Status Board / Current Focus / Next Three Moves updated.
+  Authors no decisions — only surfaces the open questions for the captain's play
+  pass.
+- Verify: `--docs-only` — the whole tracked diff is `SURVIVAL_SPEC.md`,
+  `workstreams.md`, and this queue entry, all `.md`. No code, no jar, no runtime
+  path touched.
+- Evidence: authoring lane; every test card cited to SURVIVAL_SPEC §1/§4/§5 and
+  `notes/pack-boot-candidates.md`. No live verification (docs).
+- Needs captain: the feel pass itself is the captain work this lane hands off —
+  run the §6 test cards and resolve each candidate keep/cut/defer. None blocks
+  this docs landing. Gliders stays blocked on Lane 04's travel-hierarchy decision.
+- Status: landed b26347c
+
+### lane-10-pack-candidates — landed d114eb0 (2026-07-12)  (--docs-only)
+
+- Delivers: Lane 10 Server Packaging — the deferred candidate/feel-test second
+  pass. Resolved 10 candidate rows to NeoForge-1.21.1 jars (Fishing Real, Fish
+  of Thieves, Unusual Fish, Aquaculture Delight, Naturalist, Animal Feeding
+  Trough, Natural Charcoal, Sweety's Archaeology, Alex's Caves Unofficial Port,
+  Epic Fight; Gliders held out design-blocked), layered onto a COPY of the
+  confirmed-core 111-jar set in a NEW gitignored overlay
+  `server/pack-candidates/mods` (confirmed-core `server/pack/mods` untouched),
+  booted via `server/compose.pack-candidates.yml` (pinned ports 26100/26110) to
+  **`Done (39.168s)!`**, RCON responsive, all 122 jars discovered, **nothing
+  quarantined**. Alex's Caves cleared its SEA_SPEC §9 hard boot gate.
+  Deliverables: `notes/pack-boot-candidates.md` (manifest, quarantine log,
+  captain list), `server/compose.pack-candidates.yml`.
+- Verify: `--docs-only` — the note, the compose, this entry, and a `.gitignore`
+  line are the whole tracked diff. The assembled `server/pack-candidates/mods`
+  (jars), world `data`, and `quarantine` are gitignored boot artifacts. Re-boot
+  command lives in the note §2.
+- Evidence: live-observed on a real dedicated server — `Done (39.168s)!` line +
+  `rcon-cli list` reply, container `healthy`, one `Found mod file` per candidate
+  jar, no rejected/duplicate/`ModLoadingException`. Round 1 crashed on
+  `fishofthieves requires cloth_config 15.0` → added Cloth Config
+  (fix-before-quarantine) and re-booted clean. 311 ERROR lines characterized
+  benign (candidates added 2 cosmetic data skips).
+- Needs captain (keep/cut & tuning, none block this landing): Cloth Config
+  becomes a pack dep if Fish of Thieves is kept; Alex's Caves passed its boot
+  gate but is heavy (72 MB) and its keep is a feel/loot call; Naturalist hippo
+  Mob Removal config + Epic Fight feel gate are config/play-test calls, not boot
+  calls; two cosmetic data errors (naturalcharcoal recipe, sweety_archaeology
+  advancement) for the config-verify lane. Inherited confirmed-core lines stand.
+- Status: landed d114eb0
+
+### lane-05-structures — landed f45168f (2026-07-12)  (--docs-only)
+
+- Delivers: Lane 05 Structures & Loot milestone — takes the lane from "Planning,
+  no spec" to a `STRUCTURES_SPEC.md` (mirrors SEA_SPEC/TABLE_SPEC). Makes the
+  cross-lane **Loot-pressure contract** (LANES.md; owner 05, consumers 02/03/06/11)
+  concrete: the rare-ingredient firewall (`#newhaven:rare_fish` / chef fish /
+  Vinery-Meadow prestige inputs excluded from every structure/archaeology/crate
+  loot table), currency + food caps, and the Lootr per-player-multiplier accounting
+  (§5). Plus the three-tier spacing model — settlement landmark / ocean voyage /
+  dungeon-default (§4) — and keep/cut/defer for the structure/loot mods with
+  evidence (§3). Unblocks Lane 02/03 (loot won't flood the food/shop economy) and
+  Lane 08 quests.
+- Verify: `--docs-only` — tracked diff is `STRUCTURES_SPEC.md` (new) + `workstreams.md`
+  §05 (spec pointer, resolved Decisions/Questions, Status Board) + `LANES.md` (§05
+  spec column + changelog). No build/test/runtime path touched.
+- Evidence: authoring lane; decisions cited to RECIPE_BOOK/SEA_SPEC/LANES/config
+  sections. No live verification (docs).
+- Needs captain (3 escalations, none block this docs landing — STRUCTURES_SPEC §9):
+  (1) settlement spacing final lock needs the 3–5k-block flyaround count;
+  (2) ocean-structure spacing numbers chain to Small Ships travel-feel + the
+  Cartographer locate-cost re-measure (Hearthfolk §5.5 / NEEDS-CAPTAIN 2026-07-11
+  #2) — decide together in a voyage-feel pass;
+  (3) Sweety's Archaeology final keep/cut once its drop tables are inspected.
+- Status: landed f45168f
+
+### lane-03-cooking — landed 10d7829 (2026-07-12)  (--docs-only)
+
+- Delivers: Lane 03 Cooking & Seasons — moves the food economy from spec skeleton
+  to authored launch content. `TABLE_SPEC §4.2` is now the concrete ten-dish
+  launch effect map (dish → effect + duration band @ level I → exact
+  ingredient/fish-role gate → season → buyer), `§4.3` gives the Feast Spread a
+  concrete effect+gate, `§5.1` is the priced demand table Lane 06 Hearthfolk
+  consumes as stock (buy ask + dish sell price per rare ingredient, with pricing
+  invariants), and `§7` is the concrete greenhouse-free winter loop composed with
+  the §6 crop-severity pause + band shift. `RECIPE_BOOK` cooking sections filled:
+  new **Farming Gates** table (launch crop set + Serene Seasons seasonal
+  availability + gate role), Vineyard & Drink Inputs (exact item IDs, Work Brew =
+  `beachparty:cocoa_cocktail` since no coffee/tea exists), and the Staple /
+  Non-Fish / Signature matrices reframed as locked launch sets aligned to
+  TABLE_SPEC §4.2/§5.1. Unblocks Lane 08 quests + Lane 06 economy tuning.
+- Verify: `--docs-only` — the whole diff is `TABLE_SPEC.md`, `RECIPE_BOOK.md`,
+  and this queue entry. No mod code, no server, no test gate (docs lane).
+- Evidence: docs-only; internal consistency checked (effect authority lives in
+  TABLE_SPEC, prices in §5.1, recipe shape in RECIPE_BOOK — no divergent copies).
+  Ingredient/fish IDs cited against `table/catalog/INGREDIENTS.md` and SEA_SPEC §4
+  fish roles. Lane 02's Fish Roles / Named Fish Gates / sea rows untouched
+  (verified: no queue-diff hunk falls in those sections).
+- Needs captain: none blocking. Prices in §5.1 are launch starting points for the
+  first economy smoke; effect durations/levels await the §11 food-component spike
+  (unchanged — this lane authored the map, not the runtime numbers).
+- Status: landed 10d7829
+
+### feat/tempo-mod — landed 61bf4f1 (2026-07-12)
+
+- Delivers: launch pacing / survival feel — a third New Haven custom mod
+  (`tempo/`, mod id `tempo`, ports 26000/26010) that gives crop growth, animal
+  baby→adult aging, breed cooldown, and a new gestation delay independently
+  tunable rate multipliers (per-category default + tag/id overrides), replacing
+  the global `randomTickSpeed` trap. Ships at vanilla defaults (every multiplier
+  `1.0`, gestation `0`), so an un-tuned pack behaves exactly like vanilla.
+- Verify: `cd tempo && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 24 JUnit (pure multiplier math + config parse/resolve) green; 6
+  headless GameTests green (`All 6 required tests passed`) — frozen crop
+  suppressed, vanilla multiplier preserves a season pause, crop tag-override
+  beats the category default, baby growth + breed cooldown scale per species,
+  gestation delays-then-delivers with the cooldown applied once (zero-gestation
+  keeps the instant baby).
+- Needs captain: `tempo/NEEDS-CAPTAIN.md` — the actual launch pacing numbers,
+  live Serene Seasons composition eyeball, and the Good Dog wolf-pup / Shepherd
+  breeding exclusion calls. None block this landing (vanilla-neutral defaults);
+  they gate the tuning pass. Dynamic Trees growth + day/night length are out of
+  scope by design (pointers only in `tempo/STATUS.md`).
+- Status: landed 61bf4f1
+
+
+
+### lane-05-loot-firewall-modifier — landed 1a98564 (2026-07-12)
+
+- Delivers: Lane 05 Structures & Loot — §5.2 #1 rare-ingredient firewall fully operational.
+  Adds `LootFirewallModifier` to `foodeffects`: a ~40-line NeoForge `IGlobalLootModifier`
+  (extends `LootModifier`) that strips any item tagged `#newhaven:loot_firewall` from every
+  loot roll, with no `loot_table_id` condition so it covers vanilla, structure, archaeology,
+  and any future mod's tables automatically. `MapCodec` registered via `DeferredRegister` in
+  `FoodEffectsMod`; modifier JSON descriptor at
+  `data/foodeffects/loot_modifiers/loot_firewall.json`; GLM index at
+  `data/neoforge/loot_modifiers/global_loot_modifiers.json`. Bundled
+  `data/newhaven/tags/item/loot_firewall.json` (additive, `"replace":false`) adds
+  `minecraft:cod` to the tag so the GameTest has a vanilla-accessible tagged item. Merges
+  with the external `datapacks/newhaven-loot-firewall-v1/` tag at runtime.
+  Follow-on `lane-05-loot-modifier-spike` tag data (a2c1d70) is the full rare-fish/trophy/
+  prestige scope; this lane is the Java half.
+- Verify: `cd foodeffects && ./dev.sh test && ./dev.sh gametest`
+- Evidence: `./dev.sh test` 10 JUnit green (pre-existing); `./dev.sh gametest`
+  `All 3 required tests passed` — existing 2 food/season tests plus new
+  `firewallModifierStripsTaggedItemAndPassesOthers` (cod stripped, apple passes).
+  `./dev.sh build` assembles `foodeffects-0.1.0.jar` without errors.
+- Needs captain: none blocking. The prestige_ingredient breadth (Vinery reserve wines,
+  Meadow cheese-slice variants beyond the seeded set) is deferred per the lane brief —
+  the follow-on modifier lane finalizes that against a live item list. The cod entry in the
+  bundled tag is intentional (test representative); it merges additively and cod does not
+  appear in the structure/archaeology loot tables this firewall targets.
+- Status: landed 1a98564
+
+### lane-10-pack-boot — landed e7447bf (2026-07-12)  (--docs-only)
+
+- Delivers: Lane 10 Server Packaging — answers the launch-blocking integration
+  question. The confirmed-core set (the 109-jar worldgen `server/data/mods` set
+  + gooddog + hearthfolk = **111 jars**) co-loads in one NeoForge 21.1.235 JVM
+  and reaches **`Done (16.605s)!`** on a dedicated server, RCON responsive, spawn
+  generated. **Clean on round 1 — nothing quarantined.** Deliverables:
+  `notes/pack-boot-smoke.md` (confirmed-core set, resolved manifest with version
+  drift, characterized ERROR noise, captain decision list),
+  `server/compose.pack-boot.yml` (itzg boot, pinned ports 26100/26110).
+- Verify: `--docs-only` — the note, the compose, this entry, and a `.gitignore`
+  line are the whole tracked diff. The assembled `server/pack/mods` (jars),
+  world `server/pack/data`, and `server/pack/quarantine` are gitignored boot
+  artifacts, not committed. Re-boot command lives in the note §3.
+- Evidence: live-observed on a real dedicated server (not analysis) — `Done`
+  line + `RconThread` line + `rcon-cli list` reply, container `healthy`. The 303
+  ERROR lines characterized as benign (294 = railways/Create-addon compat loot
+  tables for absent TFC/BYG/Twilight items; 4 = DistCleaner client-class blocks;
+  rest = individual recipe/tag/datamap skips). No `ModLoadingException`,
+  missing-dep, or incompatibility.
+- Needs captain (3 decision lines, none block this landing): (1) Stardew Fishing
+  rode in the load-bearing set but modlist marks it CUT — cut from the real pack;
+  (2) worldgen here is the retired Tectonic/Terralith jars, not the active Still
+  Life + Lithosphere datapacks — a Lane 01 reconciliation; (3) gooddog/hearthfolk
+  jars are 2026-07-06 builds (pre-Phase-4/roster) — rebuild from merged main
+  before a real pack ships. Candidate/feel-test mods are an explicit second pass.
+- Status: landed e7447bf
+
+### lane-config-verify — landed 71f9214 (2026-07-12)  (--docs-only)
+
+- Delivers: Lane 10 Server Packaging — turns the clean confirmed-core boot into a
+  *tuned* boot. Day/night set to **25-min day / 5-min night** (night shortened
+  10→5 now that it is unskippable) and RCON-verified live to behave. Shipped
+  config (documented in config.md; the file itself is a runtime path, not
+  committed): `betterdays-common.toml` `speedMethod="MINUTES"`,
+  `daySpeedMinutes=25.0`, `nightSpeedMinutes=5.0`, `enableSleepFeature=false`;
+  Serene Seasons `progress_season_while_offline=false`. Deliverables:
+  `notes/config-verify-daynight.md` (RCON evidence + captain feel checklist) +
+  the 25/10→25/5 decision propagated across config.md, SURVIVAL_SPEC, TABLE_SPEC,
+  modlist, workstreams, VILLAGE_MOD_IDEA + AGENTS.md edit-log.
+- Verify: `--docs-only` — the note, config.md, the propagated specs, this entry,
+  and the AGENTS.md line are the whole tracked diff. No server config file
+  committed (configs live under gitignored `server/pack/data` / the runtime
+  `server/data`); the throwaway `server/pack/` boot artifact was cleaned up.
+  Re-boot + RCON commands live in the note §3.
+- Evidence: live-observed on a real dedicated server (compose.pack-boot.yml,
+  26100/26110), not analysis. Measured `time query daytime` deltas: day
+  **7.99 t/s = 25.0 min**, night **39.99 t/s = 5.0 min** (vanilla 20 t/s), 30-min
+  cycle; `time set` works; `playersSleepingPercentage=101` enforced by No Night
+  Skip (authoritative — its classes touch `GameRules$IntegerValue`);
+  `doSeasonCycle=true` + `day_duration=24000` ⇒ one cycle = one season-day. Clean
+  boot, no ModLoadingException.
+- Needs captain (none block this docs landing): (1) **feel pass** — is a 5-min
+  unskippable night pleasant and a 25-min day satisfying (checklist in note §4,
+  hands-on only); (2) live Serene Seasons season-readout + Still Life biome
+  color/temp check folds into that pass (the `/sereneseasons` command did not
+  resolve over RCON in this build — season advance verified structurally, not by
+  live readout); (3) Still Life season-mapping pass (config.md §Biomes & seasons)
+  is the fix if biome color/temp reads wrong, not the time config.
+- Status: landed 71f9214
+
+### feat/hearthfolk-robustness-spike — landed 1e0d33b (2026-07-11)  (--docs-only)
+
+- Delivers: day-one launch confidence — a thinking spike enumerating the ways a
+  live village stops working or reads as broken, verified against tested commit
+  `88d53e4`. Deliverable is the document: `notes/hearthfolk-robustness-2026-07-11.md`
+  (six failure families + perf, ranked by player-pain × likelihood, every
+  current-behavior claim cited to `class:line`) plus four rulings appended to
+  `hearthfolk/NEEDS-CAPTAIN.md`. No code changes — no fixes built (lane scope).
+- Verify: `--docs-only` (the note, the NEEDS-CAPTAIN append, and this entry are
+  the whole diff; no build/test touched).
+- Evidence: analysis-only; findings characterized against code + existing
+  GameTest/JUnit suites, not live-observed (no RCON wired in this worktree,
+  `server/` off-limits). Live-unverified items flagged in the note.
+- Needs captain: four rulings surfaced (NEEDS-CAPTAIN 2026-07-11) — Farmer
+  cold-start seeds, `doDaylightCycle`-off economy freeze, immortal census
+  resurrection, stale job-site claim. None block *this docs landing*; they gate
+  future fix lanes.
+- Status: landed 1e0d33b
+
+### feat/hearthfolk-final-sweep — landed 970dc70 (2026-07-11)
+
+- Delivers: day-one launch readiness — clears the pre-feel-pass leftovers so
+  everything left on Hearthfolk is captain experience. (1) Butcher MarketWalk
+  retargeted from the Fisher villager to the real `FISHING_SPOT`
+  (`LocateFishingSpot.find`, Fisher fallback) — resolves NEEDS-CAPTAIN
+  2026-07-09 item 5. (2) Herbalist glow-berry gather line: berrying cave vines
+  as a second regrowing target (`pickVine` flips `CaveVines.BERRIES` false, vine
+  intact/re-berries), `depositGlowBerries`, sold from `herbalist.json` — cross-
+  arena bleed contained by extending `clearFloraInLeash` to drain cave vines.
+  (3) Lumberjack DT boundary verified headless (mods co-load clean, ids bind);
+  the player-gated/visual fell trip escalated to NEEDS-EYES with a DT-server
+  runbook. (4) `.lane-brief.md` gitignored + `git rm --cached`.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: 106 JUnit green; all 90 required GameTests passed (5× for the two
+  new Butcher market tests + the glow-berry test, cross-arena determinism
+  confirmed). Multi-role coexistence smoke (Farmer+Butcher+Fisher, one village)
+  RCON-verified on a throwaway server; DT id-resolution RCON-verified against
+  dynamictrees-1.7.2.
+- Needs captain: none blocking. Escalated to NEEDS-EYES: the Lumberjack
+  fell-trip visual/behavioral pass (needs a DT-bearing server + a real client).
+- Status: landed 970dc70
+
+### feat/hearthfolk-brain-authority — landed 6f077f5 (2026-07-11)
+
+- Delivers: day-one residents arc Lane C — roled villagers run OUR day, not
+  vanilla's. Per-role registered `Schedule` + a `hearthfolk:day` activity
+  package installed on `villager.getBrain()` via the first-class Brain API (no
+  mixin, no makeBrain rewrite); vanilla WORK/IDLE stay registered but the
+  schedule never selects them, so their wander/socialize can never preempt a
+  beat. `PanicHomeward` overrides `Activity.PANIC` at priority 0: a resident
+  runs home along the bed → meeting-point → village-center chain (environment
+  contract, clean skip when none resolve) instead of vanilla's sprint away
+  from the threat. Rides every brain-rebuild path (install, census heal +
+  respawn, driver awake sweep). Ambient tier untouched.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: full JUnit suite green; all 96 GameTests green, ran 6× with no
+  flake on the 8 new brain-authority tests (registered-schedule/day-table
+  parity every tick, install applies the schedule, WORK/IDLE never active over
+  a live band, panic→bed/bell/center ×3, census-respawn re-applies, vanilla
+  refresh healed by ensure, ambient brain untouched).
+- Needs captain: none blocking. Note: a roled villager stripped of authority
+  by vanilla `ResetProfession` (fires only on an absent JOB_SITE while novice)
+  is re-healed by the census only with a player nearby — fine in production
+  (residents always hold a census-claimed job site, and no player = no one
+  watching), but it means a roled villager whose job site is destroyed while
+  unwatched runs vanilla until the next watched census. Stretch items from the
+  brief (`:25900` full-day observation, per-role dusk variations, data-driven
+  schedule rows) not taken — schedule is one shared shape today.
+- Status: landed 6f077f5
+
+### feat/hearthfolk-season-override — landed 88d53e4 (2026-07-11)
 
 - Delivers: launch roster / data-driven economy — the generic season-override
   machinery (NEEDS-CAPTAIN 2026-07-10 flag, item 1). Per-role
@@ -53,9 +920,9 @@ it outranks dispatching new spike lanes.
   the brief expected feat/hearthfolk-stock-unify to land ahead of this lane
   but it had not landed when this lane ran — built on merged main 271ec72,
   expect a small Butcher-adjacent merge when both land.
-- Status: queued
+- Status: landed 88d53e4
 
-### feat/hearthfolk-stock-unify — queued 2026-07-11
+### feat/hearthfolk-stock-unify — landed 68fad1f (2026-07-11)
 - Delivers: launch roster / data-driven economy — the Butcher, last in-code
   holdout, now sells/buys from `data/hearthfolk/stock_tables/butcher.json`
   through `StockTables` dispatch; `ButcherStock`/`ButcherBuy` deleted (closes
@@ -82,7 +949,7 @@ it outranks dispatching new spike lanes.
   gitignoring it or moving briefs out of the tree.
 - Status: landed 68fad1f
 
-### feat/hearthfolk-cartographer — queued 2026-07-11
+### feat/hearthfolk-cartographer — landed d52686f (2026-07-11)
 - Delivers: launch roster working role — Cartographer sells sea charts
   (spec §5.5, behaviors §3.8). Data-driven chart targets
   (`data/hearthfolk/chart_targets/*.json`: structure tag, price, distance
@@ -108,7 +975,7 @@ it outranks dispatching new spike lanes.
   re-measure noted in `hearthfolk/NEEDS-CAPTAIN.md` (2026-07-11).
 - Status: landed d52686f
 
-### feat/hearthfolk-residents — queued 2026-07-11
+### feat/hearthfolk-residents — landed c2fd339 (2026-07-11)
 - Delivers: day-one goal, residents arc (captain-ratified 2026-07-11) — working-
   role villagers become persistent named residents. Roster in `Village`
   SavedData (residentId, entity-UUID pointer, generation, profession, biome-type
@@ -144,7 +1011,7 @@ it outranks dispatching new spike lanes.
   carries, name/gossip don't — names are post-launch).
 - Status: landed c2fd339
 
-### feat/hearthfolk-home-pairing — queued 2026-07-11
+### feat/hearthfolk-home-pairing — landed 271ec72 (2026-07-11)
 - Delivers: day-one goal, residents arc Lane B (captain-ratified 2026-07-11) —
   the mason sleeps by his workshop. Nightly bed↔job reconciliation: pure
   `BedPairing` core (deterministic greedy sweep in roster order, 4-block

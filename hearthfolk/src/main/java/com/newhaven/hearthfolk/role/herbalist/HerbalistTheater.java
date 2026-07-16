@@ -27,9 +27,10 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  *   <li><b>BerryRound</b> (dawn) — a perimeter walk over up to {@value #MAX_STOPS}
  *       stops resolved once per day from real flora (§1b daily revalidation).
- *       Ripe sweet-berry bushes (age ≥ {@value HerbalistFlora#PICKABLE_AGE}) are
- *       swung at, poof {@code happy_villager}, and their berries picked for real
- *       (the bush drops to age 1 — honest, regrows); flower stops are pure
+ *       Ripe sweet-berry bushes (age ≥ {@value HerbalistFlora#PICKABLE_AGE}) and
+ *       berrying cave vines are swung at, poof {@code happy_villager}, and their
+ *       berries picked for real (the bush drops to age 1, the vine's {@code
+ *       BERRIES} flips false — both honest and regrowing); flower stops are pure
  *       flavor — walk and poof, nothing taken, the world is never stripped. No
  *       stops → the round never starts (production honestly zero).</li>
  *   <li><b>BrewLoop</b> (morning + afternoon) — stand at the claimed
@@ -60,8 +61,15 @@ public final class HerbalistTheater {
     static final int BREW_CYCLE = 300;
     static final int WITCH_INTERVAL = 90;
 
-    /** One round stop: a flora block and whether it is a pickable bush. */
-    private record Stop(BlockPos pos, boolean pickable) {}
+    /** What a round stop is, and how (if at all) it is picked. */
+    private enum Kind { BUSH, VINE, FLOWER }
+
+    /** One round stop: a flora block and its kind. */
+    private record Stop(BlockPos pos, Kind kind) {
+        boolean pickable() {
+            return kind != Kind.FLOWER;
+        }
+    }
 
     // --- day state -----------------------------------------------------------
     private long day = Long.MIN_VALUE;
@@ -124,10 +132,13 @@ public final class HerbalistTheater {
             HerbalistFlora.FloraScan scan = HerbalistFlora.scan(level, village, MAX_STOPS);
             List<Stop> stops = new ArrayList<>();
             for (BlockPos bush : scan.pickableBushes()) {
-                stops.add(new Stop(bush, true));
+                stops.add(new Stop(bush, Kind.BUSH));
+            }
+            for (BlockPos vine : scan.pickableVines()) {
+                stops.add(new Stop(vine, Kind.VINE));
             }
             for (BlockPos flower : scan.flowerStops()) {
-                stops.add(new Stop(flower, false));
+                stops.add(new Stop(flower, Kind.FLOWER));
             }
             roundStops = stops;
             roundResolved = true;
@@ -159,11 +170,23 @@ public final class HerbalistTheater {
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                 stop.pos().getX() + 0.5, stop.pos().getY() + 0.7, stop.pos().getZ() + 0.5,
                 5, 0.3, 0.3, 0.3, 0.0);
-        boolean picked = false;
-        if (stop.pickable() && HerbalistFlora.pickBush(level, stop.pos())) {
-            HerbalistWork.depositBerries(village); // honest gather — bush really dropped to age 1
-            picked = true;
-        }
+        boolean picked = switch (stop.kind()) {
+            case BUSH -> {
+                if (HerbalistFlora.pickBush(level, stop.pos())) {
+                    HerbalistWork.depositBerries(village); // bush really dropped to age 1
+                    yield true;
+                }
+                yield false;
+            }
+            case VINE -> {
+                if (HerbalistFlora.pickVine(level, stop.pos())) {
+                    HerbalistWork.depositGlowBerries(village); // BERRIES flipped false, vine intact
+                    yield true;
+                }
+                yield false;
+            }
+            case FLOWER -> false; // pure flavor — walk and poof, nothing taken
+        };
         stopIndex++;
         if (stopIndex >= roundStops.size()) {
             roundDone = true;

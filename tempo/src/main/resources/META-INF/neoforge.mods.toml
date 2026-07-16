@@ -1,0 +1,23 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "tempo"
+version = "0.1.0"
+displayName = "New Haven Tempo"
+description = "Independently tunable crop growth, animal aging, breed cooldown, and gestation delay. Scales vanilla timers underneath everything else."
+
+[[dependencies.tempo]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.tempo]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"

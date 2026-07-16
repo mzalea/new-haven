@@ -1,0 +1,48 @@
+# Lane 04 Create Infrastructure — Create trim boot smoke (throwaway).
+#
+# Boots the confirmed-core 109-jar set minus the four deferred Create addons
+# (Railways Navigator, Central Kitchen, Dragons Plus, DragonLib) to prove
+# the Keep-tier trim co-loads cleanly on a real dedicated server (Lane 04
+# "Dedicated-server addon compatibility pass" gate).
+#
+# Isolated from every live/other-env stack:
+#   - own data dir   ./create-smoke/data  (gitignored, throwaway)
+#   - own mods dir   ./create-smoke/mods  (gitignored, assembled by lane)
+#   - PINNED ports: host game 26220, host RCON 26230.
+#
+# Toolchain matches compose.pack-boot.yml: MC 1.21.1 / NeoForge 21.1.235.
+# Trim: Create 6.0.10 + Slice & Dice + Steam 'n' Rails (unofficial 1.21.1 port)
+#   + Copycats+ + Create Deco + Interiors + Connected + Power Loader.
+# Not booted here: Railways Navigator (beta), Central Kitchen, Dragons Plus.
+services:
+  minecraft-create-smoke:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven-create-smoke
+    restart: "no"
+    stdin_open: true
+    tty: true
+    ports:
+      - "26220:25565"
+      - "26230:25575"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+      MEMORY: "8G"
+
+      DIFFICULTY: normal
+      ONLINE_MODE: "false"
+      SPAWN_PROTECTION: "0"
+
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+      MAX_TICK_TIME: "-1"
+
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD:-newhaven}"
+
+    volumes:
+      - ./create-smoke/data:/data
+      - ./create-smoke/mods:/data/mods

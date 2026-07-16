@@ -1,0 +1,233 @@
+{
+	id: "00000002"
+	group: ""
+	order_index: 1
+	filename: "ocean"
+	title: "Ocean"
+	icon: "minecraft:heart_of_the_sea"
+	default_reward_team: false
+	quests: [
+		{
+			id: "00000020"
+			x: 0.0d
+			y: 0.0d
+			title: "Gear Down"
+			subtitle: "Deeper water needs breathing time."
+			description: [
+				"Deeper water, breathing time. Craft a door-pocket air gap or check conduit options — monuments don't wait.",
+				"",
+				"Obtain two Potions of Water Breathing before diving the monument."
+			]
+			tasks: [
+				{
+					id: "00000107"
+					type: "item"
+					item: "minecraft:potion"
+					count: 2
+				}
+			]
+			rewards: [
+				{
+					id: "00000209"
+					type: "item"
+					item: "minecraft:potion"
+					count: 2
+				}
+				{
+					id: "0000020a"
+					type: "item"
+					item: "minecraft:glass_pane"
+					count: 8
+				}
+			]
+		}
+		{
+			id: "00000024"
+			x: 6.0d
+			y: 0.0d
+			title: "Set Sail"
+			subtitle: "Small Ships are dock-ready from day one."
+			description: [
+				"Small Ships are dock-ready from day one. Cast off — the coast looks different from the water.",
+				"",
+				"Board the ship at the dock and sail anywhere. Check this off after your first voyage."
+			]
+			tasks: [
+				{
+					id: "0000010b"
+					type: "checkmark"
+				}
+			]
+			rewards: [
+				{
+					id: "0000020f"
+					type: "item"
+					item: "farmersdelight:rope"
+					count: 4
+				}
+			]
+		}
+		{
+			id: "00000021"
+			x: 0.0d
+			y: 3.0d
+			title: "Monument Diver"
+			subtitle: "Find a YUNG's Ocean Monument and reach the core."
+			description: [
+				"Find a YUNG's Better Ocean Monument. Reach the core — you don't have to clear it today.",
+				"",
+				"The Heart of the Sea drops inside the monument core. Pick it up to complete this quest."
+			]
+			tasks: [
+				{
+					id: "00000108"
+					type: "item"
+					item: "minecraft:heart_of_the_sea"
+					count: 1
+				}
+			]
+			rewards: [
+				{
+					id: "0000020b"
+					type: "item"
+					item: "minecraft:heart_of_the_sea"
+					count: 1
+				}
+			]
+			dependencies: [
+				"00000020"
+			]
+		}
+		{
+			id: "00000023"
+			x: 3.0d
+			y: 3.0d
+			title: "Into the Caves"
+			subtitle: "Alex's Caves wait below the seabed."
+			description: [
+				"Alex's Caves wait below the seabed. Bring Spelunkery rope, bring light, bring a friend if you have one.",
+				"",
+				"Descend into an Alex's Caves biome and check this off when you've been down and come back."
+			]
+			tasks: [
+				{
+					id: "0000010a"
+					type: "checkmark"
+				}
+			]
+			rewards: [
+				{
+					id: "0000020d"
+					type: "item"
+					item: "spelunkery:rope_ladder"
+					count: 8
+				}
+				{
+					id: "0000020e"
+					type: "item"
+					item: "minecraft:lantern"
+					count: 2
+				}
+			]
+			dependencies: [
+				"00000020"
+			]
+		}
+		{
+			id: "00000025"
+			x: 6.0d
+			y: 3.0d
+			title: "Naval Cargo"
+			subtitle: "A working vessel has a home port and a reason to return."
+			description: [
+				"Load up, sail somewhere, bring something back. A working vessel has a home port and a reason to return.",
+				"",
+				"Take goods from the market and return with something from out there. Check this off when you're back."
+			]
+			tasks: [
+				{
+					id: "0000010c"
+					type: "checkmark"
+				}
+			]
+			rewards: [
+				{
+					id: "00000210"
+					type: "item"
+					item: "dustydecorations:empty_barrel"
+					count: 2
+				}
+			]
+			dependencies: [
+				"00000024"
+			]
+		}
+		{
+			id: "00000022"
+			x: 0.0d
+			y: 6.0d
+			title: "Heart of the Sea"
+			subtitle: "The Conduit — breathing, vision, and depth together."
+			description: [
+				"The Conduit is the diver's tool — breathing, vision, and depth together. Build one and activate it.",
+				"",
+				"You'll need the Heart of the Sea from the monument and nautilus shells. Surround it with prismarine to activate."
+			]
+			tasks: [
+				{
+					id: "00000109"
+					type: "item"
+					item: "minecraft:conduit"
+					count: 1
+				}
+			]
+			rewards: [
+				{
+					id: "0000020c"
+					type: "item"
+					item: "minecraft:prismarine"
+					count: 16
+				}
+				{
+					id: "00000211"
+					type: "item"
+					item: "minecraft:nautilus_shell"
+					count: 4
+				}
+			]
+			dependencies: [
+				"00000021"
+			]
+		}
+		{
+			id: "00000026"
+			x: 3.0d
+			y: 6.0d
+			title: "The Deep Catalog"
+			subtitle: "Post-launch — requires final seed and structure configs before completion."
+			description: [
+				"&cPost-launch: This quest requires the final seed selection and structure waypoint configuration to be complete before it can be finished.",
+				"",
+				"Every monument and Alex's Caves landmark on the shared map, explored and waypointed. Some need a team."
+			]
+			tasks: [
+				{
+					id: "0000010d"
+					type: "checkmark"
+				}
+			]
+			rewards: [
+				{
+					id: "00000212"
+					type: "item"
+					item: "aquaculture:lockbox"
+					count: 1
+				}
+			]
+			dependencies: [
+				"00000021"
+				"00000023"
+			]
+		}
+	]
+}

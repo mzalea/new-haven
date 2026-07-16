@@ -21,7 +21,7 @@ The full role roster is locked by the 2026-07-10 captain session
 — see §5. Later sections remain design, not commitment.
 
 **Pack fit (things this mod must respect):**
-- **Stretched day length.** Better Days ships a 25-min day / 10-min night
+- **Stretched day length.** Better Days ships a 25-min day / 5-min night
   (`speedMethod = MINUTES`, SURVIVAL_SPEC §5.1), so schedules do **not** run on
   vanilla ticks — the `DayClock` helper (§3.7) is load-bearing, not just insurance:
   all schedule bands must route through it.
@@ -308,7 +308,7 @@ custom breeding code.
   overrides + `work_mult_percent` production multiplier, read via
   `SeasonOverrides` — behaviors note §5 has the schema). Seasonal logic beyond
   that shape (action ordering, cooldown scaling) stays in role plan code.
-- **Day length:** the pack ships Better Days at 25-min day / 10-min night
+- **Day length:** the pack ships Better Days at 25-min day / 5-min night
   (SURVIVAL_SPEC §5.1), so schedules do not run on vanilla ticks. Route all
   schedule constants through one `DayClock` helper mapping
   "dawn/morning/dusk/night" to ticks — required for correct bands under the

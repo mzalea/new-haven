@@ -1,0 +1,26 @@
+# Lane 04 mod allowlist — name substrings matched against the pack's mods/*.jar.
+# Version-agnostic (match "createdeco", not the full versioned filename), so a
+# mod update doesn't break the sync. Edit this when mods come or go, then run:
+#   create/scripts/sync_mods.sh
+#
+# Lines starting with # are comments. One substring per line.
+
+# --- base engine ---
+create-1.21.1          # Create itself (substring keeps addons like create_connected separate)
+
+# --- addons in the pack ---
+railways-              # Steam 'n' Rails (trailing dash avoids createrailwaysnavigator)
+copycats               # Copycats+ — hidden machinery vibe win
+createdeco             # harbor / industrial decor
+interiors              # matching furniture
+create_connected       # contraption QoL
+create_power_loader    # chunk loading — owns forceloading for the economy (config.md §Engineering); admin-gated
+createrailwaysnavigator # train schedules (beta) — deferred from the boot trim; confirm out of shipping modset
+
+# --- cut from launch trim (2026-07-14): Create stays settlement infra, not a food engine ---
+# sliceanddice           # CUT — Create<->Farmer's Delight food automation (Slicer + Sprinkler/Fertilizer); the main hunger-deleter
+# create-central-kitchen # CUT — second food-automation bridge; requires CreateDragonsPlus
+# CreateDragonsPlus      # CUT — only present as Central Kitchen's dep; ~109 entries, mostly duplicate dyes
+
+# --- candidates (uncomment when pulled into the pack) ---
+# bellsandwhistles     # DECIDED add 2026-07-07 — waiting on the jar (v0.4.7 NeoForge 1.21.1) landing in server/data/mods/; uncomment + resync then

@@ -6,6 +6,7 @@
 > 2026-07-06: Elevated Dynamic Trees as the survival lane's living-world foundation and added relevant worldgen context.
 > 2026-07-06: Added day length as a Lane 11 survival pacing lever, with Better Days compatibility still shared with Lane 03.
 > 2026-07-06: Folded spike-brief outcomes back in (briefs in notes/survival/): day-length and night-pressure decisions, no-stamina-mod decision, grave-mod correction, cut candidates with no NeoForge 1.21.1 path.
+> 2026-07-12: Added §6 Feel-Test Plan (priority order + per-candidate test cards + Cloth Config cross-lane note) off the pack-candidates boot pass; renumbered the pack-level Smoke Test Checklist to §7. Authors no decisions.
 
 This is the holding container for New Haven's harder survival ideas: living
 forests, day length, food pressure, night pressure, death recovery, gliding,
@@ -115,7 +116,7 @@ cut below, not carried as candidates.
 | Better Respawn | Shelved (verified: 1.21.1, server-only, maintained) | Sea-of-Thieves-style recovery fantasy | Would delete the sail-back — the only death consequence left once graves + waypoints work | Reopen only on the "boatless slog": die mid-ocean, 15+ min swim racing grave expiry |
 | Natural Charcoal | Candidate (verified: 1.21.1, server-side, tiny) | Wildfire leaves useful charcoal; natural consequence/reward | Fire spread can grief builds or forests | Pair only with safe fire settings and Dynamic Trees checks |
 | Gliders | Candidate (verified: Gliders, Hang Glider, and Paragliders all have 1.21.1 builds) | Low-tech movement that may feel better than elytra | Can displace ships, rail, and terrain travel; **Paragliders bundles a stamina wheel that would undo the no-stamina decision (§5.3)** | Must fit Aileron, Elytra Slot, and config.md travel hierarchy; blocks on Lane 04 |
-| Sweety's Archaeology | Candidate (verified: 1.21.1, both-sided, maintained) | Discovery flavor and world-memory loot | Loot pressure can flood economy | Coordinate with Lane 05 loot and Lane 08 discovery quests |
+| Sweety's Archaeology | Keep — datapack-gated (Lane 05 audit 2026-07-13) | Discovery flavor and world-memory loot | Loot pressure **confirmed**: dig tables drop emeralds/diamond/ores/ingots/tools/armor/food → firewall trip, but all in the mod's own tables → DATAPACK-FIXABLE via same-path override (STRUCTURES_SPEC §9.3, `notes/lane-05-sweety-archaeology-audit.md`) | Keep-with-datapack recommended (captain call); Lane 08 discovery quests unaffected |
 | Epic Fight | Curated experiment (verified: maintained, but both-sided heavy overhaul — every client must install it) | Opt-in fight-mode fantasy for chosen danger: nights, caves, structures, and expeditions | Massive identity shift if always-on or mandatory; client burden applies even to players who never opt in | Only viable if ordinary play can stay vanilla-cozy by default |
 
 Cut — no NeoForge 1.21.1 path (do not re-propose without new evidence):
@@ -155,7 +156,7 @@ Spike briefs behind each decision live in `notes/survival/00`–`04`.
 
 | Area | State | Outcome |
 |------|-------|---------|
-| Day length | **Decided** | Better Days, 25-min day / 10-min night, both sides (§5.1) |
+| Day length | **Decided** | Better Days, 25-min day / 5-min night, both sides (§5.1) |
 | Night pressure | **Decided** | Vanilla Normal, no spawn changes at launch; scope-not-density escalation path (§5.2) |
 | Food / stamina | **Decided** | No stamina mod; AppleSkin + Farmer's Delight effects are the system (§5.3) |
 | Death recovery | **Decided** | Grave mod + Xaero death waypoint; Better Respawn shelved with reopen trigger (§5.4) |
@@ -178,16 +179,24 @@ Ownership split:
 
 Decided config (brief: `notes/survival/01-day-length.md`):
 
-- Better Days with `speedMethod = MINUTES`, day = 25 real minutes, night = 10
+- Better Days with `speedMethod = MINUTES`, day = 25 real minutes, night = 5
   (vanilla is ~10/10). Sized so a sail-out/fish/return loop (~8+10+8 min) fits one
-  day without panic, while night pressure still arrives every ~35 real minutes.
+  day without panic, while a short 5-min night keeps darkness present without a long
+  unskippable wait; the day/night cycle turns over about every ~30 real minutes.
+  (Night was shortened from the original 10 to 5 by the Lane 10 config directive —
+  a short night is more pleasant now that No Night Skip makes it unskippable.)
+- Unskippable night is owned by **No Night Skip** (zero-config); Better Days'
+  own sleep feature is turned off (`enableSleepFeature = false`) so the two don't
+  fight. Do not also set `gamerule playersSleepingPercentage 101` — that is the
+  fallback lever only. Sleep still heals, sets spawn, and clears phantoms; it just
+  no longer skips to morning.
 - Ship on server **and** clients; server config is authoritative, but modless
   clients get stuttery skies between time-sync packets.
 - Never use Better Days' `SEASON` speed mode — that is the latitude/day-length
   override that conflicts with Serene Seasons.
-- Serene Seasons 1.21.1 advances seasons by world dayTime delta, so stretched days
-  count correctly: TABLE_SPEC's 24-day seasons need no config change. Set
-  `progressSeasonWhileOffline = false`.
+- Serene Seasons 1.21.1 advances seasons by world dayTime delta (`day_duration =
+  24000`), so stretched days count correctly: TABLE_SPEC's 24-day seasons need no
+  config change. Set `progress_season_while_offline = false`.
 - If pacing feels off, tune night length first; do not use day length to solve
   every pacing problem.
 
@@ -276,7 +285,128 @@ Cut conditions:
 
 ---
 
-## 6. Smoke Test Checklist
+## 6. Feel-Test Plan
+
+The four "Keep testing" candidates (Gliders, Natural Charcoal, Sweety's
+Archaeology, Epic Fight) all co-load and reach "Done" on the dedicated server —
+the 122-jar pack-candidates boot proved it (`notes/pack-boot-candidates.md`).
+Boot is not feel. This section turns that boot pass into a concrete captain
+play-agenda: which candidate to test, in what order, with what to look for, and
+what single observation kills each. It authors **no** decisions — every card
+below surfaces the open questions the captain must answer live against the §1
+gates (cozy / loop / server) and the per-mod guardrails in §5.
+
+All four already booted clean, so none is build-blocked. The ordering below is
+by **risk, cozy-gate exposure, and captain time required**, cheapest and safest
+first so a bad card is cut before the expensive one is set up.
+
+### Priority order
+
+1. **Natural Charcoal** — smallest surface, server-side, one config knob, one
+   short controlled-burn session. Lowest risk, least captain time.
+2. **Sweety's Archaeology** — both-sided but additive; the only real question is
+   loot pressure, answerable by inspecting a few dig sites.
+3. **Epic Fight** — heavy both-sided overhaul; the biggest identity risk and the
+   most captain time (it must be judged across *all* ordinary play, not one
+   scene). Last of the testable three.
+4. **Gliders** — **design-blocked on Lane 04 travel hierarchy** (§4, §5.3), held
+   out of the pack-candidates boot by design. Do not schedule a feel pass until
+   Lane 04 sets the travel hierarchy. Goes last regardless of risk.
+
+### 6.1 Natural Charcoal — test card
+
+- **Config step (isolate safely):** run it in a throwaway world with the mod's
+  own fire settings at their most conservative preset and vanilla
+  `doFireTick` left on only long enough to watch a single controlled burn.
+  Set up the burn next to a Dynamic Trees stand **and** a wooden player build so
+  the griefing case and the reward case are in the same frame. (Ignore the
+  cosmetic `naturalcharcoal:charcoal_from_campfire_cooking` recipe-parse skip
+  noted in the boot log — that is a config-verify data chore, not a feel input.)
+- **Questions the pass must answer:** (a) does turning burned logs into charcoal
+  read as a satisfying natural reward, or as a nuisance? (b) does fire stay
+  contained — no cascade through a Dynamic Trees forest (§2.1 fire rule)? (c) is
+  the loop discoverable without a tutorial?
+- **Cut trigger:** one uncontrolled fire reaching a player build or cascading
+  through a Dynamic Trees forest in ordinary play. That single observation fails
+  the §1 cozy gate and the §2.1 "must not grief Dynamic Trees forests or player
+  builds" rule — cut, or hold for a fire-safety config the config-verify lane
+  can prove.
+
+### 6.2 Sweety's Archaeology — test card
+
+- **Config step (isolate safely):** run it against a fresh world and walk a
+  handful of its dig sites, reading exactly what items its loot tables inject and
+  at what frequency. Keep Lane 05 loot context in mind but do not stack other
+  candidate loot mods in the same session — the item flood, if any, must be
+  attributable to this mod alone. (The cosmetic `obtain_climbing_axe` advancement
+  skip from the boot log is a data chore, not a feel input.)
+- **Questions the pass must answer:** (a) does digging add discovery / world-memory
+  flavor that reinforces exploration (§1 loop gate, §4 quest/discovery)? (b) does
+  its loot flood or bypass the shop/cooking economy — does it hand out food or
+  currency-grade items that undercut Lane 03 meals or Lane 06 shops? (c) do any
+  tools it adds (e.g. the climbing axe) bend the travel or tool hierarchy?
+- **Cut trigger:** dig-site loot regularly yields food or currency-grade items
+  that undercut cooking or shops. That fails the §1 loop gate (must reinforce,
+  not replace, cooking/settlement) and the §4 "structures can flood progression"
+  guard — cut, or gate behind a Lane 05 loot-firewall datapack.
+
+### 6.3 Epic Fight — test card
+
+- **Config step (isolate safely):** hardest to isolate — it is a both-sided
+  overhaul every client installs even when never opted into (§3, §5.5). Test on
+  the dedicated server with a **baseline modest client** (the client-burden case)
+  and run two contrasting sessions in one world: first a pure cozy session
+  (fish, cook, build, sail, shop) to judge everyday feel, then a deliberate
+  night / cave / structure run to judge whether chosen danger has teeth. The
+  guardrails to check against are the full keep/cut lists in §5.5, not a fresh
+  set.
+- **Questions the pass must answer:** (a) does ordinary fishing / cooking /
+  building / sailing / shopping still feel vanilla-normal with Epic Fight
+  installed (§5.5 keep condition #1)? (b) can the player clearly choose to enter
+  and leave the combat stance, or is a new animation / control scheme forced onto
+  every casual interaction (§5.5 keep #2–#3)? (c) does a modest client stay
+  smooth and the dedicated server behave (§1 server gate, §5.5 last cut)?
+- **Cut trigger:** it changes the feel of all movement and interaction all the
+  time — i.e. casual play no longer feels vanilla-cozy by default. That single
+  observation is §5.5's first cut condition and fails the §1 cozy gate outright —
+  cut. (Given the both-sided client burden even on players who never opt in, the
+  bar for a keep is high; a "works but only if everyone tolerates it" result
+  leans cut.)
+
+### 6.4 Gliders — test card (blocked; do not schedule yet)
+
+- **Blocked on Lane 04.** Gliders was deliberately held out of the pack-candidates
+  boot (`notes/pack-boot-candidates.md` §1): it is design-blocked, not
+  build-blocked. Do **not** run this card until Lane 04 sets the travel hierarchy
+  (§4) — testing feel before the hierarchy exists would answer the wrong question.
+- **Config step (isolate safely, once unblocked):** pick **Gliders or Hang
+  Glider**, not Paragliders — Paragliders bundles a stamina wheel that would undo
+  the no-stamina decision (§5.3). If Paragliders must be the one tested, its
+  stamina wheel has to be disabled first, or it is a cut on that ground alone.
+  Test alongside Aileron and Elytra Slot so the elytra policy (§2 QoL/Travel) is
+  in frame.
+- **Questions the pass must answer:** (a) does gliding stay a low-tech,
+  situational tool rather than displacing ships and rail as preferred
+  long-distance travel (§4 travel hierarchy)? (b) does the chosen glider avoid
+  re-introducing any stamina meter (§5.3)? (c) does it coexist with Aileron's
+  no-firework elytra policy and Elytra Slot?
+- **Cut trigger:** gliding becomes the preferred way to cross distance, displacing
+  ships and rail. That fails the §4 travel hierarchy and the §1 loop gate (must
+  reinforce travel, not replace it) — cut, or clamp speed/range/acquisition so it
+  stays situational.
+
+### 6.5 Cross-lane dependency surfaced by the boot — Cloth Config
+
+The pack-candidates boot found that **Fish of Thieves** (Lane 02, `verify 1.21.1`)
+hard-requires `cloth_config ≥ 15.0`, which is absent from the confirmed-core
+111-jar set; the boot added `cloth-config-15.0.140-neoforge.jar` to reach Done
+(`notes/pack-boot-candidates.md` §1, §3). This is not a Lane 11 candidate, but
+the dependency is a live cross-lane decision the feel pass surfaces: **if Fish of
+Thieves is kept, Cloth Config becomes a confirmed pack dependency**; if it is
+cut, Cloth Config drops unless another kept mod pulls it. Owned by Lane 02 (keep
+Fish of Thieves?) with the dependency tracked at Lane 10 packaging.
+
+## 7. Smoke Test Checklist
 
 Per-decision smoke tests with concrete commands live in the `notes/survival/`
 briefs; this is the pack-level pass.

@@ -110,26 +110,48 @@ in by picking a cell.
 - **Server-side, on eat.** Effects apply via the food component when eaten — no
   client mod, no tick loop, low dedicated-server cost.
 
-### 4.2 Theme → effect table (representative, generative)
+### 4.2 Theme → effect map (the concrete launch set)
 
-| Dish theme | Effect(s) | Ingredient gate | Who lines up for it |
-|-----------|-----------|-----------------|---------------------|
-| **Deep Seafood Platter** | Water Breathing + Night Vision | a rare `deep`/`structure_near` Aquaculture species (SEA_SPEC §4) | divers, monument runners, Alex's Caves |
-| **Hearthfire Stew** *(winter)* | Regeneration + short Fire Resistance ("warmth") | stored autumn crops + a `cold`-band fish | **everyone, in winter** |
-| **Sailor's Mess** | Speed / Dolphin's Grace on water | `open_ocean` fish + a Beach Party staple | ship crews, naval cargo |
-| **Miner's Fry-Up** | Haste + Night Vision | a `cave` fish (SEA_SPEC cave cell) + a farm staple | Create / steel / tunnel work |
-| **Forager's Board** *(seasonal)* | long saturation-lock + slow Regen (comfort) | Let's Do: Meadow seasonal foraged items | cozy builders, long afternoons |
-| **Feast Spread** | shared buff (Saturation + Regen) to everyone who eats from the table | a mix of fish **+** crops **+** a signature component | market square, *Harvest Feast* |
-| **Vintner's Reserve** | short Resistance/Strength + long comfort; prestige | aged Vinery wine | social/feast good, flex |
-| **Work Brew** | short Haste | Beach Party coffee/tea | Create sessions |
-| **Trophy Dish** | long comfort buff only — **no combat power** | named rare catch (one-of species) | prestige / status good |
+The §4 model stays generative for the post-launch tail (§12), but **launch ships this
+fixed set of ten signature dishes** — the authored answer to "which dishes → which
+cozy-contract buffs." Each row honors §4.1: one activity identity, a moderate-duration
+helpful edge, no combat dominance, and effect earned by *scarcity*, not raw saturation.
+
+**Duration bands** (the cozy contract in numbers): **short ≈ 2:00**, **medium ≈ 4:00**,
+**long ≈ 8:00** of effect. Amplifier stays at **level I** for every buff below unless
+noted — no stacked-amplifier meta-meal. Effects apply server-side on eat (§4.1).
+Ingredient gates cite the RECIPE_BOOK Fish Role tags (Lane 02 owns those rows) and
+concrete crop/drink item IDs from `table/catalog/INGREDIENTS.md`.
+
+| Dish | Effect(s) — band @ level I | Ingredient gate (fish role + second gate) | Season | Who lines up for it |
+|------|----------------------------|-------------------------------------------|--------|---------------------|
+| **Deep Seafood Platter** | Water Breathing (short) + Night Vision (short) | `#newhaven:deep_fish` (halibut/tuna Chef fish) + egg + `farmersdelight:cooked_rice` + kelp | — | divers, monument runners, Alex's Caves |
+| **Sailor's Mess** | Dolphin's Grace (short) — on water only | `#newhaven:ocean_fish` + `beachparty:coconut_cocktail` | — | ship crews, naval cargo |
+| **Miner's Fry-Up** | Haste (medium) + Night Vision (medium) | `#newhaven:cave_fish` (`aquaculture:brown_shrooma`/`red_shrooma`) + mushroom + potato | — | Create / steel / tunnel work |
+| **Wetland Pepperpot** | Regeneration (short, 0:15) + Saturation-lock comfort (medium) | `#newhaven:wetland_fish` (`aquaculture:arapaima`/`tambaqui`) + `farmersdelight:rice` + `farmersdelight:tomato_sauce` | — | swamp explorers, homestead cooks |
+| **Reef Platter** | Night Vision (short) + Water Breathing (short) | `#newhaven:reef_fish` (`aquaculture:red_grouper`/`upgrade_aquatic:lionfish` Chef fish) + `beachparty:coconut_open` + rice | — | reef divers, tropical trips |
+| **Hearthfire Stew** *(winter dish)* | Fire Resistance "warmth" (medium) + Regeneration (short, 0:15 recovery pulse) | a `cold`-band fish (`aquaculture:atlantic_halibut` or any `#newhaven:freshwater_fish` reading `cold` in winter, §6.5) + stored roots (`potato`/`carrot`/`beetroot`) + `farmersdelight:cabbage` | winter | **everyone, in winter** |
+| **Forager's Board** *(seasonal)* | Saturation-lock (long) + Regeneration (long, slow comfort) | `meadow:cheese_wheel` + summer/autumn forage (`sweet_berries`, `honey_bottle`) — **no fish gate** | summer→autumn | cozy builders, long afternoons |
+| **Vintner's Reserve** | Resistance (short) + Saturation-lock comfort (long); prestige | an aged Vinery wine (`vinery:red_wine`/`cherry_wine`) + `meadow:cheese_wheel` + bread | — | social/feast good, flex |
+| **Work Brew** *(drink)* | Haste (short) | `beachparty:cocoa_cocktail` (no coffee/tea in the mod set — cocoa cocktail is the Haste vehicle) | — | Create sessions |
+| **Trophy Dish** | Saturation-lock comfort (long) only — **no combat power** | one named one-of catch (`aquaculture:muskellunge`/`arapaima` Trophy fish) + a Vinery/seasonal prestige input | — | prestige / status good |
+
+The **Feast Spread** (§4.3) is the eleventh, kept separate because it buffs *everyone at
+the table*, not the eater alone.
 
 ### 4.3 The Feast Spread (the social centerpiece)
 
 Farmer's Delight serves **feast dishes on the table** (multiple servings from one
 placed dish). The Feast Spread weaponizes that for community: it buffs *everyone who
 eats*, and its ingredient gate requires **fish + crops + a signature component** —
-i.e. the whole supply chain at once. Effects:
+i.e. the whole supply chain at once.
+
+**Concrete launch shape.** Effect: **Saturation-lock (medium) + Regeneration I
+(medium)** to each eater — the shared warmth of a full table, no combat edge. Gate:
+mixed `#newhaven:common_fish` **+** a farm bundle (`farmersdelight:cabbage` + roots +
+`cooked_rice`) **+** one signature/prestige component (an aged `vinery:` wine or a
+`meadow:cheese_wheel`). Served from a Farmer's Delight feast block for the multi-serving
+table beat. Effects:
 
 - Makes the cook the **physical center of gatherings** — people cluster around her
   table, not around an organizer (pillar 3; the *dissolve-the-Mayor* goal).
@@ -176,6 +198,41 @@ rare/exotic catch ─▶ only she can turn it into a signature buff dish
   Author the two matrices against [RECIPE_BOOK.md](RECIPE_BOOK.md) so a fish
   that's rare to catch is also the gate to a dish worth cooking.
 
+### 5.1 The priced demand table (what Lane 06 consumes)
+
+The flywheel above is only real if the "buying: X" ask has a **number**. This table is
+the launch pricing contract: each rare ingredient gets a **buy ask** (what the cook's
+stand pays a player who reels one in) and each finished dish gets a **sell price** (what
+the stand charges for the buff). Lane 06 Hearthfolk reads these as **priced stock**
+(remaining-uses = stock, emerald cost per unit); the numbers are launch starting points,
+tuned after the first economy smoke. **Stock wired 2026-07-13** into the Hearthfolk
+Butcher (`hearthfolk/.../stock_tables/butcher.json`, mid-band prices, concrete item IDs).
+
+**Pricing invariants (hold these; tune the numbers):**
+- **Cook's margin:** a dish's sell price > the buy cost of its rare ingredient. The cook
+  is paid for the *labor + the buff*, not for hoarding fish.
+- **Scarcity sets the band:** the rarer the catch (SEA_SPEC §4.3 modifiers stacking:
+  `deep`, `structure_near`, `storm`, `night_event`), the higher **both** numbers move.
+- **No best-in-slot tax:** even the premium dishes are cozy edges (§4.1) — a high price
+  buys *prestige and a nice afternoon*, never a required consumable.
+- **Non-fish gates price too:** aged wine and stored seasonal crops carry their own asks,
+  so farming and the vineyard also earn a buyer (keeps §5 from being fish-only).
+
+| Rare ingredient (buy ask) | Rarity source | Buy band → emerald ask | Gates dish → | Dish sell band → price | Stand line |
+|---------------------------|---------------|------------------------|--------------|------------------------|-----------|
+| `#newhaven:deep_fish` (halibut, tuna) | `deep` water class, `open_ocean` | **mid** → 3–5 ea | Deep Seafood Platter | **high** → 8–12 | "buying: deep fish — halibut, tuna" |
+| `#newhaven:reef_fish` (`red_grouper`, `lionfish`) | `reef` warm ocean, careful catch | **mid** → 3–5 ea | Reef Platter | **high** → 8–12 | "buying: reef fish for the platter" |
+| `#newhaven:cave_fish` (`brown_shrooma`, `red_shrooma`) | `cave` water class, underground trip | **mid** → 4–6 ea | Miner's Fry-Up | **high** → 8–12 | "buying: shrooma & cave fish" |
+| `#newhaven:wetland_fish` (`arapaima`, `tambaqui`) | `wetland` warm, expedition | **mid** → 3–5 ea | Wetland Pepperpot | **mid-high** → 6–10 | "buying: swamp catch — arapaima, tambaqui" |
+| Trophy one-of catch (`muskellunge`, named rarity) | Trophy role, `structure_near`/`night_event` boost | **premium** → 10–18 ea | Trophy Dish | **premium** → 24–40 | "buying: your best catch — top emerald" |
+| Aged Vinery wine (`vinery:red_wine`, `cherry_wine`) | vineyard labor + ageing time | **mid** → 4–7 ea | Vintner's Reserve / Feast Spread | **high** → 10–16 | "buying: aged wine for the reserve" |
+| Stored autumn roots + cabbage bundle | out-of-season in winter (§4.4 scarcity) | **low-mid** (winter only) → 2–4/bundle | Hearthfire Stew | **mid** → 5–8 | "buying: winter stores — roots & cabbage" (winter) |
+| Summer→autumn forage (`meadow:cheese_wheel`, berries/honey) | seasonal, stockpiled for winter luxury | **low-mid** → 2–4 | Forager's Board | **mid** → 5–8 | "buying: cheese & summer forage" |
+
+**Everyday floor:** Hearty staples (§3, the Launch Staple Matrix) sell from the same
+stand at a **low band (1–3 ea)** with no ingredient buy-ask — they're the cook's normal
+stock, not the demand engine. The table above is only the *rare* tier that creates trade.
+
 ---
 
 ## 6. Seasons — the clock
@@ -202,7 +259,7 @@ the one open config job (blocked on lane 01).
 
 ### 6.3 Better Days interaction
 
-- Better Days ships the decided **25-min day / 10-min night** (`speedMethod =
+- Better Days ships the decided **25-min day / 5-min night** (`speedMethod =
   MINUTES`, SURVIVAL_SPEC §5.1); Lane 11 owns the pacing target, this lane owns
   season compatibility. **Never enable its `SEASON` speed mode** — that
   latitude/day-length override is what conflicts with the Serene Seasons clock
@@ -234,19 +291,23 @@ odds and the menu.
 
 ## 7. The winter food loop (greenhouse-free)
 
-The mechanical answer to "what do you eat when farming sleeps," in priority order:
+The mechanical answer to "what do you eat when farming sleeps," in priority order. Each
+tier below is a **concrete, authored path**, not a placeholder — the winter table is
+completable on the first two alone (the §10 Winter Table quest bar). Winter here is the
+§6.2 crop-severity state (frost-kill, or the hard-pause floor) composed with the §6.5
+band shift, so these paths assume **no fresh out-of-season crops**.
 
-1. **Fishing (primary).** The sea stays productive year-round — the always-open food
-   source and the reason frost-kill is vision-safe. **This HARDENS the lane 02
-   requirement** ([SEA_SPEC.md](SEA_SPEC.md)) that winter fishing yields real food.
-2. **Stored autumn crops + cooked meals.** No spoilage mod → the autumn larder is a
-   valid winter strategy. The Autumn Stores quest teaches it (§10).
-3. **Signature winter dishes.** Hearthfire Stew and stored seasonal specialties
-   (§4.2, §4.4) — the cook's winter market.
-4. **Vanilla animal husbandry.** Meat/eggs/milk as a steady, season-agnostic backstop.
+| Priority | Path | Concrete inputs (winter-available) | Dishes it feeds | Composes with §6 how |
+|----------|------|------------------------------------|-----------------|----------------------|
+| **1** | **Fishing (primary)** | year-round `#newhaven:common_fish`, `ocean_fish`, `deep_fish`; §6.5 shifts temperate waters to `cold`-band catches | Harbor Fish Stew, Baked White Fish Meal, Winter Fish Stew, Deep Seafood Platter | §6.5 band shift *tilts the menu cold*, never gates the catch; **hardens SEA_SPEC** winter-yield requirement |
+| **2** | **Stored autumn crops + cooked meals** | autumn-harvested `potato`/`carrot`/`beetroot`, `farmersdelight:cabbage`, `onion`, `cooked_rice`; pre-cooked staples held in storage (no spoilage, §2) | Winter Fish Stew, Root Cellar Stew, Hearthfire Stew | §6.2 pause means these were banked *before* frost-kill; the Autumn Stores quest (§10) teaches the bank run before the first winter |
+| **3** | **Signature winter dishes** | Hearthfire Stew (§4.2: `cold`-band fish + stored roots + cabbage) and any summer specialty cooked-and-stored as a §4.4 winter luxury | Hearthfire Stew, stored Forager's Board | §4.4 scarcity flip: a summer dish becomes a *winter luxury*; the cook's winter market (§5.1 winter-only asks) opens exactly when farming sleeps |
+| **4** | **Vanilla animal husbandry** | meat, eggs, `meadow:` milk/cheese — season-agnostic | Baked meals, Farmer's Rice Bowl, non-fish backstop | unaffected by §6 seasons; the steady floor under a bad fishing night |
 
-The loop is deliberately sea-fed: winter pushes players *back to the water*, which is
-the whole point of an ocean-to-plate pack.
+The loop is deliberately **sea-fed**: winter pushes players *back to the water*, which is
+the whole point of an ocean-to-plate pack. Priorities 1–2 are the guaranteed floor;
+3–4 are the comfort and variety on top. No path anywhere requires a greenhouse or a
+fresh out-of-season crop (§2, §6.2).
 
 ---
 
@@ -260,7 +321,7 @@ the whole point of an ocean-to-plate pack.
 | Frost-kill (if no native toggle) (§6.2) | small custom datapack | Serene Seasons crop hooks |
 | Crop severity + Greenhouse Glass off (§6.2) | Serene Seasons config | Serene Seasons |
 | Serene Seasons Still Life biome mapping (§6.5) | season-mapping datapack | Serene Seasons, Still Life |
-| Better Days 25/10 day, `SEASON` mode off (§6.3) | Better Days config | Better Days |
+| Better Days 25/5 day, `SEASON` mode off (§6.3) | Better Days config | Better Days |
 | Starting season = last day of winter (§6.4) | world-creation / RCON step | Serene Seasons |
 | Fish cook direct (no fillet) | KubeJS / config (shared w/ SEA_SPEC §8) | FD, Ocean's Delight |
 
@@ -274,7 +335,7 @@ the whole point of an ocean-to-plate pack.
 | Signature buff-food economy | **Core cook-role pillar** — food does something; top dishes gated on rare/seasonal ingredients (§4–§5) |
 | The cook | **Emergent role**, not appointed — falls out of the food economy |
 | Let's Do: Vinery | **Keep** — coastal-vineyard flavor; wine is a feast/prestige good (§4.2) |
-| Better Days season interaction | **25/10 MINUTES day ships; `SEASON` mode stays off** (§6.3, SURVIVAL_SPEC §5.1) |
+| Better Days season interaction | **25/5 MINUTES day ships; `SEASON` mode stays off** (§6.3, SURVIVAL_SPEC §5.1) |
 | Hearth & Timber | **Moved to lane 07** — it's decor, not food |
 | Recipe cleanup level | Open — duplicate-food pass sets scope; must protect the raw→cooked gap (§3) |
 
@@ -293,16 +354,39 @@ the whole point of an ocean-to-plate pack.
 
 ## 11. Open questions & spikes
 
-1. **Native crop-death toggle:** does Serene Seasons config kill out-of-season crops,
-   or does frost-kill need the §8 datapack? (Spike before §6.2 locks. Hard pause is
-   the guaranteed fallback.)
-2. **Food-effect component surface:** confirm the 1.21.1 food-component / KubeJS path
-   for attaching effects (with probability + duration) to modded foods cleanly. (Gates
-   §4.)
-3. **Season-state exposure:** confirm Serene Seasons exposes current season to
-   recipe/predicate/command context for seasonal dishes (§4.4) and the announcement
-   datapack ([config.md](config.md) §Community systems). **Shared spike with
-   [SEA_SPEC.md](SEA_SPEC.md) §11.3 — resolve once.**
+1. **Native crop-death toggle (resolved — datapack tags control it):** SS 10.1.0.3
+   ships a native infertile/death mechanic. Out-of-season crops stop growing (infertile)
+   or die depending on the crop's tag membership. Control surface is pure datapack:
+   - `sereneseasons:unbreakable_infertile_crops` — crop stops growing but never dies;
+     add FD/Let's Do seasonal crops here to guarantee hibernate-not-die behavior.
+   - `sereneseasons:year_round_crops` — grows all year; no infertile state.
+   - `sereneseasons:<season>_crops` — season-specific growth window; out-of-season → infertile.
+   The "hard pause" fallback is therefore adding every crop to `unbreakable_infertile_crops`
+   via a datapack tag override — no Java or config flag needed. Whether the `sereneseasons-common.toml`
+   has a global "disable crop death" toggle is a nice-to-have; the tag path is the
+   guaranteed mechanism and is sufficient for §6.2.
+
+2. **Food-effect component surface (resolved — thin custom mod, same pattern as Tempo):**
+   MC 1.21.1 does not support datapack item-component patches (that feature landed in
+   MC 1.21.4). FD food effects are Java-coded in `FoodValues.class` — no datapack
+   override surface exists in 1.21.1. The clean implementation path is a thin custom mod
+   (following the Tempo/Hearthfolk pattern already in the pack) that attaches or replaces
+   the `minecraft:food` component on the target items at server startup from a JSON
+   config, with season-conditional override applied on the eat event via the SS Java API
+   (`SeasonHelper.getSeasonState(level)`). KubeJS `ItemEvents.modification` is an
+   alternative if KubeJS is added to the pack, but a thin mod is preferred to avoid
+   the KubeJS dependency and aligns with the pack's existing custom-mod idiom. **This
+   unblocks §4 — the effect map can be authored against this delivery vehicle.**
+
+3. **Season-state exposure (resolved — Java API only; shared with SEA_SPEC §11.3):**
+   SS 10.1.0.3 ships zero `*Condition*` or `*Predicate*` classes (jar-confirmed). Season
+   state is only reachable via `SeasonHelper.getSeasonState(level)` (public Java API,
+   `sereneseasons/api/season/SeasonHelper.class`). No native datapack predicate or
+   recipe condition exists. The season announcement datapack (config.md §Community
+   systems) will use a `/execute if score` against the `sereneseasons:season_sensor`
+   block output — the only datapack-reachable season signal. Seasonal dish gating (§4.4)
+   shares the thin custom mod from item 2 above; the announcement datapack resolves
+   separately via the sensor. Shared spike with SEA_SPEC §11.3: both are resolved.
 4. **Recipe book contract:** keep [RECIPE_BOOK.md](RECIPE_BOOK.md)
    aligned with SEA_SPEC's rare/`deep`/`exotic`/`cave`/`crate` cells so a hard-to-catch
    fish is also a worth-cooking gate. (Cross-lane authoring contract.)
