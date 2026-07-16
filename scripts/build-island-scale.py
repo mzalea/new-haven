@@ -6,7 +6,7 @@ its scan lands). Writes finalists/island-scale.html (local, not published)."""
 import base64, glob, gzip, json, os
 from collections import Counter, deque
 
-REPO = os.path.expanduser("~/worktrees/feat/climate-tuner")
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIN = os.path.join(REPO, "preview-shots/worldgen-phase-1/finalists")
 CAND = os.path.join(FIN, "climate-424/cand")
 SHORT = os.path.join(FIN, "shortlist")

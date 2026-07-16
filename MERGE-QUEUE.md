@@ -450,3 +450,18 @@ it outranks dispatching new spike lanes.
 ### feat/lane-delivery-path — landed 6857927 (2026-07-09)
 - Delivered: this delivery path — lane-land.sh, merge queue, dynamic watchdog,
   lane brief template, LANES.md dispatch rules, lane systemd units committed
+
+### feat/climate-tuner — queued 2026-07-16
+- Delivers: 01 Worldgen & Seed Phase 2 close — the locked launch worldgen for
+  seed 424015194276 at spawn -15811/-2055. Climate = optimizer champion iter-1707
+  (v12 objective; 109/109 biomes, cozy mediterranean+temperate spawn heart, frozen
+  mountains banished far); islands = volcanic_islands 2.2x (+5 ocean islands, all
+  109 held, mainlands byte-identical). Applied + reproduced by
+  `scripts/apply-final-worldgen.py` (source of truth; overlay JSONs are gitignored).
+  Also lands the v9→v12 scorer evolution, curator + shortlist + island tooling.
+- Verify: `python3 -m py_compile scripts/climate-score.py scripts/climate-optimize.py scripts/apply-final-worldgen.py scripts/island-experiment.py scripts/build-island-scale.py scripts/bake-shortlist.py scripts/curator-atlas.py scripts/curator-distinct.py scripts/curator-mine.py scripts/curator-probe.py`
+- Evidence: apply-final `--verify` = MATCH on all 5 density functions (real overlay
+  reproduces the validated a22 scan: 109/109, 97 islands); island scale + mainland
+  byte-identity computed by build-island-scale.py.
+- Needs captain: none blocking (captain picked iter-1707 + 2.2x islands directly).
+- Status: queued

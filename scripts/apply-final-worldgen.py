@@ -24,7 +24,7 @@ import json
 import os
 import shutil
 
-REPO = os.path.expanduser("~/worktrees/feat/climate-tuner")
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # --- LOCKED CONFIG (edit here, re-run to re-apply) ---------------------------
 CLIMATE = {  # optimizer iter-1707 params
