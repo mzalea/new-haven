@@ -57,11 +57,14 @@ services:
       # itzg picks the correct NeoForge 1.21.1 build for each slug.
       # Client-only mods (Sodium, Iris, animations, audio, minimap, JEI, etc.) are excluded.
       # FTB Quests + FTB Teams: CurseForge-only — drop JARs manually into data/mods/.
+      # Worldgen is Still Life + Lithosphere (datapack: entries below). The retired
+      # Tectonic/Terralith/Terratonic stack — tectonic, terralith, dynamic-trees-
+      # terralith, terrablender, biolith, climate-rivers, lithostitched — was removed
+      # 2026-07-16. Locked launch worldgen: scripts/apply-final-worldgen.py.
       MODRINTH_PROJECTS: |
         architectury-api
         moonlight
         geckolib
-        terrablender
         balm
         collective
         glitchcore
@@ -91,15 +94,11 @@ services:
         lets-do-meadow
         lets-do-vinery
         lets-do-hearth-timber
-        tectonic
-        terralith
-        lithostitched
-        biolith
-        climate-rivers
+        datapack:still-life
+        datapack:lithosphere
         puzzles-lib
         dynamictrees
         dynamictreesplus
-        dynamic-trees-terralith
         distanthorizons
         serene-seasons
         realistic-bees

@@ -59,21 +59,16 @@ Source: `server/pack/mods/` (gitignored, assembled on Orchard from the pack-boot
 |-----|--------|
 | `stardew_fishing-3.7-1.21.1.jar` | modlist marks CUT — mandatory catch-failure minigame contradicts the vanilla-rhythm pillar; it rode along in the worldgen scanning set but must not ship |
 
-**Worldgen swap required (Lane 01 call — not yet executed):**
+**Worldgen: Still Life + Lithosphere (datapacks, wired into `compose.yml`).**
 
-The 109-jar worldgen base includes the **retired** Tectonic/Terralith stack. The active launch worldgen is **Still Life + Lithosphere**. Before shipping, remove the retired jars and add the confirmed Still Life + Lithosphere jars:
-
-| Remove (retired) | Add (active launch) |
-|-----------------|---------------------|
-| `tectonic-*.jar` | `still_life-<latest-tested>.jar` |
-| `Terralith-*.jar` | `lithosphere-<latest-tested>.jar` |
-| `Biolith-*.jar` | *(Still Life requires Lithosphere only)* |
-| `Lithostitched-*.jar` | |
-| `ClimateRivers-*.jar` | |
-| `TerraBlender-*.jar` | |
-| `dtterralith-*.jar` (DT Terralith addon) | |
-
-Confirm exact Still Life + Lithosphere jar names and Modrinth sources at assembly time — both are `latest tested` in modlist (not yet pinned).
+The launch worldgen is **Still Life + Lithosphere**, pulled as Modrinth **datapacks**
+(`datapack:still-life`, `datapack:lithosphere` in `server/compose.yml` `MODRINTH_PROJECTS`)
+— not jars. The retired Tectonic/Terralith/Terratonic stack was removed from `compose.yml`
+on 2026-07-16: `tectonic`, `terralith`, `dynamic-trees-terralith`, `terrablender`, `biolith`,
+`climate-rivers`, and `lithostitched` (nothing surviving depends on any of them). The locked
+climate tuning lives in the `zz_new_haven_still_life_tuning` overlay — copy it into the
+world's `datapacks/` before first launch (see `scripts/apply-final-worldgen.py` and
+`server/render-launch-world.sh`, which does this for the launch-world bake).
 
 **Version drift** (assembled jar vs modlist planning version — all drift is newer):
 
@@ -412,7 +407,7 @@ Items that cannot be verified before first session because they require live pla
 | Spawn/market hub server-claim extent | After hub is built, claim the chunk set | `NEEDS-CAPTAIN.md` §Lane 06 Economy Config |
 | Plasmo Voice UDP transport | Cannot smoke-test over Cloudflare Tunnel; rule: stand up relay, accept LAN-only, or cut | `NEEDS-CAPTAIN.md` §Lane 06 Economy Config |
 | Stardew Fishing removal | Confirm jar is not in `server/pack/mods/` | `notes/pack-boot-smoke.md` §5 |
-| Worldgen jar swap (Tectonic→Still Life) | Lane 01 call — confirm Still Life + Lithosphere jars replace the retired stack | `notes/pack-boot-smoke.md` §5 |
+| Worldgen overlay in world datapacks | Copy `zz_new_haven_still_life_tuning` into the world's `datapacks/` before first launch (Still Life + Lithosphere already wired into `compose.yml`) | `scripts/apply-final-worldgen.py` |
 | gooddog/hearthfolk rebuilt from main | Boot smoke used 2026-07-06 jars; rebuild before a real pack ships | `notes/pack-boot-smoke.md` §5 |
 | SleepAtDusk kinds on/off | All per-kind flags default false; decide which kinds to enable | `sleepatdusk/NEEDS-CAPTAIN.md` |
 

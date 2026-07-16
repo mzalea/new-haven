@@ -1354,4 +1354,11 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import json, os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/newhaven-seasons-v1/') for f in fs if f.endswith('.json')]; print('ok')"`
 - Evidence: JSON-parse validated (3 files: pack.mcmeta, tropical_biomes.json, blacklisted_biomes.json — all parse clean).
 - Needs captain: none (every biome maps cleanly; decision record in `notes/lane-03-ss-biome-mapping.md`).
+- Status: landed da4871e (2026-07-16)
+
+### lane-worldgen-retire-terralith — queued 2026-07-16
+- Delivers: Lane 01 cleanup — removes the dead Tectonic/Terralith/Terratonic worldgen stack (tectonic, terralith, dynamic-trees-terralith, terrablender, biolith, climate-rivers, lithostitched) from `server/compose.yml` MODRINTH_PROJECTS and wires in `datapack:still-life` + `datapack:lithosphere` (proven syntax from compose.still-life.yml). Refreshes stale docs (INSTALL.md, workstreams.md, notes/pack-boot-smoke.md) that described the swap as pending or as a jar swap.
+- Verify: `grep -q 'still-life' server/compose.yml && grep -qv 'terrablender' server/compose.yml && echo ok`
+- Evidence: captain-authored commit d855320; dependency scan confirmed no surviving mod hard-depends on any removed jar.
+- Needs captain: world regen + Still-Life-worldgen boot smoke still pending (tracked in workstreams.md); non-blocking for this doc+config land.
 - Status: queued
