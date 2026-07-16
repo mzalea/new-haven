@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
 - Evidence: docs-only; 3 occurrences of `[LANE-01-FINAL-SEED]` replaced in INSTALL.md; no Java, no datapack, no runtime paths.
 - Needs captain: none.
-- Status: queued
+- Status: landed c525db9 (2026-07-16)
 
 ### lane-01-launch-world-render — queued 2026-07-16
 
