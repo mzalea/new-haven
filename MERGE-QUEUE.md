@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `test -f CLIENT_SETTINGS.md` (--docs-only)
 - Evidence: docs-only (CLIENT_SETTINGS.md + INSTALL.md §8 + workstreams.md §09 + AGENTS.md changelog + MERGE-QUEUE.md). No Java, no jars, no modlist Side changes, no runtime paths. Content cross-referenced from `workstreams.md` §09 Decisions, `modlist.md` Side = Client rows, and `config.md` Performance baseline.
 - Needs captain: none blocking. Provisional posture recorded as written — DH keep/cut is a live-test call (§4 gate), and the captain may later move some atmosphere mods to an optional extras profile after a modest-client FPS pass (§5). Neither blocks landing.
-- Status: queued
+- Status: landed d8fe73b (2026-07-16)
 
 ### lane-03-duplicate-item-audit — queued 2026-07-16 (--docs-only)
 
