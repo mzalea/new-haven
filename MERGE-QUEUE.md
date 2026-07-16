@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
 - Evidence: docs-only (notes/lane-03-duplicate-item-audit.md + workstreams.md + MERGE-QUEUE.md). No Java, no datapack, no jars moved, no runtime paths. Scan method + reproducer embedded in the note; findings are from registered-id name collisions across `server/data/mods/*.jar`. Scan limits stated in the note (misses same-item-different-name + functional duplicates).
 - Needs captain: 4 non-blocking calls — Copycats+ cut (pending create_connected dep check), cushion owner (interiors recommended), hearth_and_timber keep/cut, fish-species canonicalization. All fixes are follow-on lane work; JEI-hides route to the Lane 10 client blacklist.
-- Status: queued
+- Status: landed 250b4ac (2026-07-16)
 
 ### lane-04-create-food-cut — queued 2026-07-15
 
