@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-03-duplicate-item-audit — queued 2026-07-16 (--docs-only)
+
+- Delivers: Lane 03 §11.6 — pack-wide duplicate-item audit answering the captain "no duplicate items across mods" goal. Scanned all 109 jars, gated on actual registration (blockstate/item-model presence, not lang keys — caught a 152→70 over-count where DustyDecorations' dead `dustydecor:`/`crustydustydecor:` lang keys have 0 registered blocks). 70 true cross-namespace collisions, ranked with owning lanes in `notes/lane-03-duplicate-item-audit.md`. Headline: cooking mods are additive (no duplicate food ingredients → §11.6 worry is small); real overlap is copycats (3×, Lane 04), 16 cushions (dustydecorations vs interiors, Lane 07), hearth_and_timber overlap cluster (Lane 07 keep/cut), fish species (aquaculture vs upgrade_aquatic, Lane 02), create/createdeco bars-doors, and copper-nugget/limestone material dups. 4 captain calls escalated. workstreams §11.6 question resolved+redirected; changelog added.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only (notes/lane-03-duplicate-item-audit.md + workstreams.md + MERGE-QUEUE.md). No Java, no datapack, no jars moved, no runtime paths. Scan method + reproducer embedded in the note; findings are from registered-id name collisions across `server/data/mods/*.jar`. Scan limits stated in the note (misses same-item-different-name + functional duplicates).
+- Needs captain: 4 non-blocking calls — Copycats+ cut (pending create_connected dep check), cushion owner (interiors recommended), hearth_and_timber keep/cut, fish-species canonicalization. All fixes are follow-on lane work; JEI-hides route to the Lane 10 client blacklist.
+- Status: queued
+
 ### lane-04-create-food-cut — queued 2026-07-15
 
 - Delivers: Lane 04 Create — cuts the Create food-automation bridges from the launch trim per captain principle "Create stays settlement infrastructure, not a food engine." Comments `sliceanddice` (Slicer + Sprinkler/Fertilizer — the main food automator; its growth mechanic also duplicates Universal Bone Meal + Serene Seasons), `create-central-kitchen` (second FD/Extra Delight→Create bridge), and `CreateDragonsPlus` (only present as Central Kitchen's dep; ~109 entries, mostly duplicate dyes) out of `create/modset.txt`. Base Create farm tools (Mechanical Harvester/Plough/Deployer) kept — verified compatible with Right Click Harvest, Universal Bone Meal, Serene Seasons; they auto-harvest only raw crops, meals stay hand-cooked. `notes/create-declutter.md` updated: finalized decision table, the apply step (drop the 3 jars from `server/data/mods` + Lane 10 manifest, re-smoke, check `DragonLib` for orphaning), orphan `crushed_raw_<metal>` JEI-hide note, and the pack-wide duplicate-item audit as a follow-up lane.
