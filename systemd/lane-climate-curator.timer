@@ -1,0 +1,11 @@
+[Unit]
+Description=New Haven climate curator — 30-minute tick
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

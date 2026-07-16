@@ -160,12 +160,20 @@ def score(scan_path):
 
 
 def render(scan_path, png):
-    subprocess.run([sys.executable, "scripts/render-seed-map.py", str(scan_path), str(png),
-                    "--mode", "biome", "--scale", "2"], cwd=REPO,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # bake the LEGIBLE climate-family atlas (hillshade relief + spawn crosshair /
+    # N arrow / scale bar) so the live gallery shows readable maps as candidates
+    # generate — not the muddy real-grass render. Fall back to the plain biome
+    # render only if the atlas step fails, so a candidate is never left unrendered.
+    r = subprocess.run([sys.executable, "scripts/curator-atlas.py", str(scan_path), str(png),
+                        "--scale", "2"], cwd=REPO,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if r.returncode != 0:
+        subprocess.run([sys.executable, "scripts/render-seed-map.py", str(scan_path), str(png),
+                        "--mode", "biome", "--scale", "2"], cwd=REPO,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-SCORE_VERSION = 8  # must match scripts/climate-score.py; stale state is archived
+SCORE_VERSION = 12  # must match scripts/climate-score.py; stale state is archived
 
 
 def load_state():
@@ -273,13 +281,26 @@ def main():
                              "naturalness": sc["naturalness"],
                              "coverage": sc.get("coverage"), "snow": sc.get("snow"),
                              "snow_frac": sc.get("snow_frac"),
+                             "heart": sc.get("heart"), "cozy_frac": sc.get("cozy_frac"),
+                             "dry_frac": sc.get("dry_frac"), "medit_frac": sc.get("medit_frac"),
+                             "cold_frac": sc.get("cold_frac"),
+                             "mountain": sc.get("mountain"), "high_cells": sc.get("high_cells"),
+                             "warmpeak": sc.get("warmpeak"), "warm_high": sc.get("warm_high"),
+                             "cold_high": sc.get("cold_high"),
+                             "coldfrontier": sc.get("coldfrontier"),
+                             "far_cold_high": sc.get("far_cold_high"),
+                             "near_cold_high": sc.get("near_cold_high"),
                              "biomes_present": sc.get("biomes_present"),
                              "biomes_possible": sc.get("biomes_possible"),
                              "missing_biomes": sc.get("missing_biomes"), "png": png_rel}
                     improved = sc["score"] > state["best_score"]
-                    print(f"[gen {g} slot {k} #{it_no}] score={sc['score']} match={sc['match']} "
-                          f"nat={sc['naturalness']} cov={sc.get('coverage')} snow={sc.get('snow')} "
-                          f"({sc.get('biomes_present')}/{sc.get('biomes_possible')}) "
+                    print(f"[gen {g} slot {k} #{it_no}] score={sc['score']} "
+                          f"cov={sc.get('coverage')} ({sc.get('biomes_present')}/{sc.get('biomes_possible')}) "
+                          f"heart={sc.get('heart')} (medit={sc.get('medit_frac')} cozy={sc.get('cozy_frac')} "
+                          f"dry={sc.get('dry_frac')} cold={sc.get('cold_frac')}) "
+                          f"warmpeak={sc.get('warmpeak')} (warm={sc.get('warm_high')} cold={sc.get('cold_high')}) "
+                          f"coldfront={sc.get('coldfrontier')} (far={sc.get('far_cold_high')} "
+                          f"near={sc.get('near_cold_high')}) nat={sc['naturalness']} "
                           f"{'** NEW BEST' if improved else ''} params={entry['params']}", flush=True)
                     if improved:
                         state["best_score"] = sc["score"]

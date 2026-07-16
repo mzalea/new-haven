@@ -41,7 +41,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 
 | Lane | Status | Current Question | Next Output |
 |------|--------|------------------|-------------|
-| 01 Worldgen & Seed | Testing | Phase 2 finalist feel pass | BlueMap finalists + spawn/home-port choice |
+| 01 Worldgen & Seed | Phase 2 done | — (locked: seed 424015194276, iter-1707 climate + 2.2× islands) | land feat/climate-tuner, then pregen |
 | 02 Fishing & Oceans | Planning | Aquaculture loot-injection surface | author biome catch matrix (SEA_SPEC.md) |
 | 03 Cooking & Seasons | Planning | signature-food surface + Still Life season-mapping | author effect map + demand engine (TABLE_SPEC.md) |
 | 04 Create Infrastructure | Planning | Create 6 addon stability | dedicated-server smoke test |
