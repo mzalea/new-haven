@@ -1363,9 +1363,9 @@ it outranks dispatching new spike lanes.
 - Needs captain: world regen + Still-Life-worldgen boot smoke still pending (tracked in workstreams.md); non-blocking for this doc+config land.
 - Status: landed dd685c7 (2026-07-16)
 
-### lane-05-rs-loot-override — queued 2026-07-16
+### lane-05-rs-loot-override — landed 1cda1b6 (2026-07-16)
 - Delivers: Lane 05 Structures & Loot — §5.2 #2 currency/prestige cap. Strips `netherite_ingot`, `netherite_scrap`, and `ancient_debris` from the 6 Repurposed Structures Nether-loot tables flagged by the 2026-07-16 audit (no rare-fish/prestige leakage found). Same-path full-replacement overrides under `datapacks/newhaven-loot-firewall-v1/data/repurposed_structures/loot_table/chests/`, each `"replace": true` per pool, striking only the named items (no re-weighting): `cities/nether.json` (−4), `shipwrecks/crimson/treasure.json` (−4), `shipwrecks/warped/treasure.json` (−4), `shipwrecks/nether_bricks/treasure.json` (−3), `villages/crimson_weaponsmith.json` (−2, diamonds/gold/iron/tools kept), `villages/warped_weaponsmith.json` (−2). 19 entries removed total. STRUCTURES_SPEC §10.6 + RS §3.1 row + workstreams §05 updated. Diamond/emerald RS tables deferred → NEEDS-CAPTAIN.
 - Verify: `python3 -c "import json, os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/newhaven-loot-firewall-v1/data/repurposed_structures/') for f in fs if f.endswith('.json')]; print('ok')"`
 - Evidence: parse gate prints `ok` (6 override files parse clean); `grep -rn 'netherite\|ancient_debris'` over the RS override tree returns zero hits; each of the 6 pools carries `"replace": true`.
 - Needs captain: none blocking; RS diamond-gear (`bastion/underground/treasure.json`) + emerald (`mushroom_house.json`, `ocean_house.json`) tables deferred on structure-frequency data (NEEDS-CAPTAIN.md).
-- Status: queued
+- Status: landed 1cda1b6 (2026-07-16)
