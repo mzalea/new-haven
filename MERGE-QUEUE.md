@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import json,os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/') for f in fs if f.endswith('.json')]; print('ok')"`
 - Evidence: 4 .snbt files + 2 .md files. All IDs verified from jar `assets/*/models/item/*.json` listings (no steel_ingot, no cargo_barrel, no rope, no white_grape_cutting, no railways:schedule/rail/station_sign in those jars). No Java, no datapacks, no modlist changes.
 - Needs captain: FTBQuests first-load verify (boot confirm that items resolve; no blocking before landing).
-- Status: queued
+- Status: landed 7e741b3 (2026-07-15)
 
 ### lane-03-lets-do-dep-audit — queued 2026-07-15 (--docs-only)
 
