@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "t=open('create/modset.txt').read(); assert all(('# '+m) in t for m in ['sliceanddice','create-central-kitchen','CreateDragonsPlus']); print('ok')"`
 - Evidence: modset.txt allowlist + notes/create-declutter.md only. No Java, no datapack JSON, no jars moved (the physical jar removal + boot re-smoke is the recorded apply step, not this diff). Compatibility of kept base-Create farm tools cross-checked against modlist.md (Right Click Harvest, Universal Bone Meal, Serene Seasons).
 - Needs captain: none blocking. Apply step (remove 3 jars + re-smoke + DragonLib orphan check) and the pack-wide duplicate-item audit lane are follow-ups recorded in the note.
-- Status: queued
+- Status: landed 40632ad (2026-07-15)
 
 ### lane-08-item-id-audit — queued 2026-07-15 (--docs-only)
 
