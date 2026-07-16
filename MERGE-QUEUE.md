@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-01-launch-world-render — queued 2026-07-16
+
+- Delivers: Lane 01 Worldgen Phase-2 delivery. Adds `server/render-launch-world.sh` — boots the locked launch world (seed `424015194276`, iter-1707 climate + 2.2× islands overlay) on the still-life preview server and pre-generates a 40k×40k window with Chunky centered on the real spawn (-15811, -2055), rendered flat in BlueMap on :8101. Distinct from `view-still-life-seed.sh` (origin-centered throwaway previews); this bakes the finalized Phase-2 world.
+- Verify: `bash -n server/render-launch-world.sh`
+- Evidence: syntax gate green in fresh worktree; launched live — Chunky task started (`chunky progress` reporting), BlueMap :8101 returns 200, locked overlay density functions confirmed in place (stamped 2026-07-16, continents.json untouched from 07-05).
+- Needs captain: none blocking. The bake is a multi-day Chunky run (~6.2M chunks); disk is 121G free (host disk dominated by an unrelated 1.1T Steam flatpak library). Captain feel-pass on the rendered map is the natural next step once tiles fill in.
+- Status: landed 82e707b (2026-07-16)
+
 ### lane-05-structure-spacing — queued 2026-07-16
 
 - Delivers: Lane 05 §4.1 settlement-tier spacing. Authors `datapacks/newhaven-spacing-v1/` with starting-value overrides for vanilla villages (56/14), Tidal Towns (80/20), and Ribbits (80/20) so the captain's §9.1 flyaround has a concrete datapack to validate against.
