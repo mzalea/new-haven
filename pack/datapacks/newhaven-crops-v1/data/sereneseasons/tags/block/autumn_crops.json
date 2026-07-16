@@ -1,0 +1,24 @@
+{
+  "replace": true,
+  "values": [
+    "minecraft:carrots",
+    "minecraft:potatoes",
+    "minecraft:beetroots",
+    "minecraft:pumpkin_stem",
+    "minecraft:melon_stem",
+    "minecraft:sweet_berry_bush",
+    { "id": "farmersdelight:cabbages", "required": false },
+    { "id": "farmersdelight:wild_cabbages", "required": false },
+    { "id": "farmersdelight:wild_carrots", "required": false },
+    { "id": "farmersdelight:wild_potatoes", "required": false },
+    { "id": "farmersdelight:wild_beetroots", "required": false },
+    { "id": "vinery:red_grape_bush", "required": false },
+    { "id": "vinery:white_grape_bush", "required": false },
+    { "id": "vinery:taiga_grape_bush_red", "required": false },
+    { "id": "vinery:taiga_grape_bush_white", "required": false },
+    { "id": "vinery:grapevine_stem", "required": false },
+    { "id": "vinery:empty_red_vine", "required": false },
+    { "id": "vinery:grapevine_pot", "required": false },
+    { "id": "upgrade_aquatic:mulberry_vine", "required": false }
+  ]
+}

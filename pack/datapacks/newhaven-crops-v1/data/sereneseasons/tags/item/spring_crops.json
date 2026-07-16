@@ -1,0 +1,16 @@
+{
+  "replace": true,
+  "values": [
+    "minecraft:wheat_seeds",
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:beetroot_seeds",
+    { "id": "farmersdelight:cabbage_seeds", "required": false },
+    { "id": "farmersdelight:onion", "required": false },
+    { "id": "supplementaries:flax_seeds", "required": false },
+    { "id": "vinery:red_grape_seeds", "required": false },
+    { "id": "vinery:white_grape_seeds", "required": false },
+    { "id": "vinery:taiga_grape_seeds_red", "required": false },
+    { "id": "vinery:taiga_grape_seeds_white", "required": false }
+  ]
+}
