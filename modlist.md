@@ -202,7 +202,7 @@ Settlement density is tuned down so towns read as landmarks, not clutter — see
 **Combat & Death:**
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
-| GraveStone (henkelmax) or Corail Tombstone | latest | Both | Grave drops on death; critical when drowning at sea. Replaces Universal Graves, which is Fabric-only with no NeoForge 1.21.1 build (SURVIVAL_SPEC §5.4) |
+| GraveStone (henkelmax) | neoforge-1.21.1-1.0.37 | Both | Grave at death point; recoverable when drowning (grave places underwater, dive + Xaero waypoint; no float-to-surface). Owner-only protection (config) + no expiry. Replaces Universal Graves (Fabric-only). Corail Tombstone rejected: not on Modrinth for NeoForge 1.21.1 (only a client-only "Redrawn" repaint) — evidence in `notes/lane-11-grave-mod-swap.md`. Modrinth `gravestone-mod` (RYtXKJPr); All-Rights-Reserved → user download, not bundled (SURVIVAL_SPEC §5.4) |
 | Vein Mining | latest | Both | Vein mine enchantment for ores |
 | Elytra Slot | latest | Both | Elytra slot separate from chest armor; retained because Aileron limits propulsion instead of availability |
 

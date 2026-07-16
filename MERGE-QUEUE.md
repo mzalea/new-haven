@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-11-grave-mod-swap — queued 2026-07-16 (--docs-only)
+
+- Delivers: Lane 11 → Lane 10. Resolves the unresolved grave-mod OR ("GraveStone or Corail Tombstone") in `modlist.md` / SURVIVAL_SPEC §5.4 to a single pinned mod so Lane 10 can build an exact manifest and INSTALL.md §3 has a definite download. **Chose GraveStone (henkelmax)**, Modrinth `gravestone-mod`/RYtXKJPr, pinned `neoforge-1.21.1-1.0.37` (2026-05-08), Both-side, optional Jade dep only, All-Rights-Reserved (user download not bundled). **Corail Tombstone rejected** — not on Modrinth for NeoForge 1.21.1: brief's ID `JM8Nrmnt` 404s, only hit is client-only "Redrawn" repaint (`jIcu9tfC`, loaders `['minecraft']`, `server: unsupported`); functional mod is CurseForge-only, can't run server-side via the Modrinth path. Feature bar met (grave at death point, owner-only config, no expiry); no literal float-to-surface — recovery is grave-underwater + dive + Xaero waypoint (the "or equivalent" clause). Evidence table in `notes/lane-11-grave-mod-swap.md`; modlist row pinned, §11 Scope + Config Needed updated, changelog added.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only (notes/lane-11-grave-mod-swap.md + modlist.md + workstreams.md + MERGE-QUEUE.md). No Java, no jars, no datapack, no runtime paths. All version/side/dep/license claims are live Modrinth API reads (endpoints + IDs recorded in the note).
+- Needs captain: none blocking. One NEEDS-CAPTAIN flag in the note — GraveStone has no float-to-surface, so recovery-when-drowning relies on undersea diveability + waypoint; that diveability check is the captain live-verify already scheduled in SURVIVAL_SPEC §5.4. If the captain wants literal float-to-surface, that's a separate non-Modrinth (Corail/CurseForge) call.
+- Status: queued
+
 ### lane-09-client-settings-profile — queued 2026-07-16 (--docs-only)
 
 - Delivers: Lane 09 → Lane 10. Authored `CLIENT_SETTINGS.md` (recommended client settings the pack ships alongside INSTALL.md) — the last open §09 item before Lane 10 client-pack assembly. Covers minimum specs (GTX 1070-class / 8 GB RAM / Java 21), required client mods (from `modlist.md` Side = Client rows), recommended render settings (6–8 render, 5–6 sim, shaders off), Distant Horizons baseline + live-verification gate, optional extras (shader pack default off + atmosphere pending modest-client pass), first-join checklist, and known caveats. Filled the INSTALL.md §8 "client profile" gate with a pointer; updated `workstreams.md` §09 (changelog + Status).
