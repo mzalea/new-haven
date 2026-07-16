@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import json, os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/newhaven-spacing-v1/') for f in fs if f.endswith('.json')]; print('ok')"`
 - Evidence: JSON parse gate returns `ok`; namespaces and salts verified by jar inspection (`tidal-towns-1.3.4.jar` → `joshie`, salt 10387312; `Ribbits-1.21.1-NeoForge-4.1.6.jar` → `ribbits`, salt 2937541; vanilla from `server-1.21.1-…-unpacked.jar`).
 - Needs captain: §9.1 flyaround to validate and adjust spacing numbers. No other blocking items.
-- Status: queued
+- Status: landed 68da32d (direct commit to main 2026-07-16; branch content already on main)
 
 ### lane-11-grave-mod-swap — queued 2026-07-16 (--docs-only)
 
