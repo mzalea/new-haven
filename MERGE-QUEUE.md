@@ -1318,7 +1318,7 @@ it outranks dispatching new spike lanes.
 - Delivered: this delivery path — lane-land.sh, merge queue, dynamic watchdog,
   lane brief template, LANES.md dispatch rules, lane systemd units committed
 
-### feat/climate-tuner — queued 2026-07-16
+### feat/climate-tuner — landed 092a261 (2026-07-16)
 - Delivers: 01 Worldgen & Seed Phase 2 close — the locked launch worldgen for
   seed 424015194276 at spawn -15811/-2055. Climate = optimizer champion iter-1707
   (v12 objective; 109/109 biomes, cozy mediterranean+temperate spawn heart, frozen
@@ -1331,4 +1331,4 @@ it outranks dispatching new spike lanes.
   reproduces the validated a22 scan: 109/109, 97 islands); island scale + mainland
   byte-identity computed by build-island-scale.py.
 - Needs captain: none blocking (captain picked iter-1707 + 2.2x islands directly).
-- Status: queued
+- Status: landed 092a261
