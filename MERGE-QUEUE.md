@@ -1361,4 +1361,4 @@ it outranks dispatching new spike lanes.
 - Verify: `grep -q 'still-life' server/compose.yml && grep -qv 'terrablender' server/compose.yml && echo ok`
 - Evidence: captain-authored commit d855320; dependency scan confirmed no surviving mod hard-depends on any removed jar.
 - Needs captain: world regen + Still-Life-worldgen boot smoke still pending (tracked in workstreams.md); non-blocking for this doc+config land.
-- Status: queued
+- Status: landed dd685c7 (2026-07-16)
