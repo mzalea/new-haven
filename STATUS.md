@@ -1,6 +1,7 @@
-# STATUS — climate tuner (branch `feat/climate-tuner`)
+# STATUS — worldgen launch world
 
-Worldgen climate/biome tuning for the locked launch world. **Phase 2 FINALIZED.**
+Worldgen climate/biome tuning for the locked launch world. **Phase 2 FINALIZED
+and landed to `main`.** 40k×40k launch-world render baking (see below).
 
 ## Locked launch worldgen (applied to the real overlay)
 - **Seed** `424015194276`, spawn/center `-15811, -2055`, 40k border. Still Life
@@ -32,6 +33,21 @@ Worldgen climate/biome tuning for the locked launch world. **Phase 2 FINALIZED.*
 - Final world render: `preview-shots/worldgen-phase-1/finalists/FINAL-launch-world.png`;
   island scale: `finalists/island-scale.html`.
 
+## Launch-world render (in progress)
+- **Landed:** `feat/climate-tuner` (092a261), overlay applied to the real pack.
+  Locked seed filled into INSTALL.md (88d8e75).
+- **Baking now:** `server/render-launch-world.sh` — the still-life view server
+  (`compose.still-life.yml`, container `new-haven-still-life-view`) generating a
+  40k×40k window (radius 20000) centered on spawn `-15811, -2055` with Chunky,
+  rendered flat in BlueMap on **:8101**. Runs detached; survives a session close.
+- **Auto-resume:** Chunky `continueOnRestart: true` (bac6b1d) — a container/host
+  restart resumes the task with no manual poke. Verified live.
+- **Progress read:** `sudo docker exec new-haven-still-life-view rcon-cli "chunky progress"`
+  (warm RCON first with a few `list` calls — fresh reads race to empty).
+  Last seen ~31k chunks / 0.5%, ~15 cps, ETA ~4–5 days.
+- **Control:** pause `chunky pause` / resume `chunky continue`; stop all
+  `docker compose -f server/compose.still-life.yml down` (resumes on next boot).
+
 ## Next
-1. Land `feat/climate-tuner` via MERGE-QUEUE.md / `lane-land.sh` (captain-gated).
-2. Pregen the launch world at the locked spawn.
+1. Captain feel-pass on the rendered map at :8101 once the spawn region fills in.
+2. When the 40k bake completes, decide keep/trim the render window vs the 40k border.
