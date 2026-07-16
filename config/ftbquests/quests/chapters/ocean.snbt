@@ -119,7 +119,7 @@
 				{
 					id: "0000020d"
 					type: "item"
-					item: "spelunkery:rope"
+					item: "spelunkery:rope_ladder"
 					count: 8
 				}
 				{
@@ -154,7 +154,7 @@
 				{
 					id: "00000210"
 					type: "item"
-					item: "dustydecorations:cargo_barrel"
+					item: "dustydecorations:empty_barrel"
 					count: 2
 				}
 			]
