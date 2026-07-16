@@ -77,7 +77,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 
 | Lane | Status | Current Question | Next Output |
 |------|--------|------------------|-------------|
-| 01 Worldgen & Seed | Testing | final seed / spawn region | Phase 1 map review + BlueMap finalists |
+| 01 Worldgen & Seed | Phase 2 done | locked: seed 424015194276, iter-1707 climate + 2.2× islands (feat/climate-tuner) | pregen 40k at spawn -15811/-2055 + BlueMap |
 | 02 Fishing & Oceans | Built (data) | captain client fishing verification (§11.1 feel pass on live server) | catch wrapper V1 (e6acd76) + fishing-v1-datapack (36c377b) landed 2026-07-13 — next: captain client feel pass, then catch wrapper V2 (§11.3 SS band shift) |
 | 03 Cooking & Seasons | Authored (docs) | §6.5 Still Life season-mapping (blocked on Lane 01) | food-effects mod (c6370fa) + §4.2/§4.3 effect-map datapack (dfbfe19) + §5.1 demand stock (d3b05e4) + §5.2 recipe gates (017b65b) landed; Let's Do cooking mods dep chain verified 2026-07-15 (all KEEP on Architectury, no do-api; Beach Party 2.1.4 / Meadow 1.4.8 / Vinery 1.5.3) — §6.5 awaits Lane 01 final biome set |
 | 04 Create Infrastructure | Testing | boot gate PASSED (trim co-loads, Done 17.4s, no ModLoadingException); open: live train route, createdeco:placard drop, Power Loader policy, config dump | live train-route pass + captain calls on the 4 open items (`notes/create-smoke-2026-07-12.md`) |
@@ -93,7 +93,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 
 Active lane: **11 Survival Pressure**
 
-01 Worldgen & Seed is running as a multi-day side process. Do not move active scanner, compose, overlay, cache, or seed-test paths while that process is in flight.
+01 Worldgen & Seed Phase 2 is finalized (seed 424015194276, iter-1707 climate + 2.2× islands, applied via `scripts/apply-final-worldgen.py`); the optimizer is stopped. Next seed work is the 40k pregen + BlueMap at spawn -15811/-2055. Do not move scanner, compose, overlay, cache, or seed-test paths.
 
 Do not switch lanes unless the active lane is blocked, a decision is needed from another lane, or launch order changes.
 

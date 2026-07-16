@@ -2,14 +2,18 @@
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 > 2026-07-10: Clarified that the seed scanner now evaluates the Still Life + Lithosphere launch stack only; old Tectonic/Terralith scans are no longer active guidance.
+> 2026-07-11: Marked broad Phase 1 scanning archived; current seed work is Phase 2 BlueMap/feel review from `seed-test/bluemap-queue.txt`.
 > 2026-07-05: Updated long-form plan reference after moving side-track notes under `notes/`.
 > 2026-07-06: Simplified Phase 1 workflow around ranked scanner results and lightweight geo maps.
 
-Fast Phase 1 seed screening for the active New Haven worldgen stack: Still Life + Lithosphere plus `server/datapacks/zz_new_haven_still_life_tuning`.
+Archived Phase 1 seed screening for the active New Haven worldgen stack: Still Life + Lithosphere plus `server/datapacks/zz_new_haven_still_life_tuning`.
+
+Current seed selection has moved to Phase 2 BlueMap/feel review. Use this README
+only if the finalist slate fails and broad scanning must resume.
 
 The scanner starts a headless server, samples biome noise directly, writes one JSON result per seed, and shuts down. It does not generate chunks, BlueMap tiles, structures, or block renders.
 
-Phase 1 output is a ranked candidate list plus low-detail geography PNGs in `preview-shots/worldgen-phase-1/`. BlueMap is only for final confirmation.
+Archived Phase 1 output is a ranked candidate list plus low-detail geography PNGs in `preview-shots/worldgen-phase-1/`. BlueMap is only for final confirmation.
 
 ## Goal
 
@@ -32,7 +36,7 @@ seed-test/still-life-scan-results-wide/ 20k preview JSONs
 preview-shots/worldgen-phase-1/         Phase 1 review images
 ```
 
-## Workflow
+## Archived Workflow
 
 Build the scanner:
 
@@ -92,9 +96,9 @@ Renderer guide frames mark CARDINAL distance from spawn to the box edge (N/S/E/W
 one box every 5k: grey = 5k, yellow = 10k, orange = 15k, red = 20k. Boxes beyond
 the scan radius simply clip off-canvas.
 
-## Hard-filter gates
+## Archived Hard-filter Gates
 
-Thresholds live at the top of `scripts/filter-seeds.py`:
+Archived Phase 1 thresholds live at the top of `scripts/filter-seeds.py`:
 
 | Gate | Value | Why |
 |------|-------|-----|
@@ -130,11 +134,11 @@ Each result file contains geography metrics, land blobs, top biomes, and compact
 
 - The scan world must match the worldgen stack being evaluated.
 - Still Life scans must include `server/datapacks/zz_new_haven_still_life_tuning`.
-- Do not compare active results against the retired Tectonic/Terralith/Terratonic stack when tuning the final seed.
+- Do not compare archived results against the retired Tectonic/Terralith/Terratonic stack when tuning the final seed.
 - `SEED` is the correct itzg variable; `LEVEL_SEED` is ignored.
 - `sudo` strips environment variables, so scripts pass compose variables through `sudo env`.
 
 ## Notes
 
-- `../notes/seed-scanner-plan.md` is archived rationale; this README is the current workflow.
-- Filter thresholds live at the top of `scripts/filter-seeds.py`.
+- `../notes/seed-scanner-plan.md` is archived rationale; `../workstreams.md` is the current lane state.
+- Archived filter thresholds live at the top of `scripts/filter-seeds.py`.

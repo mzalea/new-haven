@@ -1,0 +1,13 @@
+[Unit]
+Description=New Haven finalist/climate preview server (http://localhost:8109)
+
+[Service]
+Type=exec
+WorkingDirectory=%h/worktrees/feat/climate-tuner
+ExecStart=/usr/bin/python3 scripts/finalist-server.py --port 8109
+Restart=on-failure
+RestartSec=10
+SyslogIdentifier=new-haven-finalist-server
+
+[Install]
+WantedBy=default.target

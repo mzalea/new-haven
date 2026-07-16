@@ -1,0 +1,15 @@
+[Unit]
+Description=New Haven climate optimizer — pure-noise hill-climber for seed 424015194276 (runs until stopped)
+
+[Service]
+Type=exec
+WorkingDirectory=%h/worktrees/feat/climate-tuner
+# --iters 0 = run forever; SIGTERM (systemctl stop) exits cleanly and restores the baseline overlay
+ExecStart=/usr/bin/python3 scripts/climate-optimize.py --iters 0
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=120
+SyslogIdentifier=new-haven-climate-optimizer
+
+[Install]
+WantedBy=default.target
