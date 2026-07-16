@@ -390,8 +390,8 @@ fresh out-of-season crop (§2, §6.2).
 4. **Recipe book contract:** keep [RECIPE_BOOK.md](RECIPE_BOOK.md)
    aligned with SEA_SPEC's rare/`deep`/`exotic`/`cave`/`crate` cells so a hard-to-catch
    fish is also a worth-cooking gate. (Cross-lane authoring contract.)
-5. **Still Life season mapping:** blocked on lane 01 delivering the final seed/biome
-   set before the §6.5 mapping pass can be finalized.
+5. **Still Life season mapping:** Resolved — see `datapacks/newhaven-seasons-v1/`
+   (12 tropical entries, 17 cave+ocean blacklist entries; `notes/lane-03-ss-biome-mapping.md`).
 6. **Duplicate-food scope:** decide which FD vs Let's Do (incl. Vinery) duplicates to
    hide/ignore for JEI without collapsing the raw→cooked value gap (§3).
 

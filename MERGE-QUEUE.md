@@ -1349,6 +1349,13 @@ it outranks dispatching new spike lanes.
 - Needs captain: none blocking (captain picked iter-1707 + 2.2x islands directly).
 - Status: landed 092a261
 
+### lane-03-ss-biome-mapping — queued 2026-07-16
+- Delivers: Lane 03 Cooking & Seasons — §6.5 Still Life biome → Serene Seasons category mapping. `datapacks/newhaven-seasons-v1/` with 2 biome-tag files: `tropical_biomes.json` (12 Still Life tropical biomes → always-summer) and `blacklisted_biomes.json` (7 cave + 10 ocean biomes → no SS behavior). Both `"replace": false` — appends to SS vanilla lists. Unblocks SEA_SPEC §11.3 catch-table band-shift and TABLE_SPEC §4.4 seasonal-dish rarity.
+- Verify: `python3 -c "import json, os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/newhaven-seasons-v1/') for f in fs if f.endswith('.json')]; print('ok')"`
+- Evidence: JSON-parse validated (3 files: pack.mcmeta, tropical_biomes.json, blacklisted_biomes.json — all parse clean).
+- Needs captain: none (every biome maps cleanly; decision record in `notes/lane-03-ss-biome-mapping.md`).
+- Status: landed da4871e (2026-07-16)
+
 ### lane-worldgen-retire-terralith — queued 2026-07-16
 - Delivers: Lane 01 cleanup — removes the dead Tectonic/Terralith/Terratonic worldgen stack (tectonic, terralith, dynamic-trees-terralith, terrablender, biolith, climate-rivers, lithostitched) from `server/compose.yml` MODRINTH_PROJECTS and wires in `datapack:still-life` + `datapack:lithosphere` (proven syntax from compose.still-life.yml). Refreshes stale docs (INSTALL.md, workstreams.md, notes/pack-boot-smoke.md) that described the swap as pending or as a jar swap.
 - Verify: `grep -q 'still-life' server/compose.yml && grep -qv 'terrablender' server/compose.yml && echo ok`
