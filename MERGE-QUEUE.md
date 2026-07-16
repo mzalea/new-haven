@@ -1210,6 +1210,13 @@ it outranks dispatching new spike lanes.
 - Needs captain: Farmer visual review on a real client; bobber mixin spike
   (`hearthfolk/NEEDS-EYES.md`); §8 roles questions (`notes/hearthfolk-roles.md`)
 
+### lane-05-loot-audit — queued 2026-07-16
+- Delivers: Lane 05 Structures & Loot — three docs: (1) `notes/mob-entity-index.md` (vanilla + mod-added living mobs, spawn-egg scan, spawn tags for F&F/Upgrade Aquatic/Meadow, code/config caveats); (2) `notes/loot-table-index.md` (static scan ~5k loot tables across demo jar set + datapacks, 301 risk-hit tables, 231 source-table hits; stardew_fishing removed from count after cut-confirmed); (3) `notes/lane-05-repurposed-structures-loot-audit.md` (Repurposed Structures EV triage: no rare-fish/prestige leak, but 7 high-risk vanilla-prestige tables identified with strip recommendations). Also carries hearthfolk articulated-arm renderer (852a164) and hot-reload harness (19001e0) for feat/demo-showcase — those need captain visual pass before landing.
+- Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
+- Evidence: notes are static docs; hearthfolk tests were green at a8b77ad (demo baseline, before arm commits — arm commits are renderer-only, no behavior changes to tested code paths).
+- Needs captain: hearthfolk arm renderer visual pass (`feat/demo-showcase` context, see `notes/hearthfolk-humanoid-arms.md`); stale-jar trap reminder (always `./gradlew jar` + redeploy before testing arm changes). Non-blocking for the loot-audit docs.
+- Status: queued
+
 ### feat/lane-delivery-path — landed 6857927 (2026-07-09)
 - Delivered: this delivery path — lane-land.sh, merge queue, dynamic watchdog,
   lane brief template, LANES.md dispatch rules, lane systemd units committed
