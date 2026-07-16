@@ -817,12 +817,13 @@ Goal: Nothing is force-ordered. Quests suggest paths and shared milestones.
 
 ## 09 Client Performance
 
-Status: Authored (docs)
+Status: Authored (docs) — side matrix + recommended client settings profile
 
 Goal: The server does the heavy lifting; clients render and enjoy.
 
 ### Changelog
 
+> 2026-07-16: Lane 09 settings profile authored (`lane-09-client-settings-profile`, --docs-only). Wrote [CLIENT_SETTINGS.md](CLIENT_SETTINGS.md) at repo root — the recommended client settings the pack ships alongside INSTALL.md: minimum specs (GTX 1070-class, 8 GB RAM, Java 21), the required client mod list (sourced from `modlist.md` Side = Client rows), recommended render settings (6–8 render / 5–6 sim / shaders off), Distant Horizons guidance (in baseline, provisional pending the live LOD/ocean gate), optional extras (shader pack default off + atmosphere mods pending a modest-client pass), a first-join checklist, and known caveats (DH over open ocean, 1070 FPS near Create/harbors). Filled the INSTALL.md §8 "client profile" gate with a pointer to the new doc. No modlist Side changes, no DH keep/cut call — provisional posture recorded as written. This closes the last open §09 item before Lane 10 client-pack assembly.
 > 2026-07-14: Lane 09 annotation pass complete. Every row in `modlist.md` now carries an explicit Side value. Totals: **Both = 67, Client = 16, Server = 7** (no Client-Optional rows — all atmosphere mods meet the required-install bar for the pack experience). Surprises: Hearthfolk, Tempo, SleepAtDusk, and FoodEffects are all **server-only** (source code confirms no client events registered); GoodDog is **both** (items need client-side registration). Required client mods (must be in the client pack): Sodium, Iris, ImmediatelyFast, Entity Culling, JEI, AppleSkin, Jade, Xaero's Minimap, Xaero's World Map, ModelFix, AmbientSounds, Sound Physics Remastered, Cool Rain, and all Visual & Animation atmosphere mods. Optional client mods: shader pack (default off). No Night Skip is **server-only** (consistent with the provisional side matrix). The Cross-Lane Contract in `LANES.md` ("Every retained mod needs an explicit side before packaging") is now satisfied — Lane 10 can proceed to packaging using the Side column in `modlist.md` as its input manifest.
 
 ### Scope
