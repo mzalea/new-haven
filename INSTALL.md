@@ -423,7 +423,7 @@ Items that cannot be verified before first session because they require live pla
 |------|------|-----------|
 | Plasmo Voice UDP smoke | After Cloudflare tunnel decision resolved | config.md §Multiplayer economy |
 | Ocean-structure spacing config `[LANE-05-SPACING-NUMBERS]` | After Lane 05 delivers spacing numbers and the structure-density datapack is built | `workstreams.md` §05, `STRUCTURES_SPEC.md` §9.2 |
-| Client-side profile assembly | After Lane 09 settings profile is authored | `workstreams.md` §09 |
+| Client-side profile assembly | Recommended client settings authored in [CLIENT_SETTINGS.md](CLIENT_SETTINGS.md); Lane 10 assembles the client pack from it + `modlist.md` Side = Client rows | `CLIENT_SETTINGS.md`, `workstreams.md` §09 |
 | Serene Seasons biome-mapping pass for Still Life | After final seed and biome set are locked (Lane 01) | config.md §Biomes & seasons |
 | Steam 'n' Rails live route test | Before quest Full Steam Ahead ships | `workstreams.md` §04 |
 | Create config dump + stress-nudge | After booted server writes generated configs | `notes/create-smoke-2026-07-12.md` |

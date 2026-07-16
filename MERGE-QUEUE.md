@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-09-client-settings-profile — queued 2026-07-16 (--docs-only)
+
+- Delivers: Lane 09 → Lane 10. Authored `CLIENT_SETTINGS.md` (recommended client settings the pack ships alongside INSTALL.md) — the last open §09 item before Lane 10 client-pack assembly. Covers minimum specs (GTX 1070-class / 8 GB RAM / Java 21), required client mods (from `modlist.md` Side = Client rows), recommended render settings (6–8 render, 5–6 sim, shaders off), Distant Horizons baseline + live-verification gate, optional extras (shader pack default off + atmosphere pending modest-client pass), first-join checklist, and known caveats. Filled the INSTALL.md §8 "client profile" gate with a pointer; updated `workstreams.md` §09 (changelog + Status).
+- Verify: `test -f CLIENT_SETTINGS.md` (--docs-only)
+- Evidence: docs-only (CLIENT_SETTINGS.md + INSTALL.md §8 + workstreams.md §09 + AGENTS.md changelog + MERGE-QUEUE.md). No Java, no jars, no modlist Side changes, no runtime paths. Content cross-referenced from `workstreams.md` §09 Decisions, `modlist.md` Side = Client rows, and `config.md` Performance baseline.
+- Needs captain: none blocking. Provisional posture recorded as written — DH keep/cut is a live-test call (§4 gate), and the captain may later move some atmosphere mods to an optional extras profile after a modest-client FPS pass (§5). Neither blocks landing.
+- Status: queued
+
 ### lane-03-duplicate-item-audit — queued 2026-07-16 (--docs-only)
 
 - Delivers: Lane 03 §11.6 — pack-wide duplicate-item audit answering the captain "no duplicate items across mods" goal. Scanned all 109 jars, gated on actual registration (blockstate/item-model presence, not lang keys — caught a 152→70 over-count where DustyDecorations' dead `dustydecor:`/`crustydustydecor:` lang keys have 0 registered blocks). 70 true cross-namespace collisions, ranked with owning lanes in `notes/lane-03-duplicate-item-audit.md`. Headline: cooking mods are additive (no duplicate food ingredients → §11.6 worry is small); real overlap is copycats (3×, Lane 04), 16 cushions (dustydecorations vs interiors, Lane 07), hearth_and_timber overlap cluster (Lane 07 keep/cut), fish species (aquaculture vs upgrade_aquatic, Lane 02), create/createdeco bars-doors, and copper-nugget/limestone material dups. 4 captain calls escalated. workstreams §11.6 question resolved+redirected; changelog added.
