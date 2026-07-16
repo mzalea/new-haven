@@ -36,7 +36,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
 - Evidence: docs-only (notes/lane-11-grave-mod-swap.md + modlist.md + workstreams.md + MERGE-QUEUE.md). No Java, no jars, no datapack, no runtime paths. All version/side/dep/license claims are live Modrinth API reads (endpoints + IDs recorded in the note).
 - Needs captain: none blocking. One NEEDS-CAPTAIN flag in the note — GraveStone has no float-to-surface, so recovery-when-drowning relies on undersea diveability + waypoint; that diveability check is the captain live-verify already scheduled in SURVIVAL_SPEC §5.4. If the captain wants literal float-to-surface, that's a separate non-Modrinth (Corail/CurseForge) call.
-- Status: queued
+- Status: landed 2958c98 (2026-07-16)
 
 ### lane-09-client-settings-profile — queued 2026-07-16 (--docs-only)
 
