@@ -83,6 +83,19 @@ for i in $(seq 1 60); do [ -f "${DATA_DIR}/config/bluemap/maps/world.conf" ] && 
 configure_bluemap
 $DOCKER exec "$CONTAINER" rcon-cli "bluemap reload" >/dev/null 2>&1 || true
 
+# continueOnRestart: this is an unattended multi-day bake with no players. If the
+# container ever restarts, Chunky must auto-resume its task instead of parking it
+# paused (the default), which would silently strand the render. Set it, then
+# restart once so the running JVM picks it up before the long task begins.
+CHUNKY_CFG="${DATA_DIR}/config/chunky/config.json"
+for i in $(seq 1 60); do [ -f "$CHUNKY_CFG" ] && break; sleep 1; done
+if [ -f "$CHUNKY_CFG" ] && ! grep -q '"continueOnRestart": true' "$CHUNKY_CFG"; then
+  sudo sed -i 's/"continueOnRestart": false/"continueOnRestart": true/' "$CHUNKY_CFG"
+  echo "    continueOnRestart -> true (restarting to apply)"
+  $COMPOSE restart >/dev/null 2>&1
+  for i in $(seq 1 60); do $DOCKER exec "$CONTAINER" rcon-cli list >/dev/null 2>&1 && break; sleep 3; done
+fi
+
 echo "==> Chunky pre-gen: center ${CENTER_X},${CENTER_Z} radius ${RADIUS} (40k window)"
 $DOCKER exec "$CONTAINER" rcon-cli "chunky world minecraft:overworld"
 $DOCKER exec "$CONTAINER" rcon-cli "chunky center ${CENTER_X} ${CENTER_Z}"
