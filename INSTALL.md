@@ -1,8 +1,7 @@
 # New Haven — Reproducible Install & Launch Checklist
 
 > **Docs status:** Lane 10 Server Packaging (Planning → Authored).
-> Two values are fill-in-the-blank because they depend on later lanes:
-> `[LANE-01-FINAL-SEED]` — final world seed (Lane 01) and
+> One value is fill-in-the-blank because it depends on a later lane:
 > `[LANE-05-SPACING-NUMBERS]` — ocean-structure spacing config values (Lane 05).
 > Everything else is decided and ready to apply.
 
@@ -175,7 +174,7 @@ Apply these values before the first launch. Config files are generated at first 
 | Key | Value | Reason |
 |-----|-------|--------|
 | `spawn-protection` | `0` | Replaced by OPAC server claim over the spawn/market hub; vanilla spawn-protection blocks legitimate interactions (shops, doors) inside the hub for non-ops |
-| `level-seed` | `[LANE-01-FINAL-SEED]` | Fill in once Lane 01 delivers the final seed |
+| `level-seed` | `424015194276` | Locked Lane 01 seed (iter-1707 climate, 2.2× islands, spawn -15811/-2055) |
 
 ### 5b. `config/betterdays-common.toml`
 
@@ -264,7 +263,7 @@ Execute these steps in order. Do not open the whitelist until step (f) is comple
 
 ### (a) Generate the world
 
-Set `level-seed=[LANE-01-FINAL-SEED]` in `server.properties`. Start the server. Let it generate the spawn area and reach `Done`. Shut it down.
+Set `level-seed=424015194276` in `server.properties`. Start the server. Let it generate the spawn area and reach `Done`. Shut it down.
 
 All gameplay datapacks and the `zz_new_haven_still_life_tuning` worldgen overlay must be in `world/datapacks/` **before this step** — datapacks loaded after initial generation do not retroactively change generated terrain.
 

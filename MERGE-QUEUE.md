@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-10-seed-fill — queued 2026-07-16
+
+- Delivers: Lane 10 Server Packaging — fills the `[LANE-01-FINAL-SEED]` placeholder in `INSTALL.md` with the locked Lane 01 seed `424015194276` (iter-1707 climate, 2.2× volcanic islands, spawn -15811/-2055). Updates the header note (now only `[LANE-05-SPACING-NUMBERS]` remains open) and the `level-seed` row caption. The seed was locked 2026-07-16 (feat/climate-tuner Phase 2, commit dc94be7); this closes the only open INSTALL.md placeholder that was technically resolved.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only; 3 occurrences of `[LANE-01-FINAL-SEED]` replaced in INSTALL.md; no Java, no datapack, no runtime paths.
+- Needs captain: none.
+- Status: queued
+
 ### lane-01-launch-world-render — queued 2026-07-16
 
 - Delivers: Lane 01 Worldgen Phase-2 delivery. Adds `server/render-launch-world.sh` — boots the locked launch world (seed `424015194276`, iter-1707 climate + 2.2× islands overlay) on the still-life preview server and pre-generates a 40k×40k window with Chunky centered on the real spawn (-15811, -2055), rendered flat in BlueMap on :8101. Distinct from `view-still-life-seed.sh` (origin-centered throwaway previews); this bakes the finalized Phase-2 world.
