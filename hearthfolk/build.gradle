@@ -31,9 +31,32 @@ neoForge {
         client {
             client()
         }
+        clientHotReload {
+            client()
+            ideName = 'Hearthfolk Client Hot Reload'
+            gameDirectory = project.file('runs/hot-client')
+            systemProperty 'hearthfolk.hotReload', 'true'
+            systemProperty 'hotswapagent.autoHotswap', 'true'
+            systemProperty 'hotswapagent.watchResources', project.file('src/main/resources').absolutePath
+            systemProperty 'hotswapagent.extraClasspath', project.file('build/classes/java/main').absolutePath
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            jvmArgument '-XX:HotswapAgent=core'
+        }
         server {
             server()
             programArgument '--nogui'
+        }
+        serverHotReload {
+            server()
+            ideName = 'Hearthfolk Server Hot Reload'
+            gameDirectory = project.file('runs/hot-server')
+            programArgument '--nogui'
+            systemProperty 'hearthfolk.hotReload', 'true'
+            systemProperty 'hotswapagent.autoHotswap', 'true'
+            systemProperty 'hotswapagent.watchResources', project.file('src/main/resources').absolutePath
+            systemProperty 'hotswapagent.extraClasspath', project.file('build/classes/java/main').absolutePath
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            jvmArgument '-XX:HotswapAgent=core'
         }
         // Headless GameTest server — the §9.2 integration gate. Loads the mod,
         // runs every @GameTest in the hearthfolk namespace, exits non-zero on
