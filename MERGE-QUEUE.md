@@ -1348,3 +1348,10 @@ it outranks dispatching new spike lanes.
   byte-identity computed by build-island-scale.py.
 - Needs captain: none blocking (captain picked iter-1707 + 2.2x islands directly).
 - Status: landed 092a261
+
+### lane-worldgen-retire-terralith — queued 2026-07-16
+- Delivers: Lane 01 cleanup — removes the dead Tectonic/Terralith/Terratonic worldgen stack (tectonic, terralith, dynamic-trees-terralith, terrablender, biolith, climate-rivers, lithostitched) from `server/compose.yml` MODRINTH_PROJECTS and wires in `datapack:still-life` + `datapack:lithosphere` (proven syntax from compose.still-life.yml). Refreshes stale docs (INSTALL.md, workstreams.md, notes/pack-boot-smoke.md) that described the swap as pending or as a jar swap.
+- Verify: `grep -q 'still-life' server/compose.yml && grep -qv 'terrablender' server/compose.yml && echo ok`
+- Evidence: captain-authored commit d855320; dependency scan confirmed no surviving mod hard-depends on any removed jar.
+- Needs captain: world regen + Still-Life-worldgen boot smoke still pending (tracked in workstreams.md); non-blocking for this doc+config land.
+- Status: queued
