@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-05-structure-spacing — queued 2026-07-16
+
+- Delivers: Lane 05 §4.1 settlement-tier spacing. Authors `datapacks/newhaven-spacing-v1/` with starting-value overrides for vanilla villages (56/14), Tidal Towns (80/20), and Ribbits (80/20) so the captain's §9.1 flyaround has a concrete datapack to validate against.
+- Verify: `python3 -c "import json, os; [json.load(open(os.path.join(r,f))) for r,d,fs in os.walk('datapacks/newhaven-spacing-v1/') for f in fs if f.endswith('.json')]; print('ok')"`
+- Evidence: JSON parse gate returns `ok`; namespaces and salts verified by jar inspection (`tidal-towns-1.3.4.jar` → `joshie`, salt 10387312; `Ribbits-1.21.1-NeoForge-4.1.6.jar` → `ribbits`, salt 2937541; vanilla from `server-1.21.1-…-unpacked.jar`).
+- Needs captain: §9.1 flyaround to validate and adjust spacing numbers. No other blocking items.
+- Status: queued
+
 ### lane-11-grave-mod-swap — queued 2026-07-16 (--docs-only)
 
 - Delivers: Lane 11 → Lane 10. Resolves the unresolved grave-mod OR ("GraveStone or Corail Tombstone") in `modlist.md` / SURVIVAL_SPEC §5.4 to a single pinned mod so Lane 10 can build an exact manifest and INSTALL.md §3 has a definite download. **Chose GraveStone (henkelmax)**, Modrinth `gravestone-mod`/RYtXKJPr, pinned `neoforge-1.21.1-1.0.37` (2026-05-08), Both-side, optional Jade dep only, All-Rights-Reserved (user download not bundled). **Corail Tombstone rejected** — not on Modrinth for NeoForge 1.21.1: brief's ID `JM8Nrmnt` 404s, only hit is client-only "Redrawn" repaint (`jIcu9tfC`, loaders `['minecraft']`, `server: unsupported`); functional mod is CurseForge-only, can't run server-side via the Modrinth path. Feature bar met (grave at death point, owner-only config, no expiry); no literal float-to-surface — recovery is grave-underwater + dive + Xaero waypoint (the "or equivalent" clause). Evidence table in `notes/lane-11-grave-mod-swap.md`; modlist row pinned, §11 Scope + Config Needed updated, changelog added.
