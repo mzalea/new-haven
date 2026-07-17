@@ -26,6 +26,12 @@ services:
         -XX:G1ReservePercent=20
         -XX:InitiatingHeapOccupancyPercent=15
 
+      # Still Life's sparse_tropical_rainforest foliage feature recurses deeply
+      # during placement and overflows the default ~1M worldgen thread stack
+      # (StackOverflowError in "Feature placement", hit on the launch-world bake
+      # 2026-07-16). Give worldgen threads a larger stack. Matches compose.still-life.yml.
+      JVM_OPTS: "-Xss16m"
+
       # World
       DIFFICULTY: normal
       GAMEMODE: survival
