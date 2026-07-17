@@ -1,0 +1,14 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "still_life:tropical_beach",
+    "still_life:arid_beach",
+    "still_life:savanna_beach"
+  ],
+  "spawners": {
+    "type": "ecologics:coconut_crab",
+    "weight": 8,
+    "minCount": 1,
+    "maxCount": 2
+  }
+}

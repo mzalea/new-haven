@@ -1,0 +1,23 @@
+[necklace]
+	# New Haven: Pearl Necklace buffs zeroed out — no swim-speed boost and no drowned/guardian
+	# aggro-range reduction. The necklace stays a wearable cosmetic with no gameplay effect.
+	# Default: 0.20000000298023224
+	# Range: 0.0 ~ 1.0
+	swim_speed = 0.0
+	# Default: 0.10000000149011612
+	# Range: 0.0 ~ 1.0
+	drowned_range_debuff = 0.0
+	# Default: 0.10000000149011612
+	# Range: 0.0 ~ 1.0
+	guardian_range_debuff = 0.0
+
+[grappling_hook]
+	# Default: 1.0
+	# Range: 0.0 ~ 10.0
+	launch_speed = 1.0
+	# Default: 4.0
+	# Range: 1.0 ~ 1000.0
+	max_speed = 3.0
+	# Default: 32.0
+	# Range: 4.0 ~ 128.0
+	max_distance = 16.0

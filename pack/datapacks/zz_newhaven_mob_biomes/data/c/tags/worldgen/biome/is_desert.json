@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "still_life:arctic_desert",
+    "still_life:arctic_desert_basin",
+    "still_life:arid_desert",
+    "still_life:barren_arctic_desert",
+    "still_life:cold_desert",
+    "still_life:cold_semi_desert",
+    "still_life:desert_river",
+    "still_life:desert_wetlands",
+    "still_life:semiarid_desert",
+    "still_life:wooded_semiarid_desert"
+  ]
+}
