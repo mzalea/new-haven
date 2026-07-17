@@ -638,9 +638,8 @@ always safe.** Threat is authored *in* only where the player opts:
 - `weather:storm` and `night_event` raise stakes **and** rewards together.
 - Shallow / `coast` / `lake` / `river` cells never spawn fishing-hostile mobs from
   this layer.
-- The grave mod (GraveStone or Corail Tombstone; Universal Graves has no NeoForge
-  build — SURVIVAL_SPEC §5.4) keeps even the risky nights non-punishing (no
-  corpse-run at sea).
+- GraveStone (henkelmax) keeps even the risky nights non-punishing (no corpse-run at
+  sea) — grave at death point, dive-to-grave + Xaero waypoint recovery (SURVIVAL_SPEC §5.4).
 - Dark Waters storms stay deferred until proven not to make the sea hostile.
 
 **Tide Watch** is one expression of the `night_event` modifier — an opt-in coastal

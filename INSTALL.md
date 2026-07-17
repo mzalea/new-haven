@@ -227,15 +227,16 @@ On server quest entries in the `.snbt` files: set `team_data_only: true` for The
 | `shipGeneralCannonDestruction` | `0` | Cannons stay cosmetically fun without enabling structural grief |
 | Sail + ship recipes | Override lead costs → FD rope or string | Default recipes require 4 leads (slime/trader gate); override at assembly via KubeJS or recipe datapack |
 
-### 5h. GraveStone / Corail Tombstone config
+### 5h. GraveStone (henkelmax) config
 
-*(Keep/cut between GraveStone and Corail Tombstone is still open — apply to whichever ships.)*
+Mod: `neoforge-1.21.1-1.0.37` — All-Rights-Reserved, user download (not bundled); see §3.
 
-| Setting | Value |
-|---------|-------|
-| Owner-only grave protection | on |
-| Grave expiry | long (7+ MC days) or disabled; drop-on-expiry when it does expire |
-| Float-to-surface over water | on (critical for drowning at sea recovery) |
+| Setting | Value | Reason |
+|---------|-------|--------|
+| Owner-only grave break | on | Off by default; prevents other players looting a grave |
+| Grave expiry | disabled (default) | Graves do not expire — no drop-on-expiry needed |
+| Obituary | on (default) | Shows death coords + item list in chat; pairs with Xaero waypoint |
+| Float-to-surface | off | Recovery loop is dive-to-grave + Xaero waypoint; no surface-float needed (SURVIVAL_SPEC §5.4) |
 
 ### 5i. Naturalist config (if kept)
 

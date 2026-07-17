@@ -5,6 +5,7 @@
 > 2026-07-06: Promoted from rare-ingredient contract to the broader recipe-book assembly point for fish, farming, vineyards, staple meals, signature dishes, and cross-lane integrations.
 > 2026-07-06: Expanded into a practical recipe-planning and balance worksheet: filters, data fields, launch dish matrix, food-value bands, day-length assumptions, and balancing questions.
 > 2026-07-06: Synced balance assumptions with Lane 11 decisions — grave mod is GraveStone/Corail (not Universal Graves), day length is the decided Better Days 25/10.
+> 2026-07-17: Updated grave mod reference — GraveStone (henkelmax) only; Corail Tombstone rejected (no NeoForge 1.21.1 build). No float-to-surface; recovery is dive-to-grave + Xaero waypoint.
 > 2026-07-12: Lane 03 — filled the cooking-side sections to launch-real: Farming Inputs + new Farming Gates (launch crop set + Serene Seasons seasonal availability), Vineyard & Drink Inputs, Staple/Non-Fish/Signature matrices aligned to the concrete TABLE_SPEC §4.2 launch effect map and §5.1 prices (effect authority stays in TABLE_SPEC; this book owns recipe shape/inputs). Fish rows untouched (Lane 02).
 
 Shared artifact for the final New Haven recipe book.
@@ -77,7 +78,7 @@ Revise them after the first dedicated-server food smoke test.
 | Winter | harsh farming pause/frost-kill; sea remains productive | Winter Table must be fish + stored-food completable |
 | Voyages | ships are day-one cargo homes | portable fish/rice foods and drinks matter more than raw saturation spikes |
 | Create sessions | long stationary work should benefit from food/drinks | Work Brew and hearty meals support building without becoming automation fuel |
-| Death/recovery | GraveStone/Corail Tombstone graves + Xaero death waypoints keep sea deaths recoverable (SURVIVAL_SPEC §5.4) | no recipe should assume death is rare or brutally punishing |
+| Death/recovery | GraveStone (henkelmax) graves + Xaero death waypoints keep sea deaths recoverable (SURVIVAL_SPEC §5.4) | no recipe should assume death is rare or brutally punishing |
 | Multiplayer economy | Hearthfolk stands expose demand | named rare fish and signature dishes need clear buy/sell roles |
 
 ## Food Value Bands

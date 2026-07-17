@@ -6,13 +6,10 @@ Rule: death at sea is recoverable without becoming consequence-free.
 
 **Flag first:** Universal Graves (Patbox) ships for **Fabric/Quilt only** — its GitHub and
 Modrinth pages list no NeoForge 1.21.1 build. The baseline as named cannot run on this
-pack. Pick a NeoForge equivalent (GraveStone by henkelmax or Corail Tombstone; both are
-NeoForge 1.21.1, server-side-authoritative, vanilla clients get functional graves).
-Behavior below is Universal Graves' model, which is the bar any replacement must match:
-grave spawns at the death point, searching up to `max_distance_from_source_location: 8`
-for a valid block and shifting on failure; `generate_on_top_of_fluids` (default off)
-can float it to the surface instead of the seafloor. In deep ocean the grave lands in
-the water column or on the seabed — reachable, but retrieval means a dive.
+pack. **Decision: GraveStone (henkelmax) `neoforge-1.21.1-1.0.37`** — Corail Tombstone
+rejected (not on Modrinth for NeoForge 1.21.1; only a client-only "Redrawn" repaint).
+GraveStone places the grave at the death point; in deep ocean it lands on the seabed.
+No surface-float — the recovery loop is dive-to-grave + Xaero death waypoint (§2).
 
 ## 2. Xaero death waypoint
 
