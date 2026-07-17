@@ -13,10 +13,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Supplements Aquaculture's fishing drops with an {@code aquaculture:lockbox} based on the
- * hook's biome cell (WaterClass × ClimateBand). Does not replace any existing drops.
- *
- * <p>V1 scope: crate-weight by biome cell only. Seasonal band shift and tackle modifiers are
- * deferred to V2 per SEA_SPEC §11.1 notes 3 and 6.
+ * hook's biome cell (WaterClass × ClimateBand), shifted seasonally per SEA_SPEC §11.3.
+ * Does not replace any existing drops.
  */
 public final class CatchWrapperHandler {
 
@@ -34,14 +32,17 @@ public final class CatchWrapperHandler {
             return;
         }
 
-        String biomeId = resolveBiomeId(hook);
-        BiomeCell cell = CatchWrapperConfig.cellForBiome(biomeId);
-        double weight  = CatchWrapperConfig.crateWeightForCell(cell);
-        double roll    = ThreadLocalRandom.current().nextDouble();
-        boolean hit    = roll < weight;
+        String biomeId   = resolveBiomeId(hook);
+        BiomeCell cell   = CatchWrapperConfig.cellForBiome(biomeId);
+        Season season    = SeasonBridge.current(hook.level());
+        String effBand   = ClimateBandShift.shift(cell.climateBand(), season);
+        BiomeCell effCell = new BiomeCell(cell.waterClass(), effBand);
+        double weight    = CatchWrapperConfig.crateWeightForCell(effCell);
+        double roll      = ThreadLocalRandom.current().nextDouble();
+        boolean hit      = roll < weight;
 
-        LOGGER.debug("Catch wrapper: biome={} cell={} weight={} roll={} hit={}",
-                biomeId, cell.key(), weight, roll, hit);
+        LOGGER.debug("Catch wrapper: biome={} cell={} season={} effCell={} weight={} roll={} hit={}",
+                biomeId, cell.key(), season, effCell.key(), weight, roll, hit);
 
         if (hit && LOCKBOX_ID != null) {
             BuiltInRegistries.ITEM.getHolder(LOCKBOX_ID).ifPresent(holder ->
