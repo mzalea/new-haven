@@ -1,0 +1,38 @@
+#Multiplier for monster spawn cap (default: 1.0 = vanilla)
+# Default: 1.0
+# Range: 0.1 ~ 50.0
+# Was 0.65 — still read as a night swarm on Hard (65% of the Hard-diff cap is a lot for a cozy
+# pack). Pulled to 0.40: markedly thinner nighttime hostiles, threat intact. Difficulty (hard)
+# and phantoms (doInsomnia) left as-is per the 2026-08-18 tuning call.
+monsterCapMultiplier = 0.40
+#Multiplier for creature spawn cap (default: 1.0 = vanilla)
+# Default: 1.0
+# Range: 0.1 ~ 50.0
+creatureCapMultiplier = 1.0
+#Multiplier for ambient spawn cap (default: 1.0 = vanilla)
+# Default: 1.0
+# Range: 0.1 ~ 50.0
+ambientCapMultiplier = 1.0
+#Multiplier for water creature spawn cap (default: 1.0 = vanilla)
+# Default: 1.0
+# Range: 0.1 ~ 50.0
+# Was 2.5 — that let otters/squid/dolphins/koi live at 2.5x vanilla density, which read as
+# over-crowded rivers and oceans (otter rafts everywhere). Pulled to 1.5: still livelier than
+# vanilla for a water-centric pack, but no longer swamped. Water-ambient (fish schools) stays 2.0
+# so the ocean-to-plate fishing loop keeps its abundance. Per-chunk over-accumulation is trimmed
+# separately by newhaven-core's first-visit thinning (repopulation.cap_water_creature_per_chunk).
+waterCreatureCapMultiplier = 1.5
+#Multiplier for water ambient spawn cap (default: 1.0 = vanilla)
+# Default: 1.0
+# Range: 0.1 ~ 50.0
+waterAmbientCapMultiplier = 2.0
+#Enable modification of monster spawn cap (default: true)
+modifyMonsterCap = true
+#Enable modification of creature spawn cap (default: true)
+modifyCreatureCap = true
+#Enable modification of ambient spawn cap (default: true)
+modifyAmbientCap = true
+#Enable modification of water creature spawn cap (default: true)
+modifyWaterCreatureCap = true
+#Enable modification of water ambient spawn cap (default: true)
+modifyWaterAmbientCap = true
