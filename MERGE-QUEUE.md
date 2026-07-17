@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-worldgen-pin-datapacks — queued 2026-07-16
+
+- Delivers: version-locks the Still Life + Lithosphere worldgen datapacks. itzg re-resolves `datapack:` entries to LATEST on every boot; on 2026-07-16 it swapped Lithosphere 1.7→1.8 mid-bake (incompatible with Still Life 0.1.1 → null biome features + a hard world seam). Vendors the exact Still Life 0.1.1 + Lithosphere 1.7 zips (byte-identical to the seed cycler's cache) under `server/worldgen-datapacks/`, drops the `datapack:` auto-download from both `compose.yml` and `compose.still-life.yml`, and loads the locked zips directly (render-launch-world.sh copies into the bake world; compose.yml bind-mounts into the gameplay world datapacks).
+- Verify: md5 parity of both vendored zips (`5173fb47…` litho, `c464e3ec…` still_life) + no `datapack:(still-life|lithosphere)` entries remain + both composes `docker compose config` clean.
+- Evidence: verified fresh + re-verified merged main by lane-land. Root-caused from live bake logs (`Features: Not a JSON object: null` at the 01:59 Lithosphere 1.8 swap).
+- Needs captain: none. FRESH re-bake of the corrupt hybrid world follows immediately.
+- Status: landed 56f699b (2026-07-16)
+
 ### lane-custom-mods-compose — queued 2026-07-16
 
 - Delivers: folds the five locally-built custom jars (gooddog, hearthfolk, tempo, foodeffects, sleepatdusk) into `server/compose.yml` as read-only bind-mounts into `/data/mods`, so the full gameplay pack is described by the compose + its volumes instead of a manual drop into the itzg-managed mods dir. Adds `scripts/build-custom-mods.sh` (builds all five so the bind-mount sources exist before `docker compose up`).
