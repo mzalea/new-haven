@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-custom-mods-compose — queued 2026-07-16
+
+- Delivers: folds the five locally-built custom jars (gooddog, hearthfolk, tempo, foodeffects, sleepatdusk) into `server/compose.yml` as read-only bind-mounts into `/data/mods`, so the full gameplay pack is described by the compose + its volumes instead of a manual drop into the itzg-managed mods dir. Adds `scripts/build-custom-mods.sh` (builds all five so the bind-mount sources exist before `docker compose up`).
+- Verify: `./scripts/build-custom-mods.sh && docker compose -f server/compose.yml config >/dev/null`
+- Evidence: all 5 jars build in a fresh worktree; compose config parses with the new volumes. Verified fresh + re-verified merged main by lane-land.
+- Needs captain: none. Full-pack Still-Life boot smoke (custom jars alongside the ~100-mod set) still pending as part of the worldgen-cutover verify.
+- Status: landed 9325a14 (2026-07-16)
+
 ### lane-10-spacing-fill — queued 2026-07-16 (--docs-only)
 
 - Delivers: Lane 10 Server Packaging — closes the `[LANE-05-SPACING-NUMBERS]` placeholder in `INSTALL.md`. Adds `newhaven-spacing-v1` (lane-05-structure-spacing, 68da32d: villages 56/14 / Tidal Towns 80/20 / Ribbits 80/20) and `newhaven-seasons-v1` (lane-03-food-effects biome mapping, da4871e) to the §4a datapack table and the cp block. Replaces the stale "not built yet" paragraph with current state (built, captain flyaround §9.1 pending). Updates the post-launch gate row.
