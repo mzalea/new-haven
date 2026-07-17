@@ -41,11 +41,24 @@ public final class ButcherCook {
     /** One planned cook: {@code rawId} leaves the stores, {@code dishId} enters. */
     public record Conversion(String rawId, String dishId) {}
 
+    // Common staple fish + wetland fish (arapaima/tambaqui → fish_stew as Wetland Pepperpot)
     private static final List<String> ANY_RAW_FISH = List.of(
             "minecraft:cod", "minecraft:salmon",
             "aquaculture:atlantic_cod", "aquaculture:atlantic_herring",
             "aquaculture:rainbow_trout", "aquaculture:carp",
-            "aquaculture:perch", "aquaculture:catfish");
+            "aquaculture:perch", "aquaculture:catfish",
+            "aquaculture:arapaima", "aquaculture:tambaqui");
+
+    // Rare-fish tiers for signature dishes (TABLE_SPEC §5.1)
+    private static final List<String> DEEP_FISH = List.of(
+            "aquaculture:atlantic_halibut", "aquaculture:pacific_halibut", "aquaculture:tuna");
+    private static final List<String> REEF_FISH = List.of(
+            "aquaculture:red_grouper", "upgrade_aquatic:lionfish");
+    private static final List<String> CAVE_FISH = List.of(
+            "aquaculture:brown_shrooma", "aquaculture:red_shrooma");
+    // Cherry/apple wines → Vintner's Reserve (red_wine); red_wine excluded: it IS the output
+    private static final List<String> WINES = List.of(
+            "vinery:cherry_wine", "vinery:apple_wine");
 
     /**
      * Dish → raw-input mapping, in {@code butcher.json} sell-table order. Every
@@ -62,14 +75,20 @@ public final class ButcherCook {
      * roster doctrine), and these recipes consume exactly that subset.
      */
     public static final List<Recipe> RECIPES = List.of(
-            new Recipe("farmersdelight:fish_stew", ANY_RAW_FISH),
-            new Recipe("farmersdelight:baked_cod_stew",
-                    List.of("minecraft:cod", "aquaculture:atlantic_cod")),
             new Recipe("farmersdelight:grilled_salmon", List.of("minecraft:salmon")),
             new Recipe("farmersdelight:barbecue_stick", List.of(
                     "minecraft:beef", "minecraft:porkchop", "minecraft:mutton", "minecraft:chicken")),
             new Recipe("farmersdelight:bacon_and_eggs", List.of("minecraft:porkchop")),
-            new Recipe("farmersdelight:mutton_wrap", List.of("minecraft:mutton")));
+            new Recipe("farmersdelight:mutton_wrap", List.of("minecraft:mutton")),
+            new Recipe("oceansdelight:kelp_encrusted_cod", DEEP_FISH),
+            new Recipe("oceansdelight:fugu_roll", REEF_FISH),
+            new Recipe("farmersdelight:mushroom_rice", CAVE_FISH),
+            new Recipe("farmersdelight:fish_stew", ANY_RAW_FISH),
+            new Recipe("farmersdelight:baked_cod_stew",
+                    List.of("minecraft:cod", "aquaculture:atlantic_cod")),
+            new Recipe("oceansdelight:cabbage_wrapped_elder_guardian",
+                    List.of("aquaculture:muskellunge")),
+            new Recipe("vinery:red_wine", WINES));
 
     private ButcherCook() {}
 
