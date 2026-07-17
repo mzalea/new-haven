@@ -28,6 +28,11 @@ BLUEMAP_THREADS="${BLUEMAP_THREADS:-8}"
 FRESH="${FRESH:-0}"
 DATA_DIR="still_life_view_data"
 OVERLAY_DIR="datapacks/zz_new_haven_still_life_tuning"
+# Version-locked worldgen datapacks (Still Life 0.1.1 + Lithosphere 1.7),
+# vendored byte-identical to what the seed cycler ranked the champion on. Copied
+# into the world directly instead of via itzg `datapack:` auto-download, which
+# pulls latest and drifted Lithosphere to an incompatible 1.8 mid-bake 2026-07-16.
+WGDP_DIR="worldgen-datapacks"
 
 set_conf_key() {
   local file="$1" key="$2" value="$3"
@@ -63,6 +68,8 @@ if [ "$FRESH" = "1" ]; then
   sudo rm -rf "${DATA_DIR}/world" "${DATA_DIR}/bluemap/web/maps"
 fi
 mkdir -p "${DATA_DIR}/world/datapacks"
+echo "==> Installing version-locked worldgen (Still Life 0.1.1 + Lithosphere 1.7)"
+cp -a "$WGDP_DIR"/*.zip "${DATA_DIR}/world/datapacks/"
 echo "==> Installing locked overlay (iter-1707 climate + 2.2x islands)"
 sudo rm -rf "${DATA_DIR}/world/datapacks/$(basename "$OVERLAY_DIR")"
 cp -a "$OVERLAY_DIR" "${DATA_DIR}/world/datapacks/"

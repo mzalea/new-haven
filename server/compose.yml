@@ -63,10 +63,14 @@ services:
       # itzg picks the correct NeoForge 1.21.1 build for each slug.
       # Client-only mods (Sodium, Iris, animations, audio, minimap, JEI, etc.) are excluded.
       # FTB Quests + FTB Teams: CurseForge-only — drop JARs manually into data/mods/.
-      # Worldgen is Still Life + Lithosphere (datapack: entries below). The retired
+      # Worldgen is Still Life + Lithosphere, but NOT as `datapack:` entries here:
+      # itzg re-resolves those to the latest version every boot, and on 2026-07-16
+      # it drifted Lithosphere 1.7 -> 1.8 (incompatible with Still Life 0.1.1) and
+      # split a world along a hard seam. The version-locked zips are vendored under
+      # server/worldgen-datapacks/ and bind-mounted into the world below. The retired
       # Tectonic/Terralith/Terratonic stack — tectonic, terralith, dynamic-trees-
       # terralith, terrablender, biolith, climate-rivers, lithostitched — was removed
-      # 2026-07-16. Locked launch worldgen: scripts/apply-final-worldgen.py.
+      # 2026-07-16. Locked launch worldgen overlay + seed: scripts/apply-final-worldgen.py.
       MODRINTH_PROJECTS: |
         architectury-api
         moonlight
@@ -100,8 +104,6 @@ services:
         lets-do-meadow
         lets-do-vinery
         lets-do-hearth-timber
-        datapack:still-life
-        datapack:lithosphere
         puzzles-lib
         dynamictrees
         dynamictreesplus
@@ -182,3 +184,8 @@ services:
       - ../tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
       - ../foodeffects/build/libs/foodeffects-0.1.0.jar:/data/mods/foodeffects.jar:ro
       - ../sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
+      # Version-locked worldgen datapacks (see the MODRINTH_PROJECTS note above).
+      # Bind-mounted into the world's datapacks dir so itzg can't auto-update them.
+      # The iter-1707 climate overlay + fixed seed are applied by apply-final-worldgen.py.
+      - "./worldgen-datapacks/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"
+      - "./worldgen-datapacks/lithosphere 1.7 15.08.2025.zip:/data/world/datapacks/lithosphere 1.7 15.08.2025.zip:ro"
