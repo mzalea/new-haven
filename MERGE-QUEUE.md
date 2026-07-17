@@ -30,6 +30,13 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-dt-still-life-species — landed 5b0b16a (2026-07-17)
+- Delivers: `newhaven-trees` DT treepack (resource-only mod, lowcodefml) giving 5 Still Life exotic trees real Dynamic Trees worldgen growth — cypress, pine, larch, cedar, olive. species/ + jo_codes/ (DT worldgen is JoCode-driven, not species-params; radius-binned branch programs borrowed from stock DT shapes filtered to Still Life trunk-placer heights), custom families/ so cypress/pine use `stripped_spruce_log` and olive uses `acacia_wood` (matching SL's exact blocks — larch/cedar keep stock dark_oak/oak), world_gen/ biome→species mapping over `still_life:*` biomes + feature cancellers (tropical/palm excluded). Test-server compose + voxel harness under server/dt-test/ (runtime gitignored, never committed). Fixes the DT-covers-0-of-108-SL-biomes gap.
+- Verify: `cd newhaven-trees && python3 verify.py` (JSON parse + JoCode decode + family/leaves resolution; 5 species, 3 custom families).
+- Evidence: verify gate `OK`; blocks + branch-heights verified in-world on dt-test (grown trunks read `dynamictrees:{cypress,pine,olive}_branch` off the right primitive log; branch-heights all inside SL trunk ranges). Landed clean at 26 files/1114 lines — the 185MB test-server runtime from the exploratory feat/dt-still-life-species branch was left behind, not merged.
+- Needs captain: feel-pass in REAL SL worldgen (flat dt-test world can't gen SL biomes) — canopy shape, worldgen density, cancellers suppress SL trees only where DT plants. Then wire jar into main pack mods (6th custom mod, hand-jarred; build cmd in newhaven-trees/STATUS.md).
+- Status: landed 5b0b16a (2026-07-17)
+
 ### lane-11-gravestone-doc-sync — queued 2026-07-17
 
 - Delivers: propagates the lane-11-grave-mod-swap decision (landed 2958c98) into 5 stale docs — INSTALL.md §5h (resolves "GraveStone or Corail Tombstone", flips float-to-surface off), SURVIVAL_SPEC.md §3 table + §5.4 text, SEA_SPEC.md, RECIPE_BOOK.md, and notes/survival/04-death-recovery.md. Docs-only; no code or datapack changes.
