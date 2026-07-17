@@ -44,7 +44,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
 - Evidence: docs-only; INSTALL.md only — no Java, no datapack JSON, no runtime paths. `python3` gate prints `ok`.
 - Needs captain: none.
-- Status: queued
+- Status: landed a6aac81 (2026-07-16)
 
 ### lane-10-seed-fill — queued 2026-07-16
 
