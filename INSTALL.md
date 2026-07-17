@@ -1,9 +1,8 @@
 # New Haven — Reproducible Install & Launch Checklist
 
 > **Docs status:** Lane 10 Server Packaging (Planning → Authored).
-> One value is fill-in-the-blank because it depends on a later lane:
-> `[LANE-05-SPACING-NUMBERS]` — ocean-structure spacing config values (Lane 05).
-> Everything else is decided and ready to apply.
+> All fill-in-the-blank values are resolved. Captain flyaround pass still pending (§9.1 spacing fine-tune).
+> Everything is decided and ready to apply.
 
 ---
 
@@ -136,6 +135,8 @@ Copy all datapacks to the server's world `datapacks/` folder **before the first 
 | `newhaven-crops-v1/` | Appends FD/vanilla/Vinery crops to `sereneseasons:unbreakable_infertile_crops` (hibernate-not-die in winter) |
 | `newhaven-cooking-v1/` | 4 item tags (deep_fish, reef_fish, cave_fish, wetland_fish) + 4 recipe overrides gating signature dishes on rare-fish ingredient slots |
 | `newhaven-loot-firewall-v1/` | Loot firewall item tags + Sweety's Archaeology + Alex's Caves loot overrides; the `LootFirewallModifier` GLM in foodeffects.jar strips `#newhaven:loot_firewall` items from every loot roll |
+| `newhaven-seasons-v1/` | Biome→season-band overrides for Serene Seasons: 12 tropical Still Life biomes promoted + 17 blacklisted biomes excluded from crop-death (§6.5) |
+| `newhaven-spacing-v1/` | Settlement-tier structure spacing: villages 56/14 (vanilla 34/8 widened), Tidal Towns 80/20 (landmark), Ribbits 80/20 (landmark). Flyaround-adjust §9.1 pending captain |
 
 ### 4b. Worldgen tuning overlay (repo: `server/datapacks/`)
 
@@ -147,16 +148,18 @@ Copy all datapacks to the server's world `datapacks/` folder **before the first 
 
 ```bash
 # From repo root
-cp -r datapacks/newhaven-fishing-v1     /path/to/server/world/datapacks/
-cp -r datapacks/newhaven-crops-v1       /path/to/server/world/datapacks/
-cp -r datapacks/newhaven-cooking-v1     /path/to/server/world/datapacks/
+cp -r datapacks/newhaven-fishing-v1       /path/to/server/world/datapacks/
+cp -r datapacks/newhaven-crops-v1         /path/to/server/world/datapacks/
+cp -r datapacks/newhaven-cooking-v1       /path/to/server/world/datapacks/
 cp -r datapacks/newhaven-loot-firewall-v1 /path/to/server/world/datapacks/
+cp -r datapacks/newhaven-seasons-v1       /path/to/server/world/datapacks/
+cp -r datapacks/newhaven-spacing-v1       /path/to/server/world/datapacks/
 cp -r server/datapacks/zz_new_haven_still_life_tuning /path/to/server/world/datapacks/
 ```
 
 For the Docker/itzg stack, the world datapacks directory maps to `./data/world/datapacks/` relative to the compose working directory.
 
-**Structure density datapack:** The settlement spacing overrides (config.md §Structure density — village/Tidal Towns/Ribbits spacing bump to ~48–64) have not been built yet. This is a follow-on lane once the final seed is confirmed. Placeholder: create a `newhaven-structure-density-v1/` datapack with `worldgen/structure_set/` spacing overrides per config.md §Structure density before first player joins.
+**Structure spacing datapack:** `newhaven-spacing-v1/` ships 3 structure-set overrides (STRUCTURES_SPEC §4.1, lane-05-structure-spacing). Initial values — villages 56/14, Tidal Towns 80/20, Ribbits 80/20 — are committed and included above. Captain flyaround §9.1 may fine-tune these numbers before the first player joins; if so, re-copy the updated datapack.
 
 ---
 
@@ -416,7 +419,7 @@ Items that cannot be verified before first session because they require live pla
 | Item | When | Reference |
 |------|------|-----------|
 | Plasmo Voice UDP smoke | After Cloudflare tunnel decision resolved | config.md §Multiplayer economy |
-| Ocean-structure spacing config `[LANE-05-SPACING-NUMBERS]` | After Lane 05 delivers spacing numbers and the structure-density datapack is built | `workstreams.md` §05, `STRUCTURES_SPEC.md` §9.2 |
+| Settlement spacing flyaround §9.1 | After captain feel pass on the locked seed world — may nudge the 56/14 / 80/20 numbers in `newhaven-spacing-v1/` | `workstreams.md` §05, `STRUCTURES_SPEC.md` §9.1 |
 | Client-side profile assembly | Recommended client settings authored in [CLIENT_SETTINGS.md](CLIENT_SETTINGS.md); Lane 10 assembles the client pack from it + `modlist.md` Side = Client rows | `CLIENT_SETTINGS.md`, `workstreams.md` §09 |
 | Serene Seasons biome-mapping pass for Still Life | After final seed and biome set are locked (Lane 01) | config.md §Biomes & seasons |
 | Steam 'n' Rails live route test | Before quest Full Steam Ahead ships | `workstreams.md` §04 |
