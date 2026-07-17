@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-11-gravestone-doc-sync — queued 2026-07-17
+
+- Delivers: propagates the lane-11-grave-mod-swap decision (landed 2958c98) into 5 stale docs — INSTALL.md §5h (resolves "GraveStone or Corail Tombstone", flips float-to-surface off), SURVIVAL_SPEC.md §3 table + §5.4 text, SEA_SPEC.md, RECIPE_BOOK.md, and notes/survival/04-death-recovery.md. Docs-only; no code or datapack changes.
+- Verify: `! grep -rq "Corail Tombstone" INSTALL.md SURVIVAL_SPEC.md SEA_SPEC.md RECIPE_BOOK.md notes/survival/04-death-recovery.md`
+- Evidence: grep clean post-commit; 5 files changed (21 ins / 23 del).
+- Needs captain: none.
+- Status: queued 2026-07-17
+
 ### lane-cut-stardew-fishing — queued 2026-07-16
 
 - Delivers: removes `stardew-fishing` from `server/compose.yml` MODRINTH_PROJECTS. It's a recorded design CUT (SEA_SPEC §9, modlist.md, workstreams.md, INSTALL.md — mandatory catch-failure minigame contradicts the vanilla-rhythm pillar; Aquaculture is the locked base engine) that was still listed, so itzg downloaded it into the scanning set and it would ship. Now compose matches the decision.
