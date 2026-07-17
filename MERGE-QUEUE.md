@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-cut-stardew-fishing — queued 2026-07-16
+
+- Delivers: removes `stardew-fishing` from `server/compose.yml` MODRINTH_PROJECTS. It's a recorded design CUT (SEA_SPEC §9, modlist.md, workstreams.md, INSTALL.md — mandatory catch-failure minigame contradicts the vanilla-rhythm pillar; Aquaculture is the locked base engine) that was still listed, so itzg downloaded it into the scanning set and it would ship. Now compose matches the decision.
+- Verify: `! grep -q stardew server/compose.yml && docker compose -f server/compose.yml config >/dev/null`
+- Evidence: verified fresh + re-verified merged main by lane-land. Standalone mod, no dependents. `stardew_fishing-3.7-1.21.1.jar` in data/mods self-cleans on next itzg re-sync.
+- Needs captain: none.
+- Status: landed 0be8bb2 (2026-07-16)
+
 ### lane-render-fresh-chunky-reset — queued 2026-07-16
 
 - Delivers: fixes a latent bug in render-launch-world.sh — Chunky persists its pre-gen task under `config/chunky/tasks/` (outside `world/`), so it survived the FRESH world wipe and resumed mid-spiral against the fresh world, skipping regeneration of the spawn area. FRESH now clears the task dir so pre-gen restarts from chunk 0. (Hit live during the worldgen-pin re-bake; worked around by hand there.)
