@@ -1430,3 +1430,11 @@ it outranks dispatching new spike lanes.
 - Evidence: parse gate prints `ok` (6 override files parse clean); `grep -rn 'netherite\|ancient_debris'` over the RS override tree returns zero hits; each of the 6 pools carries `"replace": true`.
 - Needs captain: none blocking; RS diamond-gear (`bastion/underground/treasure.json`) + emerald (`mushroom_house.json`, `ocean_house.json`) tables deferred on structure-frequency data (NEEDS-CAPTAIN.md).
 - Status: landed 1cda1b6 (2026-07-16)
+
+### lane-02-catch-wrapper-v2 — queued 2026-07-17
+
+- Delivers: Lane 02 Fishing & Oceans — SEA_SPEC §11.3 seasonal ClimateBand shift in the catch wrapper. Adds `ClimateBandShift.java` (pure, no NeoForge): winter nudges the resolved band one step colder (clamp at `frozen`), spring one step warmer (clamp at `tropical`), summer/autumn neutral, unknown bands pass through unchanged. `CatchWrapperHandler.onItemFished` now calls `SeasonBridge.current()` and `ClimateBandShift.shift()` before the crate-weight lookup so biome-cell weight varies by season without gating fishing.
+- Verify: `cd foodeffects && ./dev.sh test`
+- Evidence: 59/59 JUnit green (41 prior CatchWrapperHandlerTest/existing + 18 new ClimateBandShiftTest covering all season×band combos, clamp extremes, and unknown passthrough).
+- Needs captain: none — V2 scope complete per brief.
+- Status: queued
