@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "New Haven enchantment curation: removes economy-warping enchantments (Fortune, Looting, Mending) from every obtainment path. Loads late so the removals win."
+  }
+}
