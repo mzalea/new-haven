@@ -1,0 +1,7 @@
+{
+  "type": "neoforge:remove_spawns",
+  "biomes": [
+    "minecraft:meadow"
+  ],
+  "entity_types": "naturalist:tiger"
+}

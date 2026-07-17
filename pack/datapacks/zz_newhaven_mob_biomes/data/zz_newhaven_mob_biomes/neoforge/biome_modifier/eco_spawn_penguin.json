@@ -1,0 +1,17 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "still_life:arctic_beach",
+    "still_life:cold_tundra_beach",
+    "still_life:tundra_beach",
+    "still_life:arctic_shallow_ocean",
+    "still_life:arctic_glacier",
+    "still_life:glacial_basin"
+  ],
+  "spawners": {
+    "type": "ecologics:penguin",
+    "weight": 2,
+    "minCount": 4,
+    "maxCount": 5
+  }
+}
