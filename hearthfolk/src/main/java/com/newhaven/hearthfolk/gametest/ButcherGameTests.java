@@ -124,9 +124,9 @@ public class ButcherGameTests {
     public void butcherTablesLoadFromDataFile(GameTestHelper helper) {
         StockTable sells = StockTables.sells(RoleInstaller.BUTCHER.getPath());
         StockTable buys = StockTables.buys(RoleInstaller.BUTCHER.getPath());
-        helper.assertValueEqual(sells.entries().size(), 6,
+        helper.assertValueEqual(sells.entries().size(), 11,
                 "butcher.json sells did not load through the datapack reload");
-        helper.assertValueEqual(buys.entries().size(), 12,
+        helper.assertValueEqual(buys.entries().size(), 24,
                 "butcher.json buys did not load through the datapack reload");
         helper.assertTrue(sells.entryFor(DISH_STEW).isPresent(),
                 "loaded sell table is missing the headline stew");

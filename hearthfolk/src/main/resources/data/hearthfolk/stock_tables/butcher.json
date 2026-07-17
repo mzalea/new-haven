@@ -11,8 +11,7 @@
     { "item": "farmersdelight:fish_stew",                      "weight": 1, "batch_size": 1, "base_price": 8 },
     { "item": "farmersdelight:baked_cod_stew",                 "weight": 1, "batch_size": 1, "base_price": 6 },
     { "item": "oceansdelight:cabbage_wrapped_elder_guardian",  "weight": 1, "batch_size": 1, "base_price": 32 },
-    { "item": "vinery:red_wine",                               "weight": 1, "batch_size": 1, "base_price": 13 },
-    { "item": "farmersdelight:sweet_berry_cheesecake_slice",   "weight": 1, "batch_size": 1, "base_price": 6 }
+    { "item": "vinery:red_wine",                               "weight": 1, "batch_size": 1, "base_price": 13 }
   ],
   "buys": [
     { "item": "minecraft:cod",      "weight": 2, "batch_size": 4, "base_price": 1 },
@@ -37,7 +36,6 @@
     { "item": "aquaculture:arapaima",         "weight": 1, "batch_size": 1, "base_price": 4 },
     { "item": "aquaculture:tambaqui",         "weight": 1, "batch_size": 1, "base_price": 4 },
     { "item": "aquaculture:muskellunge",      "weight": 1, "batch_size": 1, "base_price": 14 },
-    { "item": "vinery:red_wine",              "weight": 1, "batch_size": 1, "base_price": 5 },
     { "item": "vinery:cherry_wine",           "weight": 1, "batch_size": 1, "base_price": 5 },
     { "item": "vinery:apple_wine",            "weight": 1, "batch_size": 1, "base_price": 5 }
   ]
