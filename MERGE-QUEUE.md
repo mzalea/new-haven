@@ -1437,4 +1437,4 @@ it outranks dispatching new spike lanes.
 - Verify: `cd foodeffects && ./dev.sh test`
 - Evidence: 59/59 JUnit green (41 prior CatchWrapperHandlerTest/existing + 18 new ClimateBandShiftTest covering all season×band combos, clamp extremes, and unknown passthrough).
 - Needs captain: none — V2 scope complete per brief.
-- Status: queued
+- Status: landed d04ae45 (2026-07-17)
