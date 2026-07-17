@@ -1415,7 +1415,7 @@ it outranks dispatching new spike lanes.
 - Verify: `grep -q 'Xss16m' server/compose.still-life.yml && echo ok`
 - Evidence: single-line env addition; identical fix proven on compose.yml (07b5095).
 - Needs captain: none
-- Status: queued
+- Status: landed 003c98e (2026-07-17) — content absorbed via lane-05-loot-audit merge
 
 ### lane-worldgen-xss — landed 07b5095 (2026-07-16)
 - Delivers: follow-up to lane-worldgen-retire-terralith. Adds `JVM_OPTS: "-Xss16m"` to `server/compose.yml`. Still Life's `sparse_tropical_rainforest` foliage feature recurses deeply during placement and overflows the default worldgen thread stack — a `StackOverflowError` in "Feature placement" that hit the launch-world bake 2026-07-16. `compose.still-life.yml` already carries the flag; the gameplay server runs the same Still Life worldgen (since dd685c7) and would crash on first worldgen without it.
