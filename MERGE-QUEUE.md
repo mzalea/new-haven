@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-render-fresh-chunky-reset — queued 2026-07-16
+
+- Delivers: fixes a latent bug in render-launch-world.sh — Chunky persists its pre-gen task under `config/chunky/tasks/` (outside `world/`), so it survived the FRESH world wipe and resumed mid-spiral against the fresh world, skipping regeneration of the spawn area. FRESH now clears the task dir so pre-gen restarts from chunk 0. (Hit live during the worldgen-pin re-bake; worked around by hand there.)
+- Verify: `bash -n server/render-launch-world.sh && grep -q "config/chunky/tasks" server/render-launch-world.sh`
+- Evidence: verified fresh + re-verified merged main by lane-land.
+- Needs captain: none.
+- Status: landed b008379 (2026-07-16)
+
 ### lane-worldgen-pin-datapacks — queued 2026-07-16
 
 - Delivers: version-locks the Still Life + Lithosphere worldgen datapacks. itzg re-resolves `datapack:` entries to LATEST on every boot; on 2026-07-16 it swapped Lithosphere 1.7→1.8 mid-bake (incompatible with Still Life 0.1.1 → null biome features + a hard world seam). Vendors the exact Still Life 0.1.1 + Lithosphere 1.7 zips (byte-identical to the seed cycler's cache) under `server/worldgen-datapacks/`, drops the `datapack:` auto-download from both `compose.yml` and `compose.still-life.yml`, and loads the locked zips directly (render-launch-world.sh copies into the bake world; compose.yml bind-mounts into the gameplay world datapacks).
