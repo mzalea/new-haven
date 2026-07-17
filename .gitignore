@@ -36,3 +36,7 @@ server/pack-candidates/quarantine/
 # The compose + datapack ARE tracked; the world/mods dirs are not.
 server/aquaculture-smoke/
 server/create-smoke/
+
+# DT species: test-server runtime + hand-jarred build output are never committed
+server/dt-test/dt_test_data/
+newhaven-trees/build/
