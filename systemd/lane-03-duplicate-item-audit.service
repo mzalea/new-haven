@@ -1,0 +1,19 @@
+[Unit]
+Description=New Haven Lane 03 — duplicate-item JEI audit (TABLE_SPEC §11.6)
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/michael/worktrees/lane-03-duplicate-item-audit
+Environment=CLAUDE_WORKTREE=/home/michael/worktrees/lane-03-duplicate-item-audit
+ExecStart=/home/michael/.local/bin/claude \
+  --model claude-sonnet-4-6 \
+  --dangerously-skip-permissions \
+  -p "$(cat /home/michael/worktrees/lane-03-duplicate-item-audit/.lane-brief.md)"
+RuntimeMaxSec=14400
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lane-03-duplicate-item-audit
+
+[Install]
+WantedBy=default.target

@@ -126,6 +126,10 @@ first round, so no mod was moved to `server/pack/quarantine/`.
   is delivered as *datapacks*, out of this lane's scope. This smoke boots the
   jar-set worldgen. **Captain: the confirmed-core-vs-Still-Life worldgen
   reconciliation is a Lane 01 call, not a boot call.**
+  → **RESOLVED 2026-07-16 (lane-worldgen-retire-terralith):** retired jars
+  (tectonic, terralith, dtterralith, terrablender, biolith, climate-rivers,
+  lithostitched) removed from `compose.yml`; Still Life + Lithosphere wired as
+  `datapack:` entries. World regen + a Still-Life-worldgen boot smoke still pending.
 - **gooddog/hearthfolk jars are 2026-07-06 builds** (pre-Phase-4 / pre-roster
   gameplay). Fine for co-load proof; **captain: rebuild from merged main before a
   real pack ships.**

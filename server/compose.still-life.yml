@@ -20,6 +20,11 @@ services:
       VERSION: "1.21.1"
       NEOFORGE_VERSION: "21.1.235"
       MEMORY: "6G"
+      # Still Life's sparse_tropical_rainforest foliage feature recurses deeply
+      # during placement and overflows the default ~1M worldgen thread stack
+      # (crash 2026-07-16 23:57, "Feature placement" StackOverflowError). Give the
+      # worldgen threads a larger stack so cascading feature placement completes.
+      JVM_OPTS: "-Xss16m"
 
       SEED: "${SEED:-}"
       DIFFICULTY: peaceful
@@ -37,11 +42,15 @@ services:
 
       MODRINTH_ALLOWED_VERSION_TYPE: beta
 
-      # Alternate worldgen stack. Still Life explicitly should not be combined
-      # with Terralith/Tectonic/Terratonic. Lithosphere is required by Still Life.
+      # Worldgen datapacks (Still Life 0.1.1 + Lithosphere 1.7, which Still Life
+      # requires) are deliberately NOT listed as `datapack:` entries here: itzg
+      # re-resolves those to the LATEST version on every boot, and on 2026-07-16
+      # it swapped Lithosphere 1.7 -> 1.8 mid-bake — incompatible with Still Life
+      # 0.1.1, which split the launch world along a hard seam and produced null
+      # biome features. render-launch-world.sh copies the version-locked vendored
+      # zips (server/worldgen-datapacks/, byte-identical to the seed cycler) into
+      # the world instead, so the worldgen can never drift.
       MODRINTH_PROJECTS: |
-        datapack:still-life
-        datapack:lithosphere
         noisium
         bluemap
         chunky

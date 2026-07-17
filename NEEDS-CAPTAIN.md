@@ -98,6 +98,34 @@ Six dishes from NEEDS-CAPTAIN.md §4.2 / TABLE_SPEC §4/§5.1 are out of scope f
 - **Trophy Dish (`oceansdelight:cabbage_wrapped_elder_guardian`):** Trophy fish (muskellunge, arapaima) cook into generic fillets with no direct OD dish. No recipe path from trophy catch to a named dish item exists without a custom item.
 - **Sailor's Mess (`oceansdelight:cooked_stuffed_cod`):** Gate vehicle uncertain per NEEDS-CAPTAIN.md. Skip until vehicle is confirmed.
 
+# Needs captain — lane-05-lds-audit
+
+## Let's Do Structures — CUT or defer? No NeoForge 1.21.1 build exists
+
+The §10.4 additive-vs-variant audit is **resolved: additive** (all 12 structure sets are
+standalone `random_spread` spawns of the mod's own jigsaw structures, zero variants into
+vanilla pools — full evidence in STRUCTURES_SPEC §10.4). That answer was supposed to decide
+whether the mod takes landmark-tier spacing. It would — **but the mod can't ship at all in
+its current state**, which is the actual blocker:
+
+- The mod is **[Let's Do Addon] Structures** (Modrinth `lets-do-addon-structures` /
+  project `2PaVx3ow`). Its **entire** release history (checked via the Modrinth API,
+  2026-07-15) tops out at **1.7.2 on MC 1.20.1**, loaders forge/fabric/quilt (+ a 1.20.1
+  datapack build). The other game version is 1.19.2. There is **no NeoForge loader** and
+  **no 1.21.1 game version** anywhere. New Haven is locked to NeoForge 1.21.1, so it is not
+  installable today.
+- The rest of the Let's Do set (Beach Party, Meadow, Vinery, Hearth & Timber) all have
+  NeoForge 1.21.1 builds — only this addon lacks one.
+
+**Ruling needed:** CUT Let's Do Structures from the launch set, or defer it pending a future
+1.21.1 port (watch the Modrinth project)? Recommendation: **defer-watch, not core** — it's a
+cosmetic aesthetic-fit add-on, not part of the ocean-to-plate loop, so it should never block
+launch; drop it from the shipping modset now and re-audit if/when a 1.21.1 build appears. The
+factual spacing answer is already banked (§10.4): if it is later ported, the spacing config
+pass adds landmark-tier `random_spread` overrides for all 12 sets (baseline values in §10.4).
+The modlist row and STRUCTURES_SPEC §3.1 currently read "Blocked — CUT/defer (captain)"
+pending this call.
+
 # Needs captain — lane-06-economy-config
 
 ## Lane 06 Economy Config
@@ -125,3 +153,22 @@ captain calls — recommendations are given but not committed as final.
   fails gracefully" smoke test cannot pass. **Ruling needed:** stand up a dedicated
   relay host/port for Plasmo Voice (outside the tunnel), accept voice as LAN-only, or
   cut Plasmo Voice from the launch set. This is an infra decision, not a mod-config one.
+
+# Needs captain — lane-05-rs-loot-override
+
+## Deferred Repurposed Structures loot tables (frequency-data call)
+
+The RS netherite/ancient-debris overrides shipped (STRUCTURES_SPEC §10.6, 6 tables
+stripped). Three RS tables were **left untouched by directive**, pending structure
+frequency data before deciding whether to cap:
+
+- **Priority 1 — `bastion/underground/treasure.json`** (diamond gear). RS bastion
+  variant treasure. Diamond-gear faucet; whether it needs a currency/prestige cap
+  depends on how often RS bastions generate under the §4 spacing pass. **Not modified.**
+- **`mushroom_house.json`** (emerald). Emerald leakage vs the Hearthfolk earn-by-selling
+  loop (§5.2 #2), but structure frequency unknown. **Not modified.**
+- **`ocean_house.json`** (emerald). Same as above. **Not modified.**
+
+**Ask:** once RS structure spacing / frequency is locked (chains to §9.2 ocean-structure
+numbers), decide whether each of the three needs a same-path override. If yes, it's the
+same mechanical treatment as the shipped six — one file each, no Java.

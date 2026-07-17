@@ -26,6 +26,12 @@ services:
         -XX:G1ReservePercent=20
         -XX:InitiatingHeapOccupancyPercent=15
 
+      # Still Life's sparse_tropical_rainforest foliage feature recurses deeply
+      # during placement and overflows the default ~1M worldgen thread stack
+      # (StackOverflowError in "Feature placement", hit on the launch-world bake
+      # 2026-07-16). Give worldgen threads a larger stack. Matches compose.still-life.yml.
+      JVM_OPTS: "-Xss16m"
+
       # World
       DIFFICULTY: normal
       GAMEMODE: survival
@@ -57,11 +63,18 @@ services:
       # itzg picks the correct NeoForge 1.21.1 build for each slug.
       # Client-only mods (Sodium, Iris, animations, audio, minimap, JEI, etc.) are excluded.
       # FTB Quests + FTB Teams: CurseForge-only — drop JARs manually into data/mods/.
+      # Worldgen is Still Life + Lithosphere, but NOT as `datapack:` entries here:
+      # itzg re-resolves those to the latest version every boot, and on 2026-07-16
+      # it drifted Lithosphere 1.7 -> 1.8 (incompatible with Still Life 0.1.1) and
+      # split a world along a hard seam. The version-locked zips are vendored under
+      # server/worldgen-datapacks/ and bind-mounted into the world below. The retired
+      # Tectonic/Terralith/Terratonic stack — tectonic, terralith, dynamic-trees-
+      # terralith, terrablender, biolith, climate-rivers, lithostitched — was removed
+      # 2026-07-16. Locked launch worldgen overlay + seed: scripts/apply-final-worldgen.py.
       MODRINTH_PROJECTS: |
         architectury-api
         moonlight
         geckolib
-        terrablender
         balm
         collective
         glitchcore
@@ -77,7 +90,6 @@ services:
         create-dragons-plus
         bluemap
         aquaculture
-        stardew-fishing
         citadel
         yungs-better-ocean-monuments
         yungs-api
@@ -91,15 +103,9 @@ services:
         lets-do-meadow
         lets-do-vinery
         lets-do-hearth-timber
-        tectonic
-        terralith
-        lithostitched
-        biolith
-        climate-rivers
         puzzles-lib
         dynamictrees
         dynamictreesplus
-        dynamic-trees-terralith
         distanthorizons
         serene-seasons
         realistic-bees
@@ -167,3 +173,18 @@ services:
 
     volumes:
       - ./data:/data
+      # Custom mods — the pack's four+one locally-built jars (no Modrinth slug).
+      # Bind-mounted read-only into the itzg-managed mods dir so the whole pack
+      # is described here. Build them first: scripts/build-custom-mods.sh
+      # (runs `./gradlew jar` in each). Jar names are <mod>-0.1.0.jar; bump the
+      # path here when a mod's version changes.
+      - ../gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
+      - ../hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
+      - ../tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
+      - ../foodeffects/build/libs/foodeffects-0.1.0.jar:/data/mods/foodeffects.jar:ro
+      - ../sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
+      # Version-locked worldgen datapacks (see the MODRINTH_PROJECTS note above).
+      # Bind-mounted into the world's datapacks dir so itzg can't auto-update them.
+      # The iter-1707 climate overlay + fixed seed are applied by apply-final-worldgen.py.
+      - "./worldgen-datapacks/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"
+      - "./worldgen-datapacks/lithosphere 1.7 15.08.2025.zip:/data/world/datapacks/lithosphere 1.7 15.08.2025.zip:ro"

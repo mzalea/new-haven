@@ -78,10 +78,10 @@ keep/cut/number calls are escalated in §9 (NEEDS-CAPTAIN) rather than guessed.
 |-----|------|--------|-------------------|
 | Towns & Towers | **Keep** | Variants into existing village/outpost pools | Leave full (variety only) |
 | Villages & Pillages | **Keep** | Village/pillager variants into existing pools | Leave full (variety only) |
-| Repurposed Structures | **Keep (split)** | Biome variants are free variety; standalone extras stack on vanilla | Variants full; **thin/disable redundant standalone extras** in RS config (config.md how-#2) |
+| Repurposed Structures | **Keep (split)** | Biome variants are free variety; standalone extras stack on vanilla. Loot audited (2026-07-16): no rare-fish/prestige leakage; netherite/ancient-debris faucets in 6 Nether tables → **overrides shipped** (§10.6), diamond/emerald tables deferred (NEEDS-CAPTAIN). | Variants full; **thin/disable redundant standalone extras** in RS config (config.md how-#2) |
 | Tidal Towns | **Keep, turn down** | Additive ocean villages — new spawns on top of vanilla | Landmark-tier spacing (§4.1) |
 | Ribbits | **Keep, turn down** | Additive swamp settlements — new spawns | Landmark-tier spacing (§4.1); on-theme (frog-villager coastal-wetland fit) |
-| Let's Do Structures | **Keep, audit** | Aesthetic fit with the pack's Let's Do set (Vinery/Meadow/Beach Party) | **Audit additive vs. variant at assembly** — if its sets spawn additively, landmark-tier spacing; if they merge into existing pools, leave full |
+| Let's Do Structures | **Blocked — CUT/defer (captain)** | Audited additive (all 12 sets standalone `random_spread`, §10.4) → would take landmark spacing, **but no NeoForge 1.21.1 build exists** (tops out at MC 1.20.1 forge/fabric/quilt) → can't ship as-is | Additive → landmark-tier spacing **if** ported; else no entry (nothing to space). Resolved 2026-07-15 (§10.4) |
 
 ### 3.2 Dungeons & underground
 
@@ -133,7 +133,8 @@ The map has three kinds of found thing, and they crowd differently. config.md
 - **Leave full (variety):** Towns & Towers, Villages & Pillages, Repurposed Structures
   variants.
 - **Turn down (additive new spawns):** vanilla villages, Tidal Towns, Ribbits, RS
-  standalone extras, and Let's Do Structures *if* it spawns additively (§3.1 audit).
+  standalone extras. (Let's Do Structures audited additive but has no 1.21.1 build →
+  CUT/defer, §10.4 — no spacing entry unless it is later ported.)
 - **How:** one structure-density datapack overriding `worldgen/structure_set` spacing
   for the settlement sets to the landmark tier; RS config thins its own redundant extras.
 - **Starting target (config.md):** villages default ~34 spacing / 8 separation →
@@ -338,8 +339,9 @@ Genuine keep/cut/number calls the brief says to escalate rather than guess.
    knobs instead (RS config is thorough — §4.1). Smoke: fly ~3–5k blocks, count towns.
 2. **Loot-table exclusion mechanism. — RESOLVED, see §10.2 below.**
 3. **Lootr × caps interaction. — RESOLVED, see §10.3 below.**
-4. **Let's Do Structures additive-vs-variant audit (§3.1).** Resolve at assembly by
-   inspecting its structure sets; determines whether it takes landmark spacing.
+4. **Let's Do Structures additive-vs-variant audit (§3.1). — RESOLVED, see §10.4 below.**
+   Additive (all 12 sets standalone `random_spread`) → would take landmark spacing, **but no
+   NeoForge 1.21.1 build exists** → CUT/defer captain call (NEEDS-CAPTAIN).
 5. **Alex's Caves loot footprint. — RESOLVED, see §10.5 below.**
 
 ### 10.2 resolved — one tag-driven global loot modifier, code-backed in an in-house mod
@@ -434,6 +436,51 @@ holds at any N. **Caveat:** this assumes the firewall GLM is registered with no
 as any other; a per-table-id GLM would need Lootr's tables enumerated and is why §10.2's
 tag-only scope matters here.
 
+### 10.4 resolved — Let's Do Structures spawns ADDITIVELY (all 12 sets standalone); but no 1.21.1/NeoForge build exists → CUT/defer captain call
+
+**Verdict: ADDITIVE.** Were it ported, it would take **landmark-tier spacing** (§4.1) — but
+it has **no NeoForge 1.21.1 build**, so it cannot ship in New Haven as-is. Escalated to
+NEEDS-CAPTAIN as a CUT-or-defer call.
+
+**Porting status (Modrinth API, 2026-07-15).** The mod is **[Let's Do Addon] Structures**
+(Modrinth project `2PaVx3ow`, slug `lets-do-addon-structures`). Its entire version list tops
+out at **1.7.2 (MC 1.20.1, loaders forge/fabric/quilt + a 1.20.1 datapack)**; the only other
+game version is 1.19.2. There is **no NeoForge loader and no 1.21.1 game version** anywhere in
+its release history. New Haven is locked to NeoForge 1.21.1, so this mod is not shippable
+today. (Contrast: the other Let's Do mods — Beach Party, Meadow, Vinery, Hearth & Timber —
+each have NeoForge 1.21.1 builds; only the Structures addon lacks one.)
+
+**Additive-vs-variant evidence (datapack `letsdo-addon-structures-datapack-1.7.1.zip`,
+version `1AC2HOBz`, inspected to a temp path — not committed).** All **12** structure sets
+under `data/letsdoaddon-structures/worldgen/structure_set/*.json` are **standalone additive
+spawns**, none injects variants into existing pools:
+- Every set is `"type": "minecraft:random_spread"` with its **own** salt/spacing/separation
+  and a `structures` list that references **only the mod's own** structures
+  (`letsdoaddon-structures:*`). The only `minecraft:` token appearing anywhere in the
+  structure-set files is the `random_spread` placement type itself.
+- **Zero** references to vanilla `worldgen/structure_set`s, vanilla `template_pool`s, or
+  vanilla structures. Nothing appends to `minecraft:village/*` or `minecraft:pillager_outpost`
+  pools (that is what Towns & Towers / Villages & Pillages do — §3.1). Each backing structure
+  (`worldgen/structure/*.json`) is `"type": "minecraft:jigsaw"` with its own `start_pool`
+  (e.g. `letsdoaddon-structures:barn`), own biome tag, and own `spawn_overrides`.
+- Because the sets are independent `random_spread` placements, they generate **on top of**
+  vanilla — additive by construction, the landmark-spacing branch of the §3.1 audit.
+
+**Density is material — several sets are far denser than vanilla settlements** (vanilla
+village = spacing 34/sep 8; pillager outpost = 32/8). The 12 sets: `mangrove_pond` **6/4**,
+`mangrove_hut` **12/8**, `bear_den_tree` **16/10**, `swamp_well` **24/16**, `crimson_vinery`
+& `warped_vinery` **26/16**, `illager_camp` / `illager_mine` / `mangrove_outpost` /
+`meadow_pillager_outpost` **30/12**, `barn` & `vinery` **42/16**. Three (pond/hut/den) are
+denser than vanilla villages in their biomes, so an additive add-on-top would visibly raise
+structure density — confirming landmark-tier spacing (or at minimum a per-set spacing pass)
+would be required **if** the mod were ever ported.
+
+**Consequence for the spacing config pass.** If the captain later CUTs the mod: no spacing
+datapack entry is needed (nothing to space). If the captain defers pending a 1.21.1 port:
+when/if it ports, the spacing pass must add landmark-tier `random_spread` overrides for all
+12 sets (the values above are the additive baseline to turn down). Either way the factual
+question §10.4 asked is now answered — additive — so the spacing pass is unblocked on this row.
+
 ### 10.5 resolved — Alex's Caves loot audit: firewall-clean, one DATAPACK-FIXABLE currency-cap override, density stays §4.3
 
 **Decision: Keep — gated → resolved. Nothing trips the tag firewall; the one currency-cap
@@ -488,3 +535,30 @@ closed. The optional secondary faucets (`underground_cabin` diamond w2, the two
 `deep_one_*_barter` diamond/raw_gold entries) are minor and left for the captain — one
 file, one fix. Same posture as the Sweety's override lane: same-path, no Java, nothing
 touching the tag firewall.
+
+### 10.6 resolved — Repurposed Structures netherite/debris overrides shipped (§5.2 #2 currency/prestige cap)
+
+**Decision: strip netherite ingot, netherite scrap, and ancient debris from the 6 RS
+Nether-loot tables the audit flagged. Same-path datapack overrides, no Java, no GLM.**
+The Repurposed Structures loot audit (2026-07-16) found no rare-fish / prestige cooking
+ingredient leakage from RS, but flagged netherite/ancient-debris faucets in 6 tables
+(Nether city, three Nether-shipwreck treasure tables, both weaponsmith villages) — clear
+economy-breaking drops under §5.2 #2. Shipped
+(lane-05-rs-loot-override, 2026-07-16) as full-replacement same-path overrides under
+`datapacks/newhaven-loot-firewall-v1/data/repurposed_structures/loot_table/chests/`, each
+with `"replace": true` at pool level, striking only the named items and re-weighting
+nothing:
+
+- `cities/nether.json` — dropped `netherite_scrap` (×2 pools) + `netherite_ingot` (×2); gold/XP/flavor kept.
+- `shipwrecks/crimson/treasure.json` — dropped `netherite_ingot` + `netherite_scrap` + `ancient_debris` (×2); iron/gold/XP kept.
+- `shipwrecks/warped/treasure.json` — same treatment.
+- `shipwrecks/nether_bricks/treasure.json` — dropped `ancient_debris` + `netherite_scrap` + `netherite_ingot`; rest kept.
+- `villages/crimson_weaponsmith.json` — dropped `netherite_scrap` + `netherite_ingot`; diamonds (frequency-unknown, soft cap deferred), gold/iron/tools kept.
+- `villages/warped_weaponsmith.json` — same treatment.
+
+19 entries removed total; all 6 outputs parse-clean; zero residual `netherite`/`ancient_debris`
+across the RS override tree.
+
+**Deferred (captain frequency call, see NEEDS-CAPTAIN.md):** RS Priority-1 diamond-gear
+tables (`bastion/underground/treasure.json`) and the emerald tables
+(`mushroom_house.json`, `ocean_house.json`) — all held pending structure-frequency data.
