@@ -42,11 +42,15 @@ services:
 
       MODRINTH_ALLOWED_VERSION_TYPE: beta
 
-      # Alternate worldgen stack. Still Life explicitly should not be combined
-      # with Terralith/Tectonic/Terratonic. Lithosphere is required by Still Life.
+      # Worldgen datapacks (Still Life 0.1.1 + Lithosphere 1.7, which Still Life
+      # requires) are deliberately NOT listed as `datapack:` entries here: itzg
+      # re-resolves those to the LATEST version on every boot, and on 2026-07-16
+      # it swapped Lithosphere 1.7 -> 1.8 mid-bake — incompatible with Still Life
+      # 0.1.1, which split the launch world along a hard seam and produced null
+      # biome features. render-launch-world.sh copies the version-locked vendored
+      # zips (server/worldgen-datapacks/, byte-identical to the seed cycler) into
+      # the world instead, so the worldgen can never drift.
       MODRINTH_PROJECTS: |
-        datapack:still-life
-        datapack:lithosphere
         noisium
         bluemap
         chunky
