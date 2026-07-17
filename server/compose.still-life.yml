@@ -20,6 +20,11 @@ services:
       VERSION: "1.21.1"
       NEOFORGE_VERSION: "21.1.235"
       MEMORY: "6G"
+      # Still Life's sparse_tropical_rainforest foliage feature recurses deeply
+      # during placement and overflows the default ~1M worldgen thread stack
+      # (crash 2026-07-16 23:57, "Feature placement" StackOverflowError). Give the
+      # worldgen threads a larger stack so cascading feature placement completes.
+      JVM_OPTS: "-Xss16m"
 
       SEED: "${SEED:-}"
       DIFFICULTY: peaceful
