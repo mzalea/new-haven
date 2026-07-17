@@ -30,6 +30,13 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### chore/release-readiness-board — queued 2026-07-17
+- Delivers: launch-gate reconciliation board (`RELEASE-READINESS.md`) — built-vs-remaining view of the pack now that all 144 lanes have landed; names the 7 captain feel-passes, the open numeric dials, and the one content gap (item census). Docs-only (single new .md file).
+- Verify: `scripts/lane-land.sh --docs-only chore/release-readiness-board` (diff is RELEASE-READINESS.md only).
+- Evidence: `git diff --name-only main..HEAD` = `RELEASE-READINESS.md` (single file, .md).
+- Needs captain: none — this is the board that surfaces the captain-only work; it does not itself gate on anything.
+- Status: queued
+
 ### lane-dt-still-life-species — landed 5b0b16a (2026-07-17)
 - Delivers: `newhaven-trees` DT treepack (resource-only mod, lowcodefml) giving 5 Still Life exotic trees real Dynamic Trees worldgen growth — cypress, pine, larch, cedar, olive. species/ + jo_codes/ (DT worldgen is JoCode-driven, not species-params; radius-binned branch programs borrowed from stock DT shapes filtered to Still Life trunk-placer heights), custom families/ so cypress/pine use `stripped_spruce_log` and olive uses `acacia_wood` (matching SL's exact blocks — larch/cedar keep stock dark_oak/oak), world_gen/ biome→species mapping over `still_life:*` biomes + feature cancellers (tropical/palm excluded). Test-server compose + voxel harness under server/dt-test/ (runtime gitignored, never committed). Fixes the DT-covers-0-of-108-SL-biomes gap.
 - Verify: `cd newhaven-trees && python3 verify.py` (JSON parse + JoCode decode + family/leaves resolution; 5 species, 3 custom families).
