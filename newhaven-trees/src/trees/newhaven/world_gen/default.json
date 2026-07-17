@@ -1,0 +1,234 @@
+[
+  {
+    "_comment": "Still Life rivers, oceans, beaches — no DT trees. Density/chance kept so addons can layer on top.",
+    "select": {
+      "name": "still_life:.*",
+      "tags_or": [
+        "#minecraft:is_river",
+        "#minecraft:is_ocean",
+        "#minecraft:is_beach"
+      ]
+    },
+    "apply": {
+      "species": "null",
+      "density": "noise()",
+      "chance": 1.0
+    }
+  },
+
+  {
+    "_comment": "pine_woods — dominated by pine (tall, sparse). Overrides the forest catch-all below.",
+    "select": "still_life:pine_woods",
+    "apply": {
+      "species": "newhaven:pine",
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+
+  {
+    "_comment": "larch_woodlands — dominant larch, a medium branching conifer with dark bark.",
+    "select": "still_life:larch_woodlands",
+    "apply": {
+      "species": "newhaven:larch",
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+
+  {
+    "_comment": "mediterranean_forest — cypress/cedar/olive mix at full forest density.",
+    "select": "still_life:mediterranean_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:cypress": 3,
+          "newhaven:cedar":   2,
+          "newhaven:olive":   1
+        }
+      },
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+
+  {
+    "_comment": "mediterranean_wooded_highlands — cypress + cedar, sparser than the forest.",
+    "select": "still_life:mediterranean_wooded_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:cypress": 2,
+          "newhaven:cedar":   1
+        }
+      },
+      "density": "noise() * 0.7",
+      "chance": 0.8
+    }
+  },
+
+  {
+    "_comment": "old_growth_temperate_forest — broad cedar with some larch.",
+    "select": "still_life:old_growth_temperate_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:cedar": 2,
+          "newhaven:larch": 1
+        }
+      },
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+
+  {
+    "_comment": "wooded_highlands — sparse mix of pine and larch at elevation.",
+    "select": "still_life:wooded_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:pine":  1,
+          "newhaven:larch": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 0.6
+    }
+  },
+
+  {
+    "_comment": "taiga_highlands — mostly pine with thin treeline density.",
+    "select": "still_life:taiga_highlands",
+    "apply": {
+      "species": "newhaven:pine",
+      "density": "noise() * 0.6",
+      "chance": 0.7
+    }
+  },
+
+  {
+    "_comment": "alpine_heathlands — scattered pines on the heath.",
+    "select": "still_life:alpine_heathlands",
+    "apply": {
+      "species": "newhaven:pine",
+      "density": "noise() * 0.3",
+      "chance": 0.3
+    }
+  },
+
+  {
+    "_comment": "alpine_plains — very sparse pines at high altitude.",
+    "select": "still_life:alpine_plains",
+    "apply": {
+      "species": "newhaven:pine",
+      "density": "noise() * 0.15",
+      "chance": 0.2
+    }
+  },
+
+  {
+    "_comment": "mediterranean_shrubland — olive-dominated low scrub with rare cypress.",
+    "select": "still_life:mediterranean_shrubland",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:olive":   3,
+          "newhaven:cypress": 1
+        }
+      },
+      "density": "noise() * 0.4",
+      "chance": 0.5
+    }
+  },
+
+  {
+    "_comment": "mediterranean_steppe — very sparse olive.",
+    "select": "still_life:mediterranean_steppe",
+    "apply": {
+      "species": "newhaven:olive",
+      "density": "noise() * 0.15",
+      "chance": 0.25
+    }
+  },
+
+  {
+    "_comment": "wooded_mediterranean_steppe — olive + cypress mix.",
+    "select": "still_life:wooded_mediterranean_steppe",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:olive":   2,
+          "newhaven:cypress": 1
+        }
+      },
+      "density": "noise() * 0.4",
+      "chance": 0.5
+    }
+  },
+
+  {
+    "_comment": "xeric_shrubland — very sparse olive.",
+    "select": "still_life:xeric_shrubland",
+    "apply": {
+      "species": "newhaven:olive",
+      "density": "noise() * 0.12",
+      "chance": 0.2
+    }
+  },
+
+  {
+    "_comment": "arid_highlands — sparse olive (drought-tolerant).",
+    "select": "still_life:arid_highlands",
+    "apply": {
+      "species": "newhaven:olive",
+      "density": "noise() * 0.1",
+      "chance": 0.15
+    }
+  },
+
+  {
+    "_comment": "SL taiga biomes (cold_taiga, cold_taiga_clearings, evergreen_taiga) — pine.",
+    "select": {
+      "name": "still_life:.*",
+      "tag": "#minecraft:is_taiga"
+    },
+    "apply": {
+      "species": "newhaven:pine",
+      "density": "noise()",
+      "chance": 0.9,
+      "forestness": 0.9
+    }
+  },
+
+  {
+    "_comment": "Remaining SL forest biomes (is_forest catch-all) — cedar. Covers temperate_forest, temperate_mixed_forest, warm_temperate_woodlands, warm_temperate_clearings, birch_forest.",
+    "select": {
+      "name": "still_life:.*",
+      "tag": "#minecraft:is_forest"
+    },
+    "apply": {
+      "species": "newhaven:cedar",
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+
+  {
+    "_comment": "All remaining still_life overworld biomes not covered above — no DT trees (deserts, tundra, wetlands, tropicals).",
+    "select": {
+      "name": "still_life:.*",
+      "tag": "#minecraft:is_overworld"
+    },
+    "apply": {
+      "species": "null",
+      "density": "noise()",
+      "chance": 1.0
+    }
+  }
+]

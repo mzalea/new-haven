@@ -1,0 +1,8 @@
+{
+  "_comment": "Custom family so the trunk/branch block is stripped_spruce_log (what Still Life cypress uses), not vanilla DT spruce's bark spruce_log.",
+  "common_leaves": "dynamictrees:spruce",
+  "common_species": "newhaven:cypress",
+  "primitive_log": "minecraft:stripped_spruce_log",
+  "primitive_stripped_log": "minecraft:stripped_spruce_log",
+  "max_branch_radius": 8
+}
