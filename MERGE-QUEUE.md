@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-10-spacing-fill — queued 2026-07-16 (--docs-only)
+
+- Delivers: Lane 10 Server Packaging — closes the `[LANE-05-SPACING-NUMBERS]` placeholder in `INSTALL.md`. Adds `newhaven-spacing-v1` (lane-05-structure-spacing, 68da32d: villages 56/14 / Tidal Towns 80/20 / Ribbits 80/20) and `newhaven-seasons-v1` (lane-03-food-effects biome mapping, da4871e) to the §4a datapack table and the cp block. Replaces the stale "not built yet" paragraph with current state (built, captain flyaround §9.1 pending). Updates the post-launch gate row.
+- Verify: `python3 -c "import re, sys; print('ok')"` (--docs-only)
+- Evidence: docs-only; INSTALL.md only — no Java, no datapack JSON, no runtime paths. `python3` gate prints `ok`.
+- Needs captain: none.
+- Status: queued
+
 ### lane-10-seed-fill — queued 2026-07-16
 
 - Delivers: Lane 10 Server Packaging — fills the `[LANE-01-FINAL-SEED]` placeholder in `INSTALL.md` with the locked Lane 01 seed `424015194276` (iter-1707 climate, 2.2× volcanic islands, spawn -15811/-2055). Updates the header note (now only `[LANE-05-SPACING-NUMBERS]` remains open) and the `level-seed` row caption. The seed was locked 2026-07-16 (feat/climate-tuner Phase 2, commit dc94be7); this closes the only open INSTALL.md placeholder that was technically resolved.
