@@ -66,6 +66,11 @@ if [ "$FRESH" = "1" ]; then
   echo "==> FRESH: wiping previous world + BlueMap tiles (reclaims the old preview render)"
   $COMPOSE down >/dev/null 2>&1 || true
   sudo rm -rf "${DATA_DIR}/world" "${DATA_DIR}/bluemap/web/maps"
+  # Chunky persists its task position under config/chunky/tasks/ (outside world/),
+  # so it survives the world wipe and would resume mid-spiral against the fresh
+  # world — leaving the already-"processed" spawn area ungenerated. Clear it so
+  # the pre-gen restarts from chunk 0.
+  sudo rm -rf "${DATA_DIR}/config/chunky/tasks"
 fi
 mkdir -p "${DATA_DIR}/world/datapacks"
 echo "==> Installing version-locked worldgen (Still Life 0.1.1 + Lithosphere 1.7)"
