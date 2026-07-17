@@ -1375,7 +1375,7 @@ it outranks dispatching new spike lanes.
 - Verify: `cd hearthfolk && ./dev.sh test && ./dev.sh gametest`
 - Evidence: notes are static docs; hearthfolk tests were green at a8b77ad (demo baseline, before arm commits — arm commits are renderer-only, no behavior changes to tested code paths).
 - Needs captain: hearthfolk arm renderer visual pass (`feat/demo-showcase` context, see `notes/hearthfolk-humanoid-arms.md`); stale-jar trap reminder (always `./gradlew jar` + redeploy before testing arm changes). Non-blocking for the loot-audit docs.
-- Status: queued
+- Status: landed 003c98e (2026-07-17)
 
 ### feat/lane-delivery-path — landed 6857927 (2026-07-09)
 - Delivered: this delivery path — lane-land.sh, merge queue, dynamic watchdog,
