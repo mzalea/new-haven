@@ -67,7 +67,7 @@ them, but survival decisions depend on them.
 | Friends & Foes | Lane 05 Structures & Loot | Ambient mobs and light hostility | Keep as world texture, not difficulty escalation |
 | Aileron | QoL / Travel | No-firework elytra policy | Glider candidates must fit beside this, not undo it |
 | Elytra Slot | QoL / Travel | Keeps elytra usable without armor tradeoff | Retained because Aileron handles propulsion limits |
-| Grave mod (GraveStone or Corail Tombstone) | QoL / Combat & Death | Death recovery safety net | Universal Graves is Fabric-only (no NeoForge 1.21.1 build) and must be replaced pack-wide; replacement must match its bar: grave at death point, float-to-surface over water, owner-only protection, generous expiry |
+| GraveStone (henkelmax) | QoL / Combat & Death | Death recovery safety net | Universal Graves is Fabric-only; GraveStone `neoforge-1.21.1-1.0.37` is the decided replacement — grave at death point, owner-only protection on, no expiry. No float-to-surface; recovery is dive-to-grave + Xaero waypoint (§5.4) |
 | Vein Mining | QoL / Combat & Death | Enchantment pressure and mining convenience | Easy Magic owns enchanting friction; no alternative acquisition system planned |
 | Comforts | QoL / Comfort & Utility | Sleeping bags/hammocks, expedition comfort | Fits survival-prep fantasy without forcing progression |
 | Easy Magic | QoL / Comfort & Utility | Easier enchanting table re-rolls | Existing soft fix for enchanting friction |
@@ -248,10 +248,10 @@ rather than add a meter.
 Grave at the death point plus Xaero's automatic death waypoint is the complete
 recovery loop (brief: `notes/survival/04-death-recovery.md`).
 
-- Grave mod must be a NeoForge 1.21.1 replacement for Universal Graves (Fabric-only):
-  GraveStone (henkelmax) or Corail Tombstone, configured owner-only protection,
-  long or no expiry with drop-on-expiry, float-to-surface over water if night
-  seafloor dives feel bad.
+- Grave mod: **GraveStone (henkelmax)** `neoforge-1.21.1-1.0.37`. Owner-only grave break on
+  (off by default), no expiry, obituary on. No float-to-surface — recovery is dive-to-grave
+  + Xaero waypoint. Corail Tombstone rejected: not on Modrinth for NeoForge 1.21.1
+  (`notes/lane-11-grave-mod-swap.md`).
 - Better Respawn is shelved: stacked on graves + waypoints it would delete the
   sail-back, the only remaining consequence. Reopen only on the "boatless slog" —
   die mid-ocean, boat gone, 15+ minute swim racing grave expiry — and consider
