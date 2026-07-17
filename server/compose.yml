@@ -90,7 +90,6 @@ services:
         create-dragons-plus
         bluemap
         aquaculture
-        stardew-fishing
         citadel
         yungs-better-ocean-monuments
         yungs-api
