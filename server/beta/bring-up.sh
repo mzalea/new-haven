@@ -26,6 +26,13 @@ if [[ "${1:-}" == "--wipe" ]]; then
   rm -rf ./data
 fi
 
+# Snapshot whether the launch-world bake is running BEFORE we touch anything,
+# so the post-boot check can tell "beta knocked it over" from "already down".
+bake_was_up=0
+if docker ps --format '{{.Names}}' | grep -q '^new-haven-still-life-view$'; then
+  bake_was_up=1
+fi
+
 echo "==> building custom mod jars"
 "$repo_root/scripts/build-custom-mods.sh"
 
@@ -97,16 +104,19 @@ else
 fi
 
 echo "==> smoke: custom mods"
-mods_out="$(rcon neoforge mods 2>/dev/null || rcon forge mods)"
-for id in gooddog hearthfolk tempo sleepatdusk foodeffects; do
-  if grep -qi "$id" <<<"$mods_out"; then echo "    ok: $id"; else echo "    MISSING MOD: $id" >&2; fail=1; fi
+# NOTE: `neoforge mods` over RCON truncates (~4KB packet) so custom mods that
+# sort late fall off the list — do NOT trust it. Verify against the boot log
+# instead: NeoForge logs `Found mod file "<jar>"` at discovery for every mod,
+# and a mod that then fails construction crashes the boot (which we already
+# gate on Done + no crash report). Jar present + discovered + clean Done = loaded.
+boot_log="$(docker logs new-haven-beta 2>&1)"
+for jar in gooddog.jar hearthfolk.jar tempo.jar sleepatdusk.jar foodeffects.jar newhaven-trees.jar; do
+  if grep -qF "Found mod file \"$jar\"" <<<"$boot_log"; then
+    echo "    ok: $jar loaded"
+  else
+    echo "    MISSING MOD: $jar not discovered" >&2; fail=1
+  fi
 done
-# newhaven-trees is resource-only (lowcodefml) — mod id per its mods.toml
-if grep -qiE 'newhaven.?trees' <<<"$mods_out"; then
-  echo "    ok: newhaven-trees"
-else
-  echo "    MISSING MOD: newhaven-trees" >&2; fail=1
-fi
 
 echo "==> smoke: datapacks"
 dp_out="$(rcon datapack list)"
@@ -117,20 +127,44 @@ for dp in zz_new_haven_still_life_tuning still_life lithosphere \
   if grep -qi "$dp" <<<"$dp_out"; then echo "    ok: $dp"; else echo "    MISSING DATAPACK: $dp" >&2; fail=1; fi
 done
 
-echo "==> smoke: loader errors in log"
-if docker logs new-haven-beta 2>&1 | grep -iE '\bERROR\b' | grep -ivE 'DEBUG|advancement' | head -5 | grep -q .; then
-  echo "    log carries ERROR lines — triage manually (docker logs new-haven-beta | grep -i error)" >&2
+echo "==> smoke: fatal loader errors"
+# Only real boot-killers fail the gate. INFO-level "Failed to load ... Ignoring"
+# (e.g. Moonlight skipping optional Quark color sets) is benign noise.
+fatal="$(grep -E 'crash report|LOADING ERROR|MixinTransformerError|MixinApplyError|Failed to start the minecraft server' <<<"$boot_log" || true)"
+if [[ -n "$fatal" ]]; then
+  echo "    FATAL loader errors present:" >&2
+  head -3 <<<"$fatal" >&2
+  fail=1
+else
+  echo "    ok: no fatal loader errors"
 fi
 
+# BlueMap gates its webserver on accept-download (client-resource download).
+# core.conf only exists after first boot, so accept it now + reload — same as
+# server/render-launch-world.sh's configure_bluemap. EULA is already TRUE.
 echo "==> smoke: BlueMap on :8102"
-if curl -sf -o /dev/null http://localhost:8102/; then echo "    ok"; else echo "    BlueMap not answering on :8102 (may still be initializing)"; fi
+bm_core="data/config/bluemap/core.conf"
+if [[ -f "$bm_core" ]] && grep -q 'accept-download: false' "$bm_core"; then
+  sed -i 's/accept-download: false/accept-download: true/' "$bm_core"
+  rcon bluemap reload >/dev/null 2>&1 || true
+  echo "    accepted BlueMap download + reloaded; giving it 30s"
+  for _ in $(seq 1 15); do curl -sf -o /dev/null http://localhost:8102/ && break; sleep 2; done
+fi
+if curl -sf -o /dev/null http://localhost:8102/; then echo "    ok: BlueMap answering on :8102"; else echo "    BlueMap not answering on :8102 (non-fatal; may still be rendering)"; fi
 
-echo "==> smoke: still-life bake untouched"
-if docker ps --format '{{.Names}}' | grep -q '^new-haven-still-life-view$' \
-   && curl -sf -o /dev/null http://localhost:8101/; then
-  echo "    ok: bake container up, :8101 answering"
+# The still-life bake must not be COLLATERAL of bringing beta up. Only assert
+# it if it was running before we started (captured at the top of this run) —
+# if the bake was already down for other reasons, that's not a beta failure.
+echo "==> smoke: still-life bake unaffected"
+if [[ "${bake_was_up:-0}" == "1" ]]; then
+  if docker ps --format '{{.Names}}' | grep -q '^new-haven-still-life-view$' \
+     && curl -sf -o /dev/null http://localhost:8101/; then
+    echo "    ok: bake still up, :8101 answering"
+  else
+    echo "    BAKE REGRESSION — it was up before beta and is now down" >&2; fail=1
+  fi
 else
-  echo "    BAKE CHECK FAILED — investigate immediately" >&2; fail=1
+  echo "    skip: bake was not running before this boot (nothing to protect)"
 fi
 
 if (( fail )); then
