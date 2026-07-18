@@ -13,7 +13,7 @@ version="0.1.0"
 
 fail=0
 for mod in "${mods[@]}"; do
-  dir="$repo_root/$mod"
+  dir="$repo_root/mods/$mod"
   jar="$dir/build/libs/$mod-$version.jar"
   echo "==> building $mod"
   (cd "$dir" && ./gradlew jar -q)
@@ -28,10 +28,10 @@ done
 # newhaven-trees — resource-only DT treepack, hand-jarred (no gradle; see
 # newhaven-trees/STATUS.md). Built here so compose bind-mounts never see a
 # stale local jar.
-trees_jar="$repo_root/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
+trees_jar="$repo_root/mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
 echo "==> building newhaven-trees"
 mkdir -p "$(dirname "$trees_jar")"
-(cd "$repo_root/newhaven-trees/src" && jar cf "$trees_jar" .)
+(cd "$repo_root/mods/newhaven-trees/src" && jar cf "$trees_jar" .)
 if [[ -f "$trees_jar" ]]; then
   echo "    ok: $trees_jar"
 else

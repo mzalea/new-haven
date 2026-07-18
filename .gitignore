@@ -1,16 +1,15 @@
-seed-test/
+# transient test-server data (compose mount targets, git-ignored)
+.run/
 archive/scanner/build/
 archive/scanner/.gradle/
-gooddog-test/
-gooddog/build/
-gooddog/.gradle/
-gooddog/run/
-gooddog/runs/
-hearthfolk-test/
-hearthfolk/build/
-hearthfolk/.gradle/
-hearthfolk/run/
-hearthfolk/runs/
+mods/gooddog/build/
+mods/gooddog/.gradle/
+mods/gooddog/run/
+mods/gooddog/runs/
+mods/hearthfolk/build/
+mods/hearthfolk/.gradle/
+mods/hearthfolk/run/
+mods/hearthfolk/runs/
 scripts/__pycache__/
 *.pyc
 *.part
@@ -39,10 +38,10 @@ server/create-smoke/
 
 # DT species: test-server runtime + hand-jarred build output are never committed
 server/dt-test/dt_test_data/
-newhaven-trees/build/
+mods/newhaven-trees/build/
 
 # Lane item-census: scratch unzip dir, never committed
-census/.work/
+archive/census/.work/
 
 # generated root-level render screenshots (regenerated on each bake)
 /40kby40k-with-some-biomes.png

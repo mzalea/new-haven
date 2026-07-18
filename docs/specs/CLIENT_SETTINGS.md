@@ -2,7 +2,7 @@
 
 The pack does the heavy lifting on the server (Orchard): Chunky pre-generates the
 world and Distant Horizons builds LODs server-side. The client's job is to render
-and enjoy. This profile ships alongside [INSTALL.md](../../INSTALL.md) and tells a player
+and enjoy. This profile ships alongside [INSTALL.md](../INSTALL.md) and tells a player
 how to set up a client that stays smooth on the target hardware floor.
 
 Sources: `workstreams.md` §09 Decisions, `modlist.md` Side = Client rows,
@@ -130,6 +130,6 @@ Steps a new player takes to confirm the client is configured correctly:
 
 ---
 
-For the server install and launch procedure, see [INSTALL.md](../../INSTALL.md). For the
-full mod list with per-mod Side values, see [modlist.md](../../modlist.md). For the
+For the server install and launch procedure, see [INSTALL.md](../INSTALL.md). For the
+full mod list with per-mod Side values, see [modlist.md](../modlist.md). For the
 performance-baseline rationale, see [config.md](config.md) Performance baseline.

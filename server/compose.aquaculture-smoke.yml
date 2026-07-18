@@ -1,7 +1,7 @@
 # Lane 02 fishing — loot-datapack smoke (throwaway).
 #
 # Boots Aquaculture 2.7.21 ALONE plus the New Haven fishing datapack
-# (datapacks/newhaven-fishing-v1) to prove the loot-override surface works
+# (pack/datapacks/newhaven-fishing-v1) to prove the loot-override surface works
 # before any larger table authoring (SEA_SPEC §11.1 first smoke test).
 #
 # Isolated from every live/other-env stack:
@@ -49,4 +49,4 @@ services:
       # Single-jar mods dir — Aquaculture only, nothing else co-loads.
       - ./aquaculture-smoke/mods:/data/mods
       # Datapack mounted into the fresh world so it loads on world gen.
-      - ../datapacks/newhaven-fishing-v1:/data/world/datapacks/newhaven-fishing-v1:ro
+      - ../pack/datapacks/newhaven-fishing-v1:/data/world/datapacks/newhaven-fishing-v1:ro

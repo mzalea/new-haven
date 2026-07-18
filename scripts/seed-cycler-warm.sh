@@ -15,11 +15,11 @@ SCAN_TIMEOUT="${SCAN_TIMEOUT:-240}"    # per-seed scan cap; must exceed the scan
 BOOT_TIMEOUT="${BOOT_TIMEOUT:-240}"
 DOCKER="sudo docker"
 COMPOSE_FILE="archive/compose.still-life-seed-test.yml"
-CACHE="seed-test/still-life-cache"
+CACHE=".run/seed-test/still-life-cache"
 OVERLAY="server/datapacks/zz_new_haven_still_life_tuning"
-RESULTS="${RESULTS:-seed-test/still-life-scan-results}"
+RESULTS="${RESULTS:-.run/seed-test/still-life-scan-results}"
 CONTAINER="new-haven-still-life-seed-slot${SLOT}"
-DIR="seed-test/still-life-slot${SLOT}"
+DIR=".run/seed-test/still-life-slot${SLOT}"
 # Backpressure: stop cycling once this many un-reviewed tiles sit in the queue.
 # Resumes as you downvote/keep them (which removes tiles from LIVE_DIR).
 MAX_QUEUE="${MAX_QUEUE:-500}"

@@ -9,7 +9,7 @@
 #
 # Usage: lane-land.sh <branch> <verify-command...>
 #        lane-land.sh --docs-only <branch>
-#   lane-land.sh feat/hearthfolk-farmer "cd hearthfolk && ./gradlew test"
+#   lane-land.sh feat/hearthfolk-farmer "cd mods/hearthfolk && ./gradlew test"
 #
 # Verify floor: a no-op verify (true/:/echo) is refused — that's not a gate.
 # --docs-only skips the test gate but only lands a branch whose entire diff
@@ -71,4 +71,4 @@ say "re-verifying merged main"
 
 git -C "$REPO" push -q origin main "$BRANCH"
 say "LANDED $BRANCH -> main ($(git -C "$REPO" rev-parse --short main)); pushed origin"
-say "record it in MERGE-QUEUE.md (mark the entry landed)"
+say "record it in docs/MERGE-QUEUE.md (mark the entry landed)"

@@ -13,7 +13,7 @@ CZ=-2055
 OVERLAY=server/datapacks/zz_new_haven_still_life_tuning
 TNOISE="$OVERLAY/data/minecraft/worldgen/noise/temperature.json"
 TSPLINE="$OVERLAY/data/still_life/worldgen/density_function/temperature.json"
-RESULTS=seed-test/climate-424
+RESULTS=.run/seed-test/climate-424
 OUT=archive/preview-shots/worldgen-phase-1/finalists/climate-424
 mkdir -p "$RESULTS" "$OUT"
 
@@ -73,7 +73,7 @@ for v in "${VARIANTS[@]}"; do
   SLOTS=1 SCAN_RADIUS=20000 SCAN_SHAPE=square CENTER_X=$CX CENTER_Z=$CZ SCAN_TIMEOUT=360 \
     RESULTS="$RESULTS" bash scripts/seed-cycler-still-life.sh scripts/seeds-climate-424.txt 2>&1 | tail -3
   # cycler copies on clean success; fall back to the slot dir if it timed out late
-  SLOT_OUT=seed-test/still-life-slot0/scan-results/$SEED.json
+  SLOT_OUT=.run/seed-test/still-life-slot0/scan-results/$SEED.json
   [ -f "$RESULTS/$SEED.json" ] || cp "$SLOT_OUT" "$RESULTS/$SEED.json" 2>/dev/null || true
   if [ -f "$RESULTS/$SEED.json" ]; then
     mv "$RESULTS/$SEED.json" "$RESULTS/$name.json"

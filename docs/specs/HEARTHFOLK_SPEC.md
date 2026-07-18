@@ -1,6 +1,6 @@
 # Spec — New Haven Villagers (working name: Hearthfolk)
 
-Server-driven NeoForge 1.21.1 mod (custom — not yet in [modlist.md](../../modlist.md)).
+Server-driven NeoForge 1.21.1 mod (custom — not yet in [modlist.md](../modlist.md)).
 **Predominantly server-side** (see Law 6; captain ruling
 [notes/hearthfolk-rulings-2026-07-10.md](../../notes/hearthfolk-rulings-2026-07-10.md) §2):
 the simulation core is server-side by nature and v1 ships no client content,

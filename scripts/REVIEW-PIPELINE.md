@@ -1,7 +1,7 @@
 # Seed Review Pipeline — runbook
 
 Active state: Phase 1 is archived; Phase 2 is BlueMap/feel review of the staged
-finalists in `seed-test/bluemap-queue.txt`.
+finalists in `.run/seed-test/bluemap-queue.txt`.
 
 ## Current Handoff
 
@@ -193,7 +193,7 @@ is inspectable; more labels = sharper model.
   (see `queue-depth.py`), not by hand-rating.
 
 Notes → `archive/preview-shots/worldgen-phase-1/live/seed-feedback.json`
-BlueMap marks → `seed-test/bluemap-queue.txt`
+BlueMap marks → `.run/seed-test/bluemap-queue.txt`
 
 ## Config (env overrides for hunt-ctl start)
 
@@ -204,7 +204,7 @@ BlueMap marks → `seed-test/bluemap-queue.txt`
 | `MAX_QUEUE` | 500 | scanner pauses when this many UN-reviewed tiles wait; rating frees slots |
 | `KEEPER_MIN` | 88 | min score to render a tile (border-scale: pass median ~83, 88 = standouts; the 2026-07-06 overnight run uses 85 for a wider ~500-tile harvest) |
 | `BORDER_R` | 15000 | playable-ring radius all scoring is computed inside |
-| `RESULTS` | seed-test/hunt-2026-07-05-40k | scan JSON output dir |
+| `RESULTS` | .run/seed-test/hunt-2026-07-05-40k | scan JSON output dir |
 | `PORT` | 8109 | gallery port |
 
 Warm scan is ~60s/seed at radius 20000 (~22s at 10000). Boot is paid once per slot.

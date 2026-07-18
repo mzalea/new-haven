@@ -7,7 +7,7 @@ biome family (snowy_peaks, alpine_tundra, taiga_highlands, ...) only appears
 where high uplift overlaps cold/frozen bands, so this tells you whether a
 candidate can ever produce them and which knob direction helps.
 
-Usage: python3 scripts/uplift-report.py seed-test/climate-424/opt-best.json
+Usage: python3 scripts/uplift-report.py .run/seed-test/climate-424/opt-best.json
 """
 import gzip
 import json

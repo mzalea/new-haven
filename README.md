@@ -26,25 +26,26 @@ Nothing in the mod list is locked until its workstream is closed.
 ## Layout
 
 ```
-README.md      ← you are here
-AGENTS.md      ← agent workflow and lane-chat guide
-LANES.md       ← lane/container map for overlapping agent work
-modlist.md     ← mod index (docs/modlists/ = generated per-side views)
-workstreams.md ← launch lanes for resolving keep / cut / defer decisions
-docs/specs/    ← design specs (vision, config, quests, ports, SEA / TABLE /
-                 SURVIVAL / STRUCTURES, HEARTHFOLK, DOG_MOD, CLIENT_SETTINGS,
-                 RECIPE_BOOK)
-server/        ← main + beta compose rigs, world data, worldgen datapacks
-datapacks/     ← shipping gameplay datapacks
-config/        ← FTB Quests + pack config mounted into the server
-census/        ← pack item census (registry scan)
-gooddog/ hearthfolk/ tempo/ foodeffects/ sleepatdusk/ newhaven-trees/  ← custom mod source
-scripts/       ← build, land, seed-review, and RCON-harness tooling
-archive/       ← reference + retired tooling, kept in-tree but out of the
-                 working root: design catalogs (create/ sea/ table/ notes/),
-                 the seed scanner + its render output (scanner/ preview-shots/),
-                 the per-mod test composes, and the systemd unit mirrors
+README.md   ← you are here
+AGENTS.md   ← agent workflow and lane-chat guide
+mods/       ← custom mod source (gooddog, hearthfolk, tempo, foodeffects,
+              sleepatdusk, newhaven-trees)
+server/     ← main + beta compose rigs, world data, worldgen datapacks
+pack/       ← data-driven pack content: datapacks/ (shipping gameplay packs)
+              + config/ (FTB Quests source)
+docs/       ← ops boards (STATUS, LANES, MERGE-QUEUE, NEEDS-CAPTAIN,
+              RELEASE-READINESS, workstreams, INSTALL, modlist), specs/
+              (vision, config, quests, ports, SEA / TABLE / SURVIVAL /
+              STRUCTURES, HEARTHFOLK, DOG_MOD, CLIENT_SETTINGS, RECIPE_BOOK),
+              and modlists/ (generated per-side views)
+scripts/    ← build, land, seed-review, and RCON-harness tooling
+archive/    ← reference + retired tooling, out of the working root: design
+              catalogs, the seed scanner + render output, the per-mod test
+              composes, the systemd unit mirrors, the demo showcase, and the
+              pack item census
 ```
+
+Transient test-server data lives under the git-ignored `.run/`.
 
 The `archive/` folder holds retired reference material and dev harnesses — still
 browsable, just off the root. Test composes and seed scripts there resolve their

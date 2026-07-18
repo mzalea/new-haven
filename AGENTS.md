@@ -71,9 +71,9 @@ For any non-trivial task, read these first:
 
 1. `README.md` — quick repo map
 2. `docs/specs/vision.md` — north star and tiebreakers
-3. `workstreams.md` — active launch lanes and status board
-4. `LANES.md` — lane/container map for overlapping agent work
-5. `modlist.md` — current planning index, not a lock file
+3. `docs/workstreams.md` — active launch lanes and status board
+4. `docs/LANES.md` — lane/container map for overlapping agent work
+5. `docs/modlist.md` — current planning index, not a lock file
 6. `docs/specs/config.md` — tuning directives
 7. `docs/specs/quests.md` — quest and onboarding shape
 

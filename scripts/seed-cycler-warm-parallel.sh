@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 
 SEEDS_FILE="${1:?usage: seed-cycler-warm-parallel.sh <seeds-file> [slots]}"
 SLOTS="${2:-4}"
-RESULTS="${RESULTS:-seed-test/still-life-scan-results}"
+RESULTS="${RESULTS:-.run/seed-test/still-life-scan-results}"
 SCAN_RADIUS="${SCAN_RADIUS:-20000}"
 SCAN_SHAPE="${SCAN_SHAPE:-square}"
 MAX_QUEUE="${MAX_QUEUE:-500}"
@@ -24,7 +24,7 @@ pids=()
 for i in $(seq 0 $((SLOTS - 1))); do
   RESULTS="$RESULTS" SCAN_RADIUS="$SCAN_RADIUS" SCAN_SHAPE="$SCAN_SHAPE" \
     MAX_QUEUE="$MAX_QUEUE" LIVE_DIR="$LIVE_DIR" SLOT="$i" \
-    bash scripts/seed-cycler-warm.sh "$TMPD/part.$i" > "seed-test/warm-slot${i}.log" 2>&1 &
+    bash scripts/seed-cycler-warm.sh "$TMPD/part.$i" > ".run/seed-test/warm-slot${i}.log" 2>&1 &
   pids+=($!)
   echo "[parallel] launched slot ${i} (pid $!)"
   sleep 5   # stagger boots so N servers don't hammer disk/CPU at the same instant

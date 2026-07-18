@@ -4,23 +4,23 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-SEEDS_FILE="${SEEDS_FILE:-seed-test/bluemap-queue.txt}"
-RESULTS="${RESULTS:-seed-test/finalists-80k}"
+SEEDS_FILE="${SEEDS_FILE:-.run/seed-test/bluemap-queue.txt}"
+RESULTS="${RESULTS:-.run/seed-test/finalists-80k}"
 OUT_DIR="${OUT_DIR:-archive/preview-shots/worldgen-phase-1/finalists/80k}"
 SCAN_RADIUS="${SCAN_RADIUS:-40000}"
 SCALE="${SCALE:-2}"
 SLOTS="${SLOTS:-1}"
 SCAN_TIMEOUT="${SCAN_TIMEOUT:-1200}"
-LOG="${LOG:-seed-test/finalists-80k.log}"
+LOG="${LOG:-.run/seed-test/finalists-80k.log}"
 
-mkdir -p "$RESULTS" "$OUT_DIR" "seed-test/finalist-center-seeds" "$(dirname "$LOG")"
+mkdir -p "$RESULTS" "$OUT_DIR" ".run/seed-test/finalist-center-seeds" "$(dirname "$LOG")"
 
 while read -r seed; do
   [[ -z "$seed" || "$seed" == \#* ]] && continue
 
   json="$RESULTS/${seed}.json"
   png="$OUT_DIR/${seed}.png"
-  seed_file="seed-test/finalist-center-seeds/${seed}.txt"
+  seed_file=".run/seed-test/finalist-center-seeds/${seed}.txt"
   printf '%s\n' "$seed" > "$seed_file"
 
   if [[ ! -f "$json" ]]; then

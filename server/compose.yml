@@ -178,11 +178,11 @@ services:
       # is described here. Build them first: scripts/build-custom-mods.sh
       # (runs `./gradlew jar` in each). Jar names are <mod>-0.1.0.jar; bump the
       # path here when a mod's version changes.
-      - ../gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
-      - ../hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
-      - ../tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
-      - ../foodeffects/build/libs/foodeffects-0.1.0.jar:/data/mods/foodeffects.jar:ro
-      - ../sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
+      - ../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
+      - ../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
+      - ../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
+      - ../mods/foodeffects/build/libs/foodeffects-0.1.0.jar:/data/mods/foodeffects.jar:ro
+      - ../mods/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
       # Version-locked worldgen datapacks (see the MODRINTH_PROJECTS note above).
       # Bind-mounted into the world's datapacks dir so itzg can't auto-update them.
       # The iter-1707 climate overlay + fixed seed are applied by apply-final-worldgen.py.

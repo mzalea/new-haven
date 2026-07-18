@@ -19,8 +19,8 @@ run_pass() {
   fi
 }
 
-run_pass baseline "" "seed-test/scale-iter-baseline-30k"
-run_pass mild-region "seed-test/scale-iter/mild-region" "seed-test/scale-iter-mild-region-30k"
-run_pass center-strong "seed-test/scale-iter/center-strong" "seed-test/scale-iter-center-strong-30k"
+run_pass baseline "" ".run/seed-test/scale-iter-baseline-30k"
+run_pass mild-region ".run/seed-test/scale-iter/mild-region" ".run/seed-test/scale-iter-mild-region-30k"
+run_pass center-strong ".run/seed-test/scale-iter/center-strong" ".run/seed-test/scale-iter-center-strong-30k"
 
 echo "[scale-iter] complete"

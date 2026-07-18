@@ -4,7 +4,7 @@
 #
 # Drives the /gooddog debug commands against the throwaway test server
 # (archive/compose.gooddog-test.yml, port 25800) over RCON and asserts on the replies.
-# This is the integration layer the fast JVM unit tests (gooddog/dev.sh test)
+# This is the integration layer the fast JVM unit tests (mods/gooddog/dev.sh test)
 # can't reach: real brigadier dispatch, the config-loaded XP curve, and the
 # live data-attachment serialization that persistence depends on.
 #

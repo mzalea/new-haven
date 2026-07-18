@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Seed cycler — runs the scanner mod over a list of seeds using N parallel Docker
-# slots, fully OFFLINE. Each slot is provisioned once from seed-test/cache/ (built by
+# slots, fully OFFLINE. Each slot is provisioned once from .run/seed-test/cache/ (built by
 # scripts/warmup.sh); per seed only the world is regenerated. No mod downloads, no
 # network — itzg loads the cached jars and NeoForge install as-is.
 #
@@ -9,7 +9,7 @@
 #   SCAN_TIMEOUT  per-seed timeout in seconds (default 180)
 #
 # Prereq:  bash scripts/warmup.sh   (one online run to populate the cache)
-# Results: seed-test/scan-results/{seed}.json — rank with scripts/filter-seeds.py
+# Results: .run/seed-test/scan-results/{seed}.json — rank with scripts/filter-seeds.py
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -19,14 +19,14 @@ SLOTS="${SLOTS:-2}"
 SCAN_TIMEOUT="${SCAN_TIMEOUT:-180}"
 DOCKER="docker"
 COMPOSE_FILE="archive/compose.seed-test.yml"
-CACHE="seed-test/cache"
+CACHE=".run/seed-test/cache"
 
 [ -f "${CACHE}/.warmed" ] || {
   echo "No cache at ${CACHE} — run 'bash scripts/warmup.sh' once (online) first." >&2
   exit 1
 }
 
-mkdir -p seed-test/scan-results
+mkdir -p .run/seed-test/scan-results
 
 compose() { # compose <slot> <args...>
   local slot="$1"; shift
@@ -41,7 +41,7 @@ compose() { # compose <slot> <args...>
 
 provision_slot() { # provision_slot <slot> — one-time, from the cache
   local slot="$1"
-  local dir="seed-test/slot${slot}"
+  local dir=".run/seed-test/slot${slot}"
   [ -f "${dir}/.provisioned" ] && return 0
   echo "[slot ${slot}] provisioning from cache"
   rm -rf "$dir"
@@ -57,11 +57,11 @@ provision_slot() { # provision_slot <slot> — one-time, from the cache
 run_seed() { # run_seed <slot> <seed>
   local slot="$1" seed="$2"
   local container="new-haven-seed-slot${slot}"
-  local dir="seed-test/slot${slot}"
+  local dir=".run/seed-test/slot${slot}"
 
   # Idempotent across restarts/reboots (systemd unit): a seed with a result on
-  # disk is done. Delete seed-test/scan-results/<seed>.json to force a re-scan.
-  if [ -f "seed-test/scan-results/${seed}.json" ]; then
+  # disk is done. Delete .run/seed-test/scan-results/<seed>.json to force a re-scan.
+  if [ -f ".run/seed-test/scan-results/${seed}.json" ]; then
     echo "[slot ${slot}] seed ${seed}: already scanned, skipping"
     return 0
   fi
@@ -99,7 +99,7 @@ run_seed() { # run_seed <slot> <seed>
   done
 
   if [ -n "$ok" ] && [ -f "${dir}/scan-results/${seed}.json" ]; then
-    cp "${dir}/scan-results/${seed}.json" seed-test/scan-results/
+    cp "${dir}/scan-results/${seed}.json" .run/seed-test/scan-results/
     echo "[slot ${slot}] seed ${seed}: OK"
   else
     echo "[slot ${slot}] seed ${seed}: FAILED (no result after ${SCAN_TIMEOUT}s — check: $DOCKER logs ${container})" >&2
@@ -133,4 +133,4 @@ while read -r seed; do
 done < "$SEEDS_FILE"
 
 wait
-echo "Done. Results in seed-test/scan-results/ — rank with: python3 scripts/filter-seeds.py"
+echo "Done. Results in .run/seed-test/scan-results/ — rank with: python3 scripts/filter-seeds.py"

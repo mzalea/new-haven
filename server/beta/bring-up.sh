@@ -37,12 +37,12 @@ echo "==> building custom mod jars"
 "$repo_root/scripts/build-custom-mods.sh"
 
 jars=(
-  "$repo_root/gooddog/build/libs/gooddog-0.1.0.jar"
-  "$repo_root/hearthfolk/build/libs/hearthfolk-0.1.0.jar"
-  "$repo_root/tempo/build/libs/tempo-0.1.0.jar"
-  "$repo_root/foodeffects/build/libs/foodeffects-0.1.0.jar"
-  "$repo_root/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar"
-  "$repo_root/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
+  "$repo_root/mods/gooddog/build/libs/gooddog-0.1.0.jar"
+  "$repo_root/mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar"
+  "$repo_root/mods/tempo/build/libs/tempo-0.1.0.jar"
+  "$repo_root/mods/foodeffects/build/libs/foodeffects-0.1.0.jar"
+  "$repo_root/mods/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar"
+  "$repo_root/mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
 )
 for j in "${jars[@]}"; do
   [[ -f "$j" ]] || { echo "MISSING jar (empty bind-mount trap): $j" >&2; exit 1; }
