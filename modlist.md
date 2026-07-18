@@ -6,6 +6,7 @@
 > 2026-07-07: Synced the Engineering table to the grounded Lane 04 workspace versions and compatibility notes (Create 6.0.10, actual addon versions, Navigator beta + DragonLib note, Bells & Whistles planned add).
 > 2026-07-15: Lane 07 decor audit (`lane-07-decor-audit`, --docs-only). Filled version strings for all 21 Atmosphere + Building mods that had `latest`. 3 CUT (Eating Animation Fabric-only, Wearable Lanterns no build, Invisible Item Frames no build). 3 HOLD (Particle Rain beta, Critters and Companions Naturalist-overlap, Trash Cans dep-chain). Side corrected on Invisible Item Frames (Both→Client). New deps flagged: Moonlight Lib (Supplementaries), CreativeCore (AmbientSounds), Puzzles Lib (Diagonal pair), Fzzy Config (Subtle Effects). Slug corrections: cool-rain-reforged, 3dskinlayers, lets-do-hearth-timber, labels. Let's Do API (do-api) archived at 1.20.2 — Hearth & Timber 1.0.x uses Architectury API instead. Cross-lane flag: Let's Do cooking mods (Lane 03) should verify their 1.21.1 builds similarly.
 > 2026-07-14: Lane 09 — added Side column to every table. Custom mods section added for gooddog/tempo/sleepatdusk/foodeffects. Side values sourced from mod function (atmosphere/UI = client; server-only events in source = server; gameplay/items/blocks = both). Counts: Both = 67, Client = 16, Server = 7, Client-Optional = 0. Required client mods (must install): Sodium, Iris, ImmediatelyFast, Entity Culling, JEI, AppleSkin, Jade, Xaero's Minimap, Xaero's World Map, ModelFix, all atmosphere mods. Optional client mods: shader pack. Surprise: Hearthfolk, Tempo, SleepAtDusk, and FoodEffects are server-only (no client events in source); GoodDog is both-sided (registers items).
+> 2026-07-18: Corrected custom-mod side classifications. The 2026-07-14 "no client events → server-only" heuristic was wrong — install side is forced by *registered content*, not event handlers: any block/item/entity/profession/mob-effect enters a client-synced registry, so a vanilla client without the mod disconnects on join. Reclassified Hearthfolk (items/blocks/professions/entity + client renderer), Tempo (block + entity types), and FoodEffects (items + mob-effect) Server→Both. SleepAtDusk stays Server (registers nothing; behavior-only). This was launch-blocking: those three had to reach the client or players couldn't connect.
 
 Loader locked: **NeoForge 1.21.1** throughout. Confirm exact versions + download URLs before packwiz assembly.
 
@@ -268,7 +269,7 @@ Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: D
 |-----|---------|------|-------|
 | FTB Teams | latest | Both | Team formation and shared quest progress |
 | Open Parties and Claims | latest | Both | Land claiming; integrates with Xaero's map |
-| Hearthfolk | custom — in development | Server | Server-driven villager economy + player-run shop stands; the pack's player-to-player trade layer (no third-party shop mod). Spec: [docs/specs/HEARTHFOLK_SPEC.md](docs/specs/HEARTHFOLK_SPEC.md); code in `hearthfolk/`. |
+| Hearthfolk | custom — in development | Both | Server-driven villager economy + player-run shop stands; the pack's player-to-player trade layer (no third-party shop mod). Registers 19 items, 3 blocks, 4 villager professions, 2 villager types, an entity + block-entity, a mob-effect and a structure — all client-synced — and ships a client villager renderer, so it must install on both sides. Spec: [docs/specs/HEARTHFOLK_SPEC.md](docs/specs/HEARTHFOLK_SPEC.md); code in `hearthfolk/`. |
 
 ### Quests
 | Mod | Version | Side | Notes |
@@ -278,14 +279,14 @@ Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: D
 
 ### Custom Mods
 
-In-house mods living in this repo. Side determined by reading `src/main/java/**/*Mod.java` event subscriptions.
+In-house mods living in this repo. Side determined by **what each mod registers**, not by client event subscriptions: any block/item/entity/profession/mob-effect goes into a client-synced registry, so a vanilla client that lacks the mod fails registry sync on join. A mod is Server-only only if it registers nothing and acts purely through server-side behavior.
 
 | Mod | Side | Notes |
 |-----|------|-------|
 | GoodDog | Both | Registers items (collar, whistle, biscuit) and populates creative tab via `BuildCreativeModeTabContentsEvent`; items must exist client-side for rendering. Server config only. Code in `gooddog/`. |
-| Tempo | Server | Entirely server-side per source comment: scales crop/animal/breed timers via `NeoForge.EVENT_BUS` game-bus handlers; no client events. Code in `tempo/`. |
-| SleepAtDusk | Server | Entirely server-side per source comment: settles/wakes passive mobs via level-tick game-bus handler; no client code path. Code in `sleepatdusk/`. |
-| FoodEffects | Server | Server-side and data-driven per source comment: patches food components via `ModifyDefaultComponentsEvent`; applies effects and catch-wrapper on eat via game-bus; registers GLM serializer for loot firewall. No client events. Code in `foodeffects/`. |
+| Tempo | Both | Registers 1 block + 3 entity types (plus an attachment) — synced registries the client must have or it disconnects on join. Behavior (crop/animal/breed timer scaling via game-bus handlers) is server-side, but the registry entries force client install. Code in `tempo/`. |
+| SleepAtDusk | Server | Genuinely server-only: registers nothing. Settles/wakes passive mobs via a level-tick game-bus handler; no synced content, no client code path. Code in `sleepatdusk/`. |
+| FoodEffects | Both | Registers 3 items + 1 mob-effect (plus a loot-modifier serializer) — synced registries the client must have or it disconnects on join. Behavior (food-component patching, catch-wrapper, loot firewall) is server-side/data-driven, but the item + effect registrations force client install. Code in `foodeffects/`. |
 | NewHaven Trees | Both | Resource-only DT treepack (lowcodefml, landed 5b0b16a): 5 Still Life species (cypress/pine/larch/cedar/olive) with real Dynamic Trees growth — species/JoCodes/families/biome mapping. Hand-jarred (`newhaven-trees/STATUS.md`). Both-sided like other DT addons; confirm client requirement at beta boot smoke. Code in `newhaven-trees/`. |
 
 ## Deferred (post-launch)

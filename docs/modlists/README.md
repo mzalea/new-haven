@@ -6,7 +6,7 @@ These files are **generated** from `/modlist.md` (its Side column is
 the source of truth) by `scripts/gen-modlists.py`. Do not hand-edit;
 edit `modlist.md` and regenerate. `--check` verifies no drift.
 
-- `shared.md` — Side=Both (85): install on client and server
-- `server-only.md` — Side=Server (8): server install only; carries the compose reconciliation audit
+- `shared.md` — Side=Both (88): install on client and server
+- `server-only.md` — Side=Server (5): server install only; carries the compose reconciliation audit
 - `client-only.md` — Side=Client (20): client install only, split required vs optional per CLIENT_SETTINGS.md
 - `modlist.csv` — one machine-readable file, all sides
