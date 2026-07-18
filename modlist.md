@@ -286,6 +286,7 @@ In-house mods living in this repo. Side determined by reading `src/main/java/**/
 | Tempo | Server | Entirely server-side per source comment: scales crop/animal/breed timers via `NeoForge.EVENT_BUS` game-bus handlers; no client events. Code in `tempo/`. |
 | SleepAtDusk | Server | Entirely server-side per source comment: settles/wakes passive mobs via level-tick game-bus handler; no client code path. Code in `sleepatdusk/`. |
 | FoodEffects | Server | Server-side and data-driven per source comment: patches food components via `ModifyDefaultComponentsEvent`; applies effects and catch-wrapper on eat via game-bus; registers GLM serializer for loot firewall. No client events. Code in `foodeffects/`. |
+| NewHaven Trees | Both | Resource-only DT treepack (lowcodefml, landed 5b0b16a): 5 Still Life species (cypress/pine/larch/cedar/olive) with real Dynamic Trees growth — species/JoCodes/families/biome mapping. Hand-jarred (`newhaven-trees/STATUS.md`). Both-sided like other DT addons; confirm client requirement at beta boot smoke. Code in `newhaven-trees/`. |
 
 ## Deferred (post-launch)
 

@@ -192,3 +192,24 @@ newhaven-trees) are built from source in this repo but are **not** in
 census. To get full coverage, either:
 - Run a booted server and use `/neoforge dump`, or
 - Add built jars to a supplementary scan after each lane lands.
+
+# Needs captain — lane-modlists
+
+## 12 shipping-listed mods missing from server compose AND server/data/mods
+
+The new reconciliation audit (`docs/modlists/server-only.md` footer, generated
+by `scripts/gen-modlists.py`) found 12 mods marked shipping Both/Server in
+modlist.md that are in neither `server/compose.yml` (MODRINTH_PROJECTS / CDN /
+bind-mounts) nor `server/data/mods/`:
+
+Alex's Caves (Unofficial Port), Animal Feeding Trough, Create: Bells &
+Whistles, ExtraQuests, GraveStone (henkelmax), Let's Do Structures, Naturalist,
+NewHaven Trees, Right Click Harvest, Sit, Vein Mining, Wearable Lanterns.
+
+Known-explained: GraveStone is ARR (user-download, not bundled — but the
+*server* still needs the jar installed manually); NewHaven Trees wiring is
+already tracked (beta compose adds it; main compose pending DT feel-pass).
+The other 10 need a per-mod call: add the slug to compose, or flip the
+modlist row to wishlist/cut.
+
+**Ask:** go down the 12-name list — add-to-compose vs re-classify each.
