@@ -172,3 +172,23 @@ frequency data before deciding whether to cap:
 **Ask:** once RS structure spacing / frequency is locked (chains to §9.2 ocean-structure
 numbers), decide whether each of the three needs a same-path override. If yes, it's the
 same mechanical treatment as the shipped six — one file each, no Java.
+
+# Needs captain — lane-item-census
+
+## Staging set drift: stardew_fishing still in server/data/mods
+
+`stardew_fishing-3.7-1.21.1.jar` was cut from the modlist and removed from
+`demo/data/mods/` (AGENTS.md 2026-07-16), but is **still present** in
+`server/data/mods/`. The item census counts its 16 items + 1 entity. Once
+confirmed cut, remove it from `server/data/mods/` to keep the staging set clean.
+
+**Ask:** Confirm cut and run `rm server/data/mods/stardew_fishing-3.7-1.21.1.jar`.
+
+## Custom mods absent from item census
+
+The six custom New Haven mods (gooddog, hearthfolk, foodeffects, tempo, sleepatdusk,
+newhaven-trees) are built from source in this repo but are **not** in
+`server/data/mods/`, so their items/blocks/entities are missing from the
+census. To get full coverage, either:
+- Run a booted server and use `/neoforge dump`, or
+- Add built jars to a supplementary scan after each lane lands.

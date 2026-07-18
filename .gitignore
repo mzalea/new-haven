@@ -40,3 +40,6 @@ server/create-smoke/
 # DT species: test-server runtime + hand-jarred build output are never committed
 server/dt-test/dt_test_data/
 newhaven-trees/build/
+
+# Lane item-census: scratch unzip dir, never committed
+census/.work/
