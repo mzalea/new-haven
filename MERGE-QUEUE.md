@@ -30,12 +30,12 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
-### chore/release-readiness-board — queued 2026-07-17
+### chore/release-readiness-board — landed 592afa1 (2026-07-17)
 - Delivers: launch-gate reconciliation board (`RELEASE-READINESS.md`) — built-vs-remaining view of the pack now that all 144 lanes have landed; names the 7 captain feel-passes, the open numeric dials, and the one content gap (item census). Docs-only (single new .md file).
 - Verify: `scripts/lane-land.sh --docs-only chore/release-readiness-board` (diff is RELEASE-READINESS.md only).
 - Evidence: `git diff --name-only main..HEAD` = `RELEASE-READINESS.md` (single file, .md).
 - Needs captain: none — this is the board that surfaces the captain-only work; it does not itself gate on anything.
-- Status: queued
+- Status: landed 592afa1 (2026-07-17)
 
 ### lane-dt-still-life-species — landed 5b0b16a (2026-07-17)
 - Delivers: `newhaven-trees` DT treepack (resource-only mod, lowcodefml) giving 5 Still Life exotic trees real Dynamic Trees worldgen growth — cypress, pine, larch, cedar, olive. species/ + jo_codes/ (DT worldgen is JoCode-driven, not species-params; radius-binned branch programs borrowed from stock DT shapes filtered to Still Life trunk-placer heights), custom families/ so cypress/pine use `stripped_spruce_log` and olive uses `acacia_wood` (matching SL's exact blocks — larch/cedar keep stock dark_oak/oak), world_gen/ biome→species mapping over `still_life:*` biomes + feature cancellers (tropical/palm excluded). Test-server compose + voxel harness under server/dt-test/ (runtime gitignored, never committed). Fixes the DT-covers-0-of-108-SL-biomes gap.
@@ -44,13 +44,13 @@ it outranks dispatching new spike lanes.
 - Needs captain: feel-pass in REAL SL worldgen (flat dt-test world can't gen SL biomes) — canopy shape, worldgen density, cancellers suppress SL trees only where DT plants. Then wire jar into main pack mods (6th custom mod, hand-jarred; build cmd in newhaven-trees/STATUS.md).
 - Status: landed 5b0b16a (2026-07-17)
 
-### lane-11-gravestone-doc-sync — queued 2026-07-17
+### lane-11-gravestone-doc-sync — landed a0018de (2026-07-17)
 
 - Delivers: propagates the lane-11-grave-mod-swap decision (landed 2958c98) into 5 stale docs — INSTALL.md §5h (resolves "GraveStone or Corail Tombstone", flips float-to-surface off), SURVIVAL_SPEC.md §3 table + §5.4 text, SEA_SPEC.md, RECIPE_BOOK.md, and notes/survival/04-death-recovery.md. Docs-only; no code or datapack changes.
 - Verify: `! grep -rq "Corail Tombstone" INSTALL.md SURVIVAL_SPEC.md SEA_SPEC.md RECIPE_BOOK.md notes/survival/04-death-recovery.md`
 - Evidence: grep clean post-commit; 5 files changed (21 ins / 23 del).
 - Needs captain: none.
-- Status: queued 2026-07-17
+- Status: landed a0018de (2026-07-17)
 
 ### lane-cut-stardew-fishing — queued 2026-07-16
 
@@ -1453,13 +1453,13 @@ it outranks dispatching new spike lanes.
 - Needs captain: none blocking; RS diamond-gear (`bastion/underground/treasure.json`) + emerald (`mushroom_house.json`, `ocean_house.json`) tables deferred on structure-frequency data (NEEDS-CAPTAIN.md).
 - Status: landed 1cda1b6 (2026-07-16)
 
-### lane-item-census — queued 2026-07-17
+### lane-item-census — landed 6ac37c1 (2026-07-17)
 
 - Delivers: Pack-wide item census (RELEASE-READINESS.md open dial). Static scan of 109 mod jars → `census/pack-registry.json` (6 328 entries, 54 content mods) + `census/PACK-ITEM-CENSUS.md` (counts table, prune candidates, gaps). Fixes mods.toml modId-resolution bug; discovers lang files by scanning all `assets/*/lang/en_us.json` paths. Flags stardew_fishing staging drift + custom-mod gap in NEEDS-CAPTAIN.
 - Verify: `python3 -c "import json; json.load(open('census/pack-registry.json')); print('ok')" && test -f census/PACK-ITEM-CENSUS.md && echo md-exists`
 - Evidence: scan.py produces 6 328 entries across 54 mods; JSON parses clean; markdown exists.
 - Needs captain: prune+emphasize pass (see census/PACK-ITEM-CENSUS.md §Prune / Feature Candidates); stardew_fishing removal from server/data/mods/; custom mod coverage needs live-server dump.
-- Status: queued
+- Status: landed 6ac37c1 (2026-07-17)
 
 ### lane-02-catch-wrapper-v2 — queued 2026-07-17
 
@@ -1469,9 +1469,9 @@ it outranks dispatching new spike lanes.
 - Needs captain: none — V2 scope complete per brief.
 - Status: landed d04ae45 (2026-07-17)
 
-### lane-repo-hygiene — queued 2026-07-17
+### lane-repo-hygiene — landed dd5c1d4 (2026-07-17)
 - Delivers: Repo hygiene sweep (RELEASE-READINESS.md "Repo hygiene"). Clears all ~69 untracked files from `git status`: 6 render artifacts added to `.gitignore` (root PNGs, finalist HTMLs, scale-ab render dirs); 57 systemd units, 5 scripts/seed files, and 3 notes committed and tracked. Zero captain-call items — every path fit cleanly into established conventions.
 - Verify: `test -f scripts/run-scale-ab.sh && grep -q 'scale-ab' .gitignore && test -f systemd/lane-repo-hygiene.service && echo ok`
 - Evidence: 4 commits (82981b9 → 6a8456a). After merge, `git status --porcelain` on main with these files present returns empty (PNGs and preview-shots dirs covered by new .gitignore patterns).
 - Needs captain: none
-- Status: queued 2026-07-17
+- Status: landed dd5c1d4 (2026-07-17)
