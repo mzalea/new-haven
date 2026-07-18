@@ -50,3 +50,6 @@ census/.work/
 # worldgen preview HTML galleries and scale-AB render output (regenerated)
 preview-shots/worldgen-phase-1/finalists/*.html
 preview-shots/worldgen-phase-1/scale-ab-*/
+
+# Beta server world/runtime — disposable until launch (server/beta/README.md)
+server/beta/data/

@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# bring-up.sh — assemble and boot the beta server, then RCON-smoke it.
+#
+# Sequence: build the 6 custom jars -> fail fast if any missing (a missing
+# bind-mount source becomes an empty DIRECTORY in the container) -> install
+# datapacks -> compose up -> wait for "Done" -> RCON checks (seed, custom
+# mods, datapacks) -> assert the still-life bake (:8101) is still healthy.
+#
+# Usage: ./bring-up.sh [--wipe]
+#   --wipe  delete ./data for a fresh world. Refuses to run unless the CWD is
+#           .../server/beta (defense against ever pointing at server/data).
+#
+# The server is LEFT RUNNING on success; stop with:
+#   docker compose -f compose.beta.yml down
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")"
+repo_root="$(cd ../.. && pwd)"
+
+if [[ "${1:-}" == "--wipe" ]]; then
+  case "$PWD" in
+    */server/beta) ;;
+    *) echo "refusing --wipe: CWD is not .../server/beta" >&2; exit 1 ;;
+  esac
+  echo "==> wiping ./data"
+  rm -rf ./data
+fi
+
+echo "==> building custom mod jars"
+"$repo_root/scripts/build-custom-mods.sh"
+
+jars=(
+  "$repo_root/gooddog/build/libs/gooddog-0.1.0.jar"
+  "$repo_root/hearthfolk/build/libs/hearthfolk-0.1.0.jar"
+  "$repo_root/tempo/build/libs/tempo-0.1.0.jar"
+  "$repo_root/foodeffects/build/libs/foodeffects-0.1.0.jar"
+  "$repo_root/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar"
+  "$repo_root/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
+)
+for j in "${jars[@]}"; do
+  [[ -f "$j" ]] || { echo "MISSING jar (empty bind-mount trap): $j" >&2; exit 1; }
+done
+echo "==> all 6 custom jars present"
+
+echo "==> installing datapacks"
+./install-datapacks.sh
+
+# Pre-create data/mods as the invoking user. If it doesn't exist, dockerd
+# (root) creates it as the parent of the 6 read-only jar bind-mounts and the
+# server (UID 1000) then can't write the FTB CDN jars into it -> crash loop
+# with AccessDeniedException. (Main compose never hit this: on Orchard the
+# dir predated the jar mounts.)
+mkdir -p data/mods
+
+echo "==> compose up"
+docker compose --env-file ../.env -f compose.beta.yml up -d
+
+echo "==> waiting for Done (fresh Still Life worldgen is slow; up to 30 min)"
+deadline=$(( $(date +%s) + 1800 ))
+until docker logs new-haven-beta 2>&1 | grep -qE 'Done \([0-9.]+s\)'; do
+  if docker logs new-haven-beta 2>&1 | grep -qiE 'Failed to start|crash report|StackOverflowError'; then
+    echo "BOOT FAILED — see: docker logs new-haven-beta" >&2
+    exit 1
+  fi
+  if (( $(date +%s) > deadline )); then
+    echo "TIMEOUT waiting for Done — see: docker logs new-haven-beta" >&2
+    exit 1
+  fi
+  sleep 10
+done
+echo "==> server is up"
+
+rcon() { docker exec new-haven-beta rcon-cli "$@"; }
+
+fail=0
+
+echo "==> smoke: seed"
+seed_out="$(rcon seed)"
+echo "    $seed_out"
+[[ "$seed_out" == *"424015194276"* ]] || { echo "    SEED MISMATCH (want 424015194276)" >&2; fail=1; }
+
+echo "==> smoke: custom mods"
+mods_out="$(rcon neoforge mods 2>/dev/null || rcon forge mods)"
+for id in gooddog hearthfolk tempo sleepatdusk foodeffects; do
+  if grep -qi "$id" <<<"$mods_out"; then echo "    ok: $id"; else echo "    MISSING MOD: $id" >&2; fail=1; fi
+done
+# newhaven-trees is resource-only (lowcodefml) — mod id per its mods.toml
+if grep -qiE 'newhaven.?trees' <<<"$mods_out"; then
+  echo "    ok: newhaven-trees"
+else
+  echo "    MISSING MOD: newhaven-trees" >&2; fail=1
+fi
+
+echo "==> smoke: datapacks"
+dp_out="$(rcon datapack list)"
+for dp in zz_new_haven_still_life_tuning still_life lithosphere \
+          newhaven-cooking-v1 newhaven-crops-v1 newhaven-declutter-v1 \
+          newhaven-fishing-v1 newhaven-loot-firewall-v1 newhaven-seasons-v1 \
+          newhaven-spacing-v1; do
+  if grep -qi "$dp" <<<"$dp_out"; then echo "    ok: $dp"; else echo "    MISSING DATAPACK: $dp" >&2; fail=1; fi
+done
+
+echo "==> smoke: loader errors in log"
+if docker logs new-haven-beta 2>&1 | grep -iE '\bERROR\b' | grep -ivE 'DEBUG|advancement' | head -5 | grep -q .; then
+  echo "    log carries ERROR lines — triage manually (docker logs new-haven-beta | grep -i error)" >&2
+fi
+
+echo "==> smoke: BlueMap on :8102"
+if curl -sf -o /dev/null http://localhost:8102/; then echo "    ok"; else echo "    BlueMap not answering on :8102 (may still be initializing)"; fi
+
+echo "==> smoke: still-life bake untouched"
+if docker ps --format '{{.Names}}' | grep -q '^new-haven-still-life-view$' \
+   && curl -sf -o /dev/null http://localhost:8101/; then
+  echo "    ok: bake container up, :8101 answering"
+else
+  echo "    BAKE CHECK FAILED — investigate immediately" >&2; fail=1
+fi
+
+if (( fail )); then
+  echo "SMOKE FAILED — server left running for inspection" >&2
+  exit 1
+fi
+echo "SMOKE GREEN — beta is up on game :25568 / rcon :25578 / bluemap :8102"

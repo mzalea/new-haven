@@ -1,0 +1,194 @@
+# Beta server — the launch-candidate assembly: full mod set (5 custom mods +
+# the newhaven-trees DT treepack the main compose doesn't carry yet), locked
+# seed 424015194276, version-locked worldgen zips, all gameplay datapacks
+# (installed by install-datapacks.sh).
+#
+# Derived from ../compose.yml — keep deltas minimal and documented:
+#   container_name/name, ports (25568/25578/8102), SEED, ./data volume paths
+#   (one level deeper), + the newhaven-trees bind-mount.
+# Ports: 25565/25575/8100 = main, 25566/25576/8101 = still-life bake,
+# 25567/25577 = dt-test. Beta = 25568/25578/8102.
+#
+# Run via ./bring-up.sh (builds jars, installs datapacks, boots, RCON-smokes).
+# RCON_PASSWORD comes from ../.env — bring-up passes --env-file.
+name: new-haven-beta
+services:
+  minecraft:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven-beta
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    ports:
+      - "25568:25565"
+      - "25578:25575"
+      - "8102:8100"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+
+      # Memory — 8 GB sweet spot; raise on Orchard if headroom allows
+      MEMORY: "8G"
+      JVM_XX_OPTS: >-
+        -XX:+UnlockExperimentalVMOptions
+        -XX:+UseG1GC
+        -XX:G1HeapRegionSize=8M
+        -XX:MaxGCPauseMillis=200
+        -XX:G1NewSizePercent=20
+        -XX:G1ReservePercent=20
+        -XX:InitiatingHeapOccupancyPercent=15
+
+      # Still Life's sparse_tropical_rainforest foliage feature recurses deeply
+      # during placement and overflows the default ~1M worldgen thread stack
+      # (StackOverflowError in "Feature placement", hit on the launch-world bake
+      # 2026-07-16). Give worldgen threads a larger stack. Matches ../compose.yml.
+      JVM_OPTS: "-Xss16m"
+
+      # World — locked launch seed (scripts/apply-final-worldgen.py; INSTALL.md)
+      SEED: "424015194276"
+      DIFFICULTY: normal
+      GAMEMODE: survival
+      SPAWN_PROTECTION: "16"
+      MAX_PLAYERS: "20"
+      MOTD: "New Haven — beta"
+      ONLINE_MODE: "true"
+
+      # Performance — simulation low, view generous for DH LOD clients
+      SIMULATION_DISTANCE: "6"
+      VIEW_DISTANCE: "12"
+      MAX_TICK_TIME: "60000"
+
+      # RCON — set RCON_PASSWORD in server/.env (bring-up.sh passes --env-file)
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+
+      # Allow beta releases — several mods (DH, Open Parties, Steam 'n' Rails) ship beta-only
+      MODRINTH_ALLOWED_VERSION_TYPE: beta
+
+      # FTB mods — CurseForge-only, pulled via direct CDN URL
+      MODS: |
+        https://mediafilez.forgecdn.net/files/8253/474/ftb-quests-neoforge-2101.1.27.jar
+        https://mediafilez.forgecdn.net/files/8226/923/ftb-library-neoforge-2101.1.32.jar
+        https://mediafilez.forgecdn.net/files/7878/281/ftb-teams-neoforge-2101.1.10.jar
+
+      # Mods — auto-downloaded from Modrinth on startup. Keep IDENTICAL to
+      # ../compose.yml (the reconciliation audit in docs/modlists/server-only.md
+      # diffs modlist.md against that file; beta must not fork the list).
+      MODRINTH_PROJECTS: |
+        architectury-api
+        moonlight
+        geckolib
+        balm
+        collective
+        glitchcore
+        cristel-lib
+        cobweb
+        curios
+        caelus
+        resourceful-lib
+        dragonlib
+        supermartijn642s-core-lib
+        supermartijn642s-config-lib
+        extralib
+        create-dragons-plus
+        bluemap
+        aquaculture
+        citadel
+        yungs-better-ocean-monuments
+        yungs-api
+        upgrade-aquatic
+        blueprint
+        oceans-delight
+        small-ships
+        farmers-delight
+        cooking-for-blockheads
+        lets-do-beachparty
+        lets-do-meadow
+        lets-do-vinery
+        lets-do-hearth-timber
+        puzzles-lib
+        dynamictrees
+        dynamictreesplus
+        distanthorizons
+        serene-seasons
+        realistic-bees
+        betterdays
+        no-night-skip
+        yungs-better-dungeons
+        yungs-better-mineshafts
+        yungs-better-strongholds
+        yungs-better-witch-huts
+        yungs-better-jungle-temples
+        tidal-towns
+        towns-and-towers
+        villages-and-pillages
+        ribbits
+        repurposed-structures-forge
+        spelunkery
+        friends-and-foes-forge
+        chunky
+        servercore
+        ferrite-core
+        modernfix
+        noisium
+        clumps
+        create
+        kotlin-for-forge
+        slice-and-dice
+        create-steam-n-rails-1.21.1
+        copycats
+        create-deco
+        create-central-kitchen
+        create-railways-navigator
+        create-connected
+        create-power-loader
+        interiors
+        open-parties-and-claims
+        spuds-shops
+        aileron
+        harvest-with-ease
+        universal-bone-meal
+        jump-over-fences
+        universal-sawmill
+        sophisticated-backpacks
+        sophisticated-core
+        storagedrawers
+        carry-on
+        azmine
+        elytra-slot
+        comforts
+        easy-magic
+        lootr
+        plasmo-voice
+        supplementaries
+        fairy-lights-neoforge
+        dusty-decorations
+        sooty-chimneys
+        diagonal-walls
+        diagonal-windows
+        macaws-paintings
+        macaws-lights-and-lamps
+        labels
+        trash-cans
+        critters-and-companions:2.4.1
+        camerapture
+        modelfix
+
+    volumes:
+      - ./data:/data
+      # Custom mods — all six locally-built jars, incl. the newhaven-trees DT
+      # treepack (not yet in ../compose.yml — pending DT feel-pass; beta is
+      # where that pass happens). Build first: ../../scripts/build-custom-mods.sh
+      - ../../gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
+      - ../../hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
+      - ../../tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
+      - ../../foodeffects/build/libs/foodeffects-0.1.0.jar:/data/mods/foodeffects.jar:ro
+      - ../../sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
+      - ../../newhaven-trees/build/libs/newhaven-trees-1.0.0.jar:/data/mods/newhaven-trees.jar:ro
+      # Version-locked worldgen datapacks (see ../compose.yml note — itzg
+      # datapack: entries drift versions; these zips are pinned).
+      - "../worldgen-datapacks/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"
+      - "../worldgen-datapacks/lithosphere 1.7 15.08.2025.zip:/data/world/datapacks/lithosphere 1.7 15.08.2025.zip:ro"
