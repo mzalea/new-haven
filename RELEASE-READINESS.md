@@ -61,10 +61,10 @@ else can advance these lanes):
   no config committed. Needs a captain feel number.
 - **Vanilla ore rates** — netherite/debris clamped via loot, but no dedicated
   vanilla-ore distribution/rarity pass.
-- **Pack-wide item census** — the one catalog piece with no lane. Partial work
-  exists (`lane-03-duplicate-item-audit`, `sea/catalog/`, `table/`) but no
-  single merged-registry dump of every item/block/entity for a prune+emphasize
-  pass.
+- **Pack-wide item census** — DONE (`lane-item-census`, `census/pack-registry.json` +
+  `census/PACK-ITEM-CENSUS.md`): 6 328 registry entries across 54 mods from 109 jars.
+  Gaps: 6 custom New Haven mods not in scan set (need server dump); stardew_fishing
+  jar still in `server/data/mods/` (cut mod, flag in NEEDS-CAPTAIN). Prune pass = captain.
 - **6 parked captain decisions** in `NEEDS-CAPTAIN.md`: Plasmo Voice UDP vs
   Cloudflare-tunnel ingress, OPAC claim limit + spawn-hub extent, RS
   diamond/emerald loot tables (need structure frequency), winter-only Hearthfire
