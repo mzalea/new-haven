@@ -30,6 +30,13 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-modlist-side-fix — landed 75fa9ce (2026-07-18)
+- Delivers: launch-blocking fix to custom-mod install-side classification. The 2026-07-14 "no client events → server-only" heuristic was wrong — install side is forced by *registered content*, not event handlers: any block/item/entity/profession/mob-effect enters a client-synced registry, so a vanilla client lacking the mod disconnects on join. Reclassified Hearthfolk (items/blocks/professions/entity + client renderer), Tempo (block + entity types), FoodEffects (items + mob-effect) Server→Both; SleepAtDusk stays Server (registers nothing). Regenerated docs/modlists (also refreshed the compose reconciliation footer, stale since the critters pin + beta lands).
+- Verify: `python3 scripts/gen-modlists.py --check`
+- Evidence: --check "in sync"; server-only.md now lists only SleepAtDusk among custom mods; Hearthfolk/Tempo/FoodEffects appear in shared.md.
+- Needs captain: none — client modlist now correctly requires the 3 mods; no compose change (all 6 custom jars already bind-mount server-side).
+- Status: landed 75fa9ce (2026-07-18)
+
 ### lane-docs-restructure — landed 5a35bb6 (2026-07-17)
 - Delivers: launch staging — clean repo root. 12 specs `git mv` to `docs/specs/` (VILLAGE_MOD_IDEA.md renamed HEARTHFOLK_SPEC.md); 3 inactive files (water-lane-boat-stuff-chat.md, 2026-07-05-seed-cycler prompt, seed-feedback.json) preserved on `archive/pre-launch-docs` and removed from main; path-like references rewritten repo-wide (prose citations + ledger history untouched); AGENTS.md Start Here + README layout updated; docs/README.md index; generated modlist views regenerated. Root now = 10 ops boards + live compose rigs + dirs.
 - Verify: `! grep -rEn --exclude-dir=.git --exclude-dir=specs ']\((\./)?(SEA_SPEC|TABLE_SPEC|SURVIVAL_SPEC|STRUCTURES_SPEC|DOG_MOD_SPEC|VILLAGE_MOD_IDEA|CLIENT_SETTINGS|RECIPE_BOOK|vision|quests|ports|config)\.md' . && test -f docs/specs/HEARTHFOLK_SPEC.md && python3 scripts/gen-modlists.py --check`
