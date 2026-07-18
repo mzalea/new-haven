@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-modlists — queued 2026-07-17
+- Delivers: launch-prep modlist views (RELEASE-READINESS launch staging). `docs/modlists/` — shared.md (85), server-only.md (8), client-only.md (20, required-vs-optional split per CLIENT_SETTINGS.md), modlist.csv — all generated from modlist.md's Side column by `scripts/gen-modlists.py` (--check = drift gate). modlist.md gains the missing NewHaven Trees row. Reconciliation footer vs server/compose.yml surfaced 12 shipping-listed mods absent from the server entirely (NEEDS-CAPTAIN).
+- Verify: `python3 scripts/gen-modlists.py --check`
+- Evidence: check gate prints "modlists: in sync"; 113 shipping rows parsed; 12-mod drift list recorded in NEEDS-CAPTAIN.md.
+- Needs captain: the 12-mod add-vs-reclassify pass (non-blocking for this land — the audit is the deliverable).
+- Status: queued
+
+
 ### chore/release-readiness-board — landed 592afa1 (2026-07-17)
 - Delivers: launch-gate reconciliation board (`RELEASE-READINESS.md`) — built-vs-remaining view of the pack now that all 144 lanes have landed; names the 7 captain feel-passes, the open numeric dials, and the one content gap (item census). Docs-only (single new .md file).
 - Verify: `scripts/lane-land.sh --docs-only chore/release-readiness-board` (diff is RELEASE-READINESS.md only).
