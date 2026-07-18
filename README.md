@@ -1,8 +1,5 @@
 # New Haven
 
-> Edit changelog: Agents making substantive edits should add a timestamped note here.
-> 2026-07-05: Added root cleanup notes and moved long side-track references under `notes/`.
-
 A cozy ocean-to-plate Minecraft pack: fish the seas, explore the deep, sail real ships, cook what you catch and grow — all on a seasonal clock.
 
 - **Minecraft:** 1.21.1
@@ -25,33 +22,43 @@ Nothing in the mod list is locked until its workstream is closed.
 
 ## Layout
 
+The repo has a clean seam between the shippable pack and the internal workshop.
+
+**The modpack** (the public surface):
+
 ```
 README.md   ← you are here
-AGENTS.md   ← agent workflow and lane-chat guide
-mods/       ← custom mod source (gooddog, hearthfolk, tempo, foodeffects,
-              sleepatdusk, newhaven-trees)
-server/     ← main + beta compose rigs, world data, worldgen datapacks
-pack/       ← data-driven pack content: datapacks/ (shipping gameplay packs)
-              + config/ (FTB Quests source)
-docs/       ← ops boards (STATUS, LANES, MERGE-QUEUE, NEEDS-CAPTAIN,
-              RELEASE-READINESS, workstreams, INSTALL, modlist), specs/
-              (vision, config, quests, ports, SEA / TABLE / SURVIVAL /
+LICENSE     ← MIT (covers the custom mods)
+mods/       ← custom mod source, each with its own README (gooddog, hearthfolk,
+              tempo, foodeffects, sleepatdusk, newhaven-trees)
+pack/       ← data-driven pack content: datapacks/ (shipping gameplay packs),
+              config/ (FTB Quests source), worldgen/ (version-locked Still Life
+              + Lithosphere zips)
+docs/       ← specs/ (vision, config, quests, ports, SEA / TABLE / SURVIVAL /
               STRUCTURES, HEARTHFOLK, DOG_MOD, CLIENT_SETTINGS, RECIPE_BOOK),
-              and modlists/ (generated per-side views)
-scripts/    ← build, land, seed-review, and RCON-harness tooling
-archive/    ← reference + retired tooling, out of the working root: design
-              catalogs, the seed scanner + render output, the per-mod test
-              composes, the systemd unit mirrors, the demo showcase, and the
-              pack item census
+              modlist.md, modlists/ (generated per-side views), INSTALL.md
 ```
 
-Transient test-server data lives under the git-ignored `.run/`.
+**The workshop** (internal, never ships):
 
-The `archive/` folder holds retired reference material and dev harnesses — still
-browsable, just off the root. Test composes and seed scripts there resolve their
-relative mounts via `--project-directory <repo-root>` (already wired into the
-scripts). Older pre-launch scratch (old chats) also lives on the
-`archive/pre-launch-docs` branch, removed from main.
+```
+AGENTS.md   ← agent workflow and lane guide
+server/     ← main + beta compose rigs, world data (the launch test server); the
+              climate overlay is regenerated into server/datapacks/ at boot
+scripts/    ← build/land tooling (build-custom-mods, gen-modlists, lane-land,
+              apply-final-worldgen)
+ops/        ← internal boards: STATUS, LANES, MERGE-QUEUE, NEEDS-CAPTAIN,
+              RELEASE-READINESS, workstreams
+archive/    ← retired reference + tooling (design catalogs, the seed scanner +
+              render output, the per-mod test composes, systemd mirrors, the
+              demo showcase, the item census, the closed seed-hunt scripts)
+```
+
+Transient test-server data lives under the git-ignored `.run/`. Archived test
+composes and seed scripts resolve their relative mounts via
+`--project-directory <repo-root>` (already wired into the scripts). Older
+pre-launch scratch also lives on the `archive/pre-launch-docs` branch, removed
+from main.
 
 ## Principles
 

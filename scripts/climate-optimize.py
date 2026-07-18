@@ -3,7 +3,7 @@
 
 Hill-climbs the GLOBAL temperature/vegetation noise params (offset, multiplier,
 xz_scales) plus the mountain-uplift knobs (orogeny offset/multiplier) to
-maximize the preference score in scripts/climate-score.py against the pins
+maximize the preference score in archive/scripts/climate-score.py against the pins
 saved from climate-tuner.html. The locked geography SHAPE is never touched:
 continents.json reads only the orogeny noise, so overriding the orogeny
 density function raises mountains without moving any coastline.
@@ -144,7 +144,7 @@ def run_scan(slot, overlay):
                SCAN_RADIUS="20000", SCAN_SHAPE="square",
                CENTER_X=str(CX), CENTER_Z=str(CZ), SCAN_TIMEOUT="900",
                RESULTS=str(results), OVERLAY=str(overlay))
-    subprocess.run(["bash", "scripts/seed-cycler-still-life.sh", "scripts/seeds-climate-424.txt"],
+    subprocess.run(["bash", "archive/scripts/seed-cycler-still-life.sh", "archive/scripts/seeds-climate-424.txt"],
                    cwd=REPO, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if not got.exists() and slot_result.exists():
         shutil.copy(slot_result, got)
@@ -152,7 +152,7 @@ def run_scan(slot, overlay):
 
 
 def score(scan_path):
-    args = [sys.executable, "scripts/climate-score.py", str(scan_path)]
+    args = [sys.executable, "archive/scripts/climate-score.py", str(scan_path)]
     if MARKERS.exists():
         args += ["--markers", str(MARKERS)]
     out = subprocess.run(args, cwd=REPO, capture_output=True, text=True)
@@ -164,16 +164,16 @@ def render(scan_path, png):
     # N arrow / scale bar) so the live gallery shows readable maps as candidates
     # generate — not the muddy real-grass render. Fall back to the plain biome
     # render only if the atlas step fails, so a candidate is never left unrendered.
-    r = subprocess.run([sys.executable, "scripts/curator-atlas.py", str(scan_path), str(png),
+    r = subprocess.run([sys.executable, "archive/scripts/curator-atlas.py", str(scan_path), str(png),
                         "--scale", "2"], cwd=REPO,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if r.returncode != 0:
-        subprocess.run([sys.executable, "scripts/render-seed-map.py", str(scan_path), str(png),
+        subprocess.run([sys.executable, "archive/scripts/render-seed-map.py", str(scan_path), str(png),
                         "--mode", "biome", "--scale", "2"], cwd=REPO,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-SCORE_VERSION = 12  # must match scripts/climate-score.py; stale state is archived
+SCORE_VERSION = 12  # must match archive/scripts/climate-score.py; stale state is archived
 
 
 def load_state():

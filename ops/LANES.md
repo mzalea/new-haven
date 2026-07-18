@@ -42,7 +42,7 @@ READMEs so agents know which file owns which decision.
 
 | Contract | Owner | Consumers | Rule |
 |----------|-------|-----------|------|
-| Recipe book | 02 + 03 | 04, 05, 06, 08, 09, 11 | [RECIPE_BOOK.md](specs/RECIPE_BOOK.md) gathers fish, farming, vineyards, staple meals, signature dishes, and integration rules. |
+| Recipe book | 02 + 03 | 04, 05, 06, 08, 09, 11 | [RECIPE_BOOK.md](../docs/specs/RECIPE_BOOK.md) gathers fish, farming, vineyards, staple meals, signature dishes, and integration rules. |
 | Winter fairness | 03 | 02, 11 | Harsh winter is only fair if fishing remains productive and survival pressure stays gentle. |
 | Day-length pacing | 11 + 03 | 02, 04, 08, 10 | Lane 11 owns workday/night feel; Lane 03 protects Serene Seasons compatibility. |
 | Travel hierarchy | 04 + 10 | 02, 11 | Ships and rail are preferred long-distance travel; gliders/elytra are situational, not replacements. |

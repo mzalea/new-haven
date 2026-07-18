@@ -121,7 +121,7 @@ For a 5–8 person core, the self-running seasonal quests + the build-once spawn
 
 The social-layer config: land claims, teams, player shops, proximity voice, and
 spawn protection. Goal is **neighbors, not rivals** — systems carry the server so
-no one has to be mayor ([workstreams.md §06](../workstreams.md); [vision.md](vision.md)).
+no one has to be mayor ([workstreams.md §06](../../ops/workstreams.md); [vision.md](vision.md)).
 Mods and sides confirmed against [modlist.md](../modlist.md): FTB Teams (Both), Open
 Parties and Claims (Both), Hearthfolk (Server; the shop layer — no third-party
 economy mod, [HEARTHFOLK_SPEC.md](HEARTHFOLK_SPEC.md)), Plasmo Voice (Both),
