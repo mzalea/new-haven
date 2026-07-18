@@ -1468,3 +1468,10 @@ it outranks dispatching new spike lanes.
 - Evidence: 59/59 JUnit green (41 prior CatchWrapperHandlerTest/existing + 18 new ClimateBandShiftTest covering all season×band combos, clamp extremes, and unknown passthrough).
 - Needs captain: none — V2 scope complete per brief.
 - Status: landed d04ae45 (2026-07-17)
+
+### lane-repo-hygiene — queued 2026-07-17
+- Delivers: Repo hygiene sweep (RELEASE-READINESS.md "Repo hygiene"). Clears all ~69 untracked files from `git status`: 6 render artifacts added to `.gitignore` (root PNGs, finalist HTMLs, scale-ab render dirs); 57 systemd units, 5 scripts/seed files, and 3 notes committed and tracked. Zero captain-call items — every path fit cleanly into established conventions.
+- Verify: `test -f scripts/run-scale-ab.sh && grep -q 'scale-ab' .gitignore && test -f systemd/lane-repo-hygiene.service && echo ok`
+- Evidence: 4 commits (82981b9 → 6a8456a). After merge, `git status --porcelain` on main with these files present returns empty (PNGs and preview-shots dirs covered by new .gitignore patterns).
+- Needs captain: none
+- Status: queued 2026-07-17
