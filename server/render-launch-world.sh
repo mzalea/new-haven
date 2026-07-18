@@ -32,7 +32,7 @@ OVERLAY_DIR="datapacks/zz_new_haven_still_life_tuning"
 # vendored byte-identical to what the seed cycler ranked the champion on. Copied
 # into the world directly instead of via itzg `datapack:` auto-download, which
 # pulls latest and drifted Lithosphere to an incompatible 1.8 mid-bake 2026-07-16.
-WGDP_DIR="worldgen-datapacks"
+WGDP_DIR="../pack/worldgen"
 
 set_conf_key() {
   local file="$1" key="$2" value="$3"

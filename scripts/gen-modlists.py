@@ -100,7 +100,7 @@ def parse_compose():
         slugs = [s.strip() for s in m.group(1).splitlines() if s.strip()]
     cdn = re.findall(r"https?://\S+/(\S+?\.jar)", text)
     custom = re.findall(r"\.\./(\w[\w-]*)/build/libs/\S+\.jar:", text)
-    zips = re.findall(r"worldgen-datapacks/([^:]+?\.zip)", text)
+    zips = re.findall(r"pack/worldgen/([^:]+?\.zip)", text)
     return slugs, cdn, custom, zips
 
 

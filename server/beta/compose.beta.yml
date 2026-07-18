@@ -190,5 +190,5 @@ services:
       - ../../mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar:/data/mods/newhaven-trees.jar:ro
       # Version-locked worldgen datapacks (see ../compose.yml note — itzg
       # datapack: entries drift versions; these zips are pinned).
-      - "../worldgen-datapacks/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"
-      - "../worldgen-datapacks/lithosphere 1.7 15.08.2025.zip:/data/world/datapacks/lithosphere 1.7 15.08.2025.zip:ro"
+      - "../../pack/worldgen/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"
+      - "../../pack/worldgen/lithosphere 1.7 15.08.2025.zip:/data/world/datapacks/lithosphere 1.7 15.08.2025.zip:ro"

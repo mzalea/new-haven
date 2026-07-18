@@ -130,7 +130,7 @@ pending this call.
 
 ## Lane 06 Economy Config
 
-The Lane 06 config-defaults pass ([config.md](specs/config.md) §"Multiplayer economy (Lane 06)")
+The Lane 06 config-defaults pass ([config.md](../docs/specs/config.md) §"Multiplayer economy (Lane 06)")
 resolved all four §06 open questions except these three numbers/decisions, which are
 captain calls — recommendations are given but not committed as final.
 
@@ -213,3 +213,91 @@ The other 10 need a per-mod call: add the slug to compose, or flip the
 modlist row to wishlist/cut.
 
 **Ask:** go down the 12-name list — add-to-compose vs re-classify each.
+
+# Needs captain — custom mods (launch feel-pass & tuning)
+
+Consolidated from the per-mod docs during the strip-core lane. None block
+landing a mod (all are vanilla-neutral or already RCON-proven server-side);
+these gate the launch feel/tuning pass.
+
+## Good Dog (gooddog)
+
+- **Spec §5 point-math (design call):** the locked ladder sums to 9 (3×1pt
+  commands + 2pt job + 4pt story), but spec text says "exactly 10 at max." Ships
+  as 9. Fix the spec wording, or add a 1-point cost somewhere.
+- **Composure behaviors (build-or-not):** all five bands attach/detach correctly
+  but are inert (`canUse()==false`) — a level-15 dog still crowds/begs/drowns
+  like level 1. Watch a vanilla wolf and decide which behaviors each band tames
+  (suggested first: Manners follow-distance).
+- **Keepsake revival gate:** revival works anywhere today — decide whether it
+  should require being near the dog's home/bed.
+- **Craving/care tells:** no in-world particle/sound when a dog wants a meal or
+  walk (it's all in `/gooddog info`) — decide the read-and-satisfy tell.
+- **Client feel pass:** career collar tint/tag, Pack Howl audio+visual, keepsake
+  collar model (placeholder = vanilla lead), praise-pet animation, retrain vs
+  death collar art — all server-proven, none eyes-verified.
+
+## Hearthfolk (hearthfolk)
+
+Four robustness rulings block the launch playtest:
+- **Cold-start:** with no crop and no seed in hand, a Farmer can't re-seed a bare
+  field (permanent zero). Self-provision seeds / add a PLANT action / make it a
+  player job?
+- **`doDaylightCycle false` freezes the whole economy** (day counter reads
+  `getDayTime()`). Drive cadence off `getGameTime()`, detect the gamerule, or
+  document "daylight must be on"?
+- **Census is an unconditional resurrection engine** — a wiped village
+  repopulates forever. Keep immortal cast, cap after N generations/deaths, or add
+  a village-abandonment state?
+- **Destroyed job-site block pins the role to rubble** (census re-claims the
+  stored `jobSitePos`). Clear a stale pos and re-acquire a nearby POI, or require
+  in-place replacement?
+
+Tuning (defer to feel-pass/playtest): chart prices vs. Small Ships travel time;
+Cartographer locate-cost re-measure after Lane 05 spacing; Butcher Aquaculture
+buy-list curation; shared Farmer+Butcher daily buy budget; ledger/§8.2 numbers;
+awake-vs-asleep fidelity divergences; a real "midday fireside" beat.
+
+Visual checks (need a stock unmodded client): store-backed trading rhythm;
+Fisher stagecraft reads at ~20 blocks; Fisher on a structure-mod dock;
+ambient job-site item render; Lumberjack fell-trip on the real Dynamic Trees jar.
+
+## Tempo (tempo)
+
+- **Set the pacing numbers in `tempo-common.toml`** (ships all-vanilla):
+  `crops.default_multiplier`, `animals.baby_growth.default_multiplier`,
+  `animals.breed_cooldown.default_multiplier`, and whether
+  `animals.gestation.default_ticks` is on at launch at all (`0` = vanilla).
+- **Live-verify Serene Seasons composition** on the full pack (a winter-paused
+  crop must stay unadvanced under a `crops` multiplier — design guarantees it at
+  `≤1`, eyeball once; SS isn't in the tempo-test env).
+- **Wolf/Shepherd exclusions:** if gestation/baby-growth is set pack-wide it also
+  hits wolves (Good Dog pups) and delays the Shepherd's expected lamb — add
+  `minecraft:wolf`/sheep overrides if it reads wrong.
+
+## Food Effects (foodeffects)
+
+- **Vintner's Reserve** ships effect-only; its saturation-lock half was dropped
+  because writing `minecraft:food` onto placeable drink block-items is untested —
+  confirm acceptable or pick a different vehicle.
+- **Live smoke of the filled §4.2 effect map** is unrun (GameTests use test items
+  only) — verify the real Vinery/Beach Party consume paths on a live server.
+- Catch-wrapper items (seasonal band shift, per-cell junk variation, tackle
+  modifier) deferred to V2 per SEA_SPEC §11.1.
+
+## Sleep at Dusk (sleepatdusk)
+
+- **On/off + which-kinds launch call:** every `mobs.*` flag ships `false` — decide
+  whether settle-at-dusk is on at launch and for which kinds (a small set reads
+  as "some animals bed down" rather than the whole farm freezing).
+- **Live full-pack acceptance (deer/duck):** proven only as a no-op headless (no
+  Naturalist in the test env) — confirm on the real pack that configured cows +
+  a Naturalist deer/duck visibly settle and wake, and that the `NaturalistSoftDep`
+  class names still match the shipped jar.
+
+## New Haven Trees (newhaven_trees)
+
+- **Captain feel-pass in real Still Life worldgen** (the flat test world can't
+  generate SL biomes): confirm feature cancellers suppress SL trees only where DT
+  places its own (no double-stacking, tropical palms intact), then density-tune
+  per biome and wire the mod into the main pack.

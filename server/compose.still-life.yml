@@ -48,7 +48,7 @@ services:
       # it swapped Lithosphere 1.7 -> 1.8 mid-bake — incompatible with Still Life
       # 0.1.1, which split the launch world along a hard seam and produced null
       # biome features. render-launch-world.sh copies the version-locked vendored
-      # zips (server/worldgen-datapacks/, byte-identical to the seed cycler) into
+      # zips (pack/worldgen/, byte-identical to the seed cycler) into
       # the world instead, so the worldgen can never drift.
       MODRINTH_PROJECTS: |
         noisium

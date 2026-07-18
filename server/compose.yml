@@ -67,7 +67,7 @@ services:
       # itzg re-resolves those to the latest version every boot, and on 2026-07-16
       # it drifted Lithosphere 1.7 -> 1.8 (incompatible with Still Life 0.1.1) and
       # split a world along a hard seam. The version-locked zips are vendored under
-      # server/worldgen-datapacks/ and bind-mounted into the world below. The retired
+      # pack/worldgen/ and bind-mounted into the world below. The retired
       # Tectonic/Terralith/Terratonic stack — tectonic, terralith, dynamic-trees-
       # terralith, terrablender, biolith, climate-rivers, lithostitched — was removed
       # 2026-07-16. Locked launch worldgen overlay + seed: scripts/apply-final-worldgen.py.
@@ -186,5 +186,5 @@ services:
       # Version-locked worldgen datapacks (see the MODRINTH_PROJECTS note above).
       # Bind-mounted into the world's datapacks dir so itzg can't auto-update them.
       # The iter-1707 climate overlay + fixed seed are applied by apply-final-worldgen.py.
-      - "./worldgen-datapacks/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"
-      - "./worldgen-datapacks/lithosphere 1.7 15.08.2025.zip:/data/world/datapacks/lithosphere 1.7 15.08.2025.zip:ro"
+      - "../pack/worldgen/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"
+      - "../pack/worldgen/lithosphere 1.7 15.08.2025.zip:/data/world/datapacks/lithosphere 1.7 15.08.2025.zip:ro"

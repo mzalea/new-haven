@@ -40,7 +40,7 @@ and landed to `main`.** 40k×40k launch-world render baking (see below).
   itzg re-resolves `datapack:` entries to LATEST every boot and swapped Lithosphere
   1.7→1.8 mid-bake (incompatible with Still Life 0.1.1), splitting the world along a
   hard seam with null biome features. Fix: byte-identical zips vendored under
-  `server/worldgen-datapacks/` and bind-mounted into the world; the `datapack:`
+  `pack/worldgen/` and bind-mounted into the world; the `datapack:`
   entries were dropped from BOTH composes. `render-launch-world.sh` copies the
   pinned zips in and wipes `config/chunky/tasks` on FRESH so the pre-gen restarts
   from chunk 0. Landed: `lane-worldgen-pin-datapacks` (56f699b),

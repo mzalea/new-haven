@@ -12,7 +12,7 @@ placement), 02 ([SEA_SPEC.md](SEA_SPEC.md) ocean structures + fishing loot), 06
 
 **Status:** design direction. Two authoring jobs: the **spacing/density tiering (§4)**
 and the **loot-pressure contract (§5)** — the launch-critical half, since Lane 05 owns
-the cross-lane Loot-pressure rule ([LANES.md](../LANES.md) Cross-Lane Contracts) that
+the cross-lane Loot-pressure rule ([LANES.md](../../ops/LANES.md) Cross-Lane Contracts) that
 02/03/06/11 consume. The settlement-density datapack already has a starting target in
 [config.md](config.md) §Structure density; this spec resolves the full tier model and
 the loot rules the datapack enforces.
@@ -173,7 +173,7 @@ content you dig into, not sail to.
 
 ## 5. The loot-pressure contract (owned here — launch-critical)
 
-[LANES.md](../LANES.md): **"Structures, archaeology, crates, and manuscripts must not flood
+[LANES.md](../../ops/LANES.md): **"Structures, archaeology, crates, and manuscripts must not flood
 the shop/food economy."** Owner Lane 05; consumers 02/03/06/11. This section makes it
 concrete. RECIPE_BOOK's Balance-Questions **Loot** row ("Do structures/crates flood
 ingredients that should come from fishing/farming?" → "adjust Lane 05 loot tables") and

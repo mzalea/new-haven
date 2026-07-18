@@ -71,4 +71,4 @@ say "re-verifying merged main"
 
 git -C "$REPO" push -q origin main "$BRANCH"
 say "LANDED $BRANCH -> main ($(git -C "$REPO" rev-parse --short main)); pushed origin"
-say "record it in docs/MERGE-QUEUE.md (mark the entry landed)"
+say "record it in ops/MERGE-QUEUE.md (mark the entry landed)"

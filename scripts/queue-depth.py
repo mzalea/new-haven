@@ -3,7 +3,7 @@
 
 The scanner's backpressure gates on this. A tile counts as reviewed once the
 phase-2 filter has gated it (an entry in seed-reviews.json) or a human verdict
-exists in seed-feedback.json (legacy). Running scripts/phase2-filter.py after a
+exists in seed-feedback.json (legacy). Running archive/scripts/phase2-filter.py after a
 scan burst is what drains the queue now. Usage: queue-depth.py [live_dir]
 """
 import glob
