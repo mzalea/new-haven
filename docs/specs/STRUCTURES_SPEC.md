@@ -12,7 +12,7 @@ placement), 02 ([SEA_SPEC.md](SEA_SPEC.md) ocean structures + fishing loot), 06
 
 **Status:** design direction. Two authoring jobs: the **spacing/density tiering (§4)**
 and the **loot-pressure contract (§5)** — the launch-critical half, since Lane 05 owns
-the cross-lane Loot-pressure rule ([LANES.md](LANES.md) Cross-Lane Contracts) that
+the cross-lane Loot-pressure rule ([LANES.md](../../LANES.md) Cross-Lane Contracts) that
 02/03/06/11 consume. The settlement-density datapack already has a starting target in
 [config.md](config.md) §Structure density; this spec resolves the full tier model and
 the loot rules the datapack enforces.
@@ -96,7 +96,7 @@ keep/cut/number calls are escalated in §9 (NEEDS-CAPTAIN) rather than guessed.
 | Spelunkery | **Keep** | Cave tools / rope / depth feel; pairs with Alex's Caves. Mostly non-loot worldgen | Mod default; audit any extra structure spawns at assembly |
 
 YUNG's Better Nether Fortresses / End Island stay **cut** (off-theme — already excluded
-in [modlist.md](modlist.md)).
+in [modlist.md](../../modlist.md)).
 
 ### 3.3 Ocean structures (voyage destinations — Cartographer seam)
 
@@ -173,7 +173,7 @@ content you dig into, not sail to.
 
 ## 5. The loot-pressure contract (owned here — launch-critical)
 
-[LANES.md](LANES.md): **"Structures, archaeology, crates, and manuscripts must not flood
+[LANES.md](../../LANES.md): **"Structures, archaeology, crates, and manuscripts must not flood
 the shop/food economy."** Owner Lane 05; consumers 02/03/06/11. This section makes it
 concrete. RECIPE_BOOK's Balance-Questions **Loot** row ("Do structures/crates flood
 ingredients that should come from fishing/farming?" → "adjust Lane 05 loot tables") and
@@ -207,7 +207,7 @@ LANES.md rule complete so a future lore-paper mod inherits the firewall by defau
    `trophy_fish`, and `prestige_ingredient`), code-backed in an in-house mod. Tag scope
    is committed as `datapacks/newhaven-loot-firewall-v1/`.
 2. **Currency cap.** Direct emerald/currency loot in structure chests is kept low and
-   rare so structures don't bypass the Hearthfolk earn-by-selling loop (VILLAGE_MOD_IDEA
+   rare so structures don't bypass the Hearthfolk earn-by-selling loop (HEARTHFOLK_SPEC.md
    economy). Emeralds are something you *earn from the villagers*, not something you
    *find in bulk*.
 3. **Food cap.** Structure food is small-quantity, shelf-stable, or flavor only — never
@@ -249,7 +249,7 @@ them *complementary*, not double-sourced:
 ### 6.2 vs. the Hearthfolk shop economy (Lane 06)
 
 The Hearthfolk economy is **earn-by-producing** — fish, farm, cook, then sell to villager
-stores (VILLAGE_MOD_IDEA). Free structure loot that duplicates sellable stock deflates
+stores (HEARTHFOLK_SPEC.md). Free structure loot that duplicates sellable stock deflates
 that market. Rules:
 
 - Trade-good drops stay **low-value flavor** (pocket money), never bulk sellable stock

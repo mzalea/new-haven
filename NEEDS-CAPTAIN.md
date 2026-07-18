@@ -130,7 +130,7 @@ pending this call.
 
 ## Lane 06 Economy Config
 
-The Lane 06 config-defaults pass ([config.md](config.md) §"Multiplayer economy (Lane 06)")
+The Lane 06 config-defaults pass ([config.md](docs/specs/config.md) §"Multiplayer economy (Lane 06)")
 resolved all four §06 open questions except these three numbers/decisions, which are
 captain calls — recommendations are given but not committed as final.
 

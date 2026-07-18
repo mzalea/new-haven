@@ -30,6 +30,14 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-docs-restructure — queued 2026-07-17
+- Delivers: launch staging — clean repo root. 12 specs `git mv` to `docs/specs/` (VILLAGE_MOD_IDEA.md renamed HEARTHFOLK_SPEC.md); 3 inactive files (water-lane-boat-stuff-chat.md, 2026-07-05-seed-cycler prompt, seed-feedback.json) preserved on `archive/pre-launch-docs` and removed from main; path-like references rewritten repo-wide (prose citations + ledger history untouched); AGENTS.md Start Here + README layout updated; docs/README.md index; generated modlist views regenerated. Root now = 10 ops boards + live compose rigs + dirs.
+- Verify: `! grep -rEn --exclude-dir=.git --exclude-dir=specs ']\((\./)?(SEA_SPEC|TABLE_SPEC|SURVIVAL_SPEC|STRUCTURES_SPEC|DOG_MOD_SPEC|VILLAGE_MOD_IDEA|CLIENT_SETTINGS|RECIPE_BOOK|vision|quests|ports|config)\.md' . && test -f docs/specs/HEARTHFOLK_SPEC.md && python3 scripts/gen-modlists.py --check`
+- Evidence: gate greps clean; gen-modlists --check "in sync"; 12 files in docs/specs/; archive branch pushed to origin.
+- Needs captain: none — protected runtime paths untouched (scripts/, seed-test composes, server data dirs, preview-shots/).
+- Status: queued
+
+
 ### lane-modlists — queued 2026-07-17
 - Delivers: launch-prep modlist views (RELEASE-READINESS launch staging). `docs/modlists/` — shared.md (85), server-only.md (8), client-only.md (20, required-vs-optional split per CLIENT_SETTINGS.md), modlist.csv — all generated from modlist.md's Side column by `scripts/gen-modlists.py` (--check = drift gate). modlist.md gains the missing NewHaven Trees row. Reconciliation footer vs server/compose.yml surfaced 12 shipping-listed mods absent from the server entirely (NEEDS-CAPTAIN).
 - Verify: `python3 scripts/gen-modlists.py --check`
@@ -1248,7 +1256,7 @@ it outranks dispatching new spike lanes.
 
 ### feat/hearthfolk-jobsite-beat — landed b498941 (2026-07-10)
 - Delivers: 48h launch / village living — the generic job-site ambient beat
-  (VILLAGE_MOD_IDEA.md §5.7) makes every professioned villager without a
+  (docs/specs/HEARTHFOLK_SPEC.md §5.7) makes every professioned villager without a
   working role visibly work (commute → swing → data-row particle/sound → held
   item → dusk MEET), plus Nitwit at-leisure (waterside/work-watch/loiter
   predicate chain) and the environment-contract degraded cases. No economy in
@@ -1279,7 +1287,7 @@ it outranks dispatching new spike lanes.
 - Status: landed bf5e8c2
 
 ### feat/hearthfolk-roster-docs — landed ea6ff1b (2026-07-10)
-- Delivers: roster-ruling propagation — VILLAGE_MOD_IDEA.md §5 rebuilt as the
+- Delivers: roster-ruling propagation — docs/specs/HEARTHFOLK_SPEC.md §5 rebuilt as the
   locked two-tier roster with fleshed-out behaviors (Butcher/Shepherd/
   Herbalist/Tinker/Cartographer/Millwright + ambient tier + build order),
   Forester→Lumberjack rename, cut-list updates, data-driven stock tables

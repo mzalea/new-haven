@@ -29,15 +29,17 @@ Nothing in the mod list is locked until its workstream is closed.
 README.md      ← you are here
 AGENTS.md      ← agent workflow and lane-chat guide
 LANES.md       ← lane/container map for overlapping agent work
-vision.md      ← the idealistic north star
-modlist.md     ← mod index
-config.md      ← assembly-time config & tuning directives
-quests.md      ← chapter outlines + seasonal design notes
-ports.md       ← port wishlist and assessment
+modlist.md     ← mod index (docs/modlists/ = generated per-side views)
 workstreams.md ← launch lanes for resolving keep / cut / defer decisions
+docs/specs/    ← design specs (vision, config, quests, ports, SEA / TABLE /
+                 SURVIVAL / STRUCTURES, HEARTHFOLK, DOG_MOD, CLIENT_SETTINGS,
+                 RECIPE_BOOK)
 scanner/README.md ← public seed scanner / cycler overview
 notes/          ← detailed references and archived side-track plans
 ```
+
+Retired pre-launch docs (old chats, scratch) live on the
+`archive/pre-launch-docs` branch, removed from main.
 
 ## Principles
 

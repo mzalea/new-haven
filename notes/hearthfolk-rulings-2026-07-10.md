@@ -1,7 +1,7 @@
 # Hearthfolk — captain rulings 2026-07-10
 
 Captain decisions from the 2026-07-10 planning session. These override the
-conflicting spec wording cited below; propagation into VILLAGE_MOD_IDEA.md
+conflicting spec wording cited below; propagation into docs/specs/HEARTHFOLK_SPEC.md
 and notes/hearthfolk-roles.md is a pending docs pass (grep the old wording,
 clear every hit).
 

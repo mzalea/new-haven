@@ -1,6 +1,6 @@
 # Hearthfolk roles — aliveness & profession-skin fit (design brief)
 
-> Proposal only. VILLAGE_MOD_IDEA.md §5 stays authoritative until a human
+> Proposal only. docs/specs/HEARTHFOLK_SPEC.md §5 stays authoritative until a human
 > promotes anything here. Written 2026-07-06 against spec + vision.md +
 > modlist.md. Hard constraints assumed throughout: server-side only, vanilla
 > client renders everything (riding-pose seats, arm swings, held items,
@@ -17,7 +17,7 @@
 >
 > **Annotation 2026-07-10 (roster):** the roster ruling
 > [hearthfolk-roster-2026-07-10.md](hearthfolk-roster-2026-07-10.md) — now
-> propagated into VILLAGE_MOD_IDEA.md §5, the authoritative roster —
+> propagated into docs/specs/HEARTHFOLK_SPEC.md §5, the authoritative roster —
 > supersedes §4's sequencing and most §8 questions here: smiths absorbed into
 > one Tinker stock table; Cook→Butcher and Rancher→Shepherd naming;
 > Forester→Lumberjack; Scholar and Keeper cut (their salvageable beats fold

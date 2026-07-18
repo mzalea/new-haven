@@ -1,6 +1,6 @@
 # Hearthfolk — dev & test flow
 
-Server-driven villager mod for New Haven ([spec](../VILLAGE_MOD_IDEA.md)).
+Server-driven villager mod for New Haven ([spec](../docs/specs/HEARTHFOLK_SPEC.md)).
 Same workflow as `gooddog/` — each mod is a self-contained gradle project;
 they share nothing but the global `~/.gradle` dependency cache.
 

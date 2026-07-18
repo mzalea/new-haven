@@ -8,7 +8,7 @@
 | No Night Skip | latest | World & Time | Authoritative unskippable-night mod: sleep heals, sets spawn, clears phantoms but does NOT advance time (zero-config). Don't also ship `gamerule playersSleepingPercentage 101`. |
 | Chunky |  | Performance | Pre-generate the world to the border before launch; moves worldgen CPU cost off clients entirely. |
 | ServerCore |  | Performance | Server-side tick and chunk optimizations |
-| Hearthfolk | custom — in development | Multiplayer | Server-driven villager economy + player-run shop stands; the pack's player-to-player trade layer (no third-party shop mod). Spec: [VILLAGE_MOD_IDEA.md](VILLAGE_MOD_IDEA.md); code in `hearthfolk/`. |
+| Hearthfolk | custom — in development | Multiplayer | Server-driven villager economy + player-run shop stands; the pack's player-to-player trade layer (no third-party shop mod). Spec: [docs/specs/HEARTHFOLK_SPEC.md](docs/specs/HEARTHFOLK_SPEC.md); code in `hearthfolk/`. |
 | Tempo |  | Custom Mods | Entirely server-side per source comment: scales crop/animal/breed timers via `NeoForge.EVENT_BUS` game-bus handlers; no client events. Code in `tempo/`. |
 | SleepAtDusk |  | Custom Mods | Entirely server-side per source comment: settles/wakes passive mobs via level-tick game-bus handler; no client code path. Code in `sleepatdusk/`. |
 | FoodEffects |  | Custom Mods | Server-side and data-driven per source comment: patches food components via `ModifyDefaultComponentsEvent`; applies effects and catch-wrapper on eat via game-bus; registers GLM serializer for loot firewall. No client events. Code in `foodeffects/`. |

@@ -1,7 +1,7 @@
 # Hearthfolk — status board
 
 Where the villager mod stands and what's next. Current-state only (history is in
-git). Spec authority is [VILLAGE_MOD_IDEA.md](../VILLAGE_MOD_IDEA.md); dev/test
+git). Spec authority is [docs/specs/HEARTHFOLK_SPEC.md](../docs/specs/HEARTHFOLK_SPEC.md); dev/test
 flow in [DEV.md](DEV.md) + [TESTING.md](TESTING.md). Touches New Haven lanes 05
 (Structures & Loot) and 06 (Multiplayer Economy).
 
