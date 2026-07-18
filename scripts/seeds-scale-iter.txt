@@ -1,0 +1,14 @@
+# Small Lane 01 tuning set for 30k-centered Still Life/Lithosphere iteration.
+# Goal: central draw/main continent(s), outer islands, big-water landmarks.
+36355286185
+1856
+89
+75240051307810292
+-974165916
+-2136452624894823129
+2026071001
+2026071002
+2026071003
+2026071004
+2026071005
+2026071006
