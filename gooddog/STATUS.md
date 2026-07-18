@@ -17,7 +17,7 @@ pass, client rendering, and Phase 5 refinements.
 sweep was re-run against a live test server on merged-main's jar — not
 lane-reported. Commit `48eec73` (Phase 4 `f915c45` in history); jar sha256
 `2c6c801b48486b2ddb9217139e2ecab2994ff6601cc8b2fc3dbc7ea861d34b4e`, deployed to
-`compose.gooddog-test.yml` on :25800. **26 unit tests + 237 RCON assertions
+`archive/compose.gooddog-test.yml` on :25800. **26 unit tests + 237 RCON assertions
 across 14 suites, 0 failures.** Per-suite RCON counts below all reproduced
 exactly. (One ritual assertion first-failed on a `docker logs --since`
 1-second-granularity false positive — the per-dog dedup was working, only one

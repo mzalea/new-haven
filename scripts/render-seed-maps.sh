@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Batch-render Phase 1 wide geography maps from a seed list.
-# Output: preview-shots/worldgen-phase-1/<seed>.png
+# Output: archive/preview-shots/worldgen-phase-1/<seed>.png
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 SEEDS_FILE="${1:?usage: render-seed-maps.sh <seeds-file>}"
 RESULTS="${RESULTS:-seed-test/still-life-scan-results-wide}"
-OUT_DIR="${OUT_DIR:-preview-shots/worldgen-phase-1}"
+OUT_DIR="${OUT_DIR:-archive/preview-shots/worldgen-phase-1}"
 LOG="${LOG:-seed-test/wide-map-watch.log}"
 SCAN_RADIUS="${SCAN_RADIUS:-10000}"
 SCAN_SHAPE="${SCAN_SHAPE:-square}"

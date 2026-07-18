@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIN = os.path.join(REPO, "preview-shots/worldgen-phase-1/finalists")
+FIN = os.path.join(REPO, "archive/preview-shots/worldgen-phase-1/finalists")
 C424 = os.path.join(FIN, "climate-424")
 LEADER = os.path.join(C424, "opt-leaderboard.json")
 SHORT_DIR = os.path.join(FIN, "shortlist")

@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane — 03-crop-death-datapack — §6.2 hibernate-not-die tag override for FD/Vinery seasonal crops (brief 2026-07-12)
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/lane-03-crop-death-datapack
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400

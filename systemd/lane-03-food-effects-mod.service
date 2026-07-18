@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane — 03-food-effects-mod — food-component mod (Tempo pattern; brief 2026-07-12; ports 26020/26030)
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/lane-03-food-effects-mod
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400

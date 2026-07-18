@@ -26,7 +26,7 @@ READMEs so agents know which file owns which decision.
 
 | Lane | Operating Section | Spec / Container | Workspace | Merge Target | Touches |
 |------|-------------------|------------------|-----------|--------------|---------|
-| 01 Worldgen & Seed | `workstreams.md` §01 | `notes/worldgen-config.md`, `scanner/README.md` | `scanner/`, `scripts/`, `seed-test/`, `preview-shots/` | `config.md`, final server world setup | 02, 03, 05, 10 |
+| 01 Worldgen & Seed | `workstreams.md` §01 | `archive/notes/worldgen-config.md`, `archive/scanner/README.md` | `archive/scanner/`, `scripts/`, `seed-test/`, `archive/preview-shots/` | `config.md`, final server world setup | 02, 03, 05, 10 |
 | 02 Fishing & Oceans | `workstreams.md` §02 | `SEA_SPEC.md` | `sea/` | `modlist.md`, datapack/KubeJS layer | 01, 03, 05, 08, 10 |
 | 03 Cooking & Seasons | `workstreams.md` §03 | `TABLE_SPEC.md` | `table/` | `modlist.md`, datapack/KubeJS layer | 01, 02, 06, 08, 10, 11 |
 | 04 Create Infrastructure | `workstreams.md` §04 | none yet | `create/` (branch `lane-04-create`) | `modlist.md`, `config.md` | 06, 07, 09, 10, 11 |
@@ -60,12 +60,12 @@ READMEs so agents know which file owns which decision.
   lanes that unblock other lanes or close a milestone over new scaffolding.
   Drain `MERGE-QUEUE.md` (or confirm it's blocked-on-captain only) before
   launching new spike lanes.
-- **Run:** unattended lanes are `systemd --user` units (`systemd/lane-*.service`),
+- **Run:** unattended lanes are `systemd --user` units (`archive/systemd/lane-*.service`),
   one worktree per lane (path mirrors branch name under `~/worktrees/`).
   `scripts/lane-watchdog.sh` (10-min timer) discovers lanes from systemd and
   pings the captain on failure or a 45-min commit stall.
 - **Slate chaining (step-away batches):** stage extra pre-approved lanes with
-  `scripts/lane-stage.sh systemd/lane-<x>.service` (run order = staging order);
+  `scripts/lane-stage.sh archive/systemd/lane-<x>.service` (run order = staging order);
   the watchdog starts the next staged unit whenever all lanes are quiet.
   A failed lane pauses the slate until the captain runs
   `systemctl --user reset-failed`. All judgment happens at staging time —

@@ -16,7 +16,7 @@ set -euo pipefail
 CONTAINER="new-haven-gooddog-test"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-COMPOSE_FILE="$REPO_ROOT/compose.gooddog-test.yml"
+COMPOSE_FILE="$REPO_ROOT/archive/compose.gooddog-test.yml"
 
 TAG="gd_comp_$$"
 DOG="@e[type=minecraft:wolf,tag=${TAG},limit=1]"
@@ -57,13 +57,13 @@ cleanup() {
     rc "kill @e[tag=${TAG}]" >/dev/null 2>&1 || true
     rc "forceload remove 90 90" >/dev/null 2>&1 || true
     if [[ "$STARTED_HERE" == "1" && "${KEEP_UP:-0}" != "1" ]]; then
-        docker compose -f "$COMPOSE_FILE" stop >/dev/null 2>&1 || true
+        docker compose --project-directory "$REPO_ROOT" -f "$COMPOSE_FILE" stop >/dev/null 2>&1 || true
     fi
 }
 trap cleanup EXIT
 
 if ! container_running; then
-    docker compose -f "$COMPOSE_FILE" up -d; STARTED_HERE=1; wait_for_server
+    docker compose --project-directory "$REPO_ROOT" -f "$COMPOSE_FILE" up -d; STARTED_HERE=1; wait_for_server
 elif ! server_done; then wait_for_server; fi
 
 echo "Summoning a bonded dog (tag=${TAG})..."

@@ -3,7 +3,7 @@
 # + the terratonic datapack once, into seed-test/cache/. After this, seed-cycler.sh
 # provisions every slot from the cache and runs fully offline.
 #
-# Re-run only when the modlist changes (edit MODRINTH_PROJECTS in compose.seed-test.yml
+# Re-run only when the modlist changes (edit MODRINTH_PROJECTS in archive/compose.seed-test.yml
 # and here in lockstep, then: rm -rf seed-test/cache && bash scripts/warmup.sh).
 #
 # Usage:  bash scripts/warmup.sh
@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DOCKER="sudo docker"
-COMPOSE_FILE="compose.seed-test.yml"
+COMPOSE_FILE="archive/compose.seed-test.yml"
 CACHE="seed-test/cache"
 WARM_SLOT=0
 WARM_DIR="seed-test/slot${WARM_SLOT}"
@@ -31,7 +31,7 @@ biome-replacer'
 
 echo "==> Warmup: downloading worldgen stack into ${CACHE} (needs network)"
 sudo env SLOT="$WARM_SLOT" SEED=1 MC_PORT=$((25600 + WARM_SLOT)) RCON_HOST_PORT=$((25610 + WARM_SLOT)) \
-  docker compose -p "new-haven-seed-slot${WARM_SLOT}" -f "$COMPOSE_FILE" down >/dev/null 2>&1 || true
+  docker compose -p "new-haven-seed-slot${WARM_SLOT}" --project-directory . -f "$COMPOSE_FILE" down >/dev/null 2>&1 || true
 sudo rm -rf "$WARM_DIR"
 mkdir -p "${WARM_DIR}/mods"
 
@@ -40,7 +40,7 @@ mkdir -p "${WARM_DIR}/mods"
 # it finishes, which is enough to have everything on disk.
 sudo env SLOT="$WARM_SLOT" SEED=1 MC_PORT=$((25600 + WARM_SLOT)) RCON_HOST_PORT=$((25610 + WARM_SLOT)) \
   MODRINTH_PROJECTS="$MODRINTH_PROJECTS" \
-  docker compose -p "new-haven-seed-slot${WARM_SLOT}" -f "$COMPOSE_FILE" up -d >/dev/null 2>&1
+  docker compose -p "new-haven-seed-slot${WARM_SLOT}" --project-directory . -f "$COMPOSE_FILE" up -d >/dev/null 2>&1
 
 echo "==> Waiting for mods + datapack to land (up to ${TIMEOUT}s, first run is slow)"
 container="new-haven-seed-slot${WARM_SLOT}"
@@ -53,7 +53,7 @@ while [ "$SECONDS" -lt "$deadline" ]; do
 done
 
 sudo env SLOT="$WARM_SLOT" MODRINTH_PROJECTS="$MODRINTH_PROJECTS" \
-  docker compose -p "new-haven-seed-slot${WARM_SLOT}" -f "$COMPOSE_FILE" down >/dev/null 2>&1 || true
+  docker compose -p "new-haven-seed-slot${WARM_SLOT}" --project-directory . -f "$COMPOSE_FILE" down >/dev/null 2>&1 || true
 
 if [ -z "$ok" ]; then
   echo "!! Warmup did not complete — check: $DOCKER logs ${container}" >&2

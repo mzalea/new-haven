@@ -14,7 +14,7 @@ OVERLAY=server/datapacks/zz_new_haven_still_life_tuning
 TNOISE="$OVERLAY/data/minecraft/worldgen/noise/temperature.json"
 TSPLINE="$OVERLAY/data/still_life/worldgen/density_function/temperature.json"
 RESULTS=seed-test/climate-424
-OUT=preview-shots/worldgen-phase-1/finalists/climate-424
+OUT=archive/preview-shots/worldgen-phase-1/finalists/climate-424
 mkdir -p "$RESULTS" "$OUT"
 
 BK=$(mktemp -d)

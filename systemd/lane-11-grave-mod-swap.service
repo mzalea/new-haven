@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane — lane-11-grave-mod-swap — resolve GraveStone vs Corail Tombstone OR-choice for NeoForge 1.21.1 (--docs-only)
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/lane-11-grave-mod-swap
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400

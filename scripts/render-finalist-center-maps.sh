@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 SEEDS_FILE="${SEEDS_FILE:-seed-test/bluemap-queue.txt}"
 RESULTS="${RESULTS:-seed-test/finalists-80k}"
-OUT_DIR="${OUT_DIR:-preview-shots/worldgen-phase-1/finalists/80k}"
+OUT_DIR="${OUT_DIR:-archive/preview-shots/worldgen-phase-1/finalists/80k}"
 SCAN_RADIUS="${SCAN_RADIUS:-40000}"
 SCALE="${SCALE:-2}"
 SLOTS="${SLOTS:-1}"

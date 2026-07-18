@@ -9,7 +9,7 @@ SLOTS="${SLOTS:-2}"
 SLOT_BASE="${SLOT_BASE:-0}"   # first slot number: concurrent invocations use disjoint ranges
 SCAN_TIMEOUT="${SCAN_TIMEOUT:-180}"
 DOCKER="sudo docker"
-COMPOSE_FILE="compose.still-life-seed-test.yml"
+COMPOSE_FILE="archive/compose.still-life-seed-test.yml"
 CACHE="seed-test/still-life-cache"
 OVERLAY="${OVERLAY:-server/datapacks/zz_new_haven_still_life_tuning}"
 RESULTS="${RESULTS:-seed-test/still-life-scan-results}"
@@ -25,7 +25,7 @@ compose() {
     SCAN_RADIUS="${SCAN_RADIUS:-10000}" SCAN_SHAPE="${SCAN_SHAPE:-square}" \
     CENTER_X="${CENTER_X:-0}" CENTER_Z="${CENTER_Z:-0}" \
     MC_PORT=$((25700 + slot)) RCON_HOST_PORT=$((25710 + slot)) \
-    docker compose -p "new-haven-still-life-seed-slot${slot}" -f "$COMPOSE_FILE" "$@"
+    docker compose -p "new-haven-still-life-seed-slot${slot}" --project-directory . -f "$COMPOSE_FILE" "$@"
 }
 
 provision_slot() {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local-only server for the finalist seed dashboard.
 
-Serves preview-shots/worldgen-phase-1 and accepts one tiny write endpoint so the
+Serves archive/preview-shots/worldgen-phase-1 and accepts one tiny write endpoint so the
 browser can persist center locks beside finalists/index.html.
 """
 

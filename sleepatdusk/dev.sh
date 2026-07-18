@@ -8,13 +8,13 @@
 #   ./dev.sh logs      follow the test server log
 #   ./dev.sh rcon      open an rcon console into the test server
 #
-# The test server is compose.sleepatdusk-test.yml (game :26040, rcon :26050) which
+# The test server is archive/compose.sleepatdusk-test.yml (game :26040, rcon :26050) which
 # bind-mounts build/libs/sleepatdusk-0.1.0.jar, so `deploy` just needs rebuild+restart.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
-COMPOSE="$ROOT/compose.sleepatdusk-test.yml"
+COMPOSE="$ROOT/archive/compose.sleepatdusk-test.yml"
 SERVICE="minecraft-sleepatdusk-test"
 
 case "${1:-test}" in
@@ -32,14 +32,14 @@ case "${1:-test}" in
   deploy)
     ./gradlew build --console=plain
     echo "[dev] restarting test server on the fresh jar..."
-    docker compose -f "$COMPOSE" up -d --force-recreate
+    docker compose --project-directory "$ROOT" -f "$COMPOSE" up -d --force-recreate
     echo "[dev] up on :26040 — './dev.sh logs' to watch it load."
     ;;
   logs)
-    exec docker compose -f "$COMPOSE" logs -f "$SERVICE"
+    exec docker compose --project-directory "$ROOT" -f "$COMPOSE" logs -f "$SERVICE"
     ;;
   rcon)
-    exec docker compose -f "$COMPOSE" exec "$SERVICE" rcon-cli
+    exec docker compose --project-directory "$ROOT" -f "$COMPOSE" exec "$SERVICE" rcon-cli
     ;;
   *)
     echo "usage: dev.sh {test|gametest|build|deploy|logs|rcon}" >&2

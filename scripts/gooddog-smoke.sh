@@ -3,7 +3,7 @@
 # gooddog-smoke.sh — in-game smoke test for the Good Dog command surface.
 #
 # Drives the /gooddog debug commands against the throwaway test server
-# (compose.gooddog-test.yml, port 25800) over RCON and asserts on the replies.
+# (archive/compose.gooddog-test.yml, port 25800) over RCON and asserts on the replies.
 # This is the integration layer the fast JVM unit tests (gooddog/dev.sh test)
 # can't reach: real brigadier dispatch, the config-loaded XP curve, and the
 # live data-attachment serialization that persistence depends on.
@@ -19,7 +19,7 @@ set -euo pipefail
 CONTAINER="new-haven-gooddog-test"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-COMPOSE_FILE="$REPO_ROOT/compose.gooddog-test.yml"
+COMPOSE_FILE="$REPO_ROOT/archive/compose.gooddog-test.yml"
 
 # Unique per run so concurrent/re-run invocations never collide on entities.
 TAG="gd_smoke_$$"
@@ -83,7 +83,7 @@ cleanup() {
     rc "kill @e[tag=${FRESH_TAG}]" >/dev/null 2>&1 || true
     rc "forceload remove 0 0" >/dev/null 2>&1 || true
     if [[ "$STARTED_HERE" == "1" && "${KEEP_UP:-0}" != "1" ]]; then
-        docker compose -f "$COMPOSE_FILE" stop >/dev/null 2>&1 || true
+        docker compose --project-directory "$REPO_ROOT" -f "$COMPOSE_FILE" stop >/dev/null 2>&1 || true
     fi
 }
 trap cleanup EXIT
@@ -91,7 +91,7 @@ trap cleanup EXIT
 # --- ensure a server is up -------------------------------------------------
 if ! container_running; then
     echo "Container not running; starting it via compose..."
-    docker compose -f "$COMPOSE_FILE" up -d
+    docker compose --project-directory "$REPO_ROOT" -f "$COMPOSE_FILE" up -d
     STARTED_HERE=1
     wait_for_server
 elif ! server_done; then

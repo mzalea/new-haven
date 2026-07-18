@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 SRC = Path("seed-test/climate-424")
-OUT = Path("preview-shots/worldgen-phase-1/finalists/climate-424")
+OUT = Path("archive/preview-shots/worldgen-phase-1/finalists/climate-424")
 
 BANDS = [
     ("f", "frozen ocean"), ("c", "cold ocean"), ("o", "temperate ocean"),

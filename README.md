@@ -34,11 +34,22 @@ workstreams.md ← launch lanes for resolving keep / cut / defer decisions
 docs/specs/    ← design specs (vision, config, quests, ports, SEA / TABLE /
                  SURVIVAL / STRUCTURES, HEARTHFOLK, DOG_MOD, CLIENT_SETTINGS,
                  RECIPE_BOOK)
-scanner/README.md ← public seed scanner / cycler overview
-notes/          ← detailed references and archived side-track plans
+server/        ← main + beta compose rigs, world data, worldgen datapacks
+datapacks/     ← shipping gameplay datapacks
+config/        ← FTB Quests + pack config mounted into the server
+census/        ← pack item census (registry scan)
+gooddog/ hearthfolk/ tempo/ foodeffects/ sleepatdusk/ newhaven-trees/  ← custom mod source
+scripts/       ← build, land, seed-review, and RCON-harness tooling
+archive/       ← reference + retired tooling, kept in-tree but out of the
+                 working root: design catalogs (create/ sea/ table/ notes/),
+                 the seed scanner + its render output (scanner/ preview-shots/),
+                 the per-mod test composes, and the systemd unit mirrors
 ```
 
-Retired pre-launch docs (old chats, scratch) live on the
+The `archive/` folder holds retired reference material and dev harnesses — still
+browsable, just off the root. Test composes and seed scripts there resolve their
+relative mounts via `--project-directory <repo-root>` (already wired into the
+scripts). Older pre-launch scratch (old chats) also lives on the
 `archive/pre-launch-docs` branch, removed from main.
 
 ## Principles

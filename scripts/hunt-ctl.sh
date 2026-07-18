@@ -25,7 +25,7 @@ MAX_QUEUE="${MAX_QUEUE:-500}"
 KEEPER_MIN="${KEEPER_MIN:-88}"   # border-scale scoring: pass median ~83, so 88 renders standouts only
 RESULTS="${RESULTS:-seed-test/hunt-2026-07-05-40k}"
 SEEDS="${SEEDS:-scripts/seeds-hunt.txt}"
-LIVE_DIR="${LIVE_DIR:-preview-shots/worldgen-phase-1/live}"
+LIVE_DIR="${LIVE_DIR:-archive/preview-shots/worldgen-phase-1/live}"
 PORT="${PORT:-8109}"
 
 PARALLEL_PAT="seed-cycler-warm-parallel.sh"
@@ -113,7 +113,7 @@ cmd_stop() {
   for i in $(seq 0 $((SLOTS - 1))); do
     SLOT="$i" MC_PORT=$((25700 + i)) RCON_HOST_PORT=$((25710 + i)) SEED=0 \
       docker compose -p "new-haven-still-life-seed-slot${i}" \
-      -f compose.still-life-seed-test.yml down >/dev/null 2>&1 || true
+      --project-directory . -f archive/compose.still-life-seed-test.yml down >/dev/null 2>&1 || true
     echo "  slot $i down"
   done
   echo "[hunt] stopped. (view container new-haven-still-life-view left running)"

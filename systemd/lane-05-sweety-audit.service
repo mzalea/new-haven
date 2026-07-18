@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane — 05-sweety-audit — Sweety's Archaeology loot audit: inspect drops against §3.4 keep/cut criteria (docs-only)
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/lane-05-sweety-audit
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400
