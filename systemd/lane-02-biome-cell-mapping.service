@@ -1,0 +1,12 @@
+[Unit]
+Description=New Haven lane-02-biome-cell-mapping: SEA_SPEC §11.2 biome→cell mapping table
+
+[Service]
+Type=exec
+WorkingDirectory=/home/michael/worktrees/lane-02-biome-cell-mapping
+ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and execute it completely. This is a docs-only authoring lane: author SEA_SPEC §11.2 (biome→cell mapping table for all 109 Still Life biomes), update workstreams.md §02 log + Status Board, and add a queued entry in MERGE-QUEUE.md. Commit everything in one commit with message: 'author SEA_SPEC §11.2 biome→cell mapping: all 109 biomes resolved to WaterClass×ClimateBand'. Do not start the server. Do not modify any JSON datapack files. The whole diff must be .md files only (--docs-only verify). Exit when committed."
+Restart=no
+RuntimeMaxSec=14400
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lane-02-biome-cell-mapping

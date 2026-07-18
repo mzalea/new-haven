@@ -1,0 +1,9 @@
+[Unit]
+Description=New Haven lane — pack-candidates — boot candidate/feel-test mods on the confirmed core, quarantine-not-cut (brief 2026-07-12; ports 26100/26110)
+
+[Service]
+Type=exec
+WorkingDirectory=/home/michael/worktrees/lane-10-pack-candidates
+ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
+Restart=no
+RuntimeMaxSec=14400

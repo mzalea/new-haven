@@ -1,0 +1,18 @@
+[Unit]
+Description=New Haven lane-05-rs-loot-override: Repurposed Structures netherite/debris loot overrides
+
+[Service]
+Type=exec
+WorkingDirectory=%h/worktrees/lane-05-rs-loot-override
+ExecStart=/home/michael/.npm-global/bin/claude \
+    --model claude-opus-4-8 \
+    --dangerously-skip-permissions \
+    -p "Read .lane-brief.md and begin."
+Restart=no
+RuntimeMaxSec=14400
+SyslogIdentifier=lane-05-rs-loot-override
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

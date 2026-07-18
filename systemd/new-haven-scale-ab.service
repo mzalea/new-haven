@@ -1,0 +1,20 @@
+[Unit]
+Description=New Haven fixed-seed Still Life/Lithosphere scale A/B scan
+
+[Service]
+Type=exec
+WorkingDirectory=%h/projects/new-haven
+Environment=SLOTS=2
+Environment=SCAN_RADIUS=20000
+Environment=SCAN_TIMEOUT=240
+Environment=SEEDS_FILE=scripts/seeds-scale-ab.txt
+Environment=BASELINE_RESULTS=seed-test/scale-ab-baseline
+Environment=TIGHT_OVERLAY=seed-test/scale-ab-tight-overlay
+Environment=TIGHT_RESULTS=seed-test/scale-ab-tight
+ExecStart=/usr/bin/bash scripts/run-scale-ab.sh
+Restart=on-failure
+RestartSec=30
+SyslogIdentifier=new-haven-scale-ab
+
+[Install]
+WantedBy=default.target

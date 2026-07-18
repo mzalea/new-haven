@@ -43,3 +43,10 @@ newhaven-trees/build/
 
 # Lane item-census: scratch unzip dir, never committed
 census/.work/
+
+# generated root-level render screenshots (regenerated on each bake)
+/40kby40k-with-some-biomes.png
+/bluemap-screenshot.png
+# worldgen preview HTML galleries and scale-AB render output (regenerated)
+preview-shots/worldgen-phase-1/finalists/*.html
+preview-shots/worldgen-phase-1/scale-ab-*/

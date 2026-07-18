@@ -1,0 +1,17 @@
+[Unit]
+Description=New Haven small 30k-centered worldgen tuning iteration
+
+[Service]
+Type=exec
+WorkingDirectory=%h/projects/new-haven
+Environment=SLOTS=2
+Environment=SCAN_RADIUS=15000
+Environment=SCAN_TIMEOUT=240
+Environment=SEEDS_FILE=scripts/seeds-scale-iter.txt
+ExecStart=/usr/bin/bash scripts/run-scale-iter.sh
+Restart=on-failure
+RestartSec=30
+SyslogIdentifier=new-haven-scale-iter
+
+[Install]
+WantedBy=default.target

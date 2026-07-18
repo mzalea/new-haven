@@ -1,0 +1,14 @@
+[Unit]
+Description=New Haven lane-repo-hygiene: decide-track-or-gitignore the untracked working tree
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/michael/worktrees/lane-repo-hygiene
+Environment=HOME=/home/michael
+ExecStart=/home/michael/.npm-global/bin/claude --model claude-sonnet-4-6 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
+RuntimeMaxSec=7200
+TimeoutStartSec=7200
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lane-repo-hygiene

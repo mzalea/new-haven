@@ -1,0 +1,7 @@
+# Fixed seeds for Still Life/Lithosphere scale A/B review.
+# Keep this list small: it is for overlay comparison, not broad hunting.
+36355286185
+1856
+89
+75240051307810292
+-974165916
