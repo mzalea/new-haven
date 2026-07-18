@@ -1,8 +1,8 @@
 # Spec — New Haven Villagers (working name: Hearthfolk)
 
-Server-driven NeoForge 1.21.1 mod (custom — not yet in [modlist.md](modlist.md)).
+Server-driven NeoForge 1.21.1 mod (custom — not yet in [modlist.md](../../modlist.md)).
 **Predominantly server-side** (see Law 6; captain ruling
-[notes/hearthfolk-rulings-2026-07-10.md](notes/hearthfolk-rulings-2026-07-10.md) §2):
+[notes/hearthfolk-rulings-2026-07-10.md](../../notes/hearthfolk-rulings-2026-07-10.md) §2):
 the simulation core is server-side by nature and v1 ships no client content,
 but client-side additions are a legitimate spend when a beat earns them. The
 shop-stand block is parked on the deferred **Farmer's Market** branch (§6).
@@ -17,7 +17,7 @@ but parked for the Farmer's Market branch (§6) — **v1 players trade with the
 villager directly**, vanilla trading screen backed by real stock. GameTests are
 blocked by the NFRT asset stall, so the RCON smoke test is the working gate.
 The full role roster is locked by the 2026-07-10 captain session
-([notes/hearthfolk-roster-2026-07-10.md](notes/hearthfolk-roster-2026-07-10.md))
+([notes/hearthfolk-roster-2026-07-10.md](../../notes/hearthfolk-roster-2026-07-10.md))
 — see §5. Later sections remain design, not commitment.
 
 **Pack fit (things this mod must respect):**
@@ -578,7 +578,7 @@ pillar; felling is the feature.**
 ## 5. Working roster & ambient tier (locked — roster ruling 2026-07-10)
 
 Locked by the 2026-07-10 captain + collaborator session
-([notes/hearthfolk-roster-2026-07-10.md](notes/hearthfolk-roster-2026-07-10.md))
+([notes/hearthfolk-roster-2026-07-10.md](../../notes/hearthfolk-roster-2026-07-10.md))
 unless a row says otherwise; supersedes the old draft table and most of the
 notes/hearthfolk-roles.md §8 questions. Two principles govern the roster:
 

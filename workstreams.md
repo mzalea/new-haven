@@ -13,7 +13,7 @@
 > 2026-07-15: Lane 04 Create Infrastructure — schematicannon auto-build toolchain **disabled** (`lane-04-create-declutter`, datapack-only). Created `datapacks/newhaven-declutter-v1/` with 4 recipe overrides (`empty_schematic`, `schematic_and_quill`, `schematic_table`, `schematicannon`) using `neoforge:false` condition — tools are uncraftable in survival, reversible by removing the datapack. `notes/create-declutter.md` records full group decisions: combat/gadgets/package-logistics/Power-Loader items kept; candy+tech-food items queued for JEI hide-list in Lane 10 client pack (ids listed in notes). Two open captain calls non-blocking: `CreateDragonsPlus`+`create-central-kitchen` cut (pending Central Kitchen deferral confirmation) and `createrailwaysnavigator` confirmation out of shipping modset. Landed `423f0ca`.
 > 2026-07-14: Lane 10 Server Packaging — reproducible install + launch checklist **authored** (`lane-10-pack-checklist`, --docs-only). `INSTALL.md` written at repo root: (1) Prerequisites — NeoForge 21.1.235, Java 21, 8 GB heap, Cloudflare Tunnel only/zero port forwards; (2) Mod assembly — 111 confirmed-core jars (minus Stardew Fishing CUT, worldgen swap Tectonic→Still Life/Lithosphere per Lane 01), candidate overlay status, version drift from pack-boot-smoke; (3) Custom mods — 5 builds from merged main (gooddog Both, hearthfolk/tempo/sleepatdusk/foodeffects Server), build command + output path per mod; (4) Datapack assembly — 4 gameplay datapacks + `zz_new_haven_still_life_tuning` worldgen overlay, copy-before-first-launch; (5) Server config — Better Days 25/5, OPAC 144 chunks/player + forceloads=0 + partyOwnedClaims=true, FTBQuests auto-open, spawn-protection=0, GraveStone/Aileron/Small Ships/Naturalist Mob Removal settings; (6) World setup sequence — seed generate → Chunky pregen → SS last-day-of-winter → OPAC server claim → spawn area (dock/villager/cooking pot/chest/signs per quests.md walkthrough); (7) Launch checklist — RCON smoke, datapack list, villager trading, quest book auto-open, day/night timing, custom mod rebuild check; (8) Post-launch gates — Plasmo Voice UDP, `[LANE-05-SPACING-NUMBERS]`, client profile, candidate resolutions. Two fill-in-the-blank placeholders: `[LANE-01-FINAL-SEED]` and `[LANE-05-SPACING-NUMBERS]`. §10 status board row updated Planning → Authored (docs). Queued in MERGE-QUEUE.
 > 2026-07-14: Lane 08 Quests Onboarding — first-session quest flow **authored** (`lane-08-quest-flow`, --docs-only). `quests.md` upgraded from chapter headings to a complete first-session spec: (1) first-30-minutes walkthrough narrative (spawn → dock → first cast → cook → market loop — design requirements for Lane 10 spawn setup listed explicitly); (2) per-quest specs for all 26 quests across Fishing, Ocean, Cooking & Growing, Engineering, and Server Quests — each with trigger/prerequisite, one-line flavor+directive description, suggested reward, MVP flag, and cross-lane notes; (3) FTBQuests structure notes — chapter file layout (`fishing.snbt`, `ocean.snbt`, `cooking_growing.snbt`, `engineering.snbt`, `server_quests.snbt`), AND vs OR dependency patterns (tag-based task OR via `#newhaven:chef_fish`, AND via dependency list, workaround for quest-dependency OR), team/shared-progress task shape, and seasonal flavor text placement (subtitle + &e description line, no visibility_condition gates); (4) MVP vs post-launch call: **19 MVP quests** ship at launch (all Fishing except Spring Run, all Ocean except The Deep Catalog, Break Ground + The Cooking Pot + Sea to Plate, all Engineering except Full Steam Ahead + The Network, Harvest Feast + Full Catalog) — **7 post-launch quests** deferred (seasonal arc, Steam 'n' Rails route gate, two-settlement requirement, final-seed-dependent exploration). Open decisions answered: smallest useful launch quest book = 19 quests; reward philosophy = helpful without warping (never best-in-slot, always earnable); seasonal automation = flavor text only at launch (no FTBQuests visibility_condition). Cross-lane flags propagated: Sea to Plate (TABLE_SPEC §5 demand engine, Hearthfolk butcher moment), Harvest Feast (TABLE_SPEC §4.3 feast mechanic), The Deep Catalog (Lane 01 + Lane 05 stub until final seed + structure configs lock). Status advances Planning → Authored (docs).
-> 2026-07-14: Lane 06 Multiplayer Economy — config-defaults pass **authored** (`lane-06-economy-config`, --docs-only). §06 advanced Planning → Authored (docs). Wrote the mod | setting | recommended value | rationale table into [config.md](config.md) §"Multiplayer economy (Lane 06)" — the deliverable the brief named "CONFIG.md", placed in config.md to avoid a case-colliding second config file and keep Lane 10 reading one assembly-directives doc. All four §06 open questions resolved: **claims** — OPAC `maxPlayerClaims` 144 chunks/player (exact →captain), `maxPlayerClaimForceloads` 0 (Create Power Loader owns chunk-loading, config.md §Engineering), `partyOwnedClaims` true (change from upstream false), `claimBonusPerPartyMember` 100; **teams** — FTB Teams formable day-one, shared FTBQuests progression on (default), invite-only parties; **shops** — Hearthfolk villager trade open day-one with no permission node (corrects the brief's premise: v1 has no player-run stand — parked on the Farmer's Market branch, VILLAGE_MOD_IDEA §6 — so no "shop open" node exists; deferred stands gate on OPAC claim + `ShopClaim` owner); **voice** — Plasmo Voice included-not-required, Side = Both (client mod needed to hear/speak, not server-only; modlist already Both, no change); **spawn** — vanilla `spawn-protection = 0` replaced by an OPAC server claim over the market/spawn hub. OPAC defaults read from the mod's `ServerConfig.java`. Three genuinely-captain numbers escalated to NEEDS-CAPTAIN §"Lane 06 Economy Config": exact per-player claim count, spawn/hub server-claim extent (market square unbuilt), and **Plasmo Voice UDP vs the ship's Cloudflare-tunnel-only / zero-port-forward ingress** (voice smoke can't pass until resolved). No Java, no datapack, no runtime paths touched. Queued in MERGE-QUEUE. Next: captain rulings on the three escalations, then Lane 10 packaging.
+> 2026-07-14: Lane 06 Multiplayer Economy — config-defaults pass **authored** (`lane-06-economy-config`, --docs-only). §06 advanced Planning → Authored (docs). Wrote the mod | setting | recommended value | rationale table into [config.md](docs/specs/config.md) §"Multiplayer economy (Lane 06)" — the deliverable the brief named "CONFIG.md", placed in config.md to avoid a case-colliding second config file and keep Lane 10 reading one assembly-directives doc. All four §06 open questions resolved: **claims** — OPAC `maxPlayerClaims` 144 chunks/player (exact →captain), `maxPlayerClaimForceloads` 0 (Create Power Loader owns chunk-loading, config.md §Engineering), `partyOwnedClaims` true (change from upstream false), `claimBonusPerPartyMember` 100; **teams** — FTB Teams formable day-one, shared FTBQuests progression on (default), invite-only parties; **shops** — Hearthfolk villager trade open day-one with no permission node (corrects the brief's premise: v1 has no player-run stand — parked on the Farmer's Market branch, VILLAGE_MOD_IDEA §6 — so no "shop open" node exists; deferred stands gate on OPAC claim + `ShopClaim` owner); **voice** — Plasmo Voice included-not-required, Side = Both (client mod needed to hear/speak, not server-only; modlist already Both, no change); **spawn** — vanilla `spawn-protection = 0` replaced by an OPAC server claim over the market/spawn hub. OPAC defaults read from the mod's `ServerConfig.java`. Three genuinely-captain numbers escalated to NEEDS-CAPTAIN §"Lane 06 Economy Config": exact per-player claim count, spawn/hub server-claim extent (market square unbuilt), and **Plasmo Voice UDP vs the ship's Cloudflare-tunnel-only / zero-port-forward ingress** (voice smoke can't pass until resolved). No Java, no datapack, no runtime paths touched. Queued in MERGE-QUEUE. Next: captain rulings on the three escalations, then Lane 10 packaging.
 >
 > 2026-07-13: Lane 05 Structures & Loot — Sweety's Archaeology dig-table overrides **shipped** (`lane-05-sweety-override`, data-only). Closes the STRUCTURES_SPEC §9.3 keep-with-datapack call from the 2026-07-13 audit (`notes/lane-05-sweety-archaeology-audit.md`). Extracted the 4 originals from `sweety_archaeology-1.0.9b-neoforge-1.21.1.jar` (Modrinth `Lwr07rKF`/`5gCrslwf`) and wrote same-path full-replacement overrides under `datapacks/newhaven-loot-firewall-v1/data/sweety_archaeology/loot_table/archaeology/` (`abandoned_mineshaft`, `desert_post`, `ritual_site`, `spruce_house`; `"type": "minecraft:block"`, `"replace": true` per pool). Stripped every UNSAFE entry from the audit's unsafe-drop summary — 11 from mineshaft (miner_brew, raw_iron/copper/gold, raw_iron/gold_block, iron_ingot, gold_ingot, coal, glow_berries, iron_pickaxe), 9 from desert_post (emerald, diamond, gold_ingot/nugget, golden_chestplate, iron_sword, iron/golden/diamond_horse_armor), 3 from ritual_site (emerald, amethyst_shard, ancient_berries), 5 from spruce_house (raw_gold, raw_gold_block, gold_ingot/nugget, iron_ingot) — while preserving all SAFE entries at original weights (pottery sherds, discs, mod trinkets/tools/idols, decor, low-value filler; borderline `minecart`/`bucket`/`rail`/`potion`/`dune_armor_trim_smithing_template` kept per audit). No re-weighting; thin pools left as-is. `prehistoric_remains.json` already clean → no override. No Java. All JSON parse-validated. Queued in MERGE-QUEUE. Next: captain: ocean-structure spacing §9.2 numbers.
 >
@@ -84,7 +84,7 @@ Use this to hand work to agents without losing the pack's shape. Read top-down f
 | 03 Cooking & Seasons | Built (data) | captain feel pass on seasons in live world | food-effects mod (c6370fa) + §4.2/§4.3 effect-map datapack (dfbfe19) + §5.1 demand stock (d3b05e4) + §5.2 recipe gates (017b65b) + §6.5 season-mapping datapack (newhaven-seasons-v1, 2026-07-16, queued) landed; Let's Do cooking mods dep chain verified 2026-07-15 (all KEEP on Architectury) |
 | 04 Create Infrastructure | Testing | boot gate PASSED (trim co-loads, Done 17.4s, no ModLoadingException); open: live train route, createdeco:placard drop, Power Loader policy, config dump | live train-route pass + captain calls on the 4 open items (`notes/create-smoke-2026-07-12.md`) |
 | 05 Structures & Loot | Planning | ocean-structure spacing numbers (STRUCTURES_SPEC §9.2) | spacing config pass + firewall modifier lane (§10.2 resolved); §10.3 resolved (Lootr copies curated post-GLM loot); §10.5 resolved 2026-07-13 (Alex's Caves audit — firewall-clean, density §4.3 mod-default; currency-cap override shipped 2026-07-13, `lane-05-alexcaves-currency-override`); §10.6 RS netherite/debris overrides shipped 2026-07-16 (`lane-05-rs-loot-override`; diamond/emerald RS tables deferred → NEEDS-CAPTAIN) |
-| 06 Multiplayer Economy | Authored (docs) | 3 captain calls in NEEDS-CAPTAIN (claim count, spawn-hub extent, Plasmo Voice UDP) | config defaults in [config.md](config.md) §"Multiplayer economy (Lane 06)" |
+| 06 Multiplayer Economy | Authored (docs) | 3 captain calls in NEEDS-CAPTAIN (claim count, spawn-hub extent, Plasmo Voice UDP) | config defaults in [config.md](docs/specs/config.md) §"Multiplayer economy (Lane 06)" |
 | 07 Building Atmosphere | Authored (docs) | captain: 3 HOLD calls (Particle Rain beta, C&C vs Naturalist, Trash Cans dep chain) + 3 CUT confirms (Eating Animation, Wearable Lanterns, Invisible Item Frames) | keep/hold/cut table in `notes/lane-07-decor-audit.md`; modlist.md version columns filled |
 | 08 Quests Onboarding | Built (data) | FTBQuests first-load verify (captain) | item ID audit complete 2026-07-15: `create:steel_ingot` → `railways:steel_ingot` (×2 engineering.snbt), `#newhaven:chef_fish` → `#newhaven:rare_fish` (fishing.snbt); remaining IDs namespace-checked — all valid in-pack |
 | 09 Client Performance | Authored (docs) | Side column complete in modlist.md; Lane 10 can package | settings profile |
@@ -239,7 +239,7 @@ Goal: The day-one sea loop: fish, sail, dive, return with food and stories.
 
 ### Config Needed
 
-Full detail in [SEA_SPEC.md](SEA_SPEC.md). Summary:
+Full detail in [SEA_SPEC.md](docs/specs/SEA_SPEC.md). Summary:
 
 - Fish cook directly (drop fillet step); tone down Neptunium gear.
 - Biome-by-biome catch matrix: **authored in full** — SEA_SPEC §4.6 fills all 45 `WaterClass × ClimateBand` cells with junk/treasure/crate pools + crate-weight tiers; §4.7 is the fish-outlier fix list (no plains-lake pufferfish/squid, shroomas mushroom-only, saltwater/freshwater never mix). Datapack build now consumes these tables via the §11.1 injection surface.
@@ -272,7 +272,7 @@ Full detail in [SEA_SPEC.md](SEA_SPEC.md). Summary:
 ### Notes
 
 - v1 loot-datapack smoke done+boot-verified 2026-07-12: `datapacks/newhaven-fishing-v1/` overrides `aquaculture:gameplay/fishing/{fish,neptunium}` and loads on an Aquaculture-only server (`server/compose.aquaculture-smoke.yml`). Details + captain fishing test card in [notes/loot-datapack-smoke-2026-07-12.md](notes/loot-datapack-smoke-2026-07-12.md). Table path is `loot_table/` singular (MC 1.21 rename).
-- Design direction lives in [SEA_SPEC.md](SEA_SPEC.md) (five layers + generative catch matrix). This lane section is the operating summary.
+- Design direction lives in [SEA_SPEC.md](docs/specs/SEA_SPEC.md) (five layers + generative catch matrix). This lane section is the operating summary.
 - Lane workspace: [sea/](sea/) — water-mod jars + scraped item catalog (`sea/catalog/`), mirrors the cooking lane's `table/`.
 - The sea is the heart; ocean content should invite, not punish.
 - Fishing v1 direction: vanilla-feeling catch rhythm, visible anticipation if feasible, biome-correct catches, useful rare jackpot crates, and no mandatory minigame.
@@ -326,9 +326,9 @@ Goal: Cooking turns the catch into comfort — and the cook into someone the ser
 
 ### Config Needed
 
-Full detail in [TABLE_SPEC.md](TABLE_SPEC.md) (§6, §8). Summary:
+Full detail in [TABLE_SPEC.md](docs/specs/TABLE_SPEC.md) (§6, §8). Summary:
 
-- Signature-food datapack: buff-dish effect components + rare/seasonal-ingredient recipes (§4–§5); align the exotic gate with SEA_SPEC's rare cells via [RECIPE_BOOK.md](RECIPE_BOOK.md).
+- Signature-food datapack: buff-dish effect components + rare/seasonal-ingredient recipes (§4–§5); align the exotic gate with SEA_SPEC's rare cells via [RECIPE_BOOK.md](docs/specs/RECIPE_BOOK.md).
 - Serene Seasons crop severity: frost-kill (or hard pause as floor) + disable the Greenhouse Glass bypass; frost-kill datapack if no native toggle.
 - Serene Seasons season-mapping pass for Still Life biomes (cross-refs Lane 01; finalize once the biome set is stable).
 - Starting season = last day of winter at world creation (Lane 10 step — after Chunky pregen, before the whitelist).
@@ -356,10 +356,10 @@ Full detail in [TABLE_SPEC.md](TABLE_SPEC.md) (§6, §8). Summary:
 
 ### Notes
 
-- Design direction lives in [TABLE_SPEC.md](TABLE_SPEC.md) (three tiers + signature-dish effect map + demand engine + season config). This section is the operating summary.
+- Design direction lives in [TABLE_SPEC.md](docs/specs/TABLE_SPEC.md) (three tiers + signature-dish effect map + demand engine + season config). This section is the operating summary.
 - The cook is the second heart to the sea's first: the signature buff-food economy gives cooking purpose beyond hunger, and winter is what makes the cook in-demand.
 - Winter runs hard on purpose, only vision-safe because the sea is always-open food — this HARDENS the Lane 02 requirement that winter fishing stays productive. If Lane 02 can't guarantee that, soften winter to a pause.
-- Cross-lane flags: Lane 02 — [RECIPE_BOOK.md](RECIPE_BOOK.md) is the shared recipe contract between the catch matrix, farming gates, and final dish book; Lane 06 — Hearthfolk stands are how the cook advertises demand; Lane 08 — seasonal quest arc + Harvest Feast; Lane 10 — set starting season after Chunky pregen, before the whitelist. Flags, not edits (world isn't built; Lane 01 still hunting the seed).
+- Cross-lane flags: Lane 02 — [RECIPE_BOOK.md](docs/specs/RECIPE_BOOK.md) is the shared recipe contract between the catch matrix, farming gates, and final dish book; Lane 06 — Hearthfolk stands are how the cook advertises demand; Lane 08 — seasonal quest arc + Harvest Feast; Lane 10 — set starting season after Chunky pregen, before the whitelist. Flags, not edits (world isn't built; Lane 01 still hunting the seed).
 - Let's Do: Hearth & Timber is decor, not food — tracked under Lane 07 Building Atmosphere, dropped from this lane's scope.
 
 ## 04 Create Infrastructure
@@ -459,7 +459,7 @@ Status: Built (spacing datapack — flyaround-adjust §9.1 pending captain)
 
 Goal: Settlements are landmarks you find, not clutter you wade through.
 
-Spec: [STRUCTURES_SPEC.md](STRUCTURES_SPEC.md) — the three-tier spacing model (§4) and
+Spec: [STRUCTURES_SPEC.md](docs/specs/STRUCTURES_SPEC.md) — the three-tier spacing model (§4) and
 the loot-pressure contract Lane 05 owns (§5). This section is the operating summary;
 the spec holds the decisions and escalations.
 
@@ -528,7 +528,7 @@ Status: Authored (docs)
 
 Goal: Neighbors, not rivals. Systems carry the server so no one has to be mayor.
 
-Config defaults authored 2026-07-14 in [config.md](config.md) §"Multiplayer economy (Lane 06)"
+Config defaults authored 2026-07-14 in [config.md](docs/specs/config.md) §"Multiplayer economy (Lane 06)"
 — a mod | setting | value | rationale table covering claims, teams, shops, voice, and
 spawn protection, ready to hand to Lane 10 (packaging). Three numbers escalated to
 [NEEDS-CAPTAIN.md](NEEDS-CAPTAIN.md) §"Lane 06 Economy Config": exact per-player claim
@@ -541,7 +541,7 @@ Next milestone: captain rulings on the three escalations, then packaging.
 |------|-------|-------|
 | FTB Teams | Planned | teams and shared quest progress |
 | Open Parties and Claims | Planned | land claiming |
-| Player shops | Planned | Hearthfolk player-run stands (VILLAGE_MOD_IDEA.md, v2) |
+| Player shops | Planned | Hearthfolk player-run stands (docs/specs/HEARTHFOLK_SPEC.md, v2) |
 | Plasmo Voice | Planned | proximity voice |
 | Lootr | Planned | per-player loot |
 | Spawn protection | Planned | protect shared hub |
@@ -549,7 +549,7 @@ Next milestone: captain rulings on the three escalations, then packaging.
 
 ### Questions
 
-Resolved in [config.md](config.md) §"Multiplayer economy (Lane 06)" (numbers marked
+Resolved in [config.md](docs/specs/config.md) §"Multiplayer economy (Lane 06)" (numbers marked
 →captain go to [NEEDS-CAPTAIN.md](NEEDS-CAPTAIN.md)):
 
 - ~~What are the default claim limits?~~ → OPAC `maxPlayerClaims` 144 chunks/player (exact →captain), `maxPlayerClaimForceloads` 0, `partyOwnedClaims` true.
@@ -569,7 +569,7 @@ Resolved in [config.md](config.md) §"Multiplayer economy (Lane 06)" (numbers ma
 
 ### Config Needed
 
-Authored in [config.md](config.md) §"Multiplayer economy (Lane 06)":
+Authored in [config.md](docs/specs/config.md) §"Multiplayer economy (Lane 06)":
 
 - Claims defaults — OPAC `maxPlayerClaims` / `maxPlayerClaimForceloads` / `partyOwnedClaims` / server claim over hub.
 - Teams behavior — FTB Teams day-one, shared quest progress, invite-only.
@@ -827,7 +827,7 @@ Goal: The server does the heavy lifting; clients render and enjoy.
 
 ### Changelog
 
-> 2026-07-16: Lane 09 settings profile authored (`lane-09-client-settings-profile`, --docs-only). Wrote [CLIENT_SETTINGS.md](CLIENT_SETTINGS.md) at repo root — the recommended client settings the pack ships alongside INSTALL.md: minimum specs (GTX 1070-class, 8 GB RAM, Java 21), the required client mod list (sourced from `modlist.md` Side = Client rows), recommended render settings (6–8 render / 5–6 sim / shaders off), Distant Horizons guidance (in baseline, provisional pending the live LOD/ocean gate), optional extras (shader pack default off + atmosphere mods pending a modest-client pass), a first-join checklist, and known caveats (DH over open ocean, 1070 FPS near Create/harbors). Filled the INSTALL.md §8 "client profile" gate with a pointer to the new doc. No modlist Side changes, no DH keep/cut call — provisional posture recorded as written. This closes the last open §09 item before Lane 10 client-pack assembly.
+> 2026-07-16: Lane 09 settings profile authored (`lane-09-client-settings-profile`, --docs-only). Wrote [CLIENT_SETTINGS.md](docs/specs/CLIENT_SETTINGS.md) at repo root — the recommended client settings the pack ships alongside INSTALL.md: minimum specs (GTX 1070-class, 8 GB RAM, Java 21), the required client mod list (sourced from `modlist.md` Side = Client rows), recommended render settings (6–8 render / 5–6 sim / shaders off), Distant Horizons guidance (in baseline, provisional pending the live LOD/ocean gate), optional extras (shader pack default off + atmosphere mods pending a modest-client pass), a first-join checklist, and known caveats (DH over open ocean, 1070 FPS near Create/harbors). Filled the INSTALL.md §8 "client profile" gate with a pointer to the new doc. No modlist Side changes, no DH keep/cut call — provisional posture recorded as written. This closes the last open §09 item before Lane 10 client-pack assembly.
 > 2026-07-14: Lane 09 annotation pass complete. Every row in `modlist.md` now carries an explicit Side value. Totals: **Both = 67, Client = 16, Server = 7** (no Client-Optional rows — all atmosphere mods meet the required-install bar for the pack experience). Surprises: Hearthfolk, Tempo, SleepAtDusk, and FoodEffects are all **server-only** (source code confirms no client events registered); GoodDog is **both** (items need client-side registration). Required client mods (must be in the client pack): Sodium, Iris, ImmediatelyFast, Entity Culling, JEI, AppleSkin, Jade, Xaero's Minimap, Xaero's World Map, ModelFix, AmbientSounds, Sound Physics Remastered, Cool Rain, and all Visual & Animation atmosphere mods. Optional client mods: shader pack (default off). No Night Skip is **server-only** (consistent with the provisional side matrix). The Cross-Lane Contract in `LANES.md` ("Every retained mod needs an explicit side before packaging") is now satisfied — Lane 10 can proceed to packaging using the Side column in `modlist.md` as its input manifest.
 
 ### Scope
@@ -1086,7 +1086,7 @@ Concrete per-decision tests live in the notes/survival/ briefs; pack-level pass:
 
 ### Notes
 
-- Working spec: [SURVIVAL_SPEC.md](SURVIVAL_SPEC.md).
+- Working spec: [SURVIVAL_SPEC.md](docs/specs/SURVIVAL_SPEC.md).
 - This lane is a pressure valve for harder ideas. Default to cut/defer if an idea fights the cozy ocean-to-plate core.
 - Cross-lane flags: Lane 03 for food/healing value; Lane 04/Config for travel hierarchy; Lane 05 for PvE structure danger and loot; Lane 08 for optional survival onboarding; Lane 10 for server/client compatibility.
 

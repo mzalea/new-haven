@@ -8,7 +8,7 @@
 > 2026-07-07: Lane 09 split spike — clarified the GTX 1070-class baseline profile and the Distant Horizons/shader posture Lane 10 should package against.
 > 2026-07-07: Added Lane 04 Create launch-trim directives: admin-gate Power Loader, boot-test the unofficial Steam 'n' Rails port, and defer Navigator/Central Kitchen until live smoke proves need.
 
-Assembly-time directives — *how* the pack is tuned, separate from the mod index ([modlist.md](modlist.md)) and the design intent ([vision.md](vision.md)). Versions and URLs still get confirmed at packwiz time.
+Assembly-time directives — *how* the pack is tuned, separate from the mod index ([modlist.md](../../modlist.md)) and the design intent ([vision.md](vision.md)). Versions and URLs still get confirmed at packwiz time.
 
 ## World generation
 
@@ -37,7 +37,7 @@ How:
 
 **Starting target:** villages default ~34 spacing / 8 separation → bump settlements to **~48–64 spacing**. Playtest: fly ~3–5k blocks, count settlements, adjust.
 
-Side benefits: fewer structures = less free loot flooding the player-stand economy ([Hearthfolk](VILLAGE_MOD_IDEA.md); Lootr keeps what remains per-player and fair); rarer settlements + big terrain + large oceans = long pristine coastlines to claim via Open Parties and Claims.
+Side benefits: fewer structures = less free loot flooding the player-stand economy ([Hearthfolk](HEARTHFOLK_SPEC.md); Lootr keeps what remains per-player and fair); rarer settlements + big terrain + large oceans = long pristine coastlines to claim via Open Parties and Claims.
 
 ## Biomes & seasons
 
@@ -113,7 +113,7 @@ Dissolve the "Mayor" role into systems so the server doesn't depend on one organ
 - **Seasonal rituals → repeatable, season-scoped FTB Quests** with shared-chest delivery and automatic rewards. The quest book runs the calendar; no one has to host an event.
 - **Season-change announcements** → a small datapack reading the Serene Seasons season broadcasts the prompt and opens the quest (verify Serene Seasons exposes the season to commands/scoreboard). Optionally a Discord bridge or Orchard cron + RCON.
 - **Onboarding built once** → a spawn hub: welcome signs, public waystone + rail station, starter shop, and an FTB Quests/Patchouli intro chapter. Lootr keeps latecomer loot fair.
-- **Standing gathering** → a permanent market square (Hearthfolk player stands, [VILLAGE_MOD_IDEA.md](VILLAGE_MOD_IDEA.md)) + always-available server quests; no host needed.
+- **Standing gathering** → a permanent market square (Hearthfolk player stands, [HEARTHFOLK_SPEC.md](HEARTHFOLK_SPEC.md)) + always-available server quests; no host needed.
 
 For a 5–8 person core, the self-running seasonal quests + the build-once spawn hub carry the load; the announcement layer is optional. Automation covers the recurring chores — it doesn't replace the one-time setup, which the core does together before launch.
 
@@ -121,10 +121,10 @@ For a 5–8 person core, the self-running seasonal quests + the build-once spawn
 
 The social-layer config: land claims, teams, player shops, proximity voice, and
 spawn protection. Goal is **neighbors, not rivals** — systems carry the server so
-no one has to be mayor ([workstreams.md §06](workstreams.md); [vision.md](vision.md)).
-Mods and sides confirmed against [modlist.md](modlist.md): FTB Teams (Both), Open
+no one has to be mayor ([workstreams.md §06](../../workstreams.md); [vision.md](vision.md)).
+Mods and sides confirmed against [modlist.md](../../modlist.md): FTB Teams (Both), Open
 Parties and Claims (Both), Hearthfolk (Server; the shop layer — no third-party
-economy mod, [VILLAGE_MOD_IDEA.md](VILLAGE_MOD_IDEA.md)), Plasmo Voice (Both),
+economy mod, [HEARTHFOLK_SPEC.md](HEARTHFOLK_SPEC.md)), Plasmo Voice (Both),
 Lootr (Both). OPAC default values below were read from the mod's
 `ServerConfig.java` (`maxPlayerClaims = 500`, `maxPlayerClaimForceloads = 10`,
 `partyOwnedClaims = false`, `claimBonusPerPartyMember = 100` are the upstream
@@ -144,7 +144,7 @@ defaults we are changing away from).
 | FTB Teams | team creation | **Open day-one** (no permission node denied) | Co-op from the first session; `command.ftbteams.party.create/join/invite/leave` stay granted. No progression gate. |
 | FTB Teams | shared quest progression | **On** (default) | Play-together pack: FTBQuests progression is shared within an FTB party. Solo-in-team progression is not supported by FTB by default — accepted, not worth a Java workaround for a co-op server. |
 | FTB Teams | party type | **Invite-only** (default) | Prevents accidental joins; "allies" cover trusted non-members without a full invite. |
-| Hearthfolk | shop access (v1) | **Open day-one, no permission node** | v1 trade is *talking to the villager* backed by village stores — there is no player-run stand yet (parked on the Farmer's Market branch, [VILLAGE_MOD_IDEA.md](VILLAGE_MOD_IDEA.md) §6). No FTB Teams / OPAC node gates villager trade. This corrects the brief's premise that a "shop open" permission node is needed at launch — it isn't. |
+| Hearthfolk | shop access (v1) | **Open day-one, no permission node** | v1 trade is *talking to the villager* backed by village stores — there is no player-run stand yet (parked on the Farmer's Market branch, [HEARTHFOLK_SPEC.md](HEARTHFOLK_SPEC.md) §6). No FTB Teams / OPAC node gates villager trade. This corrects the brief's premise that a "shop open" permission node is needed at launch — it isn't. |
 | Hearthfolk | player-run stand access (**deferred**) | OPAC claim membership + Hearthfolk `ShopClaim` owner | When the Farmer's Market branch lands: the stand block-entity is theft-proof by design; who may place/break a stand follows the OPAC claim the chunk sits in; the `ShopClaim` records the owner. Still no separate shop-permission node — access is claim-based + owner-based. |
 | Plasmo Voice | `modlist.md` Side | **Both** (bundle client-side; no change — already Both) | Proximity voice needs a **client** mod to hear/speak; it is **not** server-side-only. Ship it in the client pack. A client that opts out degrades gracefully to silent — the server still runs. |
 | Plasmo Voice | required vs optional | **Included, not required** | On by default as a convenience; not a gate on playing. |

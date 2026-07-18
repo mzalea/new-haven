@@ -2,7 +2,7 @@
 
 Supersedes the role sequencing and most §8 questions in
 `notes/hearthfolk-roles.md`; companion to `notes/hearthfolk-rulings-2026-07-10.md`.
-VILLAGE_MOD_IDEA.md §5 propagation pending (docs pass).
+docs/specs/HEARTHFOLK_SPEC.md §5 propagation pending (docs pass).
 
 ## Principle 1 — the village is the modpack's showroom
 

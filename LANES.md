@@ -31,7 +31,7 @@ READMEs so agents know which file owns which decision.
 | 03 Cooking & Seasons | `workstreams.md` §03 | `TABLE_SPEC.md` | `table/` | `modlist.md`, datapack/KubeJS layer | 01, 02, 06, 08, 10, 11 |
 | 04 Create Infrastructure | `workstreams.md` §04 | none yet | `create/` (branch `lane-04-create`) | `modlist.md`, `config.md` | 06, 07, 09, 10, 11 |
 | 05 Structures & Loot | `workstreams.md` §05 | `STRUCTURES_SPEC.md` | none yet | `modlist.md`, structure/loot configs | 01, 02, 06, 08, 11 |
-| 06 Multiplayer Economy | `workstreams.md` §06 | `VILLAGE_MOD_IDEA.md`, Hearthfolk code | `hearthfolk/` | `modlist.md`, server config, Hearthfolk mod | 03, 05, 08, 10 |
+| 06 Multiplayer Economy | `workstreams.md` §06 | `docs/specs/HEARTHFOLK_SPEC.md`, Hearthfolk code | `hearthfolk/` | `modlist.md`, server config, Hearthfolk mod | 03, 05, 08, 10 |
 | 07 Building Atmosphere | `workstreams.md` §07 | none yet | none yet | `modlist.md`, client/server split | 09, 10 |
 | 08 Quests Onboarding | `workstreams.md` §08 | `quests.md` | none yet | FTB Quests files | 02, 03, 05, 06, 10, 11 |
 | 09 Client Performance | `workstreams.md` §09 | `config.md` §Performance baseline | none yet | `modlist.md`, client profile | 07, 10 |
@@ -42,7 +42,7 @@ READMEs so agents know which file owns which decision.
 
 | Contract | Owner | Consumers | Rule |
 |----------|-------|-----------|------|
-| Recipe book | 02 + 03 | 04, 05, 06, 08, 09, 11 | [RECIPE_BOOK.md](RECIPE_BOOK.md) gathers fish, farming, vineyards, staple meals, signature dishes, and integration rules. |
+| Recipe book | 02 + 03 | 04, 05, 06, 08, 09, 11 | [RECIPE_BOOK.md](docs/specs/RECIPE_BOOK.md) gathers fish, farming, vineyards, staple meals, signature dishes, and integration rules. |
 | Winter fairness | 03 | 02, 11 | Harsh winter is only fair if fishing remains productive and survival pressure stays gentle. |
 | Day-length pacing | 11 + 03 | 02, 04, 08, 10 | Lane 11 owns workday/night feel; Lane 03 protects Serene Seasons compatibility. |
 | Travel hierarchy | 04 + 10 | 02, 11 | Ships and rail are preferred long-distance travel; gliders/elytra are situational, not replacements. |

@@ -1,6 +1,6 @@
 # Hearthfolk — behavior detail pass (2026-07-10)
 
-Fleshes out the locked roster (VILLAGE_MOD_IDEA.md §4–§5, roster ruling
+Fleshes out the locked roster (docs/specs/HEARTHFOLK_SPEC.md §4–§5, roster ruling
 `notes/hearthfolk-roster-2026-07-10.md`) one level deeper: full-day
 choreography, the generic job-site beat as a buildable data spec, per-role
 behavior sheets with exact particle/sound/held-item IDs, and first-draft

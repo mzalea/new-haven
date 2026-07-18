@@ -30,8 +30,8 @@
 > 2026-07-10: Lane 01 cleanup — retired the old Tectonic/Terralith/Terratonic launch guidance from active docs; current worldgen path is Still Life + Lithosphere with `zz_new_haven_still_life_tuning` as the only seed-hunt tuning overlay.
 > 2026-07-08: Added VillageEconomyTest.java — four named unit tests (plus negativeFoodSoldIsIgnored) verifying withTrade() guards: normal trade, oversell clamp, negative pay ignore, zero-trade identity, negative food-sold ignore. All 28 tests green.
 > 2026-07-07: Hearthfolk — fired the overnight Farmer brief on `feat/hearthfolk-farmer`: implemented buy-offers (§3.4/§4.1.1), the WORK deposit beat (FarmPlan-driven, hibernation-gated, §4.1.2), and §4.1 acceptance automation (farmer death / cure round-trip / wake reconcile). Smoke 21/21, 38 JUnit, GameTests compile-clean. Remaining Farmer work: visual theater (real-client pass) and the live on-wake reconcile trigger, both blocked on the unbuilt §3.5 environment survey — see hearthfolk/STATUS.md.
-> 2026-07-06: Hearthfolk — promoted a treasury-funded Farmer buy list (wheat/carrots/potatoes/beetroot) into v1 as the early-game emerald faucet (VILLAGE_MOD_IDEA.md §3.4/§4.1.1); buy volume capped by treasury, bought goods become resellable store stock.
-> 2026-07-06: Hearthfolk pivot — v1 trades happen on the villager (vanilla trading screen backed by village stores, remaining-uses = stock); the shop-stand block and all claim/placement rules parked on the deferred Farmer's Market branch (VILLAGE_MOD_IDEA.md §3.3/§3.4/§6). v1 is now fully server-side.
+> 2026-07-06: Hearthfolk — promoted a treasury-funded Farmer buy list (wheat/carrots/potatoes/beetroot) into v1 as the early-game emerald faucet (docs/specs/HEARTHFOLK_SPEC.md §3.4/§4.1.1); buy volume capped by treasury, bought goods become resellable store stock.
+> 2026-07-06: Hearthfolk pivot — v1 trades happen on the villager (vanilla trading screen backed by village stores, remaining-uses = stock); the shop-stand block and all claim/placement rules parked on the deferred Farmer's Market branch (docs/specs/HEARTHFOLK_SPEC.md §3.3/§3.4/§6). v1 is now fully server-side.
 > 2026-07-06: Added Good Dog vision-depth spike to DOG_MOD_SPEC.md: Doggy-Talents reference player, named-dog identity preservation, useful working-dog jobs, and New Haven-bounded talent fantasy.
 > 2026-07-07: Lane 04 Create compatibility spike added a keep/defer risk matrix, Create-addon evidence notes, and launch smoke/config escalations to `workstreams.md` and `config.md`.
 > 2026-07-06: Added Phase 2 seed review (`scripts/phase2-filter.py`): vision-derived hard gates over live keepers (harbor/deep/border/islands/warm-water/spawn-climate/variety; cold water advisory due to top-10 truncation) writing machine-owned `live/seed-reviews.json`, P2 chips + AI rating blocks + `/api/reviews` in the gallery, and an AI batch-review manifest/ingest loop. See REVIEW-PIPELINE.md §Phase 2.
@@ -70,14 +70,16 @@ New Haven is a cozy ocean-to-plate Minecraft pack: fish the seas, explore the de
 For any non-trivial task, read these first:
 
 1. `README.md` — quick repo map
-2. `vision.md` — north star and tiebreakers
+2. `docs/specs/vision.md` — north star and tiebreakers
 3. `workstreams.md` — active launch lanes and status board
 4. `LANES.md` — lane/container map for overlapping agent work
 5. `modlist.md` — current planning index, not a lock file
-6. `config.md` — tuning directives
-7. `quests.md` — quest and onboarding shape
+6. `docs/specs/config.md` — tuning directives
+7. `docs/specs/quests.md` — quest and onboarding shape
 
-Use `ports.md` when a task touches porting or deferred mods.
+Specs live in `docs/specs/` (SEA/TABLE/SURVIVAL/STRUCTURES, HEARTHFOLK,
+DOG_MOD, CLIENT_SETTINGS, RECIPE_BOOK). Use `docs/specs/ports.md` when a task
+touches porting or deferred mods.
 
 ## Working Mode
 

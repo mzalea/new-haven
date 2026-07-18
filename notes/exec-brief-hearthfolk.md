@@ -1,6 +1,6 @@
 # Hearthfolk — executive brief (2026-07-09)
 
-Sources: VILLAGE_MOD_IDEA.md (spec v2) · hearthfolk/STATUS.md · hearthfolk/NEEDS-EYES.md ·
+Sources: docs/specs/HEARTHFOLK_SPEC.md (spec v2) · hearthfolk/STATUS.md · hearthfolk/NEEDS-EYES.md ·
 notes/hearthfolk-roles.md · MERGE-QUEUE.md · workstreams.md §06.
 
 ## What it is

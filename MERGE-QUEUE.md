@@ -1248,7 +1248,7 @@ it outranks dispatching new spike lanes.
 
 ### feat/hearthfolk-jobsite-beat — landed b498941 (2026-07-10)
 - Delivers: 48h launch / village living — the generic job-site ambient beat
-  (VILLAGE_MOD_IDEA.md §5.7) makes every professioned villager without a
+  (docs/specs/HEARTHFOLK_SPEC.md §5.7) makes every professioned villager without a
   working role visibly work (commute → swing → data-row particle/sound → held
   item → dusk MEET), plus Nitwit at-leisure (waterside/work-watch/loiter
   predicate chain) and the environment-contract degraded cases. No economy in
@@ -1279,7 +1279,7 @@ it outranks dispatching new spike lanes.
 - Status: landed bf5e8c2
 
 ### feat/hearthfolk-roster-docs — landed ea6ff1b (2026-07-10)
-- Delivers: roster-ruling propagation — VILLAGE_MOD_IDEA.md §5 rebuilt as the
+- Delivers: roster-ruling propagation — docs/specs/HEARTHFOLK_SPEC.md §5 rebuilt as the
   locked two-tier roster with fleshed-out behaviors (Butcher/Shepherd/
   Herbalist/Tinker/Cartographer/Millwright + ambient tier + build order),
   Forester→Lumberjack rename, cut-list updates, data-driven stock tables

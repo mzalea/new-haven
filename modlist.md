@@ -54,7 +54,7 @@ Ocean threats should be opt-in or situational: storms, depth, monuments, caves, 
 
 ### World Generation
 
-Base terrain and biomes. Rugged, realistic, ocean-forward — variety comes from terrain shape and coherent placement, not from stacking biome mods. See [vision.md](vision.md) for intent.
+Base terrain and biomes. Rugged, realistic, ocean-forward — variety comes from terrain shape and coherent placement, not from stacking biome mods. See [vision.md](docs/specs/vision.md) for intent.
 
 **Shipping core:**
 | Mod / Datapack | Version | Side | Notes |
@@ -83,7 +83,7 @@ Base terrain and biomes. Rugged, realistic, ocean-forward — variety comes from
 
 ### Structures
 
-Settlement density is tuned down so towns read as landmarks, not clutter — see [config.md](config.md).
+Settlement density is tuned down so towns read as landmarks, not clutter — see [config.md](docs/specs/config.md).
 
 **YUNG's Suite** (all require YUNG's API):
 | Mod | Version | Side | Notes |
@@ -232,11 +232,11 @@ Settlement density is tuned down so towns read as landmarks, not clutter — see
 
 ### Performance baseline
 
-Target floor **GTX 1070 · Skylake quad-core · 16 GB RAM** — CPU-bound, so the server does the heavy lifting (Chunky pre-gen + Distant Horizons server-side LODs; clients just render). Full client + server directives in [config.md](config.md).
+Target floor **GTX 1070 · Skylake quad-core · 16 GB RAM** — CPU-bound, so the server does the heavy lifting (Chunky pre-gen + Distant Horizons server-side LODs; clients just render). Full client + server directives in [config.md](docs/specs/config.md).
 
 ### Engineering
 
-Create as **cozy settlement infrastructure** — mills, kitchens, trains, harbor cranes, decor — not an energy grid or tech grind. See [vision.md](vision.md). All addons must target **Create 6.x** (the 5→6 update broke the addon API), not just 1.21.1 — confirm per addon at assembly.
+Create as **cozy settlement infrastructure** — mills, kitchens, trains, harbor cranes, decor — not an energy grid or tech grind. See [vision.md](docs/specs/vision.md). All addons must target **Create 6.x** (the 5→6 update broke the addon API), not just 1.21.1 — confirm per addon at assembly.
 
 **Core:**
 | Mod | Version | Side | Notes |
@@ -261,14 +261,14 @@ Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: D
 
 > **Do not add — off-vibe + heaviest sim cost:** Crafts & Additions, New Age, Diesel Generators, The Factory Must Grow (energy/oil/tech grind); Big Cannons (combat); Aeronautics, Jetpack (off-traversal, heavy); Enchantment Industry (XP grind — Easy Magic covers re-rolls).
 
-**Config:** generator-output nudge so small mills suffice — see [config.md](config.md).
+**Config:** generator-output nudge so small mills suffice — see [config.md](docs/specs/config.md).
 
 ### Multiplayer
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
 | FTB Teams | latest | Both | Team formation and shared quest progress |
 | Open Parties and Claims | latest | Both | Land claiming; integrates with Xaero's map |
-| Hearthfolk | custom — in development | Server | Server-driven villager economy + player-run shop stands; the pack's player-to-player trade layer (no third-party shop mod). Spec: [VILLAGE_MOD_IDEA.md](VILLAGE_MOD_IDEA.md); code in `hearthfolk/`. |
+| Hearthfolk | custom — in development | Server | Server-driven villager economy + player-run shop stands; the pack's player-to-player trade layer (no third-party shop mod). Spec: [docs/specs/HEARTHFOLK_SPEC.md](docs/specs/HEARTHFOLK_SPEC.md); code in `hearthfolk/`. |
 
 ### Quests
 | Mod | Version | Side | Notes |
