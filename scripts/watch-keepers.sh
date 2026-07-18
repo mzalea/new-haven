@@ -6,7 +6,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-RESULTS_DIR="${RESULTS_DIR:-seed-test/still-life-scan-results}"
+RESULTS_DIR="${RESULTS_DIR:-.run/seed-test/still-life-scan-results}"
 mkdir -p "$RESULTS_DIR"
 echo "[keepers] watching ${RESULTS_DIR} (KEEPER_MIN=${KEEPER_MIN:-55})"
 

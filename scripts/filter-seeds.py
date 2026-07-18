@@ -2,7 +2,7 @@
 """Rank scanned seeds: hard-filter, then soft-score the survivors.
 
 Reads scanner JSON files and prints a ranked Phase 1 geography table.
-Set RESULTS_DIR for Still Life runs, e.g. seed-test/still-life-scan-results.
+Set RESULTS_DIR for Still Life runs, e.g. .run/seed-test/still-life-scan-results.
 """
 
 import glob

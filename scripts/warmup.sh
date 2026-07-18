@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Warmup — the ONE online step. Downloads the worldgen mod stack + NeoForge install
-# + the terratonic datapack once, into seed-test/cache/. After this, seed-cycler.sh
+# + the terratonic datapack once, into .run/seed-test/cache/. After this, seed-cycler.sh
 # provisions every slot from the cache and runs fully offline.
 #
 # Re-run only when the modlist changes (edit MODRINTH_PROJECTS in archive/compose.seed-test.yml
-# and here in lockstep, then: rm -rf seed-test/cache && bash scripts/warmup.sh).
+# and here in lockstep, then: rm -rf .run/seed-test/cache && bash scripts/warmup.sh).
 #
 # Usage:  bash scripts/warmup.sh
 set -euo pipefail
@@ -13,9 +13,9 @@ cd "$(dirname "$0")/.."
 
 DOCKER="sudo docker"
 COMPOSE_FILE="archive/compose.seed-test.yml"
-CACHE="seed-test/cache"
+CACHE=".run/seed-test/cache"
 WARM_SLOT=0
-WARM_DIR="seed-test/slot${WARM_SLOT}"
+WARM_DIR=".run/seed-test/slot${WARM_SLOT}"
 TIMEOUT="${WARMUP_TIMEOUT:-900}"
 
 MODRINTH_PROJECTS='tectonic

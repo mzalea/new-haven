@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a manifest of climate-band shares for the 424015194276 climate sweep.
 
-Reads every seed-test/climate-424/*.json scan and writes climate-424/manifest.json
+Reads every .run/seed-test/climate-424/*.json scan and writes climate-424/manifest.json
 next to the rendered PNGs, so the gallery page can show real temperature-band
 breakdowns per option without hardcoding numbers.
 """
@@ -9,7 +9,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-SRC = Path("seed-test/climate-424")
+SRC = Path(".run/seed-test/climate-424")
 OUT = Path("archive/preview-shots/worldgen-phase-1/finalists/climate-424")
 
 BANDS = [

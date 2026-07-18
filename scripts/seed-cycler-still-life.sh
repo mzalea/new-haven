@@ -10,9 +10,9 @@ SLOT_BASE="${SLOT_BASE:-0}"   # first slot number: concurrent invocations use di
 SCAN_TIMEOUT="${SCAN_TIMEOUT:-180}"
 DOCKER="sudo docker"
 COMPOSE_FILE="archive/compose.still-life-seed-test.yml"
-CACHE="seed-test/still-life-cache"
+CACHE=".run/seed-test/still-life-cache"
 OVERLAY="${OVERLAY:-server/datapacks/zz_new_haven_still_life_tuning}"
-RESULTS="${RESULTS:-seed-test/still-life-scan-results}"
+RESULTS="${RESULTS:-.run/seed-test/still-life-scan-results}"
 
 [ -f "${CACHE}/.warmed" ] || { echo "No cache at ${CACHE} - run 'bash scripts/warmup-still-life.sh' first." >&2; exit 1; }
 [ -d "$OVERLAY" ] || { echo "Overlay not found: ${OVERLAY}" >&2; exit 1; }
@@ -30,7 +30,7 @@ compose() {
 
 provision_slot() {
   local slot="$1"
-  local dir="seed-test/still-life-slot${slot}"
+  local dir=".run/seed-test/still-life-slot${slot}"
   [ -f "${dir}/.provisioned" ] && return 0
   echo "[slot ${slot}] provisioning Still Life cache"
   rm -rf "$dir"
@@ -46,7 +46,7 @@ provision_slot() {
 run_seed() {
   local slot="$1" seed="$2"
   local container="new-haven-still-life-seed-slot${slot}"
-  local dir="seed-test/still-life-slot${slot}"
+  local dir=".run/seed-test/still-life-slot${slot}"
 
   echo "[slot ${slot}] seed ${seed}: starting"
   SEED="$seed" compose "$slot" down >/dev/null 2>&1 || true

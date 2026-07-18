@@ -182,12 +182,12 @@ services:
       # Custom mods — all six locally-built jars, incl. the newhaven-trees DT
       # treepack (not yet in ../compose.yml — pending DT feel-pass; beta is
       # where that pass happens). Build first: ../../scripts/build-custom-mods.sh
-      - ../../gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
-      - ../../hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
-      - ../../tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
-      - ../../foodeffects/build/libs/foodeffects-0.1.0.jar:/data/mods/foodeffects.jar:ro
-      - ../../sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
-      - ../../newhaven-trees/build/libs/newhaven-trees-1.0.0.jar:/data/mods/newhaven-trees.jar:ro
+      - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
+      - ../../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
+      - ../../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
+      - ../../mods/foodeffects/build/libs/foodeffects-0.1.0.jar:/data/mods/foodeffects.jar:ro
+      - ../../mods/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
+      - ../../mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar:/data/mods/newhaven-trees.jar:ro
       # Version-locked worldgen datapacks (see ../compose.yml note — itzg
       # datapack: entries drift versions; these zips are pinned).
       - "../worldgen-datapacks/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"

@@ -23,7 +23,7 @@ SCAN_RADIUS="${SCAN_RADIUS:-20000}"
 SCAN_SHAPE="${SCAN_SHAPE:-square}"
 MAX_QUEUE="${MAX_QUEUE:-500}"
 KEEPER_MIN="${KEEPER_MIN:-88}"   # border-scale scoring: pass median ~83, so 88 renders standouts only
-RESULTS="${RESULTS:-seed-test/hunt-2026-07-05-40k}"
+RESULTS="${RESULTS:-.run/seed-test/hunt-2026-07-05-40k}"
 SEEDS="${SEEDS:-scripts/seeds-hunt.txt}"
 LIVE_DIR="${LIVE_DIR:-archive/preview-shots/worldgen-phase-1/live}"
 PORT="${PORT:-8109}"
@@ -54,17 +54,17 @@ cmd_start() {
   RESULTS="$RESULTS" SCAN_RADIUS="$SCAN_RADIUS" SCAN_SHAPE="$SCAN_SHAPE" \
     MAX_QUEUE="$MAX_QUEUE" LIVE_DIR="$LIVE_DIR" \
     nohup bash scripts/seed-cycler-warm-parallel.sh "$SEEDS" "$SLOTS" \
-    > seed-test/warm-parallel.log 2>&1 &
-  echo "[hunt]   scanner        pid $! -> seed-test/warm-parallel.log"
+    > .run/seed-test/warm-parallel.log 2>&1 &
+  echo "[hunt]   scanner        pid $! -> .run/seed-test/warm-parallel.log"
 
   RESULTS_DIR="$RESULTS" KEEPER_MIN="$KEEPER_MIN" LIVE_DIR="$LIVE_DIR" \
     nohup bash scripts/watch-keepers.sh \
-    > seed-test/watch-keepers.log 2>&1 &
-  echo "[hunt]   keeper-watcher pid $! -> seed-test/watch-keepers.log"
+    > .run/seed-test/watch-keepers.log 2>&1 &
+  echo "[hunt]   keeper-watcher pid $! -> .run/seed-test/watch-keepers.log"
 
   nohup python3 scripts/gallery-server.py --dir "$LIVE_DIR" --port "$PORT" \
-    > seed-test/gallery.log 2>&1 &
-  echo "[hunt]   gallery        pid $! -> seed-test/gallery.log"
+    > .run/seed-test/gallery.log 2>&1 &
+  echo "[hunt]   gallery        pid $! -> .run/seed-test/gallery.log"
 
   echo "[hunt] up. review at http://localhost:${PORT}/"
 }

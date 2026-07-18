@@ -44,7 +44,7 @@ cp -a "$overlay" "$dest/zz_new_haven_still_life_tuning"
 
 # 3. The 7 gameplay datapacks
 count=0
-for p in "$repo_root"/datapacks/newhaven-*-v1; do
+for p in "$repo_root"/pack/datapacks/newhaven-*-v1; do
   name="$(basename "$p")"
   rm -rf "${dest:?}/$name"
   cp -a "$p" "$dest/"

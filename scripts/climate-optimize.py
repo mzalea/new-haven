@@ -11,7 +11,7 @@ density function raises mountains without moving any coastline.
 Each generation writes N per-slot overlay copies, runs N centered scans in
 parallel Docker slots, scores them, and climbs from the generation's best.
 The repo overlay under server/datapacks/ is never written — each slot gets
-its own copy under seed-test/opt-overlays/ — so nothing needs restoring on
+its own copy under .run/seed-test/opt-overlays/ — so nothing needs restoring on
 exit. State + a leaderboard persist so the loop can be stopped and resumed
 (e.g. as a systemd --user unit).
 
@@ -39,8 +39,8 @@ SRC_OVERLAY = REPO / "server/datapacks/zz_new_haven_still_life_tuning"
 # Consumers of the DF: mountains_shape, topography_mountains, coastal_cliffs,
 # mesas, swamp_placement, and the erosion biome parameter.
 OROG_STOCK = REPO / "scripts/orogeny-stock.json"
-RESULTS = REPO / "seed-test/climate-424"
-SLOT_OVERLAYS = REPO / "seed-test/opt-overlays"
+RESULTS = REPO / ".run/seed-test/climate-424"
+SLOT_OVERLAYS = REPO / ".run/seed-test/opt-overlays"
 OUT = REPO / "archive/preview-shots/worldgen-phase-1/finalists/climate-424"
 MARKERS = OUT / "markers-424.json"
 STATE = OUT / "opt-state.json"
@@ -137,7 +137,7 @@ def run_scan(slot, overlay):
     results = RESULTS / f"slot{slot}"
     results.mkdir(parents=True, exist_ok=True)
     got = results / f"{SEED}.json"
-    slot_result = REPO / f"seed-test/still-life-slot{slot}/scan-results/{SEED}.json"
+    slot_result = REPO / f".run/seed-test/still-life-slot{slot}/scan-results/{SEED}.json"
     got.unlink(missing_ok=True)
     slot_result.unlink(missing_ok=True)
     env = dict(os.environ, SLOTS="1", SLOT_BASE=str(slot),

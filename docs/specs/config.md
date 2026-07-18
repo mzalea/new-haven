@@ -8,7 +8,7 @@
 > 2026-07-07: Lane 09 split spike — clarified the GTX 1070-class baseline profile and the Distant Horizons/shader posture Lane 10 should package against.
 > 2026-07-07: Added Lane 04 Create launch-trim directives: admin-gate Power Loader, boot-test the unofficial Steam 'n' Rails port, and defer Navigator/Central Kitchen until live smoke proves need.
 
-Assembly-time directives — *how* the pack is tuned, separate from the mod index ([modlist.md](../../modlist.md)) and the design intent ([vision.md](vision.md)). Versions and URLs still get confirmed at packwiz time.
+Assembly-time directives — *how* the pack is tuned, separate from the mod index ([modlist.md](../modlist.md)) and the design intent ([vision.md](vision.md)). Versions and URLs still get confirmed at packwiz time.
 
 ## World generation
 
@@ -121,8 +121,8 @@ For a 5–8 person core, the self-running seasonal quests + the build-once spawn
 
 The social-layer config: land claims, teams, player shops, proximity voice, and
 spawn protection. Goal is **neighbors, not rivals** — systems carry the server so
-no one has to be mayor ([workstreams.md §06](../../workstreams.md); [vision.md](vision.md)).
-Mods and sides confirmed against [modlist.md](../../modlist.md): FTB Teams (Both), Open
+no one has to be mayor ([workstreams.md §06](../workstreams.md); [vision.md](vision.md)).
+Mods and sides confirmed against [modlist.md](../modlist.md): FTB Teams (Both), Open
 Parties and Claims (Both), Hearthfolk (Server; the shop layer — no third-party
 economy mod, [HEARTHFOLK_SPEC.md](HEARTHFOLK_SPEC.md)), Plasmo Voice (Both),
 Lootr (Both). OPAC default values below were read from the mod's

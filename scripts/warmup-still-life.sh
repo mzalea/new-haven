@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Warmup for Still Life/Lithosphere seed scanning. Downloads NeoForge, Noisium,
-# and the Still Life + Lithosphere datapacks into seed-test/still-life-cache/.
+# and the Still Life + Lithosphere datapacks into .run/seed-test/still-life-cache/.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 DOCKER="sudo docker"
 COMPOSE_FILE="archive/compose.still-life-seed-test.yml"
-CACHE="seed-test/still-life-cache"
+CACHE=".run/seed-test/still-life-cache"
 WARM_SLOT=0
-WARM_DIR="seed-test/still-life-slot${WARM_SLOT}"
+WARM_DIR=".run/seed-test/still-life-slot${WARM_SLOT}"
 TIMEOUT="${WARMUP_TIMEOUT:-900}"
 
 MODRINTH_PROJECTS='datapack:still-life

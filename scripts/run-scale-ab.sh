@@ -7,9 +7,9 @@ SCAN_RADIUS="${SCAN_RADIUS:-20000}"
 SLOTS="${SLOTS:-2}"
 SCAN_TIMEOUT="${SCAN_TIMEOUT:-240}"
 
-BASELINE_RESULTS="${BASELINE_RESULTS:-seed-test/scale-ab-baseline}"
-TIGHT_OVERLAY="${TIGHT_OVERLAY:-seed-test/scale-ab-tight-overlay}"
-TIGHT_RESULTS="${TIGHT_RESULTS:-seed-test/scale-ab-tight}"
+BASELINE_RESULTS="${BASELINE_RESULTS:-.run/seed-test/scale-ab-baseline}"
+TIGHT_OVERLAY="${TIGHT_OVERLAY:-.run/seed-test/scale-ab-tight-overlay}"
+TIGHT_RESULTS="${TIGHT_RESULTS:-.run/seed-test/scale-ab-tight}"
 
 echo "[scale-ab] baseline: results=${BASELINE_RESULTS} radius=${SCAN_RADIUS} slots=${SLOTS}"
 RESULTS="$BASELINE_RESULTS" SCAN_RADIUS="$SCAN_RADIUS" SLOTS="$SLOTS" SCAN_TIMEOUT="$SCAN_TIMEOUT" \
