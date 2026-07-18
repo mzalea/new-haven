@@ -1,0 +1,19 @@
+[Unit]
+Description=New Haven village lane — Shepherd — real cap-gated breeding + shearing (§5.2)
+# Runs to completion (stop contract §4a); does not restart.
+
+[Service]
+Type=exec
+WorkingDirectory=%h/worktrees/feat/hearthfolk-shepherd
+ExecStart=/home/michael/.npm-global/bin/claude \
+    --model claude-opus-4-8 \
+    --dangerously-skip-permissions \
+    -p "Read .lane-brief.md and begin."
+Restart=no
+RuntimeMaxSec=14400
+SyslogIdentifier=lane-hearthfolk-shepherd
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

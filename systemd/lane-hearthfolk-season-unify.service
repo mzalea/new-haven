@@ -1,0 +1,20 @@
+[Unit]
+Description=New Haven village lane — extract pure SeasonBridge.fromKey() + tests
+# Runs to completion (stop contract §4a); does not restart.
+
+[Service]
+Type=exec
+WorkingDirectory=%h/worktrees/feat/hearthfolk-season-unify
+ExecStart=/home/michael/.npm-global/bin/claude \
+    --model claude-opus-4-8 \
+    --dangerously-skip-permissions \
+    -p "Read .lane-brief.md and begin."
+Restart=no
+# §4a budget cap: small surgical refactor — 1h; thrash beyond that is a bug.
+RuntimeMaxSec=3600
+SyslogIdentifier=lane-hearthfolk-season-unify
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

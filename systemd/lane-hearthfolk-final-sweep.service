@@ -1,0 +1,9 @@
+[Unit]
+Description=New Haven village lane — final-sweep — pre-feel-pass leftovers (dispatch 2026-07-11)
+
+[Service]
+Type=exec
+WorkingDirectory=/home/michael/worktrees/feat/hearthfolk-final-sweep
+ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
+Restart=no
+RuntimeMaxSec=14400

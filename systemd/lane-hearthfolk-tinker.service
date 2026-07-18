@@ -1,0 +1,19 @@
+[Unit]
+Description=New Haven village lane — Tinker — anvil clang + iron-tier tool stock (§5.4)
+# Runs to completion (stop contract §4a); does not restart.
+
+[Service]
+Type=exec
+WorkingDirectory=%h/worktrees/feat/hearthfolk-tinker
+ExecStart=/home/michael/.npm-global/bin/claude \
+    --model claude-opus-4-8 \
+    --dangerously-skip-permissions \
+    -p "Read .lane-brief.md and begin."
+Restart=no
+RuntimeMaxSec=10800
+SyslogIdentifier=lane-hearthfolk-tinker
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

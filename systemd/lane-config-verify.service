@@ -1,0 +1,9 @@
+[Unit]
+Description=New Haven lane — config-verify — Better Days 25/5 + unskippable night + SS mapping, RCON-verified (brief 2026-07-12)
+
+[Service]
+Type=exec
+WorkingDirectory=/home/michael/worktrees/lane-config-verify
+ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
+Restart=no
+RuntimeMaxSec=14400

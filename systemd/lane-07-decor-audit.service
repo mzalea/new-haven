@@ -1,0 +1,9 @@
+[Unit]
+Description=New Haven lane — 07-decor-audit — NeoForge 1.21.1 availability pass + keep/hold/cut table for all Lane 07 decor mods (docs-only)
+
+[Service]
+Type=exec
+WorkingDirectory=/home/michael/worktrees/lane-07-decor-audit
+ExecStart=/home/michael/.npm-global/bin/claude --model claude-sonnet-4-6 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
+Restart=no
+RuntimeMaxSec=14400

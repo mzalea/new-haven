@@ -1,0 +1,15 @@
+[Unit]
+Description=New Haven lane-02-catch-wrapper-v1: fishing catch wrapper — crate weight by biome cell (SEA_SPEC §4.6 V1)
+After=network.target
+
+[Service]
+Type=exec
+WorkingDirectory=/home/michael/worktrees/lane-02-catch-wrapper-v1
+Environment=HOME=/home/michael
+ExecStart=/home/michael/.npm-global/bin/claude --model claude-sonnet-4-6 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
+RuntimeMaxSec=14400
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

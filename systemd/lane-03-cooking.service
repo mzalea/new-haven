@@ -1,0 +1,9 @@
+[Unit]
+Description=New Haven lane — 03-cooking — signature-dish effect map + demand engine + winter loop (brief 2026-07-12; docs-only)
+
+[Service]
+Type=exec
+WorkingDirectory=/home/michael/worktrees/lane-03-cooking
+ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
+Restart=no
+RuntimeMaxSec=14400

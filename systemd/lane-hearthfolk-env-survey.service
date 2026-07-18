@@ -1,0 +1,20 @@
+[Unit]
+Description=New Haven village lane — real §3.5 environment survey + live reconcile (Farmer)
+# Runs to completion (stop contract §4a); does not restart.
+
+[Service]
+Type=exec
+WorkingDirectory=%h/worktrees/feat/hearthfolk-env-survey
+ExecStart=/home/michael/.npm-global/bin/claude \
+    --model claude-opus-4-8 \
+    --dangerously-skip-permissions \
+    -p "Read .lane-brief.md and begin."
+Restart=no
+# §4a budget cap: the survey + live reconcile is a real subsystem — 4h.
+RuntimeMaxSec=14400
+SyslogIdentifier=lane-hearthfolk-env-survey
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
