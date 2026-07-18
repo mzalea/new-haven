@@ -37,12 +37,12 @@ it outranks dispatching new spike lanes.
 - Needs captain: none — protected runtime paths untouched (scripts/, seed-test composes, server data dirs, preview-shots/).
 - Status: landed 5a35bb6 (2026-07-17)
 
-### lane-beta-server — queued 2026-07-18
+### lane-beta-server — landed f53732e (2026-07-18)
 - Delivers: `server/beta/` — the launch-candidate server assembly (ports 25568/25578/8102, restart:no). compose.beta.yml (full mod set + all 6 custom jars incl. newhaven-trees treepack, locked seed 424015194276, version-locked worldgen zips), install-datapacks.sh (zz_ overlay + 7 gameplay packs; OVERLAY_SRC fallback for the gitignored overlay skeleton), bring-up.sh (jar fail-fast, pre-created data/mods, Done-poll, RCON smoke: seed + custom spawn -15811/-2055 + 6 mods via boot log + 10 datapacks + fatal-error gate + BlueMap accept + conditional bake guard), README. build-custom-mods.sh now also jars newhaven-trees. **Also fixes a main-server latent bug:** pins `critters-and-companions:1.21.1-2.4.1` in BOTH composes — itzg was pulling 2.6.0 (needs YACL3, absent) which crash-loops; main would hit it on next re-sync.
 - Verify: `docker compose -f server/beta/compose.beta.yml config -q && bash -n server/beta/bring-up.sh && bash -n server/beta/install-datapacks.sh && bash -n scripts/build-custom-mods.sh`
 - Evidence: fresh --wipe boot GREEN on the live server 2026-07-18 — seed 424015194276, world spawn set -15811/100/-2055, all 6 custom mods discovered+loaded (foodeffects attached 11 foods; DT found tree packs for hearthfolk/tempo/sleepatdusk/foodeffects/newhaven_trees; gooddog in mod list), 2 worldgen zips + zz_ overlay + 7 gameplay datapacks enabled, no fatal loader errors, BlueMap :8102 HTTP 200.
 - Needs captain: live feel-pass on the beta world (join :25568 or view :8102) — the DT treepack in real Still Life terrain is the pending item from lane-dt-still-life-species.
-- Status: queued- Status: queued
+- Status: landed f53732e (2026-07-18)- Status: queued
 
 
 ### lane-modlists — queued 2026-07-17
