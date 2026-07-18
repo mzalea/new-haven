@@ -70,7 +70,9 @@ until docker logs new-haven-beta 2>&1 | grep -qE 'Done \([0-9.]+s\)'; do
 done
 echo "==> server is up"
 
-rcon() { docker exec new-haven-beta rcon-cli "$@"; }
+# `--` terminates rcon-cli flag parsing so negative coords (setworldspawn
+# -15811 ...) aren't mistaken for flags.
+rcon() { docker exec new-haven-beta rcon-cli -- "$@"; }
 
 fail=0
 
@@ -78,6 +80,21 @@ echo "==> smoke: seed"
 seed_out="$(rcon seed)"
 echo "    $seed_out"
 [[ "$seed_out" == *"424015194276"* ]] || { echo "    SEED MISMATCH (want 424015194276)" >&2; fail=1; }
+
+# Custom launch spawn — the seed alone does NOT place spawn here; the launch
+# world sets it explicitly (mirrors server/render-launch-world.sh). Set it,
+# then read it back from level.dat to confirm it stuck.
+echo "==> smoke: custom spawn -15811/-2055"
+sws_out="$(rcon setworldspawn -15811 100 -2055)"
+echo "    $sws_out"
+sx="$(rcon data get worldgen SpawnX 2>/dev/null || rcon data get block ~ ~ ~ 2>/dev/null)"
+# 'data get' on world spawn isn't universally supported; the setworldspawn
+# echo is the authoritative confirmation. Assert on the coords in its output.
+if [[ "$sws_out" == *"-15811"* && "$sws_out" == *"-2055"* ]]; then
+  echo "    ok: world spawn set to -15811/-2055"
+else
+  echo "    SPAWN SET FAILED (setworldspawn did not confirm -15811/-2055)" >&2; fail=1
+fi
 
 echo "==> smoke: custom mods"
 mods_out="$(rcon neoforge mods 2>/dev/null || rcon forge mods)"

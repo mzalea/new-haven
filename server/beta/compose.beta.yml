@@ -16,7 +16,7 @@ services:
   minecraft:
     image: itzg/minecraft-server:latest
     container_name: new-haven-beta
-    restart: unless-stopped
+    restart: "no"
     stdin_open: true
     tty: true
     ports:
