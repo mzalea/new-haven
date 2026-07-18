@@ -35,7 +35,7 @@ it outranks dispatching new spike lanes.
 - Verify: `python3 scripts/gen-modlists.py --check`
 - Evidence: check gate prints "modlists: in sync"; 113 shipping rows parsed; 12-mod drift list recorded in NEEDS-CAPTAIN.md.
 - Needs captain: the 12-mod add-vs-reclassify pass (non-blocking for this land — the audit is the deliverable).
-- Status: queued
+- Status: landed 40227fe (2026-07-17)
 
 
 ### chore/release-readiness-board — landed 592afa1 (2026-07-17)
