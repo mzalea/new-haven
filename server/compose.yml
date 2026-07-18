@@ -167,7 +167,7 @@ services:
         macaws-lights-and-lamps
         labels
         trash-cans
-        critters-and-companions
+        critters-and-companions:1.21.1-2.4.1
         camerapture
         modelfix
 

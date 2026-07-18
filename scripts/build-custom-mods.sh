@@ -25,8 +25,22 @@ for mod in "${mods[@]}"; do
   fi
 done
 
+# newhaven-trees — resource-only DT treepack, hand-jarred (no gradle; see
+# newhaven-trees/STATUS.md). Built here so compose bind-mounts never see a
+# stale local jar.
+trees_jar="$repo_root/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
+echo "==> building newhaven-trees"
+mkdir -p "$(dirname "$trees_jar")"
+(cd "$repo_root/newhaven-trees/src" && jar cf "$trees_jar" .)
+if [[ -f "$trees_jar" ]]; then
+  echo "    ok: $trees_jar"
+else
+  echo "    MISSING after build: $trees_jar" >&2
+  fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then
   echo "one or more custom-mod jars did not build" >&2
   exit 1
 fi
-echo "all ${#mods[@]} custom-mod jars present"
+echo "all $(( ${#mods[@]} + 1 )) custom-mod jars present"
