@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-live = sys.argv[1] if len(sys.argv) > 1 else "preview-shots/worldgen-phase-1/live"
+live = sys.argv[1] if len(sys.argv) > 1 else "archive/preview-shots/worldgen-phase-1/live"
 
 
 def load(path):

@@ -9,7 +9,7 @@ Two modes, sized to how many labels exist:
 
   --calibrate   (works from ~5 noted seeds) Build a prompt from the labeled
                 maps (metrics + AI rating + your words) and pipe it through
-                `claude -p` to produce notes/seed-taste.md — a taste addendum
+                `claude -p` to produce archive/notes/seed-taste.md — a taste addendum
                 future AI review batches must read — plus a list of seeds whose
                 current ai_rating disagrees with your inferred taste.
                 Set CLAUDE_BIN to override the CLI binary.
@@ -19,7 +19,7 @@ Two modes, sized to how many labels exist:
                 for tens of examples) and write taste_score 0-100 into
                 seed-reviews.json for EVERY gated seed, so unreviewed shortlist
                 seeds can be ranked by predicted taste. Model weights go to
-                preview-shots/worldgen-phase-1/live/taste-model.json.
+                archive/preview-shots/worldgen-phase-1/live/taste-model.json.
 
 Default (no flag): report label inventory and what's possible yet.
 """

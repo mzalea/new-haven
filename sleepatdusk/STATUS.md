@@ -6,7 +6,7 @@ It makes passive animals visibly **settle at dusk** to sell the 25-min day /
 5-min night rhythm (SURVIVAL_SPEC §5.1) and to tie Naturalist's ambient wildlife
 into the time-of-day feel (Lane 07 Building Atmosphere).
 
-Ports: game **26040**, RCON **26050** (`compose.sleepatdusk-test.yml`).
+Ports: game **26040**, RCON **26050** (`archive/compose.sleepatdusk-test.yml`).
 Inner loop: `cd sleepatdusk && ./dev.sh test && ./dev.sh gametest`.
 
 ## What ships

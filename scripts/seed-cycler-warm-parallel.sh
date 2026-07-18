@@ -12,7 +12,7 @@ RESULTS="${RESULTS:-seed-test/still-life-scan-results}"
 SCAN_RADIUS="${SCAN_RADIUS:-20000}"
 SCAN_SHAPE="${SCAN_SHAPE:-square}"
 MAX_QUEUE="${MAX_QUEUE:-500}"
-LIVE_DIR="${LIVE_DIR:-preview-shots/worldgen-phase-1/live}"
+LIVE_DIR="${LIVE_DIR:-archive/preview-shots/worldgen-phase-1/live}"
 
 TMPD="$(mktemp -d)"
 trap 'rm -rf "$TMPD"' EXIT

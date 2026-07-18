@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane-03-food-effects-datapack: fill §4 signature-dish effect map
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/lane-03-food-effects-datapack
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-fable-5 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400

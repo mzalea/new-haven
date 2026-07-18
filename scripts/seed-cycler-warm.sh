@@ -14,7 +14,7 @@ SCAN_TIMEOUT="${SCAN_TIMEOUT:-240}"    # per-seed scan cap; must exceed the scan
                                        # copies a stale leftover JSON.
 BOOT_TIMEOUT="${BOOT_TIMEOUT:-240}"
 DOCKER="sudo docker"
-COMPOSE_FILE="compose.still-life-seed-test.yml"
+COMPOSE_FILE="archive/compose.still-life-seed-test.yml"
 CACHE="seed-test/still-life-cache"
 OVERLAY="server/datapacks/zz_new_haven_still_life_tuning"
 RESULTS="${RESULTS:-seed-test/still-life-scan-results}"
@@ -23,7 +23,7 @@ DIR="seed-test/still-life-slot${SLOT}"
 # Backpressure: stop cycling once this many un-reviewed tiles sit in the queue.
 # Resumes as you downvote/keep them (which removes tiles from LIVE_DIR).
 MAX_QUEUE="${MAX_QUEUE:-500}"
-LIVE_DIR="${LIVE_DIR:-preview-shots/worldgen-phase-1/live}"
+LIVE_DIR="${LIVE_DIR:-archive/preview-shots/worldgen-phase-1/live}"
 
 [ -f "${CACHE}/.warmed" ] || { echo "No cache at ${CACHE} - run scripts/warmup-still-life.sh first." >&2; exit 1; }
 mkdir -p "$RESULTS"
@@ -32,7 +32,7 @@ compose() {
   sudo env SLOT="$SLOT" SEED="0" \
     SCAN_RADIUS="${SCAN_RADIUS:-10000}" SCAN_SHAPE="${SCAN_SHAPE:-square}" SCAN_WARM="1" \
     MC_PORT=$((25700 + SLOT)) RCON_HOST_PORT=$((25710 + SLOT)) \
-    docker compose -p "new-haven-still-life-seed-slot${SLOT}" -f "$COMPOSE_FILE" "$@"
+    docker compose -p "new-haven-still-life-seed-slot${SLOT}" --project-directory . -f "$COMPOSE_FILE" "$@"
 }
 
 # No -i: docker exec -i would consume the while-read loop's stdin (the seed file).

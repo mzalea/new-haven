@@ -9,7 +9,7 @@ seed with the best cozy-heart 109 (the launch goal), then repeatedly add the
 candidate whose nearest already-picked neighbour is farthest away, so each map
 shown is as unlike the others as the pool allows.
 
-Output: preview-shots/worldgen-phase-1/finalists/distinct-109.html — served by
+Output: archive/preview-shots/worldgen-phase-1/finalists/distinct-109.html — served by
 the running gallery at http://localhost:8109/finalists/distinct-109.html
 (paths are relative to that served root).
 
@@ -23,10 +23,10 @@ import subprocess
 import sys
 
 BASE = os.path.expanduser(
-    "~/worktrees/feat/climate-tuner/preview-shots/worldgen-phase-1/finalists/climate-424")
+    "~/worktrees/feat/climate-tuner/archive/preview-shots/worldgen-phase-1/finalists/climate-424")
 BOARD = os.path.join(BASE, "curator-board.jsonl")
 FINALISTS = os.path.expanduser(
-    "~/worktrees/feat/climate-tuner/preview-shots/worldgen-phase-1/finalists")
+    "~/worktrees/feat/climate-tuner/archive/preview-shots/worldgen-phase-1/finalists")
 OUT_HTML = os.path.join(FINALISTS, "distinct-109.html")
 ATLAS_DIR = os.path.join(FINALISTS, "atlas")
 ATLAS_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "curator-atlas.py")

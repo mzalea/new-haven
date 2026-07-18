@@ -227,10 +227,10 @@ Do not move, rename, or restructure active runtime/worldgen paths unless the use
 Treat these as sensitive:
 
 - `scripts/`
-- `compose.seed-test.yml`
-- `compose.still-life-seed-test.yml`
-- `scanner/`
-- `scanner/build/libs/newhaven-scanner-1.0.0.jar`
+- `archive/compose.seed-test.yml`
+- `archive/compose.still-life-seed-test.yml`
+- `archive/scanner/`
+- `archive/scanner/build/libs/newhaven-scanner-1.0.0.jar`
 - `seed-test/`
 - `server/datapacks/zz_new_haven_still_life_tuning/`
 - `server/data/`

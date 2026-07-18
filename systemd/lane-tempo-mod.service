@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane — tempo-mod — configurable crop/animal tempo mod (brief 2026-07-12; ports 26000/26010)
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/feat/tempo-mod
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400

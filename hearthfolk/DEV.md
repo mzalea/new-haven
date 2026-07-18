@@ -36,9 +36,9 @@ vanilla-client questions (the dev client has the mod loaded — see below).
 From the repo root:
 
 ```sh
-docker compose -f compose.hearthfolk-test.yml up -d
-OPS=YourName docker compose -f compose.hearthfolk-test.yml up -d   # with op powers
-docker compose -f compose.hearthfolk-test.yml exec minecraft-hearthfolk-test rcon-cli
+docker compose --project-directory . -f archive/compose.hearthfolk-test.yml up -d
+OPS=YourName docker compose --project-directory . -f archive/compose.hearthfolk-test.yml up -d   # with op powers
+docker compose --project-directory . -f archive/compose.hearthfolk-test.yml exec minecraft-hearthfolk-test rcon-cli
 ```
 
 - NeoForge server with ONLY the hearthfolk jar mounted (rebuild first —

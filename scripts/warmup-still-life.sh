@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DOCKER="sudo docker"
-COMPOSE_FILE="compose.still-life-seed-test.yml"
+COMPOSE_FILE="archive/compose.still-life-seed-test.yml"
 CACHE="seed-test/still-life-cache"
 WARM_SLOT=0
 WARM_DIR="seed-test/still-life-slot${WARM_SLOT}"
@@ -18,13 +18,13 @@ noisium'
 
 echo "==> Warmup: downloading Still Life stack into ${CACHE} (needs network)"
 sudo env SLOT="$WARM_SLOT" SEED=1 MC_PORT=$((25700 + WARM_SLOT)) RCON_HOST_PORT=$((25710 + WARM_SLOT)) \
-  docker compose -p "new-haven-still-life-seed-slot${WARM_SLOT}" -f "$COMPOSE_FILE" down >/dev/null 2>&1 || true
+  docker compose -p "new-haven-still-life-seed-slot${WARM_SLOT}" --project-directory . -f "$COMPOSE_FILE" down >/dev/null 2>&1 || true
 sudo rm -rf "$WARM_DIR"
 mkdir -p "${WARM_DIR}/mods"
 
 sudo env SLOT="$WARM_SLOT" SEED=1 MC_PORT=$((25700 + WARM_SLOT)) RCON_HOST_PORT=$((25710 + WARM_SLOT)) \
   MODRINTH_PROJECTS="$MODRINTH_PROJECTS" \
-  docker compose -p "new-haven-still-life-seed-slot${WARM_SLOT}" -f "$COMPOSE_FILE" up -d >/dev/null 2>&1
+  docker compose -p "new-haven-still-life-seed-slot${WARM_SLOT}" --project-directory . -f "$COMPOSE_FILE" up -d >/dev/null 2>&1
 
 echo "==> Waiting for stack to land (up to ${TIMEOUT}s)"
 container="new-haven-still-life-seed-slot${WARM_SLOT}"
@@ -37,7 +37,7 @@ while [ "$SECONDS" -lt "$deadline" ]; do
 done
 
 sudo env SLOT="$WARM_SLOT" MODRINTH_PROJECTS="$MODRINTH_PROJECTS" \
-  docker compose -p "new-haven-still-life-seed-slot${WARM_SLOT}" -f "$COMPOSE_FILE" down >/dev/null 2>&1 || true
+  docker compose -p "new-haven-still-life-seed-slot${WARM_SLOT}" --project-directory . -f "$COMPOSE_FILE" down >/dev/null 2>&1 || true
 
 [ -n "$ok" ] || { echo "!! Warmup did not complete - check: $DOCKER logs ${container}" >&2; exit 1; }
 

@@ -19,7 +19,7 @@ import sys
 from collections import Counter, deque
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-C424 = os.path.join(REPO, "preview-shots/worldgen-phase-1/finalists/climate-424")
+C424 = os.path.join(REPO, "archive/preview-shots/worldgen-phase-1/finalists/climate-424")
 
 
 def load_optimizer():

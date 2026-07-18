@@ -16,7 +16,7 @@ set -euo pipefail
 CONTAINER="new-haven-gooddog-test"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-COMPOSE_FILE="$REPO_ROOT/compose.gooddog-test.yml"
+COMPOSE_FILE="$REPO_ROOT/archive/compose.gooddog-test.yml"
 
 TAG="gd_persist_$$"
 DOG="@e[type=minecraft:wolf,tag=${TAG},limit=1]"

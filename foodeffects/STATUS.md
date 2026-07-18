@@ -6,7 +6,7 @@ MC 1.21.1 / NeoForge 21.1.235, mirroring the `tempo/` harness. It attaches
 effects when a configured food is eaten — the `minecraft:food` component surface
 TABLE_SPEC §4 / §5.1 / §7 were blocked on.
 
-Ports: game **26020**, RCON **26030** (`compose.foodeffects-test.yml`).
+Ports: game **26020**, RCON **26030** (`archive/compose.foodeffects-test.yml`).
 Inner loop: `cd foodeffects && ./dev.sh test && ./dev.sh gametest`.
 
 `data/foodeffects/food_effects.json` carries the TABLE_SPEC §4.2/§4.3 launch

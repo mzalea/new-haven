@@ -1,8 +1,0 @@
-[Unit]
-Description=New Haven lane watchdog — check-in on unattended First Mate lanes
-
-[Service]
-Type=oneshot
-WorkingDirectory=%h/projects/new-haven
-ExecStart=/home/michael/projects/new-haven/scripts/lane-watchdog.sh
-SyslogIdentifier=lane-watchdog

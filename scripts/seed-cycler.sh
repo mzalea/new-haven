@@ -18,7 +18,7 @@ SEEDS_FILE="${1:?usage: seed-cycler.sh <seeds-file>}"
 SLOTS="${SLOTS:-2}"
 SCAN_TIMEOUT="${SCAN_TIMEOUT:-180}"
 DOCKER="docker"
-COMPOSE_FILE="compose.seed-test.yml"
+COMPOSE_FILE="archive/compose.seed-test.yml"
 CACHE="seed-test/cache"
 
 [ -f "${CACHE}/.warmed" ] || {
@@ -36,7 +36,7 @@ compose() { # compose <slot> <args...>
   env SLOT="$slot" SEED="${SEED:-}" \
     SCAN_RADIUS="${SCAN_RADIUS:-5000}" SCAN_SHAPE="${SCAN_SHAPE:-circle}" \
     MC_PORT=$((25600 + slot)) RCON_HOST_PORT=$((25610 + slot)) \
-    docker compose -p "new-haven-seed-slot${slot}" -f "$COMPOSE_FILE" "$@"
+    docker compose -p "new-haven-seed-slot${slot}" --project-directory . -f "$COMPOSE_FILE" "$@"
 }
 
 provision_slot() { # provision_slot <slot> — one-time, from the cache

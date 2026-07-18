@@ -27,7 +27,7 @@ attachment, or loaded config belongs in the smoke test below, not here.
 ## 2. In-game smoke test — RCON against the test server
 
 `scripts/gooddog-smoke.sh` drives the `/gooddog` debug commands against the
-throwaway server (`compose.gooddog-test.yml`, port 25800) and asserts on the
+throwaway server (`archive/compose.gooddog-test.yml`, port 25800) and asserts on the
 replies. This is the only layer that exercises brigadier dispatch, the
 attachment on a real entity, config-loaded XP values, and skill-unlock
 validation.

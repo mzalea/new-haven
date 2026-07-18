@@ -5,7 +5,7 @@ NeoForge 21.1.235, mirroring the `hearthfolk/` and `gooddog/` harnesses. It
 scales vanilla husbandry/growth timers underneath everything else in the pack so
 launch pacing has a real lever instead of the global `randomTickSpeed` trap.
 
-Ports: game **26000**, RCON **26010** (`compose.tempo-test.yml`).
+Ports: game **26000**, RCON **26010** (`archive/compose.tempo-test.yml`).
 Inner loop: `cd tempo && ./dev.sh test && ./dev.sh gametest`.
 
 ## What ships (all five deliverables done)

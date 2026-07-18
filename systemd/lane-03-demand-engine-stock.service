@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane-03-demand-engine-stock: wire TABLE_SPEC §5.1 demand table into butcher.json
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/lane-03-demand-engine-stock
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-fable-5 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400

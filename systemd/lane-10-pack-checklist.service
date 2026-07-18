@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane — 10-pack-checklist — reproducible install + launch checklist (docs-only, Lane 10)
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/lane-10-pack-checklist
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-sonnet-4-6 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400

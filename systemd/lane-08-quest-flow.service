@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane — 08-quest-flow — first-session quest flow spec (docs-only, Lane 08)
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/lane-08-quest-flow
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-sonnet-4-6 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400

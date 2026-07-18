@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane — 05-structures — author STRUCTURES_SPEC: spacing + loot-pressure contract (brief 2026-07-12; docs-only)
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/lane-05-structures
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400

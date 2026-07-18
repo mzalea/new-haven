@@ -3,7 +3,7 @@
 # gooddog-pack.sh — RCON coverage for the Phase 3 pack roster (DOG_MOD_SPEC §6).
 #
 # Drives /gooddog bond|unbond|call|home|earn against the throwaway test server
-# (compose.gooddog-test.yml, port 25800) and asserts the party cap, the bond
+# (archive/compose.gooddog-test.yml, port 25800) and asserts the party cap, the bond
 # act, swap-keeps-training, and the party-only XP gate. Four same-owner dogs are
 # summoned so the default cap of 3 can actually be hit.
 #
@@ -16,7 +16,7 @@ set -euo pipefail
 CONTAINER="new-haven-gooddog-test"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-COMPOSE_FILE="$REPO_ROOT/compose.gooddog-test.yml"
+COMPOSE_FILE="$REPO_ROOT/archive/compose.gooddog-test.yml"
 
 # Four dogs sharing one owner UUID, plus tags to address each individually.
 OWNER='Owner:[I;9,9,9,9]'
@@ -71,14 +71,14 @@ cleanup() {
     rc "kill @e[type=minecraft:wolf,tag=${TAG}_4]" >/dev/null 2>&1 || true
     rc "forceload remove 0 0" >/dev/null 2>&1 || true
     if [[ "$STARTED_HERE" == "1" && "${KEEP_UP:-0}" != "1" ]]; then
-        docker compose -f "$COMPOSE_FILE" stop >/dev/null 2>&1 || true
+        docker compose --project-directory "$REPO_ROOT" -f "$COMPOSE_FILE" stop >/dev/null 2>&1 || true
     fi
 }
 trap cleanup EXIT
 
 if ! container_running; then
     echo "Container not running; starting it via compose..."
-    docker compose -f "$COMPOSE_FILE" up -d
+    docker compose --project-directory "$REPO_ROOT" -f "$COMPOSE_FILE" up -d
     STARTED_HERE=1
     wait_for_server
 elif ! server_done; then

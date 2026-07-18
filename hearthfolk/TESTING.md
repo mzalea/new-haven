@@ -52,7 +52,7 @@ there's one arena template to maintain, not one per scenario.
 
 ## 3. In-game smoke — RCON against the test server (`scripts/`)
 
-`compose.hearthfolk-test.yml` (port 25900, RCON 25910) runs a NeoForge server
+`archive/compose.hearthfolk-test.yml` (port 25900, RCON 25910) runs a NeoForge server
 with only the hearthfolk jar mounted — and, unlike the GameTest run, it downloads
 via `maven.neoforged.net`, so it comes up cleanly here.
 

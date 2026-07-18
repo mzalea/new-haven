@@ -1,9 +1,0 @@
-[Unit]
-Description=New Haven lane — 07-sleep-at-dusk — passive mob settle micro-mod (brief 2026-07-12; ports 26040/26050)
-
-[Service]
-Type=exec
-WorkingDirectory=/home/michael/worktrees/lane-07-sleep-at-dusk
-ExecStart=/home/michael/.npm-global/bin/claude --model claude-opus-4-8 --dangerously-skip-permissions -p "Read .lane-brief.md and begin."
-Restart=no
-RuntimeMaxSec=14400

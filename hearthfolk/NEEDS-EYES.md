@@ -10,7 +10,7 @@ client** and look. The dev `runClient` does NOT count — it has the mod loaded.
 cd hearthfolk && ./dev.sh deploy        # build jar + start test server on :25900
 ```
 Then join `localhost:25900` with a vanilla 1.21.1 client (offline mode is on).
-Op yourself if needed: `OPS=<yourname> docker compose -f compose.hearthfolk-test.yml up -d`.
+Op yourself if needed: `OPS=<yourname> docker compose --project-directory . -f archive/compose.hearthfolk-test.yml up -d`.
 
 ---
 
@@ -113,7 +113,7 @@ Op yourself if needed: `OPS=<yourname> docker compose -f compose.hearthfolk-test
   gates on a player within `WAKE_RADIUS`=128 (§3.6 hibernation bubble) and there
   is **no `/hearthfolk lumberjack` force command** — unlike `fish`/`cook`/`work`,
   the Day Trip has no RCON window past the proximity gate. And the default
-  `compose.hearthfolk-test.yml` mounts only the hearthfolk jar (no DT), so
+  `archive/compose.hearthfolk-test.yml` mounts only the hearthfolk jar (no DT), so
   `:25900` as shipped is a vanilla-tree world; a DT-bearing server is required.
 - **Setup:** stand up a NeoForge 1.21.1 server with the hearthfolk jar **and**
   the DT + DTPlus jars in `mods/` (the throwaway used

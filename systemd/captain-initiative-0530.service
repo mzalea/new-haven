@@ -1,8 +1,0 @@
-[Unit]
-Description=Captain initiative agent at 05:30
-
-[Service]
-Type=exec
-WorkingDirectory=%h/projects/new-haven
-TimeoutStartSec=2h
-ExecStart=%h/.npm-global/bin/claude --model fable --permission-mode auto -p "Do a ship cockpit status, and enable any work lanes or something you think the captain would certainly appreciate you taking the initiative on. assume this is the only time you get to shine to your max, and use fable"
