@@ -1453,6 +1453,14 @@ it outranks dispatching new spike lanes.
 - Needs captain: none blocking; RS diamond-gear (`bastion/underground/treasure.json`) + emerald (`mushroom_house.json`, `ocean_house.json`) tables deferred on structure-frequency data (NEEDS-CAPTAIN.md).
 - Status: landed 1cda1b6 (2026-07-16)
 
+### lane-item-census — queued 2026-07-17
+
+- Delivers: Pack-wide item census (RELEASE-READINESS.md open dial). Static scan of 109 mod jars → `census/pack-registry.json` (6 328 entries, 54 content mods) + `census/PACK-ITEM-CENSUS.md` (counts table, prune candidates, gaps). Fixes mods.toml modId-resolution bug; discovers lang files by scanning all `assets/*/lang/en_us.json` paths. Flags stardew_fishing staging drift + custom-mod gap in NEEDS-CAPTAIN.
+- Verify: `python3 -c "import json; json.load(open('census/pack-registry.json')); print('ok')" && test -f census/PACK-ITEM-CENSUS.md && echo md-exists`
+- Evidence: scan.py produces 6 328 entries across 54 mods; JSON parses clean; markdown exists.
+- Needs captain: prune+emphasize pass (see census/PACK-ITEM-CENSUS.md §Prune / Feature Candidates); stardew_fishing removal from server/data/mods/; custom mod coverage needs live-server dump.
+- Status: queued
+
 ### lane-02-catch-wrapper-v2 — queued 2026-07-17
 
 - Delivers: Lane 02 Fishing & Oceans — SEA_SPEC §11.3 seasonal ClimateBand shift in the catch wrapper. Adds `ClimateBandShift.java` (pure, no NeoForge): winter nudges the resolved band one step colder (clamp at `frozen`), spring one step warmer (clamp at `tropical`), summer/autumn neutral, unknown bands pass through unchanged. `CatchWrapperHandler.onItemFished` now calls `SeasonBridge.current()` and `ClimateBandShift.shift()` before the crate-weight lookup so biome-cell weight varies by season without gating fishing.
