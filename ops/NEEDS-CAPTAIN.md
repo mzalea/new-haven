@@ -301,3 +301,33 @@ ambient job-site item render; Lumberjack fell-trip on the real Dynamic Trees jar
   generate SL biomes): confirm feature cancellers suppress SL trees only where DT
   places its own (no double-stacking, tropical palms intact), then density-tune
   per biome and wire the mod into the main pack.
+
+## DECISION PENDING — remove the `foodeffects` custom mod (2026-07-18)
+
+Captain asked to "get rid of foodeffects." The mod is misnamed — it bundles four
+landed mechanics, three of which are launch behavior that dies with it:
+
+1. **Food effects** — season-gated potion + nutrition/saturation via `food_effects.json`
+   (11-entry map lives inside the mod).
+2. **Loot firewall** — the `foodeffects:loot_firewall` GLM. Its item tags live in
+   `pack/datapacks/newhaven-loot-firewall-v1/`; removing the mod leaves those tags
+   **with no consumer**, so rare/trophy chef fish start leaking into vanilla loot
+   chests again.
+3. **Catch-matrix V1** — the `ItemFishedEvent` biome/season catch wrapper.
+4. **Tropical season biome-map** — `SeasonBridge` + `biome_cell_map.json` (SS soft-dep).
+
+**Blast radius already scoped (nothing in `pack/` references the `foodeffects:`
+namespace — no worldload red-error).** Removal = delete `mods/foodeffects/` (39
+files) + fix functional wiring: `scripts/build-custom-mods.sh:11`,
+`server/compose.yml:184`, `server/beta/compose.beta.yml:188`,
+`server/beta/bring-up.sh:43,113`; then bring docs current (README, docs/modlist,
+docs/modlists/{csv,shared}, docs/INSTALL, ops boards). `archive/*` left frozen.
+
+**Two captain calls before executing (both are launch behavior):**
+- **A.** Delete the now-orphaned `pack/datapacks/newhaven-loot-firewall-v1/` too, or
+  leave it as dead tags? (Recommend delete — dead tags are clutter.)
+- **B.** Confirm the catch-matrix + tropical season-map are meant to disappear, not
+  be rehomed into another mod first.
+
+On green light: run as one `lane-strip-foodeffects` branch through
+`scripts/lane-land.sh` with a build + `docker compose config -q` verify.
