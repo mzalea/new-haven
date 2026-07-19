@@ -29,7 +29,7 @@ services:
       # Still Life's sparse_tropical_rainforest foliage feature recurses deeply
       # during placement and overflows the default ~1M worldgen thread stack
       # (StackOverflowError in "Feature placement", hit on the launch-world bake
-      # 2026-07-16). Give worldgen threads a larger stack. Matches compose.still-life.yml.
+      # 2026-07-16). Give worldgen threads a larger stack.
       JVM_OPTS: "-Xss16m"
 
       # World
@@ -70,7 +70,8 @@ services:
       # pack/worldgen/ and bind-mounted into the world below. The retired
       # Tectonic/Terralith/Terratonic stack — tectonic, terralith, dynamic-trees-
       # terralith, terrablender, biolith, climate-rivers, lithostitched — was removed
-      # 2026-07-16. Locked launch worldgen overlay + seed: scripts/apply-final-worldgen.py.
+      # 2026-07-16. Launch seed is locked to 424015194276; the climate overlay
+      # that finalized worldgen was baked with the archived apply-final-worldgen tool.
       MODRINTH_PROJECTS: |
         architectury-api
         moonlight
@@ -175,9 +176,9 @@ services:
       - ./data:/data
       # Custom mods — the pack's four+one locally-built jars (no Modrinth slug).
       # Bind-mounted read-only into the itzg-managed mods dir so the whole pack
-      # is described here. Build them first: scripts/build-custom-mods.sh
-      # (runs `./gradlew jar` in each). Jar names are <mod>-0.1.0.jar; bump the
-      # path here when a mod's version changes.
+      # is described here. Build them first: run `./gradlew jar` in each
+      # mods/<mod> dir. Jar names are <mod>-0.1.0.jar; bump the path here when a
+      # mod's version changes.
       - ../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
       - ../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
       - ../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro

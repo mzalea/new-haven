@@ -31,5 +31,5 @@ cd mods/tempo && ./gradlew build
 
 ## Design
 
-Configuration and tuning intent are documented in
-[docs/specs/config.md](../../docs/specs/config.md).
+Configuration and tuning intent are documented in `config.md` in the project
+archive (`~/projects/new-haven-archive/docs/specs/`) and in git history.

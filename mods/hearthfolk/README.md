@@ -40,4 +40,4 @@ The jar lands in `build/libs/`.
 
 ## Design
 
-Full design and behavior authority: [docs/specs/HEARTHFOLK_SPEC.md](../../docs/specs/HEARTHFOLK_SPEC.md).
+Full design and behavior authority: `HEARTHFOLK_SPEC.md` in the project archive (`~/projects/new-haven-archive/docs/specs/`) and in git history.
