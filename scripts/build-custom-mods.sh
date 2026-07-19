@@ -8,7 +8,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-mods=(gooddog hearthfolk tempo foodeffects sleepatdusk)
+mods=(gooddog hearthfolk tempo sleepatdusk)
 version="0.1.0"
 
 fail=0

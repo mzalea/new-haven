@@ -40,7 +40,6 @@ jars=(
   "$repo_root/mods/gooddog/build/libs/gooddog-0.1.0.jar"
   "$repo_root/mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar"
   "$repo_root/mods/tempo/build/libs/tempo-0.1.0.jar"
-  "$repo_root/mods/foodeffects/build/libs/foodeffects-0.1.0.jar"
   "$repo_root/mods/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar"
   "$repo_root/mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
 )
@@ -110,7 +109,7 @@ echo "==> smoke: custom mods"
 # and a mod that then fails construction crashes the boot (which we already
 # gate on Done + no crash report). Jar present + discovered + clean Done = loaded.
 boot_log="$(docker logs new-haven-beta 2>&1)"
-for jar in gooddog.jar hearthfolk.jar tempo.jar sleepatdusk.jar foodeffects.jar newhaven-trees.jar; do
+for jar in gooddog.jar hearthfolk.jar tempo.jar sleepatdusk.jar newhaven-trees.jar; do
   if grep -qF "Found mod file \"$jar\"" <<<"$boot_log"; then
     echo "    ok: $jar loaded"
   else

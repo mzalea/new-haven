@@ -30,7 +30,7 @@ The repo has a clean seam between the shippable pack and the internal workshop.
 README.md   ← you are here
 LICENSE     ← MIT (covers the custom mods)
 mods/       ← custom mod source, each with its own README (gooddog, hearthfolk,
-              tempo, foodeffects, sleepatdusk, newhaven-trees)
+              tempo, sleepatdusk, newhaven-trees)
 pack/       ← data-driven pack content: datapacks/ (shipping gameplay packs),
               config/ (FTB Quests source), worldgen/ (version-locked Still Life
               + Lithosphere zips)

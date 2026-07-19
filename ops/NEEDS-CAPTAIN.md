@@ -302,32 +302,16 @@ ambient job-site item render; Lumberjack fell-trip on the real Dynamic Trees jar
   places its own (no double-stacking, tropical palms intact), then density-tune
   per biome and wire the mod into the main pack.
 
-## DECISION PENDING — remove the `foodeffects` custom mod (2026-07-18)
+## Removed 2026-07-18 — `foodeffects` mod + rare-fish loot firewall
 
-Captain asked to "get rid of foodeffects." The mod is misnamed — it bundles four
-landed mechanics, three of which are launch behavior that dies with it:
+Captain removed the `foodeffects` mod entirely (food effects, catch-matrix V1,
+tropical season biome-map, and the `foodeffects:loot_firewall` GLM). The GLM's
+four orphaned item tags were deleted from `newhaven-loot-firewall-v1/`; that
+datapack's 11 standalone loot-table overrides (Alex's Caves currency cap,
+Repurposed Structures netherite/debris strips, Sweety Archaeology) were **kept** —
+they never depended on the mod.
 
-1. **Food effects** — season-gated potion + nutrition/saturation via `food_effects.json`
-   (11-entry map lives inside the mod).
-2. **Loot firewall** — the `foodeffects:loot_firewall` GLM. Its item tags live in
-   `pack/datapacks/newhaven-loot-firewall-v1/`; removing the mod leaves those tags
-   **with no consumer**, so rare/trophy chef fish start leaking into vanilla loot
-   chests again.
-3. **Catch-matrix V1** — the `ItemFishedEvent` biome/season catch wrapper.
-4. **Tropical season biome-map** — `SeasonBridge` + `biome_cell_map.json` (SS soft-dep).
-
-**Blast radius already scoped (nothing in `pack/` references the `foodeffects:`
-namespace — no worldload red-error).** Removal = delete `mods/foodeffects/` (39
-files) + fix functional wiring: `scripts/build-custom-mods.sh:11`,
-`server/compose.yml:184`, `server/beta/compose.beta.yml:188`,
-`server/beta/bring-up.sh:43,113`; then bring docs current (README, docs/modlist,
-docs/modlists/{csv,shared}, docs/INSTALL, ops boards). `archive/*` left frozen.
-
-**Two captain calls before executing (both are launch behavior):**
-- **A.** Delete the now-orphaned `pack/datapacks/newhaven-loot-firewall-v1/` too, or
-  leave it as dead tags? (Recommend delete — dead tags are clutter.)
-- **B.** Confirm the catch-matrix + tropical season-map are meant to disappear, not
-  be rehomed into another mod first.
-
-On green light: run as one `lane-strip-foodeffects` branch through
-`scripts/lane-land.sh` with a build + `docker compose config -q` verify.
+**Open launch item:** with the firewall GLM gone, nothing strips rare/trophy chef
+fish from vanilla/structure loot rolls anymore. If keeping rare fish out of found
+loot still matters, it needs a new mechanism (per-table datapack overrides or a
+re-homed GLM). Captain accepted the removal; flag if the leak needs re-plugging.

@@ -181,7 +181,6 @@ services:
       - ../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
       - ../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
       - ../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
-      - ../mods/foodeffects/build/libs/foodeffects-0.1.0.jar:/data/mods/foodeffects.jar:ro
       - ../mods/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
       # Version-locked worldgen datapacks (see the MODRINTH_PROJECTS note above).
       # Bind-mounted into the world's datapacks dir so itzg can't auto-update them.
