@@ -30,6 +30,13 @@ it outranks dispatching new spike lanes.
 
 ## Queue
 
+### lane-foodeffects-note — landed 0b0b2bb (2026-07-18)
+- Delivers: records the captain's "remove foodeffects" request as a scoped needs-captain decision in `ops/NEEDS-CAPTAIN.md` (resume state, no code change). The mod bundles four landed mechanics (food effects, `foodeffects:loot_firewall` GLM, catch-matrix V1, tropical season biome-map); removal blast radius is scoped (no `foodeffects:` refs in pack/ → no worldload red-error) and two launch-behavior calls are surfaced (orphaned `newhaven-loot-firewall-v1` datapack; catch/season rehome-or-drop).
+- Verify: `--docs-only` (single `.md`).
+- Evidence: lane-land gate green in both fresh worktrees.
+- Needs captain: the removal itself is not executed — awaiting the two calls in `ops/NEEDS-CAPTAIN.md § DECISION PENDING`. On green light, run as `lane-strip-foodeffects` with a build + `docker compose config -q` verify.
+- Status: landed 0b0b2bb (2026-07-18)
+
 ### lane-strip-core — landed cd23bde (2026-07-18)
 - Delivers: strip each component to core + open the public/workshop seam for a future open-source "is the modpack" repo. **mods/** — 17 per-mod dev docs (PHASE-BRIEF/TESTING/STATUS/NEEDS-*/HOT-RELOAD/DEV/TOMORROW) collapsed into one public `README.md` each; live captain items folded into `ops/NEEDS-CAPTAIN.md`. **LICENSE** (MIT) added, materializing the `license = "MIT"` in every mod's neoforge.mods.toml. **scripts/** cut to 10 live tools; the closed seed-hunt/climate/render/curator pipeline + 14 gooddog RCON harnesses (51 files) → `archive/scripts/` (climate-optimize kept — apply-final-worldgen imports its `write_overlay`+constants; its dormant optimizer refs repointed to archive/scripts/). **pack/worldgen/** ← the version-locked Still Life + Lithosphere zips out of server/ (rewired compose.beta.yml, compose.yml, gen-modlists.py regex, render-launch-world.sh); the `zz_` climate overlay stays at `server/datapacks/` (only pack.mcmeta tracked, rest gitignored + regenerated at boot — moving it would strand locked continents.json geography). **ops/** ← the 6 internal boards out of docs/ (STATUS/LANES/MERGE-QUEUE/NEEDS-CAPTAIN/RELEASE-READINESS/workstreams), leaving docs/ public-only (specs/, modlist.md, modlists/, INSTALL.md); board↔spec links + README/AGENTS nav + lane-land reminder fixed. README/AGENTS edit-changelogs dropped (history in git). Net −2358 lines.
 - Verify: `bash <scratchpad>/verify-strip-core.sh` — pack/worldgen zips present; both compose rigs config-resolve; gen-modlists --check in sync; climate-optimize imports with write_overlay; LICENSE present; zero stale per-mod docs tracked.
