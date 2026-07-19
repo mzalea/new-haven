@@ -34,4 +34,4 @@ toolchain (auto-provisioned via the foojay resolver).
 
 ## Design
 
-Full design lives in [`docs/specs/DOG_MOD_SPEC.md`](../../docs/specs/DOG_MOD_SPEC.md).
+Full design lives in `DOG_MOD_SPEC.md` in the project archive (`~/projects/new-haven-archive/docs/specs/`) and in git history.

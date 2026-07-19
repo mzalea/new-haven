@@ -24,7 +24,7 @@ This treepack has no `gradlew`; the jar is produced by zipping `src/` with the `
 cd src && jar cf ../build/libs/newhaven-trees-1.0.0.jar .
 ```
 
-`scripts/build-custom-mods.sh` runs this for the pack. After building, `verify.py` runs a
+After building, `verify.py` runs a
 structural gate: every JSON parses, each species resolves a family plus leaves, each JoCode
 decodes cleanly, and each custom family names a valid primitive-log block.
 

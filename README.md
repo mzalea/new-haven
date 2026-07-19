@@ -1,68 +1,56 @@
 # New Haven
 
-A cozy ocean-to-plate Minecraft pack: fish the seas, explore the deep, sail real ships, cook what you catch and grow — all on a seasonal clock.
+A cozy ocean-to-plate Minecraft pack: fish the seas, explore the deep, sail real
+ships, cook what you catch and grow — all on a seasonal clock, with no combat
+pressure on the water.
 
 - **Minecraft:** 1.21.1
-- **Loader:** NeoForge
+- **Loader:** NeoForge 21.1.235
 - **Java:** 21
 
-## Status
+## Two doors
 
-| Area | State |
-|------|-------|
-| Fishing | Ready |
-| Ocean exploration | Ready |
-| Cooking | Ready |
-| World / seasons | Ready |
-| Quest framework | Ready — needs authoring |
-| Underwater traversal | Blocked on Scuba Gear port |
-| Packwiz assembly | Not started |
+- **[`server/`](server/)** — run a New Haven server. The [`compose.yml`](server/compose.yml)
+  rig stands the pack up with [itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server):
+  it pulls the third-party mods, bind-mounts the custom jars from `mods/`, and
+  mounts the version-locked worldgen from `pack/worldgen/`.
+- **[`client/`](client/)** — install and play. The mod lists (client-side and
+  shared) and client settings to match the server.
 
-Nothing in the mod list is locked until its workstream is closed.
-
-## Layout
-
-The repo has a clean seam between the shippable pack and the internal workshop.
-
-**The modpack** (the public surface):
+## What's in the repo
 
 ```
-README.md   ← you are here
-LICENSE     ← MIT (covers the custom mods)
-mods/       ← custom mod source, each with its own README (gooddog, hearthfolk,
-              tempo, sleepatdusk, newhaven-trees)
-pack/       ← data-driven pack content: datapacks/ (shipping gameplay packs),
-              config/ (FTB Quests source), worldgen/ (version-locked Still Life
-              + Lithosphere zips)
-docs/       ← specs/ (vision, config, quests, ports, SEA / TABLE / SURVIVAL /
-              STRUCTURES, HEARTHFOLK, DOG_MOD, CLIENT_SETTINGS, RECIPE_BOOK),
-              modlist.md, modlists/ (generated per-side views), INSTALL.md
+mods/     custom mod source — gooddog, hearthfolk, tempo, sleepatdusk,
+          newhaven-trees. Each is MIT, has its own README, and builds with
+          ./gradlew jar.
+pack/     the data-driven pack: datapacks/ (shipping gameplay), config/
+          (FTB Quests source), worldgen/ (version-locked Still Life +
+          Lithosphere zips).
+server/   the run rig (compose.yml).
+client/   the install manifest (mod lists + settings).
+wiki/     player and pack docs — placeholder for now.
+LICENSE   MIT (covers the custom mods).
+AGENTS.md agent guide for working in this repo.
 ```
 
-**The workshop** (internal, never ships):
+## Running a server
 
-```
-AGENTS.md   ← agent workflow and lane guide
-server/     ← main + beta compose rigs, world data (the launch test server); the
-              climate overlay is regenerated into server/datapacks/ at boot
-scripts/    ← build/land tooling (build-custom-mods, gen-modlists, lane-land,
-              apply-final-worldgen)
-ops/        ← internal boards: STATUS, LANES, MERGE-QUEUE, NEEDS-CAPTAIN,
-              RELEASE-READINESS, workstreams
-archive/    ← retired reference + tooling (design catalogs, the seed scanner +
-              render output, the per-mod test composes, systemd mirrors, the
-              demo showcase, the item census, the closed seed-hunt scripts)
-```
+1. Build the five custom mods — in each `mods/<mod>/`, run `./gradlew jar`.
+2. Set `RCON_PASSWORD` in `server/.env`.
+3. `docker compose --project-directory server -f server/compose.yml up -d`.
 
-Transient test-server data lives under the git-ignored `.run/`. Archived test
-composes and seed scripts resolve their relative mounts via
-`--project-directory <repo-root>` (already wired into the scripts). Older
-pre-launch scratch also lives on the `archive/pre-launch-docs` branch, removed
-from main.
+Seed is locked to `424015194276`; worldgen is Still Life + Lithosphere, pinned to
+the vendored zips in `pack/worldgen/` so it can't drift.
 
 ## Principles
 
 - Nothing is force-ordered. Quests appear as available; dependencies are soft.
-- Seasons guide, they don't gate. Season cues live in quest flavor text.
+- Seasons guide, they don't gate.
 - Fishing is the year-round food source, bridging to cooking when winter farming sleeps.
 - The ocean has no combat pressure by design.
+
+---
+
+The internal workshop — planning boards, design specs, build/land tooling, and
+retired experiments — lives outside this repo in `~/projects/new-haven-archive/`
+and in git history.
