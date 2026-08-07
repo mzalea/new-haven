@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.2,
+        "feature": "still_life:pf_foliage/bushes/oak_bush"
+      }
+    ],
+    "default": "still_life:pf_foliage/bushes/oak_bush"
+  }
+}

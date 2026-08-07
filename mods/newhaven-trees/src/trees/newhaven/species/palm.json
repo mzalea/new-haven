@@ -1,0 +1,21 @@
+{
+  "_target": "SL palm \u2014 tall tropical on stripped_spruce_log trunk (approximation)",
+  "family": "newhaven:cypress",
+  "leaves_properties": "dynamictrees:jungle",
+  "tapering": 0.2,
+  "signal_energy": 14.0,
+  "up_probability": 6,
+  "lowest_branch_height": 5,
+  "growth_rate": 0.8,
+  "preferred_climate": "hot",
+  "climate_tolerance": 0.5,
+  "acceptable_soils": [
+    "dirt_like",
+    "sand_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like",
+    "sand_like"
+  ],
+  "generate_seed": true
+}

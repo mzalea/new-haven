@@ -1,0 +1,8 @@
+{
+  "_comment": "Custom family so trunk/branch block is minecraft:mangrove_log (Still Life's wood).",
+  "common_leaves": "dynamictrees:mangrove",
+  "common_species": "newhaven:black_pine",
+  "primitive_log": "minecraft:mangrove_log",
+  "primitive_stripped_log": "minecraft:stripped_mangrove_log",
+  "max_branch_radius": 8
+}

@@ -88,9 +88,10 @@ for fn in sorted(os.listdir(jodir)) if os.path.isdir(jodir) else []:
     if n == 0:
         fail(f"jo_codes/{fn}: no codes (species would generate nothing)")
 
-# 4. world_gen files parse
-for wg in ("default.json", "feature_cancellers.json"):
-    load_json(os.path.join(ROOT, "world_gen", wg))
+# 4. world_gen files parse (feature_cancellers.json retired 2026-08-07 — the
+#    zz_newhaven_dt_trees datapack now strips SL trees; DT cancellers didn't work
+#    against SL's random_selector foliage groups).
+load_json(os.path.join(ROOT, "world_gen", "default.json"))
 
 if errors:
     print(f"verify: FAIL ({len(errors)} problems)")
