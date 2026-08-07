@@ -1,0 +1,16 @@
+{
+  "_target": "still_life:olive — cherry (branchy) trunk base3 +2/+2 (~3-7), small gnarled, fancy foliage r2 h5; acacia_wood + birch_leaves",
+  "family": "newhaven:olive",
+  "leaves_properties": "dynamictrees:birch",
+  "tapering": 0.3,
+  "signal_energy": 6.0,
+  "up_probability": 1,
+  "lowest_branch_height": 2,
+  "growth_rate": 0.7,
+  "preferred_climate": "arid",
+  "climate_tolerance": 0.6,
+  "acceptable_soils": ["dirt_like"],
+  "world_gen_acceptable_soils": ["dirt_like"],
+  "generate_seed": true,
+  "features": ["bee_nest"]
+}

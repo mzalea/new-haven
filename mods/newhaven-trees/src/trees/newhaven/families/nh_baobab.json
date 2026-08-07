@@ -1,0 +1,8 @@
+{
+  "_comment": "Custom family so trunk/branch block is minecraft:stripped_jungle_log (Still Life's wood).",
+  "common_leaves": "dynamictrees:jungle",
+  "common_species": "newhaven:baobab",
+  "primitive_log": "minecraft:stripped_jungle_log",
+  "primitive_stripped_log": "minecraft:stripped_jungle_log",
+  "max_branch_radius": 8
+}

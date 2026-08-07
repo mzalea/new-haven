@@ -1,0 +1,25 @@
+# Resource-only mod: contributes a Dynamic Trees treepack (trees/newhaven/**).
+# No Java — lowcodefml. DT's registerModTreePacks scans this jar's trees/ root.
+modLoader = "lowcodefml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "newhaven_trees"
+version = "1.0.0"
+displayName = "New Haven Trees"
+description = "Dynamic Trees species matched to Still Life's cypress/cedar/larch/olive/pine trees."
+
+[[dependencies.newhaven_trees]]
+modId = "dynamictrees"
+type = "required"
+versionRange = "[1,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.newhaven_trees]]
+modId = "neoforge"
+type = "required"
+versionRange = "[1,)"
+ordering = "NONE"
+side = "BOTH"
