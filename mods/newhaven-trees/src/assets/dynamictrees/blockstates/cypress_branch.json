@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "dynamictrees:block/cypress_branch"
+    }
+  }
+}

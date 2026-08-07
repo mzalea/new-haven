@@ -345,11 +345,77 @@ def emit_override_datapack():
             n_pure += 1
     return n_cfg, n_pure
 
+def _branch_textures(logid):
+    """(bark, rings) texture ids for a primitive log/wood block, matching how
+    DT's built-in branch models reference block/<log> + block/<log>_top."""
+    name = logid.split(":", 1)[1]
+    if name.endswith("_wood"):
+        # a 'wood' block is all-bark: use the matching log's side texture on both
+        logtex = "minecraft:block/" + name[:-len("_wood")] + "_log"
+        return logtex, logtex
+    if name.endswith("_log"):
+        return "minecraft:block/" + name, "minecraft:block/" + name + "_top"
+    return "minecraft:block/" + name, "minecraft:block/" + name
+
+# Each newhaven species/family borrows a built-in DT species' sapling model + seed
+# texture (DT ships no texture for ours) so nothing renders as missing-texture.
+ANALOG = {
+    "cypress": "spruce", "pine": "spruce", "larch": "spruce", "cedar": "oak", "olive": "oak",
+    "beech": "oak", "fir": "spruce", "linden": "oak", "white_mangrove": "mangrove",
+    "black_pine": "spruce", "marula": "acacia", "baobab": "jungle", "palm": "jungle",
+}
+
+def emit_client_assets():
+    """DT registers branch/sapling blocks + seed/branch items per custom family/species
+    but ships NO client models for them (only its built-in families have assets) — so
+    they render as the missing-texture checkerboard. Provide the missing assets, reusing
+    the branch loader (textured from the family's logs) and borrowing an analogous
+    built-in species' sapling model + seed texture. Covers every warning in the client log:
+    <fam>_branch (block+item, +stripped), <species>_sapling (block), <species>_seed (item)."""
+    ASSETS = os.path.join(HERE, "src", "assets", "dynamictrees")
+    n = 0
+    # --- per family: branch block model+blockstate (+stripped) and branch item model ---
+    fam_dir = os.path.join(OUT, "families")
+    for fn in sorted(os.listdir(fam_dir)):
+        if not fn.endswith(".json"):
+            continue
+        fam = fn[:-5]
+        fj = json.load(open(os.path.join(fam_dir, fn)))
+        prim, strip = fj["primitive_log"], fj.get("primitive_stripped_log", fj["primitive_log"])
+        for block, logid in [(f"{fam}_branch", prim), (f"stripped_{fam}_branch", strip)]:
+            bark, rings = _branch_textures(logid)
+            w(os.path.join(ASSETS, "blockstates", block + ".json"),
+              {"variants": {"": {"model": f"dynamictrees:block/{block}"}}})
+            w(os.path.join(ASSETS, "models", "block", block + ".json"),
+              {"loader": "dynamictrees:branch", "textures": {"bark": bark, "rings": rings}})
+            n += 1
+        # branch item (shown in inventory) — non-stripped log
+        bark, rings = _branch_textures(prim)
+        w(os.path.join(ASSETS, "models", "item", f"{fam}_branch.json"),
+          {"parent": "dynamictrees:item/branch", "textures": {"bark": bark, "rings": rings}})
+        n += 1
+    # --- per species: sapling block + seed item, borrowing an analogous built-in ---
+    sp_dir = os.path.join(OUT, "species")
+    for fn in sorted(os.listdir(sp_dir)):
+        if not fn.endswith(".json"):
+            continue
+        sp = fn[:-5]
+        analog = ANALOG.get(sp, "oak")
+        w(os.path.join(ASSETS, "blockstates", f"{sp}_sapling.json"),
+          {"variants": {"": {"model": f"dynamictrees:block/saplings/{analog}"}}})
+        w(os.path.join(ASSETS, "models", "item", f"{sp}_seed.json"),
+          {"parent": "dynamictrees:item/standard_seed",
+           "textures": {"layer0": f"dynamictrees:item/{analog}_seed"}})
+        n += 1
+    return n
+
 emit_families()
 emit_species()
 emit_jocodes()
 emit_world_gen()
 n_cfg, n_pure = emit_override_datapack()
+n_assets = emit_client_assets()
+print(f"client branch assets : {n_assets} blocks (fixes purple/black boxes on custom families)")
 
 print(f"families : {len(NEW_FAMILIES)} new  ({', '.join(NEW_FAMILIES)})")
 print(f"species  : {len(NEW_SPECIES)} new  ({', '.join(NEW_SPECIES)})")
