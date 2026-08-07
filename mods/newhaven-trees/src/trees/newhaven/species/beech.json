@@ -1,6 +1,6 @@
 {
   "_target": "SL beech \u2014 big broadleaf on stripped_dark_oak_log",
-  "family": "newhaven:stripped_dark_oak",
+  "family": "newhaven:nh_beech",
   "leaves_properties": "dynamictrees:dark_oak",
   "tapering": 0.3,
   "signal_energy": 13.0,

@@ -7,7 +7,7 @@
   "up_probability": 6,
   "lowest_branch_height": 5,
   "growth_rate": 0.8,
-  "preferred_climate": "hot",
+  "preferred_climate": "tropical",
   "climate_tolerance": 0.5,
   "acceptable_soils": [
     "dirt_like",

@@ -1,13 +1,13 @@
 {
   "_target": "SL baobab \u2014 huge on stripped_jungle_log (approximation)",
-  "family": "newhaven:stripped_jungle",
+  "family": "newhaven:nh_baobab",
   "leaves_properties": "dynamictrees:jungle",
   "tapering": 0.5,
   "signal_energy": 16.0,
   "up_probability": 2,
   "lowest_branch_height": 4,
   "growth_rate": 0.7,
-  "preferred_climate": "hot",
+  "preferred_climate": "arid",
   "climate_tolerance": 0.5,
   "acceptable_soils": [
     "dirt_like",

@@ -17,8 +17,15 @@ Two outputs, both deterministic from the vendored SL zip + the DT jar:
      - jo_codes copied from DT core (wood-agnostic shape strings)
 
   2. pack/datapacks/zz_newhaven_dt_trees/  (loads after still_life)
-     - overrides every tree-bearing SL group placed-feature to count:0 so SL
-       stops placing those trees; DT then owns them. Shrub groups untouched.
+     - strips SL's own tree features so DT owns them. Mixed groups (trees+bushes)
+       are rewritten to keep only the bush/ground features; pure-tree groups get
+       count:0. Shrub-only groups are left untouched so shrubs stay vanilla.
+
+NOTE: custom family/species names live in the newhaven namespace and DT registers
+a "<family>_branch" block per family — names must not collide with other mods'
+families (hence the nh_ prefix). preferred_climate is a DT enum: only arid, cold,
+temperate, tropical are valid. If you RENAME a family/species, delete the old
+files by hand (this script is additive over the committed 5-species base).
 
 Run:  python3 generate.py           (from mods/newhaven-trees/)
 """
@@ -101,41 +108,41 @@ def map_tree(base):
 # NEW families: name -> (primitive_log, stripped_log, common_leaves, common_species)
 # common_species MUST be a real species that uses this family (DT errors otherwise).
 NEW_FAMILIES = {
-    "stripped_dark_oak": ("minecraft:stripped_dark_oak_log","minecraft:stripped_dark_oak_log","dynamictrees:dark_oak","newhaven:beech"),
-    "stripped_oak":      ("minecraft:stripped_oak_log","minecraft:stripped_oak_log","dynamictrees:oak","newhaven:linden"),
-    "stripped_jungle":   ("minecraft:stripped_jungle_log","minecraft:stripped_jungle_log","dynamictrees:jungle","newhaven:baobab"),
-    "mangrove_bark":     ("minecraft:mangrove_log","minecraft:stripped_mangrove_log","dynamictrees:mangrove","newhaven:black_pine"),
+    "nh_beech": ("minecraft:stripped_dark_oak_log","minecraft:stripped_dark_oak_log","dynamictrees:dark_oak","newhaven:beech"),
+    "nh_linden":     ("minecraft:stripped_oak_log","minecraft:stripped_oak_log","dynamictrees:oak","newhaven:linden"),
+    "nh_baobab":     ("minecraft:stripped_jungle_log","minecraft:stripped_jungle_log","dynamictrees:jungle","newhaven:baobab"),
+    "nh_blackpine":  ("minecraft:mangrove_log","minecraft:stripped_mangrove_log","dynamictrees:mangrove","newhaven:black_pine"),
 }
 # Existing families already present (do not regenerate): cypress, pine, olive (stripped_spruce/acacia_wood).
 
 # NEW species: name -> dict(family, leaves, jocode_src, climate, tolerance, tapering,
 #              signal, up_prob, low_branch, growth, conifer(bool), note)
 NEW_SPECIES = {
- "beech": dict(family="newhaven:stripped_dark_oak", leaves="dynamictrees:dark_oak", jocode="oak",
+ "beech": dict(family="newhaven:nh_beech", leaves="dynamictrees:dark_oak", jocode="oak",
     climate="temperate", tol=0.6, taper=0.3, sig=13.0, up=1, low=3, growth=0.8, conifer=False,
     note="SL beech — big broadleaf on stripped_dark_oak_log"),
- "fir": dict(family="newhaven:stripped_dark_oak", leaves="dynamictrees:spruce", jocode="mega_spruce",
+ "fir": dict(family="newhaven:nh_beech", leaves="dynamictrees:spruce", jocode="mega_spruce",
     climate="cold", tol=0.6, taper=0.25, sig=20.0, up=5, low=2, growth=0.85, conifer=True,
     note="SL fir — 2x2 conifer on stripped_dark_oak_log, mangrove_leaves in SL (use spruce)"),
- "linden": dict(family="newhaven:stripped_oak", leaves="dynamictrees:oak", jocode="oak",
+ "linden": dict(family="newhaven:nh_linden", leaves="dynamictrees:oak", jocode="oak",
     climate="temperate", tol=0.6, taper=0.3, sig=12.0, up=1, low=3, growth=0.8, conifer=False,
     note="SL linden — broadleaf on stripped_oak_log"),
  "white_mangrove": dict(family="newhaven:cypress", leaves="dynamictrees:oak", jocode="oak",
-    climate="warm", tol=0.6, taper=0.3, sig=10.0, up=2, low=1, growth=0.8, conifer=False,
+    climate="tropical", tol=0.6, taper=0.3, sig=10.0, up=2, low=1, growth=0.8, conifer=False,
     note="SL white_mangrove — coastal, stripped_spruce_log (reuse cypress family)"),
- "black_pine": dict(family="newhaven:mangrove_bark", leaves="dynamictrees:spruce", jocode="mega_spruce",
+ "black_pine": dict(family="newhaven:nh_blackpine", leaves="dynamictrees:spruce", jocode="mega_spruce",
     climate="temperate", tol=0.7, taper=0.25, sig=20.0, up=5, low=6, growth=0.85, conifer=True,
     note="SL black_pine — 2x2 conifer on mangrove_log"),
- "marula": dict(family="newhaven:mangrove_bark", leaves="dynamictrees:acacia", jocode="acacia",
-    climate="hot", tol=0.6, taper=0.35, sig=10.0, up=1, low=3, growth=0.7, conifer=False,
+ "marula": dict(family="newhaven:nh_blackpine", leaves="dynamictrees:acacia", jocode="acacia",
+    climate="arid", tol=0.6, taper=0.35, sig=10.0, up=1, low=3, growth=0.7, conifer=False,
     soils=["dirt_like","sand_like"],
     note="SL marula — savanna spreading crown on mangrove_log, azalea_leaves in SL (use acacia)"),
- "baobab": dict(family="newhaven:stripped_jungle", leaves="dynamictrees:jungle", jocode="mega_jungle",
-    climate="hot", tol=0.5, taper=0.5, sig=16.0, up=2, low=4, growth=0.7, conifer=False,
+ "baobab": dict(family="newhaven:nh_baobab", leaves="dynamictrees:jungle", jocode="mega_jungle",
+    climate="arid", tol=0.5, taper=0.5, sig=16.0, up=2, low=4, growth=0.7, conifer=False,
     soils=["dirt_like","sand_like"],
     note="SL baobab — huge on stripped_jungle_log (approximation)"),
  "palm": dict(family="newhaven:cypress", leaves="dynamictrees:jungle", jocode="jungle",
-    climate="hot", tol=0.5, taper=0.2, sig=14.0, up=6, low=5, growth=0.8, conifer=False,
+    climate="tropical", tol=0.5, taper=0.2, sig=14.0, up=6, low=5, growth=0.8, conifer=False,
     soils=["dirt_like","sand_like"],
     note="SL palm — tall tropical on stripped_spruce_log trunk (approximation)"),
 }
@@ -288,6 +295,10 @@ def emit_world_gen():
     w(os.path.join(OUT, "world_gen", "default.json"), entries)
 
 def emit_override_datapack():
+    # fully regenerate (the whole datapack is generated — wipe stale files first)
+    import shutil
+    if os.path.isdir(DP):
+        shutil.rmtree(DP)
     # pack.mcmeta
     os.makedirs(DP, exist_ok=True)
     with open(os.path.join(DP, "pack.mcmeta"), "w") as f:

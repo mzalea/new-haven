@@ -1,6 +1,6 @@
 {
   "_target": "SL linden \u2014 broadleaf on stripped_oak_log",
-  "family": "newhaven:stripped_oak",
+  "family": "newhaven:nh_linden",
   "leaves_properties": "dynamictrees:oak",
   "tapering": 0.3,
   "signal_energy": 12.0,

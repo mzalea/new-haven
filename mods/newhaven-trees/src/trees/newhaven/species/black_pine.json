@@ -1,6 +1,6 @@
 {
   "_target": "SL black_pine \u2014 2x2 conifer on mangrove_log",
-  "family": "newhaven:mangrove_bark",
+  "family": "newhaven:nh_blackpine",
   "leaves_properties": "dynamictrees:spruce",
   "growth_logic_kit": "dynamictrees:conifer",
   "tapering": 0.25,
