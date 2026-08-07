@@ -316,33 +316,35 @@ def emit_override_datapack():
         m = re.search(r"/trees/(?:multi_part/)?([a-z_0-9/]+)$", ref)
         if not m: return False
         return "coast_redwood" not in m.group(1)   # redwood orphan: leave as-is
+    # In an SL random_selector the `default` is placed whenever no weighted feature
+    # rolls, so it dominates the group's output. Split on it:
+    #   - default is a TREE  -> tree-dominated group: setting it bush-only would turn
+    #     EVERY tree spot into a bush (massive shrub inflation), so count:0 the whole
+    #     placed feature. DT fills the trees; bushes come from the biome's shrub group.
+    #   - default is a BUSH  -> shrub-dominated group: keep the bush entries + the bush
+    #     default at their original chances and strip only the (rare) tree entries.
     n_cfg = n_pure = 0
     for g in sorted(tree_groups):
         cf = sl_json(f"data/still_life/worldgen/configured_feature/cf_foliage/groups/{g}.json")
         if cf is None:
             continue
         cfg = cf.get("config", {})
-        kept = [f for f in cfg.get("features", [])
-                if not is_tree_ref(f.get("feature") if isinstance(f, dict) else f)]
         default = cfg.get("default")
-        keep_default = default if not is_tree_ref(default) else None
-        if kept or keep_default:
-            # mixed group -> keep bushes/ground, drop trees
-            if keep_default is None:
-                # original default was a tree; fall back to a kept feature ref
-                first = kept[0]
-                keep_default = first.get("feature") if isinstance(first, dict) else first
-            new_cf = {"type": "minecraft:random_selector",
-                      "config": {"features": kept, "default": keep_default}}
-            w(os.path.join(DP, f"data/still_life/worldgen/configured_feature/cf_foliage/groups/{g}.json"), new_cf)
-            n_cfg += 1
-        else:
-            # pure-tree group -> never place
+        if is_tree_ref(default) or default is None:
+            # tree-dominated / pure-tree -> never place (DT owns the trees here)
             pf = sl_json(f"data/still_life/worldgen/placed_feature/pf_foliage/groups/{g}.json")
             feat = pf.get("feature") if pf else f"still_life:cf_foliage/groups/{g}"
             w(os.path.join(DP, f"data/still_life/worldgen/placed_feature/pf_foliage/groups/{g}.json"),
               {"feature": feat, "placement": [{"type": "minecraft:count", "count": 0}]})
             n_pure += 1
+        else:
+            # shrub-dominated -> keep bushes (original chances + bush default), drop trees
+            kept = [f for f in cfg.get("features", [])
+                    if not is_tree_ref(f.get("feature") if isinstance(f, dict) else f)]
+            new_cf = {"type": "minecraft:random_selector",
+                      "config": {"features": kept, "default": default}}
+            w(os.path.join(DP, f"data/still_life/worldgen/configured_feature/cf_foliage/groups/{g}.json"), new_cf)
+            n_cfg += 1
     return n_cfg, n_pure
 
 def _branch_textures(logid):

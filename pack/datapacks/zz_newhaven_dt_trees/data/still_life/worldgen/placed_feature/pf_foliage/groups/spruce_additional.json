@@ -1,0 +1,9 @@
+{
+  "feature": "still_life:cf_foliage/groups/spruce_additional",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 0
+    }
+  ]
+}
