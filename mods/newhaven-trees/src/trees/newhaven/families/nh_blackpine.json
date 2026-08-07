@@ -1,0 +1,8 @@
+{
+  "_comment": "Custom family so trunk/branch block is minecraft:spruce_log (Still Life's wood).",
+  "common_leaves": "dynamictrees:spruce",
+  "common_species": "newhaven:black_pine",
+  "primitive_log": "minecraft:spruce_log",
+  "primitive_stripped_log": "minecraft:stripped_spruce_log",
+  "max_branch_radius": 8
+}

@@ -1,0 +1,19 @@
+{
+  "_target": "still_life:cedar \u2014 bending trunk base3 +5/+3 (~3-11), broad rounded mega-pine crown r2-3; oak_log + birch_leaves",
+  "family": "dynamictrees:spruce",
+  "leaves_properties": "dynamictrees:azalea",
+  "tapering": 0.35,
+  "signal_energy": 9.0,
+  "up_probability": 1,
+  "lowest_branch_height": 2,
+  "growth_rate": 0.8,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true
+}

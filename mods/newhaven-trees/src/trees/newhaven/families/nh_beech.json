@@ -1,0 +1,8 @@
+{
+  "_comment": "Custom family so trunk/branch block is minecraft:stripped_dark_oak_log (Still Life's wood).",
+  "common_leaves": "dynamictrees:dark_oak",
+  "common_species": "newhaven:beech",
+  "primitive_log": "minecraft:stripped_dark_oak_log",
+  "primitive_stripped_log": "minecraft:stripped_dark_oak_log",
+  "max_branch_radius": 8
+}

@@ -1,0 +1,23 @@
+{
+  "_target": "still_life:larch \u2014 upward-branching trunk base6 +7/+4 (~6-17, avg 12), tall narrow conifer, mega-pine crown r1-2; dark_oak_log + acacia_leaves (autumn)",
+  "family": "dynamictrees:spruce",
+  "leaves_properties": "dynamictrees:birch",
+  "growth_logic_kit": "dynamictrees:conifer",
+  "tapering": 0.22,
+  "signal_energy": 15.0,
+  "up_probability": 4,
+  "lowest_branch_height": 3,
+  "growth_rate": 0.85,
+  "preferred_climate": "cold",
+  "climate_tolerance": 0.6,
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "features": [
+    "dynamictrees:conifer_topper"
+  ],
+  "generate_seed": true
+}

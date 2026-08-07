@@ -1,0 +1,790 @@
+[
+  {
+    "_comment": "still_life:alpine_heathlands full-fidelity mirror (int=2)",
+    "select": "still_life:alpine_heathlands",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "newhaven:larch": 1
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:alpine_plains full-fidelity mirror (int=2)",
+    "select": "still_life:alpine_plains",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "newhaven:larch": 1
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:arid_desert from groups ['desert_vegetation']",
+    "select": "still_life:arid_desert",
+    "apply": {
+      "species": "newhaven:beech",
+      "density": "noise() * 0.5",
+      "chance": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:arid_highlands from groups ['desert_vegetation']",
+    "select": "still_life:arid_highlands",
+    "apply": {
+      "species": "newhaven:beech",
+      "density": "noise() * 0.5",
+      "chance": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:birch_forest full-fidelity mirror (int=180)",
+    "select": "still_life:birch_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "dynamictrees:birch": 6,
+          "dynamictrees:tall_birch": 6,
+          "newhaven:pine": 1,
+          "newhaven:beech": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:bog full-fidelity mirror (int=2)",
+    "select": "still_life:bog",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "dynamictrees:birch": 2
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:cold_taiga full-fidelity mirror (int=235)",
+    "select": "still_life:cold_taiga",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "dynamictrees:mega_spruce": 6,
+          "newhaven:larch": 2,
+          "dynamictrees:birch": 2,
+          "newhaven:pine": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:cold_taiga_clearings full-fidelity mirror (int=135)",
+    "select": "still_life:cold_taiga_clearings",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "dynamictrees:mega_spruce": 6,
+          "newhaven:larch": 2,
+          "dynamictrees:birch": 2,
+          "newhaven:pine": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:desert_wetlands full-fidelity mirror (int=95)",
+    "select": "still_life:desert_wetlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:beech": 6
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:dry_tropical_highlands from groups ['dry_tropical_highlands']",
+    "select": "still_life:dry_tropical_highlands",
+    "apply": {
+      "species": "dynamictrees:acacia",
+      "density": "noise() * 0.5",
+      "chance": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:evergreen_taiga full-fidelity mirror (int=150)",
+    "select": "still_life:evergreen_taiga",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:mega_spruce": 6,
+          "dynamictrees:spruce": 4,
+          "dynamictrees:birch": 4,
+          "newhaven:pine": 2
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:fen full-fidelity mirror (int=23)",
+    "select": "still_life:fen",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "dynamictrees:birch": 3,
+          "newhaven:pine": 2
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:flooded_savanna full-fidelity mirror (int=78)",
+    "select": "still_life:flooded_savanna",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:acacia": 6,
+          "newhaven:marula": 1,
+          "newhaven:baobab": 1
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:grassland_savanna full-fidelity mirror (int=0)",
+    "select": "still_life:grassland_savanna",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:acacia": 6,
+          "newhaven:marula": 2,
+          "newhaven:baobab": 1
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:humid_savanna full-fidelity mirror (int=45)",
+    "select": "still_life:humid_savanna",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:acacia": 6,
+          "newhaven:marula": 1,
+          "dynamictrees:jungle": 1,
+          "newhaven:baobab": 1
+        }
+      },
+      "density": "noise() * 0.45",
+      "chance": 0.65,
+      "forestness": 0.35
+    }
+  },
+  {
+    "_comment": "still_life:larch_woodlands full-fidelity mirror (int=100)",
+    "select": "still_life:larch_woodlands",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "newhaven:pine": 1,
+          "newhaven:larch": 1,
+          "dynamictrees:birch": 1
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:mangrove_marsh full-fidelity mirror (int=20)",
+    "select": "still_life:mangrove_marsh",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:mangrove": 6,
+          "newhaven:white_mangrove": 4
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:mediterranean_forest full-fidelity mirror (int=283)",
+    "select": "still_life:mediterranean_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:oak": 6,
+          "newhaven:cypress": 4,
+          "newhaven:olive": 3,
+          "dynamictrees:spruce": 2,
+          "newhaven:black_pine": 2,
+          "newhaven:cedar": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:mediterranean_highlands full-fidelity mirror (int=7)",
+    "select": "still_life:mediterranean_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:olive": 6,
+          "newhaven:cedar": 4
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:mediterranean_shrubland full-fidelity mirror (int=103)",
+    "select": "still_life:mediterranean_shrubland",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:oak": 6,
+          "newhaven:cypress": 4,
+          "newhaven:olive": 3,
+          "dynamictrees:spruce": 2,
+          "newhaven:black_pine": 2,
+          "newhaven:cedar": 1
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:mediterranean_steppe full-fidelity mirror (int=3)",
+    "select": "still_life:mediterranean_steppe",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:cypress": 6,
+          "newhaven:cedar": 1
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:mediterranean_swamp full-fidelity mirror (int=281)",
+    "select": "still_life:mediterranean_swamp",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:dark_oak": 6,
+          "dynamictrees:oak": 4,
+          "newhaven:cypress": 2,
+          "newhaven:olive": 2,
+          "dynamictrees:spruce": 1,
+          "newhaven:black_pine": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:mediterranean_wooded_highlands full-fidelity mirror (int=205)",
+    "select": "still_life:mediterranean_wooded_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:black_pine": 6,
+          "newhaven:fir": 2,
+          "dynamictrees:spruce": 2,
+          "newhaven:cedar": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:mire full-fidelity mirror (int=47)",
+    "select": "still_life:mire",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:birch": 6,
+          "dynamictrees:tall_birch": 6,
+          "dynamictrees:spruce": 2,
+          "newhaven:beech": 2,
+          "dynamictrees:dark_oak": 1,
+          "newhaven:pine": 1
+        }
+      },
+      "density": "noise() * 0.45",
+      "chance": 0.65,
+      "forestness": 0.35
+    }
+  },
+  {
+    "_comment": "still_life:mixed_forest_steppe full-fidelity mirror (int=47)",
+    "select": "still_life:mixed_forest_steppe",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "dynamictrees:birch": 5,
+          "dynamictrees:oak": 5,
+          "newhaven:beech": 2,
+          "newhaven:pine": 2
+        }
+      },
+      "density": "noise() * 0.45",
+      "chance": 0.65,
+      "forestness": 0.35
+    }
+  },
+  {
+    "_comment": "still_life:monsoon_forest full-fidelity mirror (int=162)",
+    "select": "still_life:monsoon_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:acacia": 6,
+          "dynamictrees:jungle": 2,
+          "newhaven:marula": 1,
+          "newhaven:baobab": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:old_growth_temperate_forest full-fidelity mirror (int=222)",
+    "select": "still_life:old_growth_temperate_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:beech": 6,
+          "dynamictrees:oak": 3,
+          "dynamictrees:spruce": 3,
+          "dynamictrees:birch": 2,
+          "newhaven:pine": 2
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:old_growth_tropical_rainforest full-fidelity mirror (int=160)",
+    "select": "still_life:old_growth_tropical_rainforest",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:jungle": 6,
+          "dynamictrees:mega_jungle": 6,
+          "dynamictrees:oak": 5,
+          "newhaven:marula": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:pine_woods full-fidelity mirror (int=340)",
+    "select": "still_life:pine_woods",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "newhaven:pine": 3,
+          "dynamictrees:birch": 2,
+          "newhaven:beech": 1,
+          "dynamictrees:oak": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:semiarid_desert from groups ['desert_vegetation']",
+    "select": "still_life:semiarid_desert",
+    "apply": {
+      "species": "newhaven:beech",
+      "density": "noise() * 0.5",
+      "chance": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:shrub_steppe full-fidelity mirror (int=7)",
+    "select": "still_life:shrub_steppe",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:olive": 6,
+          "newhaven:cedar": 4
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:taiga_highlands from groups ['taiga_highlands']",
+    "select": "still_life:taiga_highlands",
+    "apply": {
+      "species": "dynamictrees:spruce",
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:temperate_forest full-fidelity mirror (int=142)",
+    "select": "still_life:temperate_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:birch": 6,
+          "dynamictrees:oak": 6,
+          "newhaven:beech": 5,
+          "dynamictrees:spruce": 4,
+          "newhaven:pine": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:temperate_marsh full-fidelity mirror (int=2)",
+    "select": "still_life:temperate_marsh",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:birch": 6,
+          "dynamictrees:dark_oak": 2
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:temperate_mixed_forest full-fidelity mirror (int=212)",
+    "select": "still_life:temperate_mixed_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "dynamictrees:birch": 1,
+          "newhaven:pine": 1,
+          "dynamictrees:oak": 1,
+          "newhaven:beech": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:temperate_swamp full-fidelity mirror (int=107)",
+    "select": "still_life:temperate_swamp",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:dark_oak": 6,
+          "dynamictrees:birch": 3,
+          "newhaven:beech": 2,
+          "newhaven:pine": 1,
+          "dynamictrees:oak": 1
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:tropical_dry_forest full-fidelity mirror (int=60)",
+    "select": "still_life:tropical_dry_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:acacia": 6,
+          "dynamictrees:jungle": 3,
+          "newhaven:marula": 2,
+          "newhaven:baobab": 1
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:tropical_rainforest full-fidelity mirror (int=162)",
+    "select": "still_life:tropical_rainforest",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:jungle": 6,
+          "dynamictrees:mega_jungle": 6,
+          "dynamictrees:oak": 2,
+          "dynamictrees:acacia": 1,
+          "newhaven:marula": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:tropical_rainforest_river full-fidelity mirror (int=160)",
+    "select": "still_life:tropical_rainforest_river",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:jungle": 6,
+          "dynamictrees:mega_jungle": 6,
+          "dynamictrees:oak": 2,
+          "dynamictrees:acacia": 1,
+          "newhaven:marula": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:tropical_wetlands full-fidelity mirror (int=166)",
+    "select": "still_life:tropical_wetlands",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:acacia": 6,
+          "dynamictrees:jungle": 2,
+          "newhaven:marula": 1,
+          "newhaven:baobab": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "still_life:warm_temperate_clearings full-fidelity mirror (int=96)",
+    "select": "still_life:warm_temperate_clearings",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "newhaven:cypress": 5,
+          "dynamictrees:oak": 5,
+          "newhaven:beech": 3,
+          "newhaven:black_pine": 2,
+          "newhaven:olive": 2,
+          "newhaven:pine": 1,
+          "newhaven:linden": 1
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:warm_temperate_woodlands full-fidelity mirror (int=106)",
+    "select": "still_life:warm_temperate_woodlands",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "newhaven:cypress": 5,
+          "dynamictrees:oak": 5,
+          "newhaven:beech": 3,
+          "newhaven:black_pine": 2,
+          "newhaven:olive": 2,
+          "newhaven:pine": 1,
+          "newhaven:linden": 1
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:wooded_highlands full-fidelity mirror (int=100)",
+    "select": "still_life:wooded_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:spruce": 6,
+          "newhaven:pine": 1,
+          "newhaven:larch": 1,
+          "dynamictrees:birch": 1
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:wooded_mediterranean_steppe full-fidelity mirror (int=86)",
+    "select": "still_life:wooded_mediterranean_steppe",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:cypress": 6,
+          "newhaven:olive": 5,
+          "newhaven:black_pine": 4,
+          "dynamictrees:spruce": 3,
+          "newhaven:fir": 1,
+          "newhaven:cedar": 1
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "still_life:wooded_savanna full-fidelity mirror (int=8)",
+    "select": "still_life:wooded_savanna",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:acacia": 6,
+          "newhaven:marula": 1,
+          "newhaven:baobab": 1
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:wooded_semiarid_desert full-fidelity mirror (int=23)",
+    "select": "still_life:wooded_semiarid_desert",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:acacia": 6,
+          "dynamictrees:oak": 6,
+          "newhaven:beech": 2
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:wooded_tundra from groups ['wooded_tundra']",
+    "select": "still_life:wooded_tundra",
+    "apply": {
+      "species": {
+        "random": {
+          "dynamictrees:birch": 1,
+          "dynamictrees:spruce": 1,
+          "newhaven:larch": 6
+        }
+      },
+      "density": "noise() * 0.4",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "still_life:xeric_shrubland from groups ['desert_vegetation']",
+    "select": "still_life:xeric_shrubland",
+    "apply": {
+      "species": "newhaven:beech",
+      "density": "noise() * 0.5",
+      "chance": 0.6
+    }
+  },
+  {
+    "_comment": "SL rivers/oceans/treeless beaches \u2014 no DT trees.",
+    "select": {
+      "name": "still_life:.*",
+      "tags_or": [
+        "#minecraft:is_river",
+        "#minecraft:is_ocean",
+        "#minecraft:is_beach"
+      ]
+    },
+    "apply": {
+      "species": "null",
+      "density": "noise()",
+      "chance": 1.0
+    }
+  },
+  {
+    "_comment": "All remaining SL overworld biomes \u2014 no DT trees (deserts, tundra, wetlands, pure shrub).",
+    "select": {
+      "name": "still_life:.*",
+      "tag": "#minecraft:is_overworld"
+    },
+    "apply": {
+      "species": "null",
+      "density": "noise()",
+      "chance": 1.0
+    }
+  }
+]
