@@ -1,0 +1,17 @@
+{
+	"chalet": {
+		"chalet": false
+	},
+	"chapel": {
+		"chapel": false
+	},
+	"logging_camp": {
+		"logging_camp": true
+	},
+	"monument": {
+		"monument": false
+	},
+	"observation_post": {
+		"observation_post": false
+	}
+}

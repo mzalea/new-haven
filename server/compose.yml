@@ -192,3 +192,14 @@ services:
       # DT tree-strip override — loads after still_life so Dynamic Trees owns all
       # trees (see mods/newhaven-trees). Pairs with the newhaven-trees jar above.
       - "../pack/datapacks/zz_newhaven_dt_trees:/data/world/datapacks/zz_newhaven_dt_trees:ro"
+      # Worldgen structure curation (per ops/WORLDGEN-STRUCTURE-BALLOT). These are
+      # the mods' own CristelLib / T&T enable-toggle configs with structures curated
+      # to the cozy-mediterranean vibe; bind-mounted read-only so a fresh boot can't
+      # regenerate them at defaults. Rebuild with config-overrides/build_structure_curation.py.
+      - "./config-overrides/cristellib/repurposed_structures/structure_toggle_config.json5:/data/config/cristellib/repurposed_structures/structure_toggle_config.json5:ro"
+      - "./config-overrides/towns_and_towers/structure_enable_or_disable_new.json5:/data/config/towns_and_towers/structure_enable_or_disable_new.json5:ro"
+      - "./config-overrides/cristellib/meadow/structure_toggle_config.json5:/data/config/cristellib/meadow/structure_toggle_config.json5:ro"
+      - "./config-overrides/cristellib/villagesandpillages/structure_toggle_config.json5:/data/config/cristellib/villagesandpillages/structure_toggle_config.json5:ro"
+      # Wires T&T rustic + tudor structures into Still Life biomes (Still Life ships
+      # compat tags for the other themed variants but not these two). Loads after still_life.
+      - "../pack/datapacks/zz_newhaven_structures:/data/world/datapacks/zz_newhaven_structures:ro"

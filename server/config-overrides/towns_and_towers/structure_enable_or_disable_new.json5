@@ -1,0 +1,72 @@
+{
+	"other": {
+		"mimic_desert": true,
+		"wreckage_ocean": true
+	},
+	"towers": {
+		"exclusives": {
+			"pillager_outpost_classic": false,
+			"pillager_outpost_iberian": true,
+			"pillager_outpost_mediterranean": true,
+			"pillager_outpost_nilotic": false,
+			"pillager_outpost_oriental": false,
+			"pillager_outpost_rustic": true,
+			"pillager_outpost_swedish": true,
+			"pillager_outpost_tudor": true
+		},
+		"pillager_outpost_badlands": false,
+		"pillager_outpost_beach": false,
+		"pillager_outpost_birch_forest": false,
+		"pillager_outpost_desert": false,
+		"pillager_outpost_flower_forest": false,
+		"pillager_outpost_forest": false,
+		"pillager_outpost_grove": false,
+		"pillager_outpost_jungle": false,
+		"pillager_outpost_meadow": false,
+		"pillager_outpost_mushroom_fields": false,
+		"pillager_outpost_ocean": false,
+		"pillager_outpost_old_growth_taiga": false,
+		"pillager_outpost_savanna": false,
+		"pillager_outpost_savanna_plateau": false,
+		"pillager_outpost_snowy_beach": false,
+		"pillager_outpost_snowy_plains": false,
+		"pillager_outpost_snowy_slopes": false,
+		"pillager_outpost_snowy_taiga": false,
+		"pillager_outpost_sparse_jungle": false,
+		"pillager_outpost_sunflower_plains": false,
+		"pillager_outpost_swamp": false,
+		"pillager_outpost_taiga": false,
+		"pillager_outpost_wooded_badlands": false
+	},
+	"towns": {
+		"exclusives": {
+			"village_classic": false,
+			"village_iberian": true,
+			"village_mediterranean": true,
+			"village_nilotic": false,
+			"village_piglin": false,
+			"village_rustic": true,
+			"village_swedish": true,
+			"village_tudor": true,
+			"village_wandering_trader_camp": false
+		},
+		"village_badlands": false,
+		"village_beach": true,
+		"village_birch_forest": true,
+		"village_flower_forest": true,
+		"village_forest": true,
+		"village_grove": true,
+		"village_jungle": true,
+		"village_meadow": true,
+		"village_mushroom_fields": false,
+		"village_ocean": true,
+		"village_old_growth_taiga": false,
+		"village_savanna_plateau": true,
+		"village_snowy_slopes": false,
+		"village_snowy_taiga": false,
+		"village_sparse_jungle": true,
+		"village_sunflower_plains": true,
+		"village_swamp": false,
+		"village_wooded_badlands": false
+	}
+}

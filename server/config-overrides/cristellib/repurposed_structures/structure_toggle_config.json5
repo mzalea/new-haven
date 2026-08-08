@@ -1,0 +1,183 @@
+{
+	"ancient_cities_end": {
+		"ancient_city_end": false
+	},
+	"ancient_cities_nether": {
+		"ancient_city_nether": false
+	},
+	"ancient_cities_overworld": {
+		"ancient_city_ocean": false
+	},
+	"bastions_overworld": {
+		"bastion_underground": false
+	},
+	"cities_nether": {
+		"city_nether": false
+	},
+	"cities_overworld": {
+		"city_overworld": false
+	},
+	"fortresses_overworld": {
+		"fortress_jungle": false
+	},
+	"igloos_overworld": {
+		"igloo_grassy": false,
+		"igloo_mangrove": false,
+		"igloo_mushroom": false,
+		"igloo_stone": false
+	},
+	"mansions_mangrove": {
+		"mansion_mangrove": false
+	},
+	"mansions_overworld": {
+		"mansion_birch": false,
+		"mansion_desert": false,
+		"mansion_jungle": false,
+		"mansion_oak": false,
+		"mansion_savanna": false,
+		"mansion_snowy": false,
+		"mansion_taiga": false
+	},
+	"mineshafts_end": {
+		"mineshaft_end": false
+	},
+	"mineshafts_nether": {
+		"mineshaft_basalt": false,
+		"mineshaft_crimson": false,
+		"mineshaft_nether": false,
+		"mineshaft_soul": false,
+		"mineshaft_warped": false
+	},
+	"mineshafts_ocean": {
+		"mineshaft_ocean": false
+	},
+	"mineshafts_overworld": {
+		"mineshaft_birch": false,
+		"mineshaft_dark_forest": false,
+		"mineshaft_desert": false,
+		"mineshaft_icy": false,
+		"mineshaft_jungle": false,
+		"mineshaft_savanna": false,
+		"mineshaft_stone": false,
+		"mineshaft_swamp": false,
+		"mineshaft_taiga": false
+	},
+	"monuments_nether": {
+		"monument_nether": false
+	},
+	"monuments_overworld": {
+		"monument_desert": false,
+		"monument_icy": false,
+		"monument_jungle": false
+	},
+	"outposts_end": {
+		"outpost_end": false
+	},
+	"outposts_nether": {
+		"outpost_basalt": false,
+		"outpost_crimson": false,
+		"outpost_nether_brick": false,
+		"outpost_soul": false,
+		"outpost_warped": false
+	},
+	"outposts_ocean": {
+		"outpost_ocean": false
+	},
+	"outposts_overworld": {
+		"outpost_badlands": false,
+		"outpost_birch": false,
+		"outpost_desert": false,
+		"outpost_giant_tree_taiga": false,
+		"outpost_icy": false,
+		"outpost_jungle": false,
+		"outpost_mangrove": false,
+		"outpost_oak": false,
+		"outpost_savanna": false,
+		"outpost_snowy": false,
+		"outpost_taiga": false
+	},
+	"pyramids_end": {
+		"pyramid_end": false
+	},
+	"pyramids_mushroom": {
+		"pyramid_mushroom": false
+	},
+	"pyramids_nether": {
+		"pyramid_nether": false
+	},
+	"pyramids_overworld": {
+		"pyramid_badlands": false,
+		"pyramid_dark_forest": false,
+		"pyramid_flower_forest": false,
+		"pyramid_giant_tree_taiga": false,
+		"pyramid_icy": false,
+		"pyramid_jungle": false,
+		"pyramid_ocean": false,
+		"pyramid_snowy": false
+	},
+	"ruined_portals_end": {
+		"ruined_portal_end": false
+	},
+	"ruins_nether": {
+		"ruins_nether": false
+	},
+	"ruins_overworld": {
+		"ruins_land_cold": false,
+		"ruins_land_hot": false,
+		"ruins_land_icy": false,
+		"ruins_land_warm": false
+	},
+	"shipwrecks_end": {
+		"shipwreck_end": false
+	},
+	"shipwrecks_nether": {
+		"shipwreck_crimson": false,
+		"shipwreck_nether_bricks": false,
+		"shipwreck_warped": false
+	},
+	"strongholds_end": {
+		"stronghold_end": false
+	},
+	"strongholds_nether": {
+		"stronghold_nether": false
+	},
+	"temples_nether": {
+		"temple_nether_basalt": false,
+		"temple_nether_crimson": false,
+		"temple_nether_soul": false,
+		"temple_nether_warped": false,
+		"temple_nether_wasteland": false
+	},
+	"temples_overworld": {
+		"temple_ocean": false,
+		"temple_taiga": false
+	},
+	"villages_mushroom": {
+		"village_mushroom": false
+	},
+	"villages_nether": {
+		"village_crimson": false,
+		"village_warped": false
+	},
+	"villages_overworld": {
+		"village_badlands": false,
+		"village_bamboo": false,
+		"village_birch": false,
+		"village_cherry": false,
+		"village_dark_forest": false,
+		"village_giant_taiga": false,
+		"village_jungle": false,
+		"village_mountains": false,
+		"village_oak": false,
+		"village_ocean": false,
+		"village_swamp": false
+	},
+	"witch_huts_overworld": {
+		"witch_hut_birch": false,
+		"witch_hut_dark_forest": false,
+		"witch_hut_giant_tree_taiga": false,
+		"witch_hut_mangrove": false,
+		"witch_hut_oak": false,
+		"witch_hut_taiga": false
+	}
+}
