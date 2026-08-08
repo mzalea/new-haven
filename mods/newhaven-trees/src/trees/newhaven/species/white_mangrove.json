@@ -1,7 +1,7 @@
 {
   "_target": "SL white_mangrove \u2014 coastal, stripped_spruce_log (reuse cypress family)",
   "family": "newhaven:cypress",
-  "leaves_properties": "dynamictrees:oak",
+  "leaves_properties": "dynamictrees:mangrove",
   "tapering": 0.3,
   "signal_energy": 10.0,
   "up_probability": 2,
