@@ -1,0 +1,21 @@
+{
+  "_target": "SL marula \u2014 savanna spreading crown on mangrove_log, azalea_leaves in SL (use acacia)",
+  "family": "newhaven:nh_blackpine",
+  "leaves_properties": "dynamictrees:acacia",
+  "tapering": 0.35,
+  "signal_energy": 10.0,
+  "up_probability": 1,
+  "lowest_branch_height": 3,
+  "growth_rate": 0.7,
+  "preferred_climate": "arid",
+  "climate_tolerance": 0.6,
+  "acceptable_soils": [
+    "dirt_like",
+    "sand_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like",
+    "sand_like"
+  ],
+  "generate_seed": true
+}

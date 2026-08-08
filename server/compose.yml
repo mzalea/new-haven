@@ -183,8 +183,12 @@ services:
       - ../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
       - ../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
       - ../mods/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
+      - ../mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar:/data/mods/newhaven-trees.jar:ro
       # Version-locked worldgen datapacks (see the MODRINTH_PROJECTS note above).
       # Bind-mounted into the world's datapacks dir so itzg can't auto-update them.
       # The iter-1707 climate overlay + fixed seed are applied by apply-final-worldgen.py.
       - "../pack/worldgen/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"
       - "../pack/worldgen/lithosphere 1.7 15.08.2025.zip:/data/world/datapacks/lithosphere 1.7 15.08.2025.zip:ro"
+      # DT tree-strip override — loads after still_life so Dynamic Trees owns all
+      # trees (see mods/newhaven-trees). Pairs with the newhaven-trees jar above.
+      - "../pack/datapacks/zz_newhaven_dt_trees:/data/world/datapacks/zz_newhaven_dt_trees:ro"
