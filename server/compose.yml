@@ -121,7 +121,6 @@ services:
         towns-and-towers
         villages-and-pillages
         ribbits
-        repurposed-structures-forge
         spelunkery
         friends-and-foes-forge
         chunky
@@ -196,7 +195,6 @@ services:
       # the mods' own CristelLib / T&T enable-toggle configs with structures curated
       # to the cozy-mediterranean vibe; bind-mounted read-only so a fresh boot can't
       # regenerate them at defaults. Rebuild with config-overrides/build_structure_curation.py.
-      - "./config-overrides/cristellib/repurposed_structures/structure_toggle_config.json5:/data/config/cristellib/repurposed_structures/structure_toggle_config.json5:ro"
       - "./config-overrides/towns_and_towers/structure_enable_or_disable_new.json5:/data/config/towns_and_towers/structure_enable_or_disable_new.json5:ro"
       - "./config-overrides/cristellib/meadow/structure_toggle_config.json5:/data/config/cristellib/meadow/structure_toggle_config.json5:ro"
       - "./config-overrides/cristellib/villagesandpillages/structure_toggle_config.json5:/data/config/cristellib/villagesandpillages/structure_toggle_config.json5:ro"

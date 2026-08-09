@@ -36,12 +36,8 @@ def write_json(path, obj):
         f.write("\n")
 
 # ---- decisions ---------------------------------------------------------------
-# Repurposed Structures: remove everything (redundant vanilla clones + doubles YUNG's).
-def decide_rs(data):
-    for grp in data.values():
-        for k in grp:
-            grp[k] = False
-    return data
+# Repurposed Structures: removed from the modlist entirely (it only adds structures,
+# and every one was cut — a disabled mod is pure dead weight). No config needed.
 
 # Towns & Towers: keep warm/temperate villages + themed exclusives that fit;
 # themed outposts only; drop cold/harsh/off-vibe. rustic+tudor kept here and
@@ -106,7 +102,6 @@ def decide_vp(data):
     return data
 
 JOBS = [
-    ("cristellib/repurposed_structures/structure_toggle_config.json5", decide_rs),
     ("towns_and_towers/structure_enable_or_disable_new.json5",         decide_tt),
     ("cristellib/meadow/structure_toggle_config.json5",                decide_meadow),
     ("cristellib/villagesandpillages/structure_toggle_config.json5",   decide_vp),
