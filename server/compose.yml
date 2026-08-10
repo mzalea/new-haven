@@ -117,6 +117,8 @@ services:
         yungs-better-strongholds
         yungs-better-witch-huts
         yungs-better-jungle-temples
+        yungs-better-desert-temples
+        yungs-better-nether-fortresses
         tidal-towns
         towns-and-towers
         villages-and-pillages

@@ -28,6 +28,8 @@
 | YUNG's Better Strongholds | latest | Structures |  |
 | YUNG's Better Witch Huts | latest | Structures |  |
 | YUNG's Better Jungle Temples | latest | Structures |  |
+| YUNG's Better Desert Temples | latest | Structures | Replaces vanilla desert pyramid |
+| YUNG's Better Nether Fortresses | latest | Structures | Replaces vanilla nether fortress |
 | Tidal Towns | latest | Structures | Ocean villages — maps, farms, houses, blacksmith |
 | Towns and Towers | latest | Structures | Village and outpost variants across biomes including coastal |
 | Villages & Pillages | latest | Structures | Additional village and pillager variants |
