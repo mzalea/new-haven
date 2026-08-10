@@ -1,0 +1,16 @@
+{
+  "replace": true,
+  "values": [
+    "still_life:mediterranean_forest",
+    "still_life:mediterranean_shrubland",
+    "still_life:mediterranean_steppe",
+    "still_life:wooded_mediterranean_steppe",
+    "still_life:warm_temperate_woodlands",
+    "still_life:warm_temperate_clearings",
+    "still_life:grassland_savanna",
+    "still_life:wooded_savanna",
+    "still_life:humid_savanna",
+    "still_life:savanna_highlands",
+    "still_life:flooded_savanna"
+  ]
+}

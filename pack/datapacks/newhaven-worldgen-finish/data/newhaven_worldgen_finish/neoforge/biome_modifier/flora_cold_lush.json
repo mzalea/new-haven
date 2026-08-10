@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:lush_tundra"
+  ],
+  "features": [
+    "newhaven_worldgen_finish:flora/cold_lush_allium"
+  ],
+  "step": "vegetal_decoration"
+}

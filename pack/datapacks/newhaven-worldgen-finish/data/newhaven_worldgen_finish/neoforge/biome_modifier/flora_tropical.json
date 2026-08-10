@@ -1,0 +1,18 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:tropical_rainforest",
+    "still_life:old_growth_tropical_rainforest",
+    "still_life:monsoon_forest",
+    "still_life:tropical_dry_forest",
+    "still_life:tropical_highlands",
+    "still_life:dry_tropical_highlands",
+    "still_life:tropical_wetlands"
+  ],
+  "features": [
+    "newhaven_worldgen_finish:flora/tropical_blue_orchid",
+    "newhaven_worldgen_finish:flora/tropical_spore_blossom",
+    "newhaven_worldgen_finish:flora/tropical_pink_petals"
+  ],
+  "step": "vegetal_decoration"
+}

@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:tropical_beach",
+    "still_life:savanna_beach",
+    "still_life:arid_beach"
+  ],
+  "features": "beachparty:palm_tree",
+  "step": "vegetal_decoration"
+}

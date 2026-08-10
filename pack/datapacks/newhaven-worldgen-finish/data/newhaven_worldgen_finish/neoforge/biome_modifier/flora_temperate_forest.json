@@ -1,0 +1,15 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:temperate_forest",
+    "still_life:temperate_mixed_forest",
+    "still_life:old_growth_temperate_forest",
+    "still_life:birch_forest",
+    "still_life:mixed_forest_steppe"
+  ],
+  "features": [
+    "newhaven_worldgen_finish:flora/temperate_forest_pink_petals",
+    "newhaven_worldgen_finish:flora/temperate_forest_blue_orchid"
+  ],
+  "step": "vegetal_decoration"
+}
