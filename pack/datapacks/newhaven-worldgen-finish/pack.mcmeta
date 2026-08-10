@@ -1,0 +1,6 @@
+{
+	"pack": {
+		"pack_format": 48,
+		"description": "New Haven — worldgen-finish immersion pass. Caps vanilla granite/diorite/andesite _upper + ore_dirt/ore_gravel (max Y62) and Create striated_ores_overworld (Y50) so exposed stone stays underground; resurrects INERT modded flora (Meadow alpine flowers/eriophorum/firs/boulders/salt, Vinery apple/cherry, Beachparty palm/coconut/seashells, DustyDecorations seastone/seaglass/fossils, FD potatoes) into realistic Still Life biomes via neoforge:add_features; retargets/removes mis-placed vegetation (Vinery grape tags to warm biomes, FD carrots/onions deny caves+arctic, FD beetroot/cabbage to temperate/med beaches, sugar cane off 4 deserts, dead bush off mangrove_marsh); UA coastal edge plants bridged to beaches/rivers, Beachparty sandwaves count-cut to 20, Supplementaries wild_flax capped to grassland/temperate. Sorts after still_life/mob_biomes; last-writer-wins on same-id feature/tag overrides. Regenerate with build_worldgen_finish.py."
+	}
+}

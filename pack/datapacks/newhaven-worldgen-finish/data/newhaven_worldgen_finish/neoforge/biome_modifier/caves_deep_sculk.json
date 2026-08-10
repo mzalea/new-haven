@@ -1,0 +1,17 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:barren_caves",
+    "still_life:glowing_caves",
+    "still_life:frozen_caves",
+    "still_life:haunted_depths",
+    "still_life:infested_tunnels",
+    "still_life:scorched_caves",
+    "still_life:mushroom_caves"
+  ],
+  "features": [
+    "newhaven_worldgen_finish:caves/sculk_vein",
+    "newhaven_worldgen_finish:caves/sculk_patch"
+  ],
+  "step": "underground_decoration"
+}

@@ -1,0 +1,15 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:arctic_beach",
+    "still_life:cold_tundra_beach",
+    "still_life:tundra_beach",
+    "still_life:arctic_shallow_ocean",
+    "still_life:arctic_river",
+    "still_life:arctic_glacier",
+    "still_life:glacial_basin",
+    "still_life:arctic_wetlands"
+  ],
+  "features": "ecologics:thin_ice_patch",
+  "step": "top_layer_modification"
+}

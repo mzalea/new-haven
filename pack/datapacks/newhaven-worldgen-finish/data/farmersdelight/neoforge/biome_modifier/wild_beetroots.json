@@ -1,0 +1,9 @@
+{
+  "type": "farmersdelight:add_features_by_filter",
+  "allowed_biomes": [
+    "still_life:temperate_beach",
+    "still_life:mediterranean_beach"
+  ],
+  "features": "farmersdelight:patch_wild_beetroots",
+  "step": "vegetal_decoration"
+}

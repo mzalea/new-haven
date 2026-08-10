@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:warm_temperate_woodlands",
+    "still_life:warm_temperate_clearings",
+    "still_life:mediterranean_forest"
+  ],
+  "features": "vinery:tree_cherry",
+  "step": "vegetal_decoration"
+}

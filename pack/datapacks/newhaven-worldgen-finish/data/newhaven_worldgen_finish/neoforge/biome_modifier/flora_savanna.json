@@ -1,0 +1,15 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:grassland_savanna",
+    "still_life:wooded_savanna",
+    "still_life:humid_savanna",
+    "still_life:savanna_highlands",
+    "still_life:flooded_savanna"
+  ],
+  "features": [
+    "newhaven_worldgen_finish:flora/savanna_dandelion",
+    "newhaven_worldgen_finish:flora/savanna_oxeye_daisy"
+  ],
+  "step": "vegetal_decoration"
+}
