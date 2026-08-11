@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "still_life:arid_beach",
+    "still_life:arid_desert",
+    "still_life:arid_highlands",
+    "still_life:semiarid_desert",
+    "still_life:wooded_semiarid_desert",
+    "still_life:xeric_shrubland",
+    "still_life:savanna_beach",
+    "still_life:tropical_beach"
+  ]
+}

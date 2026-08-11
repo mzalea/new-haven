@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:is_jungle",
+      "required": false
+    },
+    "still_life:mangrove_marsh",
+    "still_life:monsoon_forest",
+    "still_life:mediterranean_wooded_highlands"
+  ]
+}
