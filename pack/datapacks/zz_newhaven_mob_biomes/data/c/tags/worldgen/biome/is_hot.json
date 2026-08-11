@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "still_life:arid_beach",
+    "still_life:arid_desert",
+    "still_life:arid_highlands",
+    "still_life:dry_tropical_highlands",
+    "still_life:humid_savanna",
+    "still_life:monsoon_forest",
+    "still_life:old_growth_tropical_rainforest",
+    "still_life:scorched_caves",
+    "still_life:semiarid_desert",
+    "still_life:subtropical_deep_ocean",
+    "still_life:subtropical_shallow_ocean",
+    "still_life:tropical_beach",
+    "still_life:tropical_deep_ocean",
+    "still_life:tropical_dry_forest",
+    "still_life:tropical_highlands",
+    "still_life:tropical_rainforest",
+    "still_life:tropical_rainforest_river",
+    "still_life:tropical_shallow_ocean",
+    "still_life:tropical_wetlands",
+    "still_life:wooded_semiarid_desert",
+    "still_life:xeric_shrubland"
+  ]
+}

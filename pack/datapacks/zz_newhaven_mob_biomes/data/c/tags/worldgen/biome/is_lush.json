@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "#minecraft:is_forest", "required": false },
+    { "id": "#minecraft:is_jungle", "required": false },
+    "still_life:tropical_rainforest",
+    "still_life:old_growth_tropical_rainforest",
+    "still_life:monsoon_forest",
+    "still_life:tropical_wetlands",
+    "still_life:temperate_marsh",
+    "still_life:mangrove_marsh"
+  ]
+}
