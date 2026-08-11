@@ -115,6 +115,16 @@ NEW_FAMILIES = {
 }
 # Existing families already present (do not regenerate): cypress, pine, olive (stripped_spruce/acacia_wood).
 
+# Broadleaf / fruiting newhaven species that carry a DT bee_nest genFeature, so bees
+# generate on the REAL Dynamic Trees (not a bolted-on vanilla oak). Chosen to be
+# thematically right (broadleaf/flowering, not conifers) and to cover the warm-
+# temperate + tropical SL forest biomes in zz_newhaven_mob_biomes' has_bee_nests set.
+# olive is a hand-authored base species (edited directly, not regenerated here).
+# DT core oak/birch/mangrove already ship bee_nest, so temperate forests get bees
+# from those too. The genFeature only fires where a #dynamictrees:is_bee_nest_* biome
+# tag matches — zz_newhaven_mob_biomes adds the SL target biomes to those tags.
+BEE_NEST_SPECIES = {"beech", "linden", "marula", "baobab"}
+
 # NEW species: name -> dict(family, leaves, jocode_src, climate, tolerance, tapering,
 #              signal, up_prob, low_branch, growth, conifer(bool), note)
 NEW_SPECIES = {
@@ -229,9 +239,14 @@ def emit_species():
             "world_gen_acceptable_soils": s.get("soils", ["dirt_like"]),
             "generate_seed": True,
         }
+        feats = []
         if s["conifer"]:
             obj["growth_logic_kit"] = "dynamictrees:conifer"
-            obj["features"] = ["dynamictrees:conifer_topper"]
+            feats.append("dynamictrees:conifer_topper")
+        if name in BEE_NEST_SPECIES:
+            feats.append("bee_nest")
+        if feats:
+            obj["features"] = feats
         # order family/leaves first like existing files
         ordered = {"_target": obj.pop("_target"), "family": obj.pop("family"),
                    "leaves_properties": obj.pop("leaves_properties")}

@@ -1,8 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#zz_newhaven_mob_biomes:has_bee_nests",
-  "features": [
-    "zz_newhaven_mob_biomes:bee_nest_tree"
-  ],
-  "step": "vegetal_decoration"
-}
