@@ -32,7 +32,10 @@ services:
       # 2026-07-16). Give worldgen threads a larger stack.
       JVM_OPTS: "-Xss16m"
 
-      # World
+      # World — seed locked to the 40k×40k BlueMap bake (champion iter-1707 overlay
+      # in pack/datapacks/zz_new_haven_still_life_tuning). A fresh gen reproduces the
+      # locked terrain from {this seed + Still Life 0.1.1 + Lithosphere 1.7 + overlay}.
+      SEED: "424015194276"
       DIFFICULTY: normal
       GAMEMODE: survival
       SPAWN_PROTECTION: "16"
@@ -159,7 +162,6 @@ services:
         lootr
         plasmo-voice
         supplementaries
-        fairy-lights-neoforge
         dusty-decorations
         sooty-chimneys
         diagonal-walls
@@ -189,6 +191,13 @@ services:
       # The iter-1707 climate overlay + fixed seed are applied by apply-final-worldgen.py.
       - "../pack/worldgen/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"
       - "../pack/worldgen/lithosphere 1.7 15.08.2025.zip:/data/world/datapacks/lithosphere 1.7 15.08.2025.zip:ro"
+      # Champion climate overlay (iter-1707) — the terrain-noise authority. Sorts after
+      # the Still Life / Lithosphere zips alphabetically (zz_...) so it wins the same-path
+      # temperature / continentalness / volcanic_islands overrides, exactly as the 40k×40k
+      # BlueMap render rig relied on. Values: temperature firstOctave -13, continentalness
+      # firstOctave -11, volcanic_islands ×2.2. This vendored copy replaces the archived
+      # apply-final-worldgen.py generator as the source of truth.
+      - "../pack/datapacks/zz_new_haven_still_life_tuning:/data/world/datapacks/zz_new_haven_still_life_tuning:ro"
       # DT tree-strip override — loads after still_life so Dynamic Trees owns all
       # trees (see mods/newhaven-trees). Pairs with the newhaven-trees jar above.
       - "../pack/datapacks/zz_newhaven_dt_trees:/data/world/datapacks/zz_newhaven_dt_trees:ro"
