@@ -2,8 +2,9 @@
 # Bind-mounted read-only into /data/config so a fresh boot cannot regenerate it
 # at defaults. Disables ONLY the six mobs New Haven already owns via other mods
 # (crab = Friends&Foes, snail + dragonfly = Critters&Companions, catfish = Aquaculture,
-# piranha + jellyfish = Upgrade Aquatic). Every other Naturalist mob — including the
-# safari megafauna and great_white_shark — stays enabled per captain roster.
+# piranha + jellyfish = Upgrade Aquatic) — plus great_white_shark, dropped from the
+# pack per captain (boat/hazard concern). Every other Naturalist mob — including the
+# safari megafauna — stays enabled per captain roster.
 # Keys are <mob>_removed (camelCase -> snake_case, per NaturalistConfig.configKey).
 
 [disable_mobs]
@@ -15,7 +16,7 @@
 		catfish_removed = true
 		clam_removed = false
 		giant_isopod_removed = false
-		great_white_shark_removed = false
+		great_white_shark_removed = true
 		jellyfish_removed = true
 		piranha_removed = true
 		ray_removed = false
