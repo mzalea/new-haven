@@ -2,32 +2,28 @@
 """
 Build New Haven's worldgen structure curation from the captain's ballot decisions.
 
-Reads the mods' own CristelLib / Towns&Towers config files (generated on first boot
-under server/data/config/), flips each structure's enable toggle per the decisions
-below, and writes tracked copies under server/config-overrides/ that compose.yml
-bind-mounts read-only into the container. Also builds the zz_newhaven_structures
-datapack that wires the rustic + tudor themed T&T structures into fitting Still Life
-biomes (Still Life ships compat tags for the others but not these two).
+Writes the mods' own CristelLib / Towns&Towers enable-toggle configs (tracked under
+server/config-overrides/, bind-mounted read-only by compose.yml so a fresh boot can't
+regenerate them at defaults) and the zz_newhaven_structures datapack (wires the
+rustic + tudor themed T&T structures into fitting Still Life biomes — Still Life ships
+compat tags for the other themed variants but not these two).
 
-Deterministic: same inputs -> same outputs. Re-run after changing a decision.
+The full key set for each config is embedded below, so the script is the single
+source of truth: it does NOT read the boot-generated server/data/config/ files
+(those are gitignored). Same inputs -> same outputs. Re-run after changing a decision.
 
-Source of truth for the decisions: ops/WORLDGEN-STRUCTURE-BALLOT results + the two
-follow-up calls (wire rustic/tudor, drop nilotic/piglin/oriental/wandering_trader).
+Source of truth for the decisions: notes-structure-review-2026-08-10.md (captain ballot).
+Vanilla minecraft: REPLACED/CUT structures are handled separately — YUNG's mods replace
+their vanilla counterparts at mod default, and the tracked zz_newhaven_vanilla_off
+datapack empties the vanilla village / pillager-outpost / ruined-portal structure sets.
+Those are not CristelLib-controlled and so are not emitted here.
 """
-import json, re, os, shutil, sys
+import json, os, shutil
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC  = os.path.join(REPO, "server", "data", "config")
 OUT  = os.path.join(REPO, "server", "config-overrides")
 DP   = os.path.join(REPO, "pack", "datapacks", "zz_newhaven_structures")
 
-# ---- json5-lite loader: strip comments + trailing commas, then json.loads ----
-def load_json5(path):
-    t = open(path, encoding="utf-8").read()
-    t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)      # block comments
-    t = re.sub(r"//[^\n]*", "", t)                    # line comments
-    t = re.sub(r",(\s*[}\]])", r"\1", t)              # trailing commas
-    return json.loads(t)
 
 def write_json(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -35,93 +31,122 @@ def write_json(path, obj):
         json.dump(obj, f, indent="\t")
         f.write("\n")
 
-# ---- decisions ---------------------------------------------------------------
-# Repurposed Structures: removed from the modlist entirely (it only adds structures,
-# and every one was cut — a disabled mod is pure dead weight). No config needed.
 
-# Towns & Towers: keep warm/temperate villages + themed exclusives that fit;
-# themed outposts only; drop cold/harsh/off-vibe. rustic+tudor kept here and
-# wired to Still Life biomes by the datapack below. wreckage_ocean provisional.
-TT_TOWNS_EXCL = {   # villages
-    "village_mediterranean": True, "village_iberian": True, "village_rustic": True,
-    "village_tudor": True, "village_swedish": True,
-    "village_nilotic": False, "village_classic": False, "village_piglin": False,
+# ---- Towns & Towers (structure_enable_or_disable_new.json5) -------------------
+# Ballot (2026-08-10). village_ocean here = T&T's own ocean village = CUT
+# (the captain kept joshie:village_ocean / Tidal Towns instead).
+TT_OTHER = {          # both CUT per ballot "T&T other"
+    "mimic_desert": False,
+    "wreckage_ocean": False,
+}
+TT_TOWERS_EXCL = {
+    "pillager_outpost_iberian": True,
+    "pillager_outpost_mediterranean": True,
+    "pillager_outpost_rustic": True,
+    "pillager_outpost_swedish": True,
+    "pillager_outpost_tudor": True,
+    "pillager_outpost_classic": False,
+    "pillager_outpost_oriental": False,
+    "pillager_outpost_nilotic": False,   # not in ballot outpost list; cull default
+}
+TT_TOWERS = {         # non-exclusive (vanilla-biome) pillager outposts
+    "pillager_outpost_forest": True,
+    "pillager_outpost_savanna": True,
+    "pillager_outpost_savanna_plateau": True,
+    "pillager_outpost_snowy_beach": True,
+    "pillager_outpost_snowy_taiga": True,
+    "pillager_outpost_sparse_jungle": True,
+    "pillager_outpost_badlands": True,
+    "pillager_outpost_beach": False,
+    "pillager_outpost_birch_forest": False,
+    "pillager_outpost_desert": False,
+    "pillager_outpost_flower_forest": False,
+    "pillager_outpost_grove": False,
+    "pillager_outpost_jungle": False,
+    "pillager_outpost_meadow": False,
+    "pillager_outpost_mushroom_fields": False,
+    "pillager_outpost_ocean": False,
+    "pillager_outpost_old_growth_taiga": False,
+    "pillager_outpost_snowy_plains": False,
+    "pillager_outpost_snowy_slopes": False,
+    "pillager_outpost_sunflower_plains": False,
+    "pillager_outpost_swamp": False,
+    "pillager_outpost_taiga": False,
+    "pillager_outpost_wooded_badlands": False,
+}
+TT_TOWNS_EXCL = {
+    "village_iberian": True,
+    "village_mediterranean": True,
+    "village_rustic": True,
+    "village_swedish": True,
+    "village_tudor": True,
+    "village_classic": False,
+    "village_nilotic": False,
+    "village_piglin": False,
     "village_wandering_trader_camp": False,
 }
-TT_TOWERS_EXCL = {  # outposts
-    "pillager_outpost_mediterranean": True, "pillager_outpost_iberian": True,
-    "pillager_outpost_rustic": True, "pillager_outpost_tudor": True,
-    "pillager_outpost_swedish": True,
-    "pillager_outpost_nilotic": False, "pillager_outpost_oriental": False,
-    "pillager_outpost_classic": False,
+TT_TOWNS = {          # non-exclusive (vanilla-biome) villages
+    "village_flower_forest": True,
+    "village_forest": True,
+    "village_jungle": True,
+    "village_meadow": True,
+    "village_mushroom_fields": True,
+    "village_old_growth_taiga": True,
+    "village_snowy_taiga": True,
+    "village_sparse_jungle": True,
+    "village_swamp": True,
+    "village_badlands": False,
+    "village_beach": False,
+    "village_birch_forest": False,
+    "village_grove": False,
+    "village_ocean": False,          # T&T's own — Tidal Towns kept instead
+    "village_savanna_plateau": False,
+    "village_snowy_slopes": False,
+    "village_sunflower_plains": False,
+    "village_wooded_badlands": False,
 }
-TT_VILLAGES_KEEP = {  # vanilla-biome villages the captain kept
-    "village_beach", "village_forest", "village_flower_forest", "village_birch_forest",
-    "village_meadow", "village_grove", "village_savanna_plateau",
-    "village_sunflower_plains", "village_jungle", "village_sparse_jungle", "village_ocean",
-}
-TT_OTHER = {"mimic_desert": True, "wreckage_ocean": True}  # wreckage_ocean = PROVISIONAL
 
-def decide_tt(data):
-    # other
-    for k in data.get("other", {}):
-        data["other"][k] = TT_OTHER.get(k, False)
-    # towers (outposts): exclusives per map, every vanilla-biome outpost off
-    tw = data["towers"]
-    for k in list(tw.keys()):
-        if k == "exclusives":
-            for e in tw[k]:
-                tw[k][e] = TT_TOWERS_EXCL.get(e, False)
-        else:
-            tw[k] = False
-    # towns (villages): exclusives per map, vanilla kept-set true else false
-    tn = data["towns"]
-    for k in list(tn.keys()):
-        if k == "exclusives":
-            for e in tn[k]:
-                tn[k][e] = TT_TOWNS_EXCL.get(e, False)
-        else:
-            tn[k] = (k in TT_VILLAGES_KEEP)
+def build_tt():
+    data = {
+        "other": dict(sorted(TT_OTHER.items())),
+        "towers": {"exclusives": dict(sorted(TT_TOWERS_EXCL.items()))},
+        "towns": {"exclusives": dict(sorted(TT_TOWNS_EXCL.items()))},
+    }
+    data["towers"].update(sorted(TT_TOWERS.items()))
+    data["towns"].update(sorted(TT_TOWNS.items()))
     return data
 
-# Let's Do Meadow buildings: chalet/chapel removed; logging_camp provisional keep;
-# monument/observation_post provisional remove.
-MEADOW = {"chalet": False, "chapel": False, "logging_camp": True,
-          "monument": False, "observation_post": False}
-def decide_meadow(data):
-    for grp, inner in data.items():
-        for k in inner:
-            inner[k] = MEADOW.get(k, inner[k])
-    return data
 
-# Villages & Pillages: keep the witch village.
-def decide_vp(data):
-    for grp, inner in data.items():
-        for k in inner:
-            inner[k] = True  # only village_witch present; captain kept it
-    return data
+# ---- Let's Do Meadow (cristellib/meadow/structure_toggle_config.json5) --------
+# Ballot: CUT all 5.
+MEADOW = ["chalet", "chapel", "logging_camp", "monument", "observation_post"]
+def build_meadow():
+    return {k: {k: False} for k in MEADOW}
 
-JOBS = [
-    ("towns_and_towers/structure_enable_or_disable_new.json5",         decide_tt),
-    ("cristellib/meadow/structure_toggle_config.json5",                decide_meadow),
-    ("cristellib/villagesandpillages/structure_toggle_config.json5",   decide_vp),
+
+# ---- Villages & Pillages (cristellib/villagesandpillages/...) -----------------
+# Ballot: keep the witch village (only structure present).
+def build_vp():
+    return {"village_witch": {"village_witch": True}}
+
+
+CONFIG_JOBS = [
+    ("towns_and_towers/structure_enable_or_disable_new.json5",       build_tt),
+    ("cristellib/meadow/structure_toggle_config.json5",             build_meadow),
+    ("cristellib/villagesandpillages/structure_toggle_config.json5", build_vp),
 ]
 
 def build_configs():
-    for rel, fn in JOBS:
-        src = os.path.join(SRC, rel)
-        if not os.path.exists(src):
-            print(f"!! source missing: {rel}", file=sys.stderr); sys.exit(1)
-        data = fn(load_json5(src))
-        dst = os.path.join(OUT, rel)
-        write_json(dst, data)
-        n_on = _count_true(data)
-        print(f"config  {rel}  -> {n_on} enabled")
+    for rel, fn in CONFIG_JOBS:
+        data = fn()
+        write_json(os.path.join(OUT, rel), data)
+        print(f"config  {rel}  -> {_count_true(data)} enabled")
 
 def _count_true(o):
     if isinstance(o, bool): return 1 if o else 0
     if isinstance(o, dict): return sum(_count_true(v) for v in o.values())
     return 0
+
 
 # ---- datapack: wire rustic + tudor into Still Life biomes --------------------
 WIRE = {
@@ -142,6 +167,7 @@ def build_datapack():
                    {"replace": False,
                     "values": [{"id": b, "required": False} for b in biomes]})
         print(f"datapack {name} -> {', '.join(biomes)}")
+
 
 if __name__ == "__main__":
     build_configs()

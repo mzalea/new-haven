@@ -1,7 +1,7 @@
 {
 	"other": {
-		"mimic_desert": true,
-		"wreckage_ocean": true
+		"mimic_desert": false,
+		"wreckage_ocean": false
 	},
 	"towers": {
 		"exclusives": {
@@ -14,25 +14,25 @@
 			"pillager_outpost_swedish": true,
 			"pillager_outpost_tudor": true
 		},
-		"pillager_outpost_badlands": false,
+		"pillager_outpost_badlands": true,
 		"pillager_outpost_beach": false,
 		"pillager_outpost_birch_forest": false,
 		"pillager_outpost_desert": false,
 		"pillager_outpost_flower_forest": false,
-		"pillager_outpost_forest": false,
+		"pillager_outpost_forest": true,
 		"pillager_outpost_grove": false,
 		"pillager_outpost_jungle": false,
 		"pillager_outpost_meadow": false,
 		"pillager_outpost_mushroom_fields": false,
 		"pillager_outpost_ocean": false,
 		"pillager_outpost_old_growth_taiga": false,
-		"pillager_outpost_savanna": false,
-		"pillager_outpost_savanna_plateau": false,
-		"pillager_outpost_snowy_beach": false,
+		"pillager_outpost_savanna": true,
+		"pillager_outpost_savanna_plateau": true,
+		"pillager_outpost_snowy_beach": true,
 		"pillager_outpost_snowy_plains": false,
 		"pillager_outpost_snowy_slopes": false,
-		"pillager_outpost_snowy_taiga": false,
-		"pillager_outpost_sparse_jungle": false,
+		"pillager_outpost_snowy_taiga": true,
+		"pillager_outpost_sparse_jungle": true,
 		"pillager_outpost_sunflower_plains": false,
 		"pillager_outpost_swamp": false,
 		"pillager_outpost_taiga": false,
