@@ -123,7 +123,6 @@ services:
         towns-and-towers
         villages-and-pillages
         ribbits
-        spelunkery
         friends-and-foes-forge
         chunky
         servercore
@@ -203,3 +202,9 @@ services:
       # Wires T&T rustic + tudor structures into Still Life biomes (Still Life ships
       # compat tags for the other themed variants but not these two). Loads after still_life.
       - "../pack/datapacks/zz_newhaven_structures:/data/world/datapacks/zz_newhaven_structures:ro"
+      # Disables vanilla structures the ballot marked REPLACED/CUT: empties the
+      # minecraft:villages + minecraft:pillager_outposts structure sets (superseded by
+      # T&T biome villages/outposts) and minecraft:ruined_portals (all 7 cut). YUNG's
+      # mods replace their own vanilla counterparts (mineshaft/stronghold/witch hut/
+      # jungle+desert temple/fortress) at mod default, so they are not listed here.
+      - "../pack/datapacks/zz_newhaven_vanilla_off:/data/world/datapacks/zz_newhaven_vanilla_off:ro"
