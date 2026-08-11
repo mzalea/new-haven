@@ -117,12 +117,12 @@ services:
         yungs-better-strongholds
         yungs-better-witch-huts
         yungs-better-jungle-temples
+        yungs-better-desert-temples
+        yungs-better-nether-fortresses
         tidal-towns
         towns-and-towers
         villages-and-pillages
         ribbits
-        repurposed-structures-forge
-        spelunkery
         friends-and-foes-forge
         chunky
         servercore
@@ -192,3 +192,27 @@ services:
       # DT tree-strip override — loads after still_life so Dynamic Trees owns all
       # trees (see mods/newhaven-trees). Pairs with the newhaven-trees jar above.
       - "../pack/datapacks/zz_newhaven_dt_trees:/data/world/datapacks/zz_newhaven_dt_trees:ro"
+      # Worldgen structure curation (2026-08-10 captain review, notes-structure-review-
+      # 2026-08-10.md; earlier rationale in ops/WORLDGEN-STRUCTURE-BALLOT). These are
+      # the mods' own CristelLib / T&T enable-toggle configs with structures curated
+      # to the cozy-mediterranean vibe; bind-mounted read-only so a fresh boot can't
+      # regenerate them at defaults. Rebuild with config-overrides/build_structure_curation.py.
+      - "./config-overrides/towns_and_towers/structure_enable_or_disable_new.json5:/data/config/towns_and_towers/structure_enable_or_disable_new.json5:ro"
+      - "./config-overrides/cristellib/meadow/structure_toggle_config.json5:/data/config/cristellib/meadow/structure_toggle_config.json5:ro"
+      - "./config-overrides/cristellib/villagesandpillages/structure_toggle_config.json5:/data/config/cristellib/villagesandpillages/structure_toggle_config.json5:ro"
+      # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
+      # jar). Redesigns the shipwreck jigsaw into 100s of variations; empties vanilla
+      # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.
+      # Sorts alphabetically before zz_newhaven_structures, which overrides that set to
+      # thin density to ~1/4. Vanilla minecraft:shipwreck structure stays enabled.
+      - "../pack/datapacks/revamped_shipwrecks:/data/world/datapacks/revamped_shipwrecks:ro"
+      # Wires T&T rustic + tudor structures into Still Life biomes (Still Life ships
+      # compat tags for the other themed variants but not these two). Loads after still_life.
+      # Also thins Revamped's revamped_shipwrecks:shipwreck set to spacing 48 / sep 8.
+      - "../pack/datapacks/zz_newhaven_structures:/data/world/datapacks/zz_newhaven_structures:ro"
+      # Disables vanilla structures the ballot marked REPLACED/CUT: empties the
+      # minecraft:villages + minecraft:pillager_outposts structure sets (superseded by
+      # T&T biome villages/outposts) and minecraft:ruined_portals (all 7 cut). YUNG's
+      # mods replace their own vanilla counterparts (mineshaft/stronghold/witch hut/
+      # jungle+desert temple/fortress) at mod default, so they are not listed here.
+      - "../pack/datapacks/zz_newhaven_vanilla_off:/data/world/datapacks/zz_newhaven_vanilla_off:ro"

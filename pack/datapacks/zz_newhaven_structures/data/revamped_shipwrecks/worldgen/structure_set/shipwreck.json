@@ -1,0 +1,18 @@
+{
+	"structures": [
+		{
+			"structure": "revamped_shipwrecks:shipwreck",
+			"weight": 1
+		},
+		{
+			"structure": "revamped_shipwrecks:shipwreck_beached",
+			"weight": 1
+		}
+	],
+	"placement": {
+		"type": "random_spread",
+		"spacing": 48,
+		"separation": 8,
+		"salt": 275348504
+	}
+}
