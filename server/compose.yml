@@ -36,6 +36,25 @@ services:
       # in pack/datapacks/zz_new_haven_still_life_tuning). A fresh gen reproduces the
       # locked terrain from {this seed + Still Life 0.1.1 + Lithosphere 1.7 + overlay}.
       SEED: "424015194276"
+
+      # Worldgen datapacks — delivered via itzg's native DATAPACKS copy from a read-only
+      # staging mount (/datapacks-src, see volumes), NOT bind-mounted straight into
+      # /data/world/datapacks. This lets itzg create /data/world as uid 1000 before the
+      # server locks it, fixing the root-owned-world crash-loop (see volumes comment).
+      # Newline-separated; each source keeps its basename so alphabetical load order
+      # (still_life/lithosphere first, zz_* last) is preserved. NOTE: itzg word-splits
+      # DATAPACKS on whitespace, so the two version-locked zips are staged under
+      # SPACE-FREE names (still_life-0.1.1.zip / lithosphere-1.7.zip) — content byte-
+      # identical, and both still sort before every zz_* overlay.
+      DATAPACKS: |
+        /datapacks-src/still_life-0.1.1.zip
+        /datapacks-src/lithosphere-1.7.zip
+        /datapacks-src/revamped_shipwrecks
+        /datapacks-src/zz_new_haven_still_life_tuning
+        /datapacks-src/zz_newhaven_dt_trees
+        /datapacks-src/zz_newhaven_structures
+        /datapacks-src/zz_newhaven_vanilla_off
+
       DIFFICULTY: normal
       GAMEMODE: survival
       SPAWN_PROTECTION: "16"
@@ -56,11 +75,13 @@ services:
       # Allow beta releases — several mods (DH, Open Parties, Steam 'n' Rails) ship beta-only
       MODRINTH_ALLOWED_VERSION_TYPE: beta
 
-      # FTB mods — CurseForge-only, pulled via direct CDN URL
-      MODS: |
-        https://mediafilez.forgecdn.net/files/8253/474/ftb-quests-neoforge-2101.1.27.jar
-        https://mediafilez.forgecdn.net/files/8226/923/ftb-library-neoforge-2101.1.32.jar
-        https://mediafilez.forgecdn.net/files/7878/281/ftb-teams-neoforge-2101.1.10.jar
+      # ===== DEFERRED: re-add AFTER launch-world generation (no regen needed) =====
+      # FTB mods — CurseForge-only, pulled via direct CDN URL. Quests/Library/Teams
+      # are gameplay (no worldgen); parked for post-gen re-add. Uncomment to restore.
+      # MODS: |
+      #   https://mediafilez.forgecdn.net/files/8253/474/ftb-quests-neoforge-2101.1.27.jar
+      #   https://mediafilez.forgecdn.net/files/8226/923/ftb-library-neoforge-2101.1.32.jar
+      #   https://mediafilez.forgecdn.net/files/7878/281/ftb-teams-neoforge-2101.1.10.jar
 
       # Mods — auto-downloaded from Modrinth on startup
       # itzg picks the correct NeoForge 1.21.1 build for each slug.
@@ -75,7 +96,12 @@ services:
       # terralith, terrablender, biolith, climate-rivers, lithostitched — was removed
       # 2026-07-16. Launch seed is locked to 424015194276; the climate overlay
       # that finalized worldgen was baked with the archived apply-final-worldgen tool.
+      # GEN SET only — the 26 worldgen-contributing mods + their libraries + noisium
+      # (kept for bake speed). Source of truth: ops/GEN-SET-CLASSIFICATION.md.
+      # Every DEFER slug is COMMENTED OUT below under the DEFERRED banner; re-adding
+      # after launch-world generation is just uncommenting (no regen needed).
       MODRINTH_PROJECTS: |
+        # --- libraries required by GEN mods ---
         architectury-api
         moonlight
         geckolib
@@ -84,37 +110,31 @@ services:
         glitchcore
         cristel-lib
         cobweb
-        curios
-        caelus
         resourceful-lib
-        dragonlib
-        supermartijn642s-core-lib
-        supermartijn642s-config-lib
-        extralib
-        create-dragons-plus
-        bluemap
-        aquaculture
-        citadel
-        yungs-better-ocean-monuments
         yungs-api
-        upgrade-aquatic
         blueprint
-        oceans-delight
-        small-ships
+        # curios: hard runtime dep of lets-do-beachparty (ICurioItem) — pulled back
+        # into GEN for dependency completeness (boot-smoke 2026-08-11). Without it
+        # beachparty fails to construct and the server crash-loops before worldgen.
+        curios
+        # --- worldgen perf (KEEP for the bake; content-neutral) ---
+        noisium
+        # --- features / ores / vegetation (write into chunks at gen) ---
+        create
         farmers-delight
-        cooking-for-blockheads
         lets-do-beachparty
         lets-do-meadow
         lets-do-vinery
         lets-do-hearth-timber
-        puzzles-lib
-        dynamictrees
-        dynamictreesplus
-        distanthorizons
-        serene-seasons
-        realistic-bees
-        betterdays
-        no-night-skip
+        dusty-decorations
+        upgrade-aquatic
+        supplementaries
+        critters-and-companions:1.21.1-2.4.1
+        # --- mob spawns baked at gen ---
+        aquaculture
+        citadel
+        friends-and-foes-forge
+        # --- structures ---
         yungs-better-dungeons
         yungs-better-mineshafts
         yungs-better-strongholds
@@ -122,57 +142,74 @@ services:
         yungs-better-jungle-temples
         yungs-better-desert-temples
         yungs-better-nether-fortresses
+        yungs-better-ocean-monuments
         tidal-towns
         towns-and-towers
         villages-and-pillages
         ribbits
-        friends-and-foes-forge
-        chunky
-        servercore
-        ferrite-core
-        modernfix
-        noisium
-        clumps
-        create
-        kotlin-for-forge
-        slice-and-dice
-        create-steam-n-rails-1.21.1
-        copycats
-        create-deco
-        create-central-kitchen
-        create-railways-navigator
-        create-connected
-        create-power-loader
-        interiors
-        open-parties-and-claims
-        spuds-shops
-        aileron
-        harvest-with-ease
-        universal-bone-meal
-        jump-over-fences
-        universal-sawmill
-        sophisticated-backpacks
-        sophisticated-core
-        storagedrawers
-        carry-on
-        azmine
-        elytra-slot
-        comforts
-        easy-magic
-        lootr
-        plasmo-voice
-        supplementaries
-        dusty-decorations
-        sooty-chimneys
-        diagonal-walls
-        diagonal-windows
-        macaws-paintings
-        macaws-lights-and-lamps
-        labels
-        trash-cans
-        critters-and-companions:1.21.1-2.4.1
-        camerapture
-        modelfix
+        # --- dynamic trees (DT worldgen; pairs with newhaven-trees jar + DT datapack) ---
+        dynamictrees
+        dynamictreesplus
+        # ===== DEFERRED: re-add AFTER launch-world generation (no regen needed) =====
+        # All slugs below ship no worldgen assets (verified in GEN-SET-CLASSIFICATION.md).
+        # Uncomment to restore post-gen.
+        # caelus
+        # dragonlib
+        # supermartijn642s-core-lib
+        # supermartijn642s-config-lib
+        # extralib
+        # create-dragons-plus
+        # bluemap
+        # oceans-delight
+        # small-ships
+        # cooking-for-blockheads
+        # puzzles-lib
+        # distanthorizons
+        # serene-seasons
+        # realistic-bees
+        # betterdays
+        # no-night-skip
+        # chunky
+        # servercore
+        # ferrite-core
+        # modernfix
+        # clumps
+        # kotlin-for-forge
+        # slice-and-dice
+        # create-steam-n-rails-1.21.1
+        # copycats
+        # create-deco
+        # create-central-kitchen
+        # create-railways-navigator
+        # create-connected
+        # create-power-loader
+        # interiors
+        # open-parties-and-claims
+        # spuds-shops
+        # aileron
+        # harvest-with-ease
+        # universal-bone-meal
+        # jump-over-fences
+        # universal-sawmill
+        # sophisticated-backpacks
+        # sophisticated-core
+        # storagedrawers
+        # carry-on
+        # azmine
+        # elytra-slot
+        # comforts
+        # easy-magic
+        # lootr
+        # plasmo-voice
+        # sooty-chimneys
+        # diagonal-walls
+        # diagonal-windows
+        # macaws-paintings
+        # macaws-lights-and-lamps
+        # labels
+        # trash-cans
+        # camerapture
+        # modelfix
 
     volumes:
       - ./data:/data
@@ -181,26 +218,42 @@ services:
       # is described here. Build them first: run `./gradlew jar` in each
       # mods/<mod> dir. Jar names are <mod>-0.1.0.jar; bump the path here when a
       # mod's version changes.
-      - ../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
-      - ../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
-      - ../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
-      - ../mods/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
+      # ===== DEFERRED: re-add AFTER launch-world generation (no regen needed) =====
+      # Custom gameplay mods — no worldgen assets (GEN-SET-CLASSIFICATION.md). Parked.
+      # - ../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
+      # - ../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
+      # - ../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
+      # - ../mods/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
+      # newhaven-trees = DT worldgen (GEN); stays.
       - ../mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar:/data/mods/newhaven-trees.jar:ro
-      # Version-locked worldgen datapacks (see the MODRINTH_PROJECTS note above).
-      # Bind-mounted into the world's datapacks dir so itzg can't auto-update them.
-      # The iter-1707 climate overlay + fixed seed are applied by apply-final-worldgen.py.
-      - "../pack/worldgen/still_life 0.1.1 25.07.2025.zip:/data/world/datapacks/still_life 0.1.1 25.07.2025.zip:ro"
-      - "../pack/worldgen/lithosphere 1.7 15.08.2025.zip:/data/world/datapacks/lithosphere 1.7 15.08.2025.zip:ro"
+      # Version-locked worldgen datapacks. Bind-mounted into a read-only STAGING dir
+      # (/datapacks-src, NOT under /data/world) — itzg's start-setupDatapack copies each
+      # listed source into <world>/datapacks at boot via the DATAPACKS env above.
+      #
+      # WHY staging instead of mounting straight into /data/world/datapacks: a bind-mount
+      # target under /data/world makes Docker auto-create /data/world owned by ROOT before
+      # the uid-1000 server runs. itzg's entrypoint only `chown -R`s /data when /data's own
+      # owner != UID, and the host ./data is already uid 1000, so the chown is skipped and
+      # the root-owned world dir survives → DirectoryLock.create fails on world/session.lock
+      # → crash-loop, world never generates. Staging + DATAPACKS lets itzg mkdir the world
+      # as uid 1000, then copy the packs in, so a FRESH world generates cleanly on its own.
+      #
+      # DATAPACKS preserves each source basename, so alphabetical load order is unchanged
+      # (still_life/lithosphere first, zz_* overrides last) — content is byte-identical to
+      # the old direct mounts; only the delivery mechanism changed. itzg re-auto-update is
+      # still prevented: these are local paths, not `datapack:`/URL entries.
+      - "../pack/worldgen/still_life 0.1.1 25.07.2025.zip:/datapacks-src/still_life-0.1.1.zip:ro"
+      - "../pack/worldgen/lithosphere 1.7 15.08.2025.zip:/datapacks-src/lithosphere-1.7.zip:ro"
       # Champion climate overlay (iter-1707) — the terrain-noise authority. Sorts after
       # the Still Life / Lithosphere zips alphabetically (zz_...) so it wins the same-path
       # temperature / continentalness / volcanic_islands overrides, exactly as the 40k×40k
       # BlueMap render rig relied on. Values: temperature firstOctave -13, continentalness
       # firstOctave -11, volcanic_islands ×2.2. This vendored copy replaces the archived
       # apply-final-worldgen.py generator as the source of truth.
-      - "../pack/datapacks/zz_new_haven_still_life_tuning:/data/world/datapacks/zz_new_haven_still_life_tuning:ro"
+      - "../pack/datapacks/zz_new_haven_still_life_tuning:/datapacks-src/zz_new_haven_still_life_tuning:ro"
       # DT tree-strip override — loads after still_life so Dynamic Trees owns all
       # trees (see mods/newhaven-trees). Pairs with the newhaven-trees jar above.
-      - "../pack/datapacks/zz_newhaven_dt_trees:/data/world/datapacks/zz_newhaven_dt_trees:ro"
+      - "../pack/datapacks/zz_newhaven_dt_trees:/datapacks-src/zz_newhaven_dt_trees:ro"
       # Worldgen structure curation (2026-08-10 captain review, notes-structure-review-
       # 2026-08-10.md; earlier rationale in ops/WORLDGEN-STRUCTURE-BALLOT). These are
       # the mods' own CristelLib / T&T enable-toggle configs with structures curated
@@ -214,14 +267,14 @@ services:
       # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.
       # Sorts alphabetically before zz_newhaven_structures, which overrides that set to
       # thin density to ~1/4. Vanilla minecraft:shipwreck structure stays enabled.
-      - "../pack/datapacks/revamped_shipwrecks:/data/world/datapacks/revamped_shipwrecks:ro"
+      - "../pack/datapacks/revamped_shipwrecks:/datapacks-src/revamped_shipwrecks:ro"
       # Wires T&T rustic + tudor structures into Still Life biomes (Still Life ships
       # compat tags for the other themed variants but not these two). Loads after still_life.
       # Also thins Revamped's revamped_shipwrecks:shipwreck set to spacing 48 / sep 8.
-      - "../pack/datapacks/zz_newhaven_structures:/data/world/datapacks/zz_newhaven_structures:ro"
+      - "../pack/datapacks/zz_newhaven_structures:/datapacks-src/zz_newhaven_structures:ro"
       # Disables vanilla structures the ballot marked REPLACED/CUT: empties the
       # minecraft:villages + minecraft:pillager_outposts structure sets (superseded by
       # T&T biome villages/outposts) and minecraft:ruined_portals (all 7 cut). YUNG's
       # mods replace their own vanilla counterparts (mineshaft/stronghold/witch hut/
       # jungle+desert temple/fortress) at mod default, so they are not listed here.
-      - "../pack/datapacks/zz_newhaven_vanilla_off:/data/world/datapacks/zz_newhaven_vanilla_off:ro"
+      - "../pack/datapacks/zz_newhaven_vanilla_off:/datapacks-src/zz_newhaven_vanilla_off:ro"
