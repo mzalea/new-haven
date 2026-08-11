@@ -148,18 +148,37 @@ def _count_true(o):
     return 0
 
 
-# ---- datapack: wire rustic + tudor into Still Life biomes --------------------
+# ---- datapack: wire rustic + tudor into Still Life biomes + thin shipwrecks --
 WIRE = {
     "village_rustic":          ["still_life:larch_woodlands", "still_life:old_growth_temperate_forest"],
     "pillager_outpost_rustic": ["still_life:larch_woodlands", "still_life:old_growth_temperate_forest"],
     "village_tudor":           ["still_life:warm_temperate_woodlands", "still_life:temperate_forest"],
     "pillager_outpost_tudor":  ["still_life:warm_temperate_woodlands", "still_life:temperate_forest"],
 }
+
+# Shipwreck thinning (ballot: "Revamped Shipwrecks + thin them out", ~1/4 density).
+# With the Revamped Shipwrecks datapack installed, vanilla minecraft:shipwrecks is
+# emptied and the ACTIVE placement set is revamped_shipwrecks:shipwreck (24/4).
+# This datapack sorts after `revamped_shipwrecks` (zz_ prefix), so this same-path
+# override wins: spacing 24->48, separation 4->8 (~1/4 as dense). salt + structures
+# list are byte-faithful to Revamped's set so only frequency changes.
+SHIPWRECK_SET = {
+    "structures": [
+        {"structure": "revamped_shipwrecks:shipwreck", "weight": 1},
+        {"structure": "revamped_shipwrecks:shipwreck_beached", "weight": 1},
+    ],
+    "placement": {
+        "type": "random_spread",
+        "spacing": 48,
+        "separation": 8,
+        "salt": 275348504,
+    },
+}
 def build_datapack():
     if os.path.isdir(DP): shutil.rmtree(DP)
     write_json(os.path.join(DP, "pack.mcmeta"), {
         "pack": {"pack_format": 48,
-                 "description": "New Haven — wire T&T rustic/tudor structures into Still Life biomes."}})
+                 "description": "New Haven — wire T&T rustic/tudor structures into Still Life biomes; thin Revamped shipwrecks to ~1/4 density."}})
     base = os.path.join(DP, "data", "towns_and_towers", "tags", "worldgen", "biome",
                         "has_structure", "exclusives")
     for name, biomes in WIRE.items():
@@ -167,6 +186,9 @@ def build_datapack():
                    {"replace": False,
                     "values": [{"id": b, "required": False} for b in biomes]})
         print(f"datapack {name} -> {', '.join(biomes)}")
+    write_json(os.path.join(DP, "data", "revamped_shipwrecks", "worldgen",
+                            "structure_set", "shipwreck.json"), SHIPWRECK_SET)
+    print("datapack revamped_shipwrecks:shipwreck -> spacing 48 / separation 8 (~1/4 density)")
 
 
 if __name__ == "__main__":
