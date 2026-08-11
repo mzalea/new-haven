@@ -56,6 +56,11 @@ services:
         /datapacks-src/zz_newhaven_structures
         /datapacks-src/zz_newhaven_vanilla_off
 
+      # Copy the Naturalist config-override (mounted at /config, read-only) into
+      # /data/config as a real writable file so FML can atomically rewrite it.
+      # (The cristellib/T&T configs stay direct :ro bind-mounts under volumes.)
+      COPY_CONFIG_DEST: /data/config
+
       DIFFICULTY: normal
       GAMEMODE: survival
       SPAWN_PROTECTION: "16"
@@ -135,6 +140,11 @@ services:
         aquaculture
         citadel
         friends-and-foes-forge
+        # Naturalist + Ecologics animal roster. Creature spawns bake at gen so both
+        # are GEN-set. GeckoLib above is their shared dep. Naturalist's six duplicates
+        # are disabled via config-overrides/naturalist; Ecologics camel via datapack.
+        naturalist
+        ecologics
         # --- structures ---
         yungs-better-dungeons
         yungs-better-mineshafts
@@ -269,6 +279,15 @@ services:
       - "./config-overrides/towns_and_towers/structure_enable_or_disable_new.json5:/data/config/towns_and_towers/structure_enable_or_disable_new.json5:ro"
       - "./config-overrides/cristellib/meadow/structure_toggle_config.json5:/data/config/cristellib/meadow/structure_toggle_config.json5:ro"
       - "./config-overrides/cristellib/villagesandpillages/structure_toggle_config.json5:/data/config/cristellib/villagesandpillages/structure_toggle_config.json5:ro"
+      # Naturalist mob-disable config. FML's ConfigTracker atomically REPLACE-renames a
+      # ModConfigSpec TOML on load (to normalize + backfill defaults), which fails on a
+      # single-file bind-mount (can't atomic-rename over a mount point) and crash-loops
+      # boot. So instead of bind-mounting it into /data/config, mount the override dir to
+      # a read-only staging /config and let itzg COPY it in (COPY_CONFIG_SRC below): the
+      # copied file is a normal writable file FML can rewrite. Merges into /data/config,
+      # leaving the cristellib/T&T configs untouched. Our six disable_mobs values are the
+      # source of truth; FML only reformats/backfills around them.
+      - "./config-overrides/naturalist:/config:ro"
       # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
       # jar). Redesigns the shipwreck jigsaw into 100s of variations; empties vanilla
       # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.

@@ -32,7 +32,7 @@ design rationale; do not recreate it in-repo.
 - Cull before you cram. This is not a kitchen-sink pack.
 - Seasons guide, they do not hard-gate.
 - The sea is the heart. Fishing should remain useful year-round.
-- The ocean has no combat pressure by design.
+- The ocean's combat pressure is minimal by design — rare apex predators (sharks) aside, no ambient hostile pressure.
 - Create is cozy settlement infrastructure, not a tech-grind destination.
 - Prefer keep / cut / defer decisions over vague commentary.
 - Launch-safe over perfect: if a change threatens the launch window, prefer

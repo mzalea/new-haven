@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:is_swamp",
+      "required": false
+    },
+    "still_life:tropical_wetlands",
+    "still_life:tropical_rainforest",
+    "still_life:monsoon_forest",
+    "still_life:tropical_rainforest_river",
+    "still_life:mangrove_marsh"
+  ]
+}

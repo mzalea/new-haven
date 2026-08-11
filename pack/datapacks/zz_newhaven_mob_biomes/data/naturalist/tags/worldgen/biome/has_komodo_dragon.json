@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:is_desert",
+      "required": false
+    },
+    "still_life:xeric_shrubland",
+    "still_life:tropical_dry_forest",
+    "still_life:dry_tropical_highlands",
+    "still_life:arid_highlands"
+  ]
+}

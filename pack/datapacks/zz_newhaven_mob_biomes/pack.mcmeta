@@ -1,6 +1,6 @@
 {
 	"pack": {
 		"pack_format": 48,
-		"description": "New Haven — bridge modded animals' #c: convention biome tags onto Still Life's #minecraft: biome families so they spawn; put Friends&Foes crabs on SL beaches; and add SL forest biomes to Dynamic Trees' #dynamictrees:is_bee_nest_* tags so DT's own broadleaf trees carry bee nests."
+		"description": "New Haven — mob-to-biome curation. Bridges modded animals' #c: convention biome tags onto Still Life's #minecraft: biome families so they spawn (Friends&Foes crabs on SL beaches; Aquaculture/F&F/etc. via #c: bridges). Routes Naturalist (per-animal naturalist:has_* tags) + Ecologics (neoforge:add_spawns) onto fitting SL biomes; removes Ecologics' vanilla-camel add; Route 1 gives the identical-livestock SL caves+rivers regional signatures via neoforge biome_modifiers; seeds arid_desert with camel+rabbit. Also adds SL forests to Dynamic Trees' #dynamictrees:is_bee_nest_* tags for DT bee nests."
 	}
 }

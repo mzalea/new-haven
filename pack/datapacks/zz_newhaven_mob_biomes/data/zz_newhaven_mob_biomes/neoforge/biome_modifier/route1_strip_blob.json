@@ -1,0 +1,26 @@
+{
+  "type": "neoforge:remove_spawns",
+  "biomes": [
+    "still_life:barren_caves",
+    "still_life:frozen_caves",
+    "still_life:glowing_caves",
+    "still_life:haunted_depths",
+    "still_life:infested_tunnels",
+    "still_life:mushroom_caves",
+    "still_life:scorched_caves",
+    "still_life:boreal_river",
+    "still_life:savanna_river",
+    "still_life:steppe_river",
+    "still_life:temperate_river",
+    "still_life:tundra_river",
+    "still_life:warm_temperate_river"
+  ],
+  "entity_types": [
+    "minecraft:sheep",
+    "minecraft:pig",
+    "minecraft:chicken",
+    "minecraft:cow",
+    "minecraft:horse",
+    "minecraft:donkey"
+  ]
+}

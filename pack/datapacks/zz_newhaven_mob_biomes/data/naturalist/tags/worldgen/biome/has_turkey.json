@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:is_taiga",
+      "required": false
+    },
+    "still_life:temperate_forest",
+    "still_life:temperate_mixed_forest",
+    "still_life:old_growth_temperate_forest",
+    "still_life:larch_woodlands",
+    "still_life:pine_woods"
+  ]
+}
