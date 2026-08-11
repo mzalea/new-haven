@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "still_life:temperate_forest",
+    "still_life:temperate_mixed_forest",
+    "still_life:old_growth_temperate_forest",
+    "still_life:tropical_rainforest",
+    "still_life:old_growth_tropical_rainforest",
+    "still_life:monsoon_forest",
+    "still_life:tropical_dry_forest"
+  ]
+}

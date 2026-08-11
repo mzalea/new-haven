@@ -17,5 +17,8 @@
     "dirt_like",
     "sand_like"
   ],
-  "generate_seed": true
+  "generate_seed": true,
+  "features": [
+    "bee_nest"
+  ]
 }

@@ -52,6 +52,7 @@ services:
         /datapacks-src/revamped_shipwrecks
         /datapacks-src/zz_new_haven_still_life_tuning
         /datapacks-src/zz_newhaven_dt_trees
+        /datapacks-src/zz_newhaven_mob_biomes
         /datapacks-src/zz_newhaven_structures
         /datapacks-src/zz_newhaven_vanilla_off
 
@@ -254,6 +255,12 @@ services:
       # DT tree-strip override — loads after still_life so Dynamic Trees owns all
       # trees (see mods/newhaven-trees). Pairs with the newhaven-trees jar above.
       - "../pack/datapacks/zz_newhaven_dt_trees:/datapacks-src/zz_newhaven_dt_trees:ro"
+      # Mob-to-biome curation + bee nests. Bridges modded animals' #c: convention biome
+      # tags (Aquaculture turtles/fish, Friends&Foes moobloom, etc.) onto the #minecraft:
+      # biome families Still Life populates, so creature spawns bake into the right SL
+      # biomes; and adds a rare bee-nest tree (minecraft:oak_bees_005) to fitting SL
+      # forests at vegetal_decoration, since Dynamic Trees stripped the vanilla bee trees.
+      - "../pack/datapacks/zz_newhaven_mob_biomes:/datapacks-src/zz_newhaven_mob_biomes:ro"
       # Worldgen structure curation (2026-08-10 captain review, notes-structure-review-
       # 2026-08-10.md; earlier rationale in ops/WORLDGEN-STRUCTURE-BALLOT). These are
       # the mods' own CristelLib / T&T enable-toggle configs with structures curated

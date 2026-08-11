@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "still_life:grassland_savanna",
+    "still_life:humid_savanna",
+    "still_life:wooded_savanna",
+    "still_life:savanna_highlands",
+    "still_life:mediterranean_steppe",
+    "still_life:wooded_mediterranean_steppe",
+    "still_life:shrub_steppe",
+    "still_life:mixed_forest_steppe",
+    "still_life:cold_steppe",
+    "still_life:mediterranean_shrubland",
+    "still_life:warm_temperate_clearings",
+    "still_life:alpine_plains",
+    "still_life:alpine_heathlands"
+  ]
+}
