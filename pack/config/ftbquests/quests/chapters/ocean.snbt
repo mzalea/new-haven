@@ -105,7 +105,7 @@
 			title: "Into the Caves"
 			subtitle: "Alex's Caves wait below the seabed."
 			description: [
-				"Alex's Caves wait below the seabed. Bring Spelunkery rope, bring light, bring a friend if you have one.",
+				"Alex's Caves wait below the seabed. Bring ladders, bring light, bring a friend if you have one.",
 				"",
 				"Descend into an Alex's Caves biome and check this off when you've been down and come back."
 			]
@@ -119,8 +119,8 @@
 				{
 					id: "0000020d"
 					type: "item"
-					item: "spelunkery:rope_ladder"
-					count: 8
+					item: "minecraft:ladder"
+					count: 16
 				}
 				{
 					id: "0000020e"
