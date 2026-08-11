@@ -199,8 +199,15 @@ services:
       - "./config-overrides/towns_and_towers/structure_enable_or_disable_new.json5:/data/config/towns_and_towers/structure_enable_or_disable_new.json5:ro"
       - "./config-overrides/cristellib/meadow/structure_toggle_config.json5:/data/config/cristellib/meadow/structure_toggle_config.json5:ro"
       - "./config-overrides/cristellib/villagesandpillages/structure_toggle_config.json5:/data/config/cristellib/villagesandpillages/structure_toggle_config.json5:ro"
+      # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
+      # jar). Redesigns the shipwreck jigsaw into 100s of variations; empties vanilla
+      # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.
+      # Sorts alphabetically before zz_newhaven_structures, which overrides that set to
+      # thin density to ~1/4. Vanilla minecraft:shipwreck structure stays enabled.
+      - "../pack/datapacks/revamped_shipwrecks:/data/world/datapacks/revamped_shipwrecks:ro"
       # Wires T&T rustic + tudor structures into Still Life biomes (Still Life ships
       # compat tags for the other themed variants but not these two). Loads after still_life.
+      # Also thins Revamped's revamped_shipwrecks:shipwreck set to spacing 48 / sep 8.
       - "../pack/datapacks/zz_newhaven_structures:/data/world/datapacks/zz_newhaven_structures:ro"
       # Disables vanilla structures the ballot marked REPLACED/CUT: empties the
       # minecraft:villages + minecraft:pillager_outposts structure sets (superseded by
