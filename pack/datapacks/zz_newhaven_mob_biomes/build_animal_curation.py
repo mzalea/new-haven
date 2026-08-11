@@ -13,10 +13,15 @@ Design:
   for forest/savanna/ocean/beach/taiga/jungle/river/mountain, and via this
   pack's existing `#c:` bridges for swamp/desert/plains/etc.). So most
   Naturalist routing is already covered. We only fill the gaps: animals whose
-  `has_*` tag targets vanilla-only ids (mammoth, great_white_shark, capybara,
-  hedgehog, turkey, komodo_dragon, tiger) and the `#c:` bridges Naturalist
-  references that this pack lacked (is_mountain/is_hill/is_sandy/is_icy/
-  is_tree_coniferous/is_underground).
+  `has_*` tag targets vanilla-only ids (mammoth, capybara, hedgehog, turkey,
+  komodo_dragon, tiger) and the `#c:` bridges Naturalist references that this
+  pack lacked (is_mountain/is_hill/is_sandy/is_icy/is_tree_coniferous/
+  is_underground).
+- Climate-accuracy pass: several land animals ride Naturalist's broad `#c:`
+  family tags, which mix climates. We override their `has_<animal>` with
+  `replace:true` onto an explicit Still Life climate band so temperate forest
+  fauna stay out of tropical jungle, tropical fauna stay out of cold/temperate,
+  and arid/savanna fauna stay out of lush forest. See CLIMATE BANDS below.
 - Ecologics places penguin/squirrel/camel via data biome_modifiers targeting
   vanilla ids (frozen_ocean/snowy_plains/plains/desert) that Still Life does
   not use, and coconut_crab via a code mixin. So we add explicit
@@ -95,39 +100,67 @@ wj(NB+"has_mammoth.json", {"replace": False, "values": sl(
     "snowy_peaks","snowy_barren_peaks","arctic_glacier","glacial_basin",
     "alpine_tundra","snowy_tundra","barren_arctic_desert","arctic_desert",
 )})
-# great_white_shark: warm SL oceans (subtropical + tropical)
-wj(NB+"has_great_white_shark.json", {"replace": False, "values": sl(
-    "subtropical_shallow_ocean","subtropical_deep_ocean",
-    "tropical_shallow_ocean","tropical_deep_ocean",
-)})
+# great_white_shark: DROPPED from the pack (disabled via naturalist-server.toml
+# great_white_shark_removed=true). No has_* tag — routing a mob that never spawns.
 # capybara: SL wetlands / marshes / tropical (targets vanilla jungle+swamp only)
 wj(NB+"has_capybara.json", {"replace": False, "values": [
     {"id":"#c:is_swamp","required":False},
     *sl("tropical_wetlands","tropical_rainforest","monsoon_forest",
         "tropical_rainforest_river","mangrove_marsh"),
 ]})
-# hedgehog: SL forests + mediterranean shrub (targets vanilla forest/plains only)
-wj(NB+"has_hedgehog.json", {"replace": False, "values": [
-    {"id":"#c:is_forest","required":False},
-    *sl("mediterranean_shrubland","mediterranean_forest","warm_temperate_woodlands",
-        "warm_temperate_clearings"),
-]})
-# turkey: SL taiga + temperate forest (targets vanilla forest/taiga ids only)
-wj(NB+"has_turkey.json", {"replace": False, "values": [
-    {"id":"#c:is_taiga","required":False},
-    *sl("temperate_forest","temperate_mixed_forest","old_growth_temperate_forest",
-        "larch_woodlands","pine_woods"),
-]})
-# komodo_dragon: SL arid/dry (targets vanilla badlands/savanna/desert + BOP/terralith)
-wj(NB+"has_komodo_dragon.json", {"replace": False, "values": [
-    {"id":"#c:is_desert","required":False},
-    *sl("xeric_shrubland","tropical_dry_forest","dry_tropical_highlands","arid_highlands"),
-]})
+# hedgehog / turkey / komodo_dragon: handled in the climate-accuracy pass (2b),
+# which fully replaces their has_* tags with a Still Life climate band.
 # tiger: SL jungle + mediterranean forest (targets vanilla jungle/mountain/savanna)
 wj(NB+"has_tiger.json", {"replace": False, "values": [
     {"id":"#c:is_jungle","required":False},
     *sl("mangrove_marsh","monsoon_forest","mediterranean_wooded_highlands"),
 ]})
+
+# ---------------------------------------------------------------------------
+# 2b. CLIMATE-ACCURACY PASS — restrict climate-sensitive land animals to an
+#     explicit Still Life climate band (replace:true, so the broad `#c:` family
+#     routing in the Naturalist jar is REPLACED, not merely extended).
+#
+#     SL climate bands (from the still_life 0.1.1 biome set):
+# ---------------------------------------------------------------------------
+# Temperate + cool/boreal forests (no tropical). Mediterranean/warm-temperate
+# count as warm-temperate forest; taiga/pine/larch are the boreal tier.
+FOREST_TEMPERATE_BOREAL = sl(
+    # temperate + warm-temperate/mediterranean forest
+    "birch_forest","temperate_forest","temperate_mixed_forest",
+    "old_growth_temperate_forest","mediterranean_forest",
+    "mediterranean_wooded_highlands","warm_temperate_woodlands",
+    "warm_temperate_clearings","mediterranean_shrubland",
+    # cool / boreal
+    "evergreen_taiga","cold_taiga","cold_taiga_clearings",
+    "larch_woodlands","pine_woods","taiga_highlands",
+)
+# Tropical band (jungle/rainforest/monsoon/mangrove/humid).
+TROPICAL = sl(
+    "tropical_rainforest","old_growth_tropical_rainforest","tropical_wetlands",
+    "monsoon_forest","humid_savanna","mangrove_marsh","tropical_rainforest_river",
+)
+# Arid + savanna band (hot dry deserts, xeric scrub, savannas, dry highlands).
+ARID_SAVANNA = sl(
+    # arid / desert / xeric
+    "arid_desert","arid_highlands","arid_beach","semiarid_desert",
+    "wooded_semiarid_desert","xeric_shrubland","cold_desert","cold_semi_desert",
+    "desert_river","dry_tropical_highlands","tropical_dry_forest",
+    # savanna / dry steppe
+    "grassland_savanna","wooded_savanna","savanna_highlands","savanna_beach",
+    "flooded_savanna","shrub_steppe","mediterranean_steppe",
+)
+
+# --- Temperate/boreal-forest-only (exclude tropical jungle) ---
+for a in ("deer","bear","black_bear","boar","turkey","hedgehog","mole","rat"):
+    wj(NB+"has_%s.json" % a, {"replace": True, "values": FOREST_TEMPERATE_BOREAL})
+# --- Tropical-only ---
+for a in ("tortoise","coral_snake","jungle_scorpion"):
+    wj(NB+"has_%s.json" % a, {"replace": True, "values": TROPICAL})
+# --- Arid/savanna-only ---
+for a in ("rattlesnake","desert_scorpion","vulture","komodo_dragon","lizard"):
+    wj(NB+"has_%s.json" % a, {"replace": True, "values": ARID_SAVANNA})
+# --- Cold-only: mammoth already snowy (has_mammoth above stays cold-band). ---
 
 # ---------------------------------------------------------------------------
 # 3. Ecologics spawns -> Still Life biomes (mod targets vanilla ids SL doesn't use).
