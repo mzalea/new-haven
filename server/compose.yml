@@ -192,7 +192,8 @@ services:
       # DT tree-strip override — loads after still_life so Dynamic Trees owns all
       # trees (see mods/newhaven-trees). Pairs with the newhaven-trees jar above.
       - "../pack/datapacks/zz_newhaven_dt_trees:/data/world/datapacks/zz_newhaven_dt_trees:ro"
-      # Worldgen structure curation (per ops/WORLDGEN-STRUCTURE-BALLOT). These are
+      # Worldgen structure curation (2026-08-10 captain review, notes-structure-review-
+      # 2026-08-10.md; earlier rationale in ops/WORLDGEN-STRUCTURE-BALLOT). These are
       # the mods' own CristelLib / T&T enable-toggle configs with structures curated
       # to the cozy-mediterranean vibe; bind-mounted read-only so a fresh boot can't
       # regenerate them at defaults. Rebuild with config-overrides/build_structure_curation.py.

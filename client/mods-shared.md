@@ -34,7 +34,7 @@
 | Towns and Towers | latest | Structures | Village and outpost variants across biomes including coastal |
 | Villages & Pillages | latest | Structures | Additional village and pillager variants |
 | Ribbits | latest | Structures | Swamp frog-villager settlements; trade, water crops, sit in groups playing music |
-| Repurposed Structures | latest | Structures | More structure variants per biome; use `repurposed-structures-forge` on Modrinth |
+| Revamped Shipwrecks | 1.1.0 | Structures | Datapack (Modrinth `revamped-shipwrecks`/`GEYa9yaw`) — shipwrecks rebuilt as jigsaws with 100s of variations; thinned to ~1/4 density by `zz_newhaven_structures` |
 | Let's Do Structures | **1.7.2 (MC 1.20.1 only — no 1.21.1)** | Structures | **[Let's Do Addon] Structures** (Modrinth `lets-do-addon-structures`/`2PaVx3ow`). **BLOCKED: no NeoForge 1.21.1 build** — top release is 1.7.2 on MC 1.20.1 (forge/fabric/quilt); can't ship on locked NeoForge 1.21.1 → CUT/defer captain call (NEEDS-CAPTAIN). Audit result (STRUCTURES_SPEC §10.4, 2026-07-15): all 12 structure sets spawn **additively** (standalone `random_spread`, not variants into existing pools), so it would take landmark-tier spacing in the density pass **if** it were ever ported. |
 | Friends & Foes | latest | Structures | Mob vote losers: Copper Golem, Tuff Golem, Glare, Crab, Illusioner |
 | Critters and Companions | 2.6.0 | Atmosphere | Ambient critters and tameable pets; req. GeckoLib (8BmcQJ2H, new dep) + Architectury API (already in pack); **HOLD — overlaps Naturalist (both add ambient wildlife), captain decides keep-both vs Naturalist-only** |
