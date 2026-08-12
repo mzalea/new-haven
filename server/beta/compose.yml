@@ -173,16 +173,18 @@ services:
         # --- dynamic trees (DT worldgen; pairs with newhaven-trees jar + DT datapack) ---
         dynamictrees
         dynamictreesplus
+        # --- launch-ops infra: re-added for pregen + map (read the existing world) ---
+        bluemap
+        chunky
         # ===== DEFERRED: re-add AFTER launch-world generation (no regen needed) =====
         # All slugs below ship no worldgen assets (verified in GEN-SET-CLASSIFICATION.md).
-        # Uncomment to restore post-gen.
+        # Uncomment to restore post-gen. (bluemap + chunky un-deferred above for launch ops.)
         # caelus
         # dragonlib
         # supermartijn642s-core-lib
         # supermartijn642s-config-lib
         # extralib
         # create-dragons-plus
-        # bluemap
         # oceans-delight
         # small-ships
         # cooking-for-blockheads
@@ -192,7 +194,6 @@ services:
         # realistic-bees
         # betterdays
         # no-night-skip
-        # chunky
         # servercore
         # ferrite-core
         # modernfix
