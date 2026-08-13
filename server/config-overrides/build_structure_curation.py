@@ -216,12 +216,12 @@ OCEAN_RUINS_SET = {
     "placement": {"type": "minecraft:random_spread", "salt": 14357621,
                   "spacing": 40, "separation": 10},
 }
-# Woodland mansions kept (combat server) but made ~2.5x rarer: same-id override of
-# minecraft:mansions, byte-faithful to vanilla except spacing 80->200 / separation 20->40.
+# Woodland mansions kept (combat server) — uncommon-but-findable for loot: split the
+# difference between vanilla (80/20) and rare (200/40) -> spacing 140 / separation 30.
 MANSIONS_SET = {
     "structures": [{"structure": "minecraft:mansion", "weight": 1}],
     "placement": {"type": "minecraft:random_spread", "salt": 10387319,
-                  "spacing": 200, "separation": 40},
+                  "spacing": 140, "separation": 30},
 }
 
 
