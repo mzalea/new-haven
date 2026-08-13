@@ -1,0 +1,13 @@
+{
+  "replace": true,
+  "values": [
+    "still_life:grassland_savanna",
+    "still_life:wooded_savanna",
+    "still_life:temperate_forest",
+    "still_life:temperate_mixed_forest",
+    "still_life:birch_forest",
+    "still_life:mixed_forest_steppe",
+    "still_life:cold_steppe",
+    "still_life:shrub_steppe"
+  ]
+}

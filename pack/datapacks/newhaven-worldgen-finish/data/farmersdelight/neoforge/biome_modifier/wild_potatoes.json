@@ -1,0 +1,23 @@
+{
+  "type": "farmersdelight:add_features_by_filter",
+  "allowed_biomes": [
+    "still_life:cold_taiga",
+    "still_life:cold_taiga_clearings",
+    "still_life:evergreen_taiga",
+    "still_life:larch_woodlands",
+    "still_life:pine_woods",
+    "still_life:snowy_tundra",
+    "still_life:lush_tundra",
+    "still_life:wooded_tundra",
+    "still_life:barren_tundra",
+    "still_life:cold_steppe",
+    "still_life:dry_cold_steppe",
+    "still_life:alpine_tundra",
+    "still_life:boreal_alpine_tundra"
+  ],
+  "denied_biomes": "#c:is_underground",
+  "features": "farmersdelight:patch_wild_potatoes",
+  "max_temperature": 0.3,
+  "min_temperature": 0.1,
+  "step": "vegetal_decoration"
+}

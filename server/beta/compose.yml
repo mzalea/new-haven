@@ -64,6 +64,7 @@ services:
         /datapacks-src/revamped_shipwrecks
         /datapacks-src/zz_new_haven_still_life_tuning
         /datapacks-src/zz_newhaven_dt_trees
+        /datapacks-src/newhaven-worldgen-finish
         /datapacks-src/zz_newhaven_mob_biomes
         /datapacks-src/zz_newhaven_structures
         /datapacks-src/zz_newhaven_vanilla_off
@@ -284,6 +285,13 @@ services:
       # biomes; and adds a rare bee-nest tree (minecraft:oak_bees_005) to fitting SL
       # forests at vegetal_decoration, since Dynamic Trees stripped the vanilla bee trees.
       - "../../pack/datapacks/zz_newhaven_mob_biomes:/datapacks-src/zz_newhaven_mob_biomes:ro"
+      # Worldgen-finish immersion pass (ops/WORLDGEN-FINISH-TODO.md §1-4). Caps
+      # exposed-stone ore placed_features (granite/diorite/andesite _upper,
+      # ore_dirt/ore_gravel <=Y62; Create striated_ores <=Y50), resurrects inert
+      # modded flora into realistic Still Life biomes, retargets mis-placed
+      # vegetation, and applies the three §4 taste calls. Same-id feature/tag
+      # overrides win over the mods' jar defaults; regen with build_worldgen_finish.py.
+      - "../../pack/datapacks/newhaven-worldgen-finish:/datapacks-src/newhaven-worldgen-finish:ro"
       # Worldgen structure curation (2026-08-10 captain review, notes-structure-review-
       # 2026-08-10.md; earlier rationale in ops/WORLDGEN-STRUCTURE-BALLOT). These are
       # the mods' own CristelLib / T&T enable-toggle configs with structures curated

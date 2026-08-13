@@ -1,0 +1,12 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:temperate_forest",
+    "still_life:temperate_mixed_forest",
+    "still_life:old_growth_temperate_forest",
+    "still_life:birch_forest",
+    "still_life:mixed_forest_steppe"
+  ],
+  "features": "vinery:tree_apple",
+  "step": "vegetal_decoration"
+}
