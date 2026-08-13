@@ -201,7 +201,7 @@ for _stone in ("granite", "diorite", "andesite"):
         "type": "minecraft:ore",
         "config": {
             "discard_chance_on_air_exposure": 1.0,
-            "size": 64,
+            "size": 20,
             "targets": [{
                 "state": {"Name": "minecraft:%s" % _stone},
                 "target": {"predicate_type": "minecraft:tag_match",
