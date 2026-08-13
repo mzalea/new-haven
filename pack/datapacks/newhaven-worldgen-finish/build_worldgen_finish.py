@@ -467,46 +467,34 @@ wj(BM + "remove_dead_bush_mangrove.json", {
 # 3.9 THE surface-granite FIX (lane-boulder-fix, RCON-verified + predicate-verified). The
 #     pure-granite lump the captain chased on sandy shores is a SINGLE Still Life feature:
 #     still_life:stone_cliff — a dual_noise "cliff rock" disk (count 110/chunk) placed on
-#     WORLD_SURFACE_WG at the raw_generation step. Its inner block_predicate_filter is an
-#     any_of of cliff-edge tests that fire where the surface block (SAND INCLUDED) has air/
-#     water at diagonal offsets — i.e. exactly the sand->water waterline and steep sandy dune
-#     faces — where it replaces sand with granite/tuff/andesite (noise picks the locally-
-#     dominant colour, so it reads as a granite blob). NOT ore (the §1 air-exposure discard is
-#     inert on a disk feature) and NOT the boulder feature. Strip it from the SANDY biomes ONLY
-#     (all 9 beaches + the sandy deserts) via neoforge:remove_features at raw_generation. KEEP
-#     stone_cliff on grass/stone/forest/highland biomes — there the cliff rock is intended
-#     natural texture.
+#     WORLD_SURFACE_WG at the raw_generation step. It places granite/tuff/andesite disks on
+#     sandy waterlines and dune faces — subtle pinkish rock, natural coastal texture. It is KEPT
+#     (re-added after a brief removal): the eyesore the captain chased across ~5 regens and called
+#     "granite" was actually the brown packed_mud from steep_slope_beach (below) — a misnomer.
+#     With the mud gone, the granite cliff rocks read as intended natural texture, so stone_cliff
+#     is left in place everywhere (nothing removed).
 #
 #     NOT touched (verified inert / not the culprit, so left as SL intends):
 #     - still_life:pf_other/ground/boulders_beach (the mixed-stone `boulder` CF): its placement
 #       predicate requires the block BELOW to be grass/mud/dirt/gravel/podzol/etc — SAND IS
 #       EXCLUDED — so it never fires on real sand beaches; it only textures beaches that back
 #       onto dirt/grass. Left in place.
-#     - still_life:steep_slope_beach: places minecraft:packed_mud on sandy waterline/slope faces
-#       (same placement niche as stone_cliff). NOT granite, but the captain flagged the brown mud
-#       blotches on the sand beaches (RCON: packed_mud caps + full-depth mud blobs, e.g.
-#       -14966/-2865) as blights. STRIPPED from the 9 beaches too (see the second remove below).
-#       The sandy DESERTS' steep_slope_steppe/steep_slope_cold place coarse_dirt (natural arid
+#
+#     REMOVED — the real eyesore:
+#     - still_life:steep_slope_beach: places minecraft:packed_mud on sandy waterline/slope faces.
+#       The captain flagged the brown mud blotches on the sand beaches (RCON: packed_mud caps +
+#       full-depth mud blobs, e.g. -14966/-2865) as blights. Mud already has its natural home in
+#       SL wetlands (every marsh/swamp/bog/fen/mire/mangrove/flooded_grasslands carries mud_disk_*
+#       features), so removing it from beaches loses nothing. STRIPPED from the 9 beaches only;
+#       the sandy DESERTS' steep_slope_steppe/steep_slope_cold place coarse_dirt (natural arid
 #       ground, not flagged) — left in place.
 BEACHES_9 = sl(
     "arctic_beach", "arid_beach", "cold_tundra_beach", "mediterranean_beach",
     "savanna_beach", "taiga_beach", "temperate_beach", "tropical_beach", "tundra_beach",
 )
-# Sandy deserts (all carry stone_cliff). arid_desert included — it has stone_cliff (surface
-# granite on its dune faces) even though it lists no boulder feature.
-SANDY_ALL = BEACHES_9 + sl(
-    "arid_highlands", "arctic_desert_basin", "semiarid_desert", "wooded_semiarid_desert",
-    "xeric_shrubland", "cold_desert", "cold_semi_desert", "arctic_desert",
-    "barren_arctic_desert", "arid_desert",
-)
-wj(BM + "remove_stone_cliff_sandy.json", {
-    "type": "neoforge:remove_features",
-    "biomes": SANDY_ALL,
-    "features": "still_life:stone_cliff",
-    "steps": "raw_generation",
-})
-# Also strip the packed_mud slope feature from the 9 sand beaches only (deserts use
-# steep_slope_steppe/cold = coarse_dirt, left as natural arid ground). Beaches -> pure sand.
+# Strip the packed_mud slope feature from the 9 sand beaches only (deserts use
+# steep_slope_steppe/cold = coarse_dirt, left as natural arid ground). Beaches -> clean sand
+# with granite cliff rocks kept.
 wj(BM + "remove_steep_slope_beach.json", {
     "type": "neoforge:remove_features",
     "biomes": BEACHES_9,
