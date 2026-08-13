@@ -189,6 +189,26 @@ wj(VPF + "ore_andesite_upper.json", {
         {"type": "minecraft:biome"},
     ],
 })
+# 1.3b DEFINITIVE surface-stone fix: air-exposure TRIM on granite/diorite/andesite.
+#     The Y-cap alone wasn't enough — a size-64 blob capped at Y55 still bulges up and
+#     pokes through low beach waterlines (Y62), and vanilla ships discard=0.0 (never
+#     trimmed). Override the CONFIGURED features (shared by regular + _upper placements)
+#     with discard_chance_on_air_exposure=1.0 -> any block exposed to air is discarded, so
+#     stone never shows on ANY surface (beach/desert/cave mouth). Byte-faithful otherwise.
+VCF = "data/minecraft/worldgen/configured_feature/"
+for _stone in ("granite", "diorite", "andesite"):
+    wj(VCF + "ore_%s.json" % _stone, {
+        "type": "minecraft:ore",
+        "config": {
+            "discard_chance_on_air_exposure": 1.0,
+            "size": 64,
+            "targets": [{
+                "state": {"Name": "minecraft:%s" % _stone},
+                "target": {"predicate_type": "minecraft:tag_match",
+                           "tag": "minecraft:base_stone_overworld"},
+            }],
+        },
+    })
 # 1.4 ore_dirt — count 7, cap 160 -> 55 (min stays 0)
 wj(VPF + "ore_dirt.json", {
     "feature": "minecraft:ore_dirt",
