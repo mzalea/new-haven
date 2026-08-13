@@ -315,7 +315,19 @@ wj("data/vinery/neoforge/biome_modifier/add_cherry_tree.json", {
 })
 # 2.8 Beachparty palm(->coconut) -> warm beaches
 add_features("beachparty_palm", WARM_BEACHES, "beachparty:palm_tree")
-# 2.9 Beachparty seashells -> all beaches
+# 2.9 Beachparty seashells -> all beaches. BEACH REFINEMENT: mod default is
+#     rarity_filter chance 1 (a 32-try seashell patch in EVERY chunk = a carpet). Override
+#     the placed feature to chance 8 (~1 in 8 chunks) so shells read as an occasional
+#     tasteful accent, not a speckle. Configured feature (patch tries) left as the mod's.
+wj("data/beachparty/worldgen/placed_feature/seashells.json", {
+    "feature": "beachparty:seashells",
+    "placement": [
+        {"type": "minecraft:rarity_filter", "chance": 8},
+        {"type": "minecraft:in_square"},
+        {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"},
+        {"type": "minecraft:biome"},
+    ],
+})
 add_features("beachparty_seashells", ALL_BEACHES, "beachparty:seashells")
 # 2.10 DustyDecorations seastone / chiseled_seastone -> OCEAN FLOOR ONLY (all oceans,
 #      shallow + deep). Beach targets removed — they surfaced ugly tan/dark shoreline
@@ -503,15 +515,17 @@ wj(BM + "remove_dead_bush_mangrove.json", {
 # ===========================================================================
 # §4 — Taste calls (all YES).
 # ===========================================================================
-# 4.1 UA coastal edge plants -> bridge to SL beaches / rivers. Override UA's own
-#     has_feature/* tags (replace:true) with SL is_beach / is_river families.
+# 4.1 UA coastal edge plants. BEACH REFINEMENT (captain: beaches too "wild"): pull the
+#     scattered plant clutter OFF beaches. beachgrass -> RIVERS ONLY (dropped from beach);
+#     searocket -> EMPTIED (its only target was beaches). flowering_rush + pickerelweed
+#     were river/swamp only already -> unchanged. Beaches now carry no UA edge plants.
 wj("data/upgrade_aquatic/tags/worldgen/biome/has_feature/beachgrass.json", {
     "replace": True,
-    "values": ["#minecraft:is_beach", "#minecraft:is_river"],
+    "values": ["#minecraft:is_river"],
 })
 wj("data/upgrade_aquatic/tags/worldgen/biome/has_feature/searocket.json", {
     "replace": True,
-    "values": ["#minecraft:is_beach"],
+    "values": [],
 })
 wj("data/upgrade_aquatic/tags/worldgen/biome/has_feature/flowering_rush.json", {
     "replace": True,
@@ -521,12 +535,14 @@ wj("data/upgrade_aquatic/tags/worldgen/biome/has_feature/pickerelweed.json", {
     "replace": True,
     "values": ["#minecraft:is_river", "#c:is_swamp"],
 })
-# 4.2 Beachparty sandwaves -> SL beaches, count cut 50 -> 20.
-#     Override the placed_feature count, then add to SL beaches.
+# 4.2 Beachparty sandwaves. BEACH REFINEMENT: mod default count 50, prior trim 20 -> now
+#     RARE. Replace the per-chunk count with a rarity_filter chance 12 + count 1 (a lone
+#     sand-ripple disk ~1 in 12 chunks, not a per-chunk field).
 wj("data/beachparty/worldgen/placed_feature/sandwaves.json", {
     "feature": "beachparty:sandwaves",
     "placement": [
-        {"type": "minecraft:count", "count": 20},
+        {"type": "minecraft:rarity_filter", "chance": 12},
+        {"type": "minecraft:count", "count": 1},
         {"type": "minecraft:in_square"},
         {"type": "minecraft:height_range", "height": {"absolute": 60}},
         {"type": "minecraft:block_predicate_filter",
