@@ -17,7 +17,5 @@
   ],
   "denied_biomes": "#c:is_underground",
   "features": "farmersdelight:patch_wild_potatoes",
-  "max_temperature": 0.3,
-  "min_temperature": 0.1,
   "step": "vegetal_decoration"
 }

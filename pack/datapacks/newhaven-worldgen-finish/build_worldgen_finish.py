@@ -259,9 +259,13 @@ add_features("meadow_boulders", HIGHLANDS, [
     "meadow:terrain/limestone_boulder_placed",
     "meadow:terrain/limestone_slab_placed",
 ], step="surface_structures")
-# 2.5 Meadow salt ore (buried) + limestone ore -> highlands (underground_ores step)
+# 2.5 Meadow salt ore (buried + upper) + limestone ore -> highlands (underground_ores).
+#     §C2 (WORLDGEN-ENRICH-MASTER): ore_salt_upper (count 22, Y136->top) was omitted
+#     from the original salt bridge and stayed inert (its default targets minecraft:meadow).
+#     Added here so the high-altitude salt vein generates. Underground ore, no surface risk.
 add_features("meadow_salt_limestone", HIGHLANDS, [
     "meadow:ores/ore_salt_buried",
+    "meadow:ores/ore_salt_upper",
     "meadow:ores/ore_limestone",
 ], step="underground_ores")
 # 2.6 Vinery apple -> temperate forests. Same-id override of vinery's modifier,
@@ -325,15 +329,58 @@ wj("data/dustydecorations/neoforge/biome_modifier/deepslate_embedded_fish_fossil
 })
 # 2.13 FD wild potatoes -> cool-climate SL band. Same-id override: replace the
 #      #minecraft:is_overworld allowed set with an explicit cold/boreal SL list.
-#      Keep FD's add_features_by_filter type + temperature window (cold band).
+#      §C1 (WORLDGEN-ENRICH-MASTER): the prior fix narrowed the biome list to
+#      COLD_BOREAL but LEFT min_temp 0.1 / max_temp 0.3 in place. add_features_by_filter
+#      ANDs the biome list with the temp window, and every COLD_BOREAL biome sits at
+#      temp 0.4-0.7 -> empty intersection -> potatoes generated NOWHERE. Drop the temp
+#      window entirely; the COLD_BOREAL biome list alone gates placement now.
 wj("data/farmersdelight/neoforge/biome_modifier/wild_potatoes.json", {
     "type": "farmersdelight:add_features_by_filter",
     "allowed_biomes": COLD_BOREAL,
     "denied_biomes": "#c:is_underground",
     "features": "farmersdelight:patch_wild_potatoes",
-    "max_temperature": 0.3,
-    "min_temperature": 0.1,
     "step": "vegetal_decoration",
+})
+
+# ---------------------------------------------------------------------------
+# §D (WORLDGEN-ENRICH-MASTER) — Ecologics latent worldgen. Every Ecologics block/
+# flora feature targets a bare vanilla biome id -> 100% inert under SL. Same-id
+# overrides of the mod's neoforge:add_features biome_modifiers repoint them at the
+# right SL families. Captain: D1/D2/D3 = ENRICH; D4 coconut/seashell + D5 azalea/moss
+# = leave dead (coconut dups Beachparty's palm; SL lush caves cover moss) — untouched.
+# ---------------------------------------------------------------------------
+# Arid family for prickly pear (SL deserts, ground/sand).
+ARID = sl(
+    "arid_desert", "arid_highlands", "arid_beach", "semiarid_desert",
+    "wooded_semiarid_desert", "xeric_shrubland", "cold_desert", "cold_semi_desert",
+)
+# Arctic coast/shallow band for thin ice (pairs with the bridged penguins).
+ARCTIC_COAST = sl(
+    "arctic_beach", "cold_tundra_beach", "tundra_beach", "arctic_shallow_ocean",
+    "arctic_river", "arctic_glacier", "glacial_basin", "arctic_wetlands",
+)
+# D1 walnut tree -> SL temperate forests (mod default: minecraft:plains, inert).
+wj("data/ecologics/neoforge/biome_modifier/add_walnut_tree.json", {
+    "type": "neoforge:add_features",
+    "biomes": TEMPERATE_FOREST,
+    "features": "ecologics:walnut",
+    "step": "vegetal_decoration",
+})
+# D2 prickly pear -> SL arid biomes (mod default: minecraft:desert, inert). The
+# ecologics:prickly_pear placed feature carries its own survival predicate.
+wj("data/ecologics/neoforge/biome_modifier/add_prickly_pear.json", {
+    "type": "neoforge:add_features",
+    "biomes": ARID,
+    "features": "ecologics:prickly_pear",
+    "step": "vegetal_decoration",
+})
+# D3 thin ice -> SL arctic coasts / shallow (mod default: frozen_ocean/river/
+# snowy_plains, all inert). Keep the mod's top_layer_modification step.
+wj("data/ecologics/neoforge/biome_modifier/add_thin_ice_patch.json", {
+    "type": "neoforge:add_features",
+    "biomes": ARCTIC_COAST,
+    "features": "ecologics:thin_ice_patch",
+    "step": "top_layer_modification",
 })
 
 # ===========================================================================
@@ -445,5 +492,275 @@ wj("data/supplementaries/tags/worldgen/biome/has_wild_flax.json", {
     "replace": True,
     "values": GRASSLAND_TEMPERATE,
 })
+
+# ===========================================================================
+# §E (WORLDGEN-ENRICH-MASTER + FLOWER-SURVEY) — native-realistic per-biome flower
+# palette. Additive on top of Still Life (never strip SL's own flowers). One
+# add_features biome_modifier per (family, flower) placing mostly free/unused vanilla
+# blocks, scoped to explicit still_life:* lists. Density matched to SL's own sparse
+# scale (tries 4-32) so additions blend. All new configured/placed features live in
+# this datapack's own namespace.
+#
+# E1 (Meadow-5 alpine flowers + UA emergents) is ALREADY done above (§2.1 meadow_flowers
+# -> ALPINE; §4.1 UA has_feature tag overrides). NOT re-added here (no-dup rule).
+# E2 = this vanilla palette. E3 = Wilder Flowers blocks folded in by climate (below).
+# ===========================================================================
+CF = "data/%s/worldgen/configured_feature/flora/" % NS
+PF = "data/%s/worldgen/placed_feature/flora/" % NS
+FEAT = NS + ":flora/"
+
+# Ground blocks a flower can sit on (matches SL's cornflower/allium predicate set).
+_GROUND = ["minecraft:grass_block", "minecraft:podzol", "minecraft:moss_block",
+           "minecraft:mycelium", "minecraft:dirt", "minecraft:coarse_dirt"]
+
+def _flower_cf(block, tries):
+    """random_patch configured feature placing one vanilla 1-high flower on ground.
+    (1-high blocks only — 2-high flowers need a dedicated tall_flower feature and are
+    intentionally excluded to avoid broken half-blocks.)"""
+    place = [{
+        "type": "minecraft:block_predicate_filter",
+        "predicate": {"type": "minecraft:all_of", "predicates": [
+            {"type": "minecraft:matching_blocks", "blocks": "minecraft:air"},
+            {"type": "minecraft:matching_blocks", "blocks": _GROUND, "offset": [0, -1, 0]},
+        ]},
+    }]
+    inner = {"type": "minecraft:simple_block",
+             "config": {"to_place": {"type": "minecraft:simple_state_provider",
+                                     "state": {"Name": block}}}}
+    return {"type": "minecraft:random_patch", "config": {
+        "feature": {"feature": inner, "placement": place},
+        "tries": tries, "xz_spread": 7, "y_spread": 3,
+    }}
+
+def _flower_pf(name):
+    return {"feature": FEAT + name, "placement": [
+        {"type": "minecraft:rarity_filter", "chance": 3},
+        {"type": "minecraft:in_square"},
+        {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"},
+        {"type": "minecraft:biome"},
+    ]}
+
+# --- flower registry: flower-name -> (block, tries) ---
+_FLOWERS = {
+    "allium":            ("minecraft:allium", 20),
+    "oxeye_daisy":       ("minecraft:oxeye_daisy", 16),
+    "cornflower":        ("minecraft:cornflower", 16),
+    "dandelion":         ("minecraft:dandelion", 16),
+    "blue_orchid":       ("minecraft:blue_orchid", 20),
+    "pink_petals":       ("minecraft:pink_petals", 12),
+    "spore_blossom":     ("minecraft:spore_blossom", 4),
+    "lily_of_the_valley":("minecraft:lily_of_the_valley", 12),
+    "azure_bluet":       ("minecraft:azure_bluet", 12),
+}
+
+def flora(tag, biomes, *flowers):
+    """Add a per-family flower palette. Each (family, flower) gets its OWN configured
+    + placed feature (named flora/<family>_<flower>) so no single feature id is shared
+    across biomes with conflicting SL feature orders — this is what avoids NeoForge's
+    "Feature order cycle" (a shared feature placed into biomes whose existing SL feature
+    orders disagree forces an unsatisfiable global order). Same block/density as the
+    palette intends; only the feature-id namespacing changed."""
+    feats = []
+    for f in flowers:
+        block, tries = _FLOWERS[f]
+        name = "%s_%s" % (tag, f)
+        wj(CF + name + ".json", _flower_cf(block, tries))
+        wj(PF + name + ".json", _flower_pf(name))
+        feats.append(FEAT + name)
+    wj(BM + "flora_" + tag + ".json", {
+        "type": "neoforge:add_features",
+        "biomes": biomes,
+        "features": feats,
+        "step": "vegetal_decoration",
+    })
+
+# --- FLOWER-SURVEY STEP 3 palette, by SL family (vanilla blocks) ---------------
+# Mediterranean: lavender-read allium signature + sparse oxeye + cornflower.
+flora("mediterranean", MEDITERRANEAN, "allium", "oxeye_daisy", "cornflower")
+# Temperate forest: pink_petals carpet + blue_orchid in wettest old-growth.
+flora("temperate_forest", TEMPERATE_FOREST, "pink_petals", "blue_orchid")
+# Alpine/highland: oxeye + azure_bluet heath (Meadow-5 already added via §2.1).
+flora("alpine", ALPINE, "oxeye_daisy", "azure_bluet", "pink_petals")
+# Savanna/grassland (was near-empty): dandelion signature + sparse oxeye. (SL already
+# places sunflower on mixed_forest_steppe; 2-high flowers excluded here.)
+flora("savanna", SAVANNA, "dandelion", "oxeye_daisy")
+# Tropical (was FLOWERLESS — biggest win): blue_orchid + spore_blossom + pink_petals.
+TROPICAL = sl("tropical_rainforest", "old_growth_tropical_rainforest",
+              "monsoon_forest", "tropical_dry_forest", "tropical_highlands",
+              "dry_tropical_highlands", "tropical_wetlands")
+flora("tropical", TROPICAL, "blue_orchid", "spore_blossom", "pink_petals")
+# Wetland/marsh: blue_orchid + sparse lily_of_the_valley (UA emergents via §4.1).
+WETLAND = sl("bog", "fen", "mire", "temperate_marsh", "mediterranean_marsh",
+             "mangrove_marsh", "temperate_swamp", "mediterranean_swamp",
+             "desert_wetlands", "flooded_grasslands")
+flora("wetland", WETLAND, "blue_orchid", "lily_of_the_valley")
+# Boreal/taiga: lily_of_the_valley + sparse cornflower + dandelion (low density).
+flora("boreal", BOREAL, "lily_of_the_valley", "cornflower", "dandelion")
+# Arid: only very sparse dandelion on wooded/semiarid edges; true desert stays bare.
+flora("arid_edge", sl("wooded_semiarid_desert", "xeric_shrubland"), "dandelion")
+# Cold/arctic: sparse allium on lush_tundra only; barren/arctic stay bare.
+flora("cold_lush", sl("lush_tundra"), "allium")
+# Steppe: cornflower + dandelion atop SL's existing tulips/poppy.
+STEPPE = sl("cold_steppe", "dry_cold_steppe", "mediterranean_steppe",
+            "shrub_steppe", "mixed_forest_steppe")
+flora("steppe", STEPPE, "cornflower", "dandelion")
+
+# ===========================================================================
+# §E3 — Wilder Flowers (mod, added to MODRINTH_PROJECTS in both composes). Its
+# flowers are INERT under SL like everything else (its biome tags default to vanilla
+# flower_forest/meadow/plains). Fold its blocks into the palette by climate by
+# OVERRIDING its own biome tags (replace:true) with explicit SL biome families —
+# reusing WF's own placed features + biome_modifiers. Colours (from the jar textures):
+#   cheery  = yellow/orange/gold -> warm : savanna + mediterranean + temperate
+#   hopeful = pink/white pastel  -> soft : temperate forest + mediterranean
+#   playful = bright red/magenta -> warm : temperate + mediterranean
+#   moody   = purple/blue/dark   -> cool : alpine/highland + boreal
+#   clovers = green groundcover        : temperate + meadow/savanna + boreal + wetland edges
+# The dense / garland / medium WF tags default to flower_forest (inert) and are
+# EMPTIED (replace:true, no values) so nothing over-spawns off a stray vanilla member.
+WFT = "data/wilderflowers/tags/worldgen/biome/"
+def wf(tag, biomes):
+    wj(WFT + tag + ".json", {"replace": True, "values": biomes})
+
+wf("cheery_wildflowers_biomes", SAVANNA + MEDITERRANEAN + TEMPERATE_FOREST)
+wf("hopeful_wildflowers_biomes", TEMPERATE_FOREST + MEDITERRANEAN)
+wf("playful_wildflowers_biomes", TEMPERATE_FOREST + MEDITERRANEAN)
+wf("moody_wildflowers_biomes", ALPINE + BOREAL + HIGHLANDS)
+wf("clovers_biomes", TEMPERATE_FOREST + SAVANNA + BOREAL + WETLAND)
+# Empty the dense / medium / garland variants (default to inert flower_forest; keep
+# the base single-density placements only for a sparse, cozy read).
+for _empty in ("dense_cheery_wildflowers_biomes", "dense_clovers_biomes",
+               "dense_moody_wildflowers_biomes", "dense_playful_wildflowers_biomes",
+               "medium_clovers_biomes",
+               "cheery_garlands", "hopeful_garlands", "moody_garlands",
+               "playful_garlands", "frequent_garlands", "infrequent_garlands"):
+    wf(_empty, [])
+
+# ===========================================================================
+# §G (captain add-on, baked) — inject vanilla underground content into Still Life's
+# cave biomes. SL's 7 cave biomes ship NO dripstone / lush / sculk features (verified
+# against the SL zip), so vanilla's cave atmosphere is entirely absent underground.
+#
+# CYCLE-SAFETY (critical): the vanilla cave biomes minecraft:dripstone_caves / lush_caves
+# / deep_dark ALSO generate in the SL dimension and already carry these exact vanilla
+# feature ids. Injecting the SAME id (e.g. minecraft:dripstone_cluster) into an SL cave
+# makes that SL cave share a feature with dripstone_caves whose OTHER features sit in a
+# conflicting order -> NeoForge "Feature order cycle" crash (hit on the first §G boot).
+# Fix: wrap EVERY injected feature in a pack-LOCAL placed feature (unique id in this
+# datapack's namespace) that references the vanilla CONFIGURED feature. The ids we inject
+# are then never shared with any vanilla cave biome, so no cross-biome order constraint
+# exists — the same "unique feature id" rule that fixed the §E flower cycle. Counts are
+# also dropped below vanilla's (vanilla tunes them to carpet the all-lush/all-sculk
+# biomes; ordinary caves want atmospheric traces). Configured-feature ids + placements
+# are grep-verified against the 1.21.1 client jar.
+# ===========================================================================
+SL_CAVES = sl("barren_caves", "glowing_caves", "frozen_caves", "haunted_depths",
+              "infested_tunnels", "scorched_caves", "mushroom_caves")
+
+GPF = "data/%s/worldgen/placed_feature/caves/" % NS   # pack-local wrapped placed features
+GFEAT = NS + ":caves/"
+
+# Placement primitives (mirrors of vanilla, so the wrapped features behave identically).
+def _full_col_height():
+    return {"type": "minecraft:height_range",
+            "height": {"type": "minecraft:uniform",
+                       "min_inclusive": {"above_bottom": 0},
+                       "max_inclusive": {"absolute": 256}}}
+def _scan(direction, target):
+    return {"type": "minecraft:environment_scan",
+            "allowed_search_condition": {"type": "minecraft:matching_blocks",
+                                         "blocks": "minecraft:air"},
+            "direction_of_search": direction, "max_steps": 12,
+            "target_condition": target}
+_SOLID = {"type": "minecraft:solid"}
+
+def _wrap(name, configured_feature, placement):
+    """Emit a pack-local placed feature wrapping a vanilla configured feature."""
+    wj(GPF + name + ".json", {"feature": configured_feature, "placement": placement})
+    return GFEAT + name
+
+def _count(c):
+    return {"type": "minecraft:count", "count": c}
+
+# --- G1 DRIPSTONE — configured features large_dripstone / dripstone_cluster /
+#     pointed_dripstone. large_dripstone at local_modifications; the other two at
+#     underground_decoration (the vanilla steps). Counts trimmed ~2-3x below vanilla.
+g_large_drip = _wrap("large_dripstone", "minecraft:large_dripstone",
+    [_count({"type": "minecraft:uniform", "min_inclusive": 4, "max_inclusive": 20}),
+     {"type": "minecraft:in_square"}, _full_col_height(), {"type": "minecraft:biome"}])
+g_drip_cluster = _wrap("dripstone_cluster", "minecraft:dripstone_cluster",
+    [_count({"type": "minecraft:uniform", "min_inclusive": 16, "max_inclusive": 48}),
+     {"type": "minecraft:in_square"}, _full_col_height(), {"type": "minecraft:biome"}])
+g_pointed = _wrap("pointed_dripstone", "minecraft:pointed_dripstone",
+    [_count({"type": "minecraft:uniform", "min_inclusive": 64, "max_inclusive": 128}),
+     {"type": "minecraft:in_square"}, _full_col_height(),
+     _count({"type": "minecraft:uniform", "min_inclusive": 1, "max_inclusive": 5}),
+     {"type": "minecraft:random_offset",
+      "xz_spread": {"type": "minecraft:clamped_normal", "deviation": 3.0,
+                    "max_inclusive": 10, "mean": 0.0, "min_inclusive": -10},
+      "y_spread": {"type": "minecraft:clamped_normal", "deviation": 0.6,
+                   "max_inclusive": 2, "mean": 0.0, "min_inclusive": -2}},
+     {"type": "minecraft:biome"}])
+add_features("caves_large_dripstone", SL_CAVES, [g_large_drip], step="local_modifications")
+add_features("caves_dripstone", SL_CAVES, [g_drip_cluster, g_pointed],
+             step="underground_decoration")
+
+# --- G2 LUSH CAVES content — configured features cave_vine / moss_patch (floor veg) /
+#     moss_patch_ceiling / rooted_azalea_tree / spore_blossom, at vegetal_decoration
+#     (the vanilla lush step). Counts trimmed so it's cozy variety, not a lush carpet.
+g_cave_vine = _wrap("cave_vines", "minecraft:cave_vine",
+    [_count(40), {"type": "minecraft:in_square"}, _full_col_height(),
+     _scan("up", {"type": "minecraft:has_sturdy_face", "direction": "down"}),
+     {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -1},
+     {"type": "minecraft:biome"}])
+g_moss = _wrap("moss_patch", "minecraft:moss_patch",
+    [_count(30), {"type": "minecraft:in_square"}, _full_col_height(),
+     _scan("down", _SOLID),
+     {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": 1},
+     {"type": "minecraft:biome"}])
+g_moss_ceil = _wrap("moss_patch_ceiling", "minecraft:moss_patch_ceiling",
+    [_count(20), {"type": "minecraft:in_square"}, _full_col_height(),
+     _scan("up", _SOLID),
+     {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -1},
+     {"type": "minecraft:biome"}])
+g_azalea = _wrap("rooted_azalea_tree", "minecraft:rooted_azalea_tree",
+    [_count(1), {"type": "minecraft:in_square"}, _full_col_height(),
+     _scan("up", _SOLID),
+     {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -1},
+     {"type": "minecraft:biome"}])
+g_spore = _wrap("spore_blossom", "minecraft:spore_blossom",
+    [_count(8), {"type": "minecraft:in_square"}, _full_col_height(),
+     _scan("up", _SOLID),
+     {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -1},
+     {"type": "minecraft:biome"}])
+add_features("caves_lush", SL_CAVES,
+             [g_moss_ceil, g_cave_vine, g_moss, g_azalea, g_spore],
+             step="vegetal_decoration")
+
+# --- G3 SCULK / DEEP-DARK spread. VERDICT (verified): minecraft:deep_dark IS in the SL
+#     dimension biome source (depth 0.915-1.1) and minecraft:ancient_city generates via
+#     its vanilla builtin has_structure tag (NOT emptied by zz_newhaven_vanilla_off) — so
+#     ancient cities + the Warden ALREADY generate in this pack. This add is purely
+#     ADDITIVE sculk spread into the DEEP layer (y<0) of SL's ordinary cave biomes,
+#     matching vanilla deep_dark's underground_decoration step. sculk_patch_deep_dark
+#     places shriekers (which summon the Warden), so this delivers sculk + Warden
+#     atmosphere in deep caves too, without touching the noise source. Sparse counts +
+#     y<0 gate so it reads as "deep, corrupted", not a blanket.
+g_sculk_vein = _wrap("sculk_vein", "minecraft:sculk_vein",
+    [_count(10), {"type": "minecraft:in_square"},
+     {"type": "minecraft:height_range",
+      "height": {"type": "minecraft:uniform",
+                 "min_inclusive": {"above_bottom": 0},
+                 "max_inclusive": {"absolute": 0}}},
+     {"type": "minecraft:biome"}])
+g_sculk_patch = _wrap("sculk_patch", "minecraft:sculk_patch_deep_dark",
+    [_count(6), {"type": "minecraft:in_square"},
+     {"type": "minecraft:height_range",
+      "height": {"type": "minecraft:uniform",
+                 "min_inclusive": {"above_bottom": 0},
+                 "max_inclusive": {"absolute": 0}}},
+     {"type": "minecraft:biome"}])
+add_features("caves_deep_sculk", SL_CAVES, [g_sculk_vein, g_sculk_patch],
+             step="underground_decoration")
 
 print("done")

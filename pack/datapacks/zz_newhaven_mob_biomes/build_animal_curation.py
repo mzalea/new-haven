@@ -257,4 +257,16 @@ wj(RB+"arid_desert_camel_rabbit.json", {
     "spawners": [spawner("camel",1,1,1), spawner("rabbit",4,2,3)],
 })
 
+# ---------------------------------------------------------------------------
+# 6. Aquaculture starshell_turtle SUPPRESS (WORLDGEN-ENRICH-MASTER §B4).
+#    Its fish_spawn include tag is #twilightforest:in_twilight_forest — a MISSING
+#    tag (no Twilight Forest mod) -> resolves EMPTY -> Aquaculture's exclude-only
+#    code path adds the spawn to ~ALL biomes. It's a TF-themed turtle out of place
+#    everywhere. remove_spawns across the whole overworld strips it everywhere.
+wj(EB+"suppress_starshell_turtle.json", {
+    "type":"neoforge:remove_spawns",
+    "biomes": "#minecraft:is_overworld",
+    "entity_types": ["aquaculture:starshell_turtle"],
+})
+
 print("done")

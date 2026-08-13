@@ -1,0 +1,17 @@
+{
+	"replace": false,
+	"values": [
+		{
+			"id": "still_life:cold_taiga",
+			"required": false
+		},
+		{
+			"id": "still_life:evergreen_taiga",
+			"required": false
+		},
+		{
+			"id": "still_life:snowy_boreal_alpine_tundra",
+			"required": false
+		}
+	]
+}

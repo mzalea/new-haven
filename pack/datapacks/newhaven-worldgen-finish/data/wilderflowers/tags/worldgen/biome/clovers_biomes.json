@@ -1,0 +1,30 @@
+{
+  "replace": true,
+  "values": [
+    "still_life:temperate_forest",
+    "still_life:temperate_mixed_forest",
+    "still_life:old_growth_temperate_forest",
+    "still_life:birch_forest",
+    "still_life:mixed_forest_steppe",
+    "still_life:grassland_savanna",
+    "still_life:wooded_savanna",
+    "still_life:humid_savanna",
+    "still_life:savanna_highlands",
+    "still_life:flooded_savanna",
+    "still_life:cold_taiga",
+    "still_life:cold_taiga_clearings",
+    "still_life:evergreen_taiga",
+    "still_life:larch_woodlands",
+    "still_life:pine_woods",
+    "still_life:bog",
+    "still_life:fen",
+    "still_life:mire",
+    "still_life:temperate_marsh",
+    "still_life:mediterranean_marsh",
+    "still_life:mangrove_marsh",
+    "still_life:temperate_swamp",
+    "still_life:mediterranean_swamp",
+    "still_life:desert_wetlands",
+    "still_life:flooded_grasslands"
+  ]
+}
