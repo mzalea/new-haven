@@ -29,7 +29,7 @@ curation already targets explicit still_life:* lists or the pack's own #c:is_* b
 Idempotent: re-run for identical bytes (deterministic given the SL zip input).
 All biome ids grep-verified against the SL 0.1.1 biome set.
 """
-import json, pathlib, re, zipfile
+import json, pathlib, re, shutil, zipfile
 
 ROOT = pathlib.Path(__file__).parent
 REPO = ROOT.parents[2]
@@ -52,18 +52,20 @@ ICE_BODY_FEATURES = {
 }
 
 # LAND biomes to FREEZE: set temperature below 0.15. Value chosen just under the line
-# (0.1) except where SL already sits colder (those are skipped — see SKIP_LAND).
+# (0.1). ONLY genuinely-snowy biomes (name implies snow/alpine peaks) are frozen. The
+# green/marginal ones (cold_steppe, dry_cold_steppe, lush_tundra, wooded_tundra,
+# barren_tundra) are DELIBERATELY OMITTED — they read wrong under snow, so we leave SL's
+# original (unfrozen) temperature untouched (no re-emit = SL's own biome JSON wins).
 LAND_FREEZE = {
     "snowy_tundra": 0.1,
-    "lush_tundra": 0.1,
-    "barren_tundra": 0.1,
-    "wooded_tundra": 0.1,
     "snowy_barren_peaks": 0.1,
     "alpine_tundra": 0.1,
     "snowy_boreal_alpine_tundra": 0.1,
-    "cold_steppe": 0.1,
-    "dry_cold_steppe": 0.1,
 }
+# Reverted (NOT frozen — SL original temp kept): cold_steppe, dry_cold_steppe,
+# lush_tundra, wooded_tundra, barren_tundra. Already-arctic biomes (arctic_desert,
+# barren_arctic_desert, glacial_basin, snowy_peaks, arctic_glacier) sit below 0.15 in SL
+# and freeze on their own -> not re-emitted.
 # Land biomes already below 0.15 (arctic_desert -0.9, barren_arctic_desert -2.0,
 # glacial_basin -2.0, snowy_peaks -0.2, arctic_glacier -2.0) freeze already -> NOT
 # re-emitted (no-dup, avoids needless overrides). Documented in the report.
@@ -108,6 +110,8 @@ def main():
     def load(b):
         return _loads(z.read(f"data/still_life/worldgen/biome/{b}.json").decode())
     out_dir = ROOT / "data" / "still_life" / "worldgen" / "biome"
+    if out_dir.exists():
+        shutil.rmtree(out_dir)   # deterministic: drop stale reverted-biome overrides
     out_dir.mkdir(parents=True, exist_ok=True)
 
     land_done, water_done = [], []

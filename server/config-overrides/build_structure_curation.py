@@ -74,30 +74,32 @@ TT_TOWERS = {         # non-exclusive (vanilla-biome) pillager outposts
     "pillager_outpost_taiga": False,
     "pillager_outpost_wooded_badlands": False,
 }
+# VILLAGES → OFF (procedural). CristelLib rebuilds the T&T village structure_set
+# at runtime FROM this config, overriding the empty-set datapack — so any `true`
+# here regenerates procedural villages. Villages are HAND-PLACED for launch, so ALL
+# village toggles (biome + exclusives) are False. The structures stay REGISTERED
+# (mod ships them), so `/place structure` still works. Outposts are unchanged.
 TT_TOWNS_EXCL = {
-    "village_iberian": True,
-    "village_mediterranean": True,
-    "village_rustic": True,
-    "village_swedish": True,
-    "village_tudor": True,
+    "village_iberian": False,
+    "village_mediterranean": False,
+    "village_rustic": False,
+    "village_swedish": False,
+    "village_tudor": False,
     "village_classic": False,
     "village_nilotic": False,
     "village_piglin": False,
     "village_wandering_trader_camp": False,
 }
-TT_TOWNS = {          # non-exclusive (vanilla-biome) villages
-    "village_flower_forest": True,
-    "village_forest": True,
-    "village_jungle": True,
-    "village_meadow": True,
-    # A6 (WORLDGEN-ENRICH-MASTER §A): DROP the keep. Still Life ships no surface
-    # mushroom biome (only the mushroom_caves cave biome), so this village is
-    # unbridgeable and would generate nowhere — disable it rather than leave it inert.
+TT_TOWNS = {          # non-exclusive (vanilla-biome) villages — ALL OFF (hand-placed)
+    "village_flower_forest": False,
+    "village_forest": False,
+    "village_jungle": False,
+    "village_meadow": False,
     "village_mushroom_fields": False,
-    "village_old_growth_taiga": True,
-    "village_snowy_taiga": True,
-    "village_sparse_jungle": True,
-    "village_swamp": True,
+    "village_old_growth_taiga": False,
+    "village_snowy_taiga": False,
+    "village_sparse_jungle": False,
+    "village_swamp": False,
     "village_badlands": False,
     "village_beach": False,
     "village_birch_forest": False,
@@ -128,9 +130,10 @@ def build_meadow():
 
 
 # ---- Villages & Pillages (cristellib/villagesandpillages/...) -----------------
-# Ballot: keep the witch village (only structure present).
+# village_witch is a VILLAGE → OFF procedurally (hand-placed like all villages).
+# Structure stays registered for /place structure.
 def build_vp():
-    return {"village_witch": {"village_witch": True}}
+    return {"village_witch": {"village_witch": False}}
 
 
 CONFIG_JOBS = [
@@ -152,31 +155,50 @@ def _count_true(o):
 
 
 # ---- datapack: wire rustic + tudor into Still Life biomes + thin shipwrecks --
+# Villages are OFF procedurally (hand-placed), so the village_rustic/village_tudor
+# biome bridges are dropped — only the still-active rustic/tudor OUTPOSTS are wired.
 WIRE = {
-    "village_rustic":          ["still_life:larch_woodlands", "still_life:old_growth_temperate_forest"],
     "pillager_outpost_rustic": ["still_life:larch_woodlands", "still_life:old_growth_temperate_forest"],
-    "village_tudor":           ["still_life:warm_temperate_woodlands", "still_life:temperate_forest"],
     "pillager_outpost_tudor":  ["still_life:warm_temperate_woodlands", "still_life:temperate_forest"],
 }
 
-# Shipwreck thinning (ballot: "Revamped Shipwrecks + thin them out", ~1/4 density).
-# With the Revamped Shipwrecks datapack installed, vanilla minecraft:shipwrecks is
-# emptied and the ACTIVE placement set is revamped_shipwrecks:shipwreck (24/4).
-# This datapack sorts after `revamped_shipwrecks` (zz_ prefix), so this same-path
-# override wins: spacing 24->48, separation 4->8 (~1/4 as dense). salt + structures
-# list are byte-faithful to Revamped's set so only frequency changes.
+# Shipwrecks: MORE underwater/diving content, beached kept sensible (captain 2026-08-13).
+# With the Revamped Shipwrecks datapack installed the ACTIVE set is
+# revamped_shipwrecks:shipwreck. This datapack sorts after `revamped_shipwrecks` (zz_
+# prefix), so this same-path override wins:
+#   - density: spacing 32 / separation 6 (~2x denser than the prior 48/8).
+#   - weights: submerged shipwreck 3 : beached 1 (~75% underwater, 25% beached) — more
+#     dive wrecks, coast doesn't re-clutter.
+# salt is byte-faithful to Revamped's set; only frequency + weights change. Beached is
+# further restricted to warm/temperate coasts via the has_structure/shipwreck_beached
+# tag override below.
 SHIPWRECK_SET = {
     "structures": [
-        {"structure": "revamped_shipwrecks:shipwreck", "weight": 1},
+        {"structure": "revamped_shipwrecks:shipwreck", "weight": 3},
         {"structure": "revamped_shipwrecks:shipwreck_beached", "weight": 1},
     ],
     "placement": {
         "type": "random_spread",
-        "spacing": 48,
-        "separation": 8,
+        "spacing": 32,
+        "separation": 6,
         "salt": 275348504,
     },
 }
+# Submerged wrecks reach ALL SL seas (5 shallow + 5 deep, incl. arctic). SL already fills
+# #minecraft:has_structure/shipwreck via #minecraft:is_ocean, but we re-assert the full
+# SL ocean list explicitly (replace:false, additive) so arctic coverage is guaranteed.
+SHIPWRECK_OCEANS = [
+    "arctic_shallow_ocean", "cold_shallow_ocean", "temperate_shallow_ocean",
+    "subtropical_shallow_ocean", "tropical_shallow_ocean",
+    "arctic_deep_ocean", "cold_deep_ocean", "temperate_deep_ocean",
+    "subtropical_deep_ocean", "tropical_deep_ocean",
+]
+# Beached wrecks ONLY on warm/temperate coasts (replace:true drops SL's cold beaches
+# arctic/tundra/cold_tundra/taiga_beach + vanilla beaches).
+SHIPWRECK_BEACHES = [
+    "temperate_beach", "mediterranean_beach", "tropical_beach",
+    "savanna_beach", "arid_beach",
+]
 # ---- static structure sets kept as-is (not curated, just staged in this pack) ---
 CITADEL_SET = {
     "structures": [{"structure": "friendsandfoes:citadel", "weight": 1}],
@@ -193,6 +215,13 @@ OCEAN_RUINS_SET = {
     ],
     "placement": {"type": "minecraft:random_spread", "salt": 14357621,
                   "spacing": 40, "separation": 10},
+}
+# Woodland mansions kept (combat server) but made ~2.5x rarer: same-id override of
+# minecraft:mansions, byte-faithful to vanilla except spacing 80->200 / separation 20->40.
+MANSIONS_SET = {
+    "structures": [{"structure": "minecraft:mansion", "weight": 1}],
+    "placement": {"type": "minecraft:random_spread", "salt": 10387319,
+                  "spacing": 200, "separation": 40},
 }
 
 
@@ -223,21 +252,8 @@ def _opt(*names):
 def _tag(replace, *names):
     return {"replace": replace, "values": _opt(*names)}
 
-# A1 — Tidal Towns ocean village: structure `biomes` is a RAW id (minecraft:deep_ocean),
-# not a tag -> override the whole structure JSON (byte-faithful, tidal-towns 1.3.4)
-# repointing biomes to #minecraft:is_deep_ocean (SL fills 5 deep oceans).
-VILLAGE_OCEAN_STRUCT = {
-    "type": "minecraft:jigsaw",
-    "biomes": "#minecraft:is_deep_ocean",
-    "step": "surface_structures",
-    "spawn_overrides": {},
-    "start_pool": "joshie:village/ocean/centers",
-    "size": 6,
-    "start_height": {"absolute": 0},
-    "project_start_to_heightmap": "WORLD_SURFACE_WG",
-    "max_distance_from_center": 50,
-    "use_expansion_hack": True,
-}
+# A1 — Tidal Towns ocean village: DROPPED. Villages are OFF procedurally (hand-placed
+# for launch); joshie:village_ocean stays emptied by zz_newhaven_vanilla_off.
 
 def build_datapack():
     if os.path.isdir(DP): shutil.rmtree(DP)
@@ -259,15 +275,25 @@ def build_datapack():
     # -- static sets kept in this pack --
     write_json(dp("friendsandfoes", "worldgen", "structure_set", "citadel.json"), CITADEL_SET)
     write_json(dp("minecraft", "worldgen", "structure_set", "ocean_ruins.json"), OCEAN_RUINS_SET)
+    write_json(dp("minecraft", "worldgen", "structure_set", "mansions.json"), MANSIONS_SET)
+    print("datapack minecraft:mansions -> spacing 200 / separation 40 (~2.5x rarer)")
     write_json(dp("revamped_shipwrecks", "worldgen", "structure_set", "shipwreck.json"), SHIPWRECK_SET)
-    print("datapack revamped_shipwrecks:shipwreck -> spacing 48 / separation 8 (~1/4 density)")
+    print("datapack revamped_shipwrecks:shipwreck -> spacing 32 / separation 6, weights 3:1 submerged:beached")
+    # Submerged wrecks: assert full SL ocean coverage (additive).
+    write_json(dp("minecraft", "tags", "worldgen", "biome", "has_structure", "shipwreck.json"),
+               {"replace": False, "values": ["still_life:" + b for b in SHIPWRECK_OCEANS]})
+    # Beached wrecks: warm/temperate coasts only (replace = drop cold + vanilla beaches).
+    write_json(dp("minecraft", "tags", "worldgen", "biome", "has_structure", "shipwreck_beached.json"),
+               {"replace": True, "values": ["still_life:" + b for b in SHIPWRECK_BEACHES]})
+    print("datapack shipwreck_beached -> 5 warm/temperate SL beaches only")
 
-    # -- §A1 Tidal Towns ocean village (structure-JSON override) --
-    write_json(dp("joshie", "worldgen", "structure", "village_ocean.json"), VILLAGE_OCEAN_STRUCT)
-    print("§A1 joshie:village_ocean -> #minecraft:is_deep_ocean")
+    # -- §A1 Tidal Towns ocean village: DROPPED — villages are OFF (hand-placed).
+    #    (village_ocean struct override removed; joshie:village_ocean stays emptied
+    #    by zz_newhaven_vanilla_off.) --
 
-    # -- §A2 witch structures: fill bare #c:swamp once -> V&P village_witch + YUNG
-    #    witch_hut + witch_circle all go live together --
+    # -- §A2 witch structures: fill bare #c:swamp once -> YUNG witch_hut + witch_circle
+    #    (village_witch is now OFF procedurally, but witch_hut/witch_circle are YUNG
+    #    non-village structures and still want the swamp bridge) --
     write_json(dp("c", "tags", "worldgen", "biome", "swamp.json"),
                {"replace": False, "values": ["still_life:" + n for n in SL_WETLANDS]})
     print("§A2 #c:swamp -> 13 SL wetlands (village_witch + witch_hut + witch_circle)")
@@ -286,12 +312,9 @@ def build_datapack():
                   "has_structure", "igloo.json"), _tag(False, *SL_SNOWY))
     print("§A4 iceologer_cabin + igloo -> SL snowy")
 
-    # -- §A5 T&T inert villages/outposts (8 rows; meadow_swiss + outpost_savanna
-    #    already SL-bridged, omitted) --
+    # -- §A5 T&T inert OUTPOSTS (village rows dropped — villages are OFF/hand-placed;
+    #    meadow_swiss + outpost_savanna already SL-bridged, omitted) --
     A5 = {
-        "village_flower_forest_japanese": ("mediterranean_shrubland", "warm_temperate_clearings", "xeric_shrubland"),
-        "village_snowy_taiga_viking":     ("cold_taiga", "evergreen_taiga", "snowy_boreal_alpine_tundra"),
-        "village_sparse_jungle_polynesian": ("tropical_dry_forest", "monsoon_forest"),
         "pillager_outpost_badlands":      ("arid_desert", "arid_highlands", "semiarid_desert", "wooded_semiarid_desert"),
         "pillager_outpost_savanna_plateau": ("savanna_highlands", "wooded_savanna"),
         "pillager_outpost_snowy_beach":   ("arctic_beach", "cold_tundra_beach", "tundra_beach"),

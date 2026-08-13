@@ -157,13 +157,15 @@ def height_uniform(min_abs, max_abs):
     }
 
 VPF = "data/minecraft/worldgen/placed_feature/"
-# 1.1 ore_granite_upper — cap 128 -> 62
+# 1.1 ore_granite_upper — cap max Y -> 55 (was 62; SL beaches sit at Y62-63 so 62 still
+#     surfaced at shorelines). Vanilla is uniform 64..128; min lowered to 0 so the range
+#     is valid (the prior 64..62 was inverted -> generated nothing). Buried blobs 0..55.
 wj(VPF + "ore_granite_upper.json", {
     "feature": "minecraft:ore_granite",
     "placement": [
         {"type": "minecraft:rarity_filter", "chance": 6},
         {"type": "minecraft:in_square"},
-        height_uniform(64, 62),
+        height_uniform(0, 55),
         {"type": "minecraft:biome"},
     ],
 })
@@ -173,7 +175,7 @@ wj(VPF + "ore_diorite_upper.json", {
     "placement": [
         {"type": "minecraft:rarity_filter", "chance": 6},
         {"type": "minecraft:in_square"},
-        height_uniform(64, 62),
+        height_uniform(0, 55),
         {"type": "minecraft:biome"},
     ],
 })
@@ -183,22 +185,22 @@ wj(VPF + "ore_andesite_upper.json", {
     "placement": [
         {"type": "minecraft:rarity_filter", "chance": 6},
         {"type": "minecraft:in_square"},
-        height_uniform(64, 62),
+        height_uniform(0, 55),
         {"type": "minecraft:biome"},
     ],
 })
-# 1.4 ore_dirt — count 7, cap 160 -> 62 (min stays 0)
+# 1.4 ore_dirt — count 7, cap 160 -> 55 (min stays 0)
 wj(VPF + "ore_dirt.json", {
     "feature": "minecraft:ore_dirt",
     "placement": [
         {"type": "minecraft:count", "count": 7},
         {"type": "minecraft:in_square"},
-        height_uniform(0, 62),
+        height_uniform(0, 55),
         {"type": "minecraft:biome"},
     ],
 })
-# 1.5 ore_gravel — count 14, full column (below_top/above_bottom) -> cap absolute 62.
-#     Keep min above_bottom 0, cap max at absolute 62.
+# 1.5 ore_gravel — count 14, full column (below_top/above_bottom) -> cap absolute 55.
+#     Keep min above_bottom 0, cap max at absolute 55.
 wj(VPF + "ore_gravel.json", {
     "feature": "minecraft:ore_gravel",
     "placement": [
@@ -208,7 +210,7 @@ wj(VPF + "ore_gravel.json", {
             "type": "minecraft:height_range",
             "height": {
                 "type": "minecraft:uniform",
-                "max_inclusive": {"absolute": 62},
+                "max_inclusive": {"absolute": 55},
                 "min_inclusive": {"above_bottom": 0},
             },
         },
@@ -268,18 +270,46 @@ add_features("meadow_salt_limestone", HIGHLANDS, [
     "meadow:ores/ore_salt_upper",
     "meadow:ores/ore_limestone",
 ], step="underground_ores")
-# 2.6 Vinery apple -> temperate forests. Same-id override of vinery's modifier,
-#     repointing biomes from the (inert) #vinery:spawns_cherry_tree tag.
+# --- Fruit/nut trees: rarer + tighter biomes (vanilla-style, no DT). We OVERRIDE the
+#     mod's own placed feature to prepend a rarity_filter (chance 16 ~ 1/16 chunks) and
+#     flatten the count to 1 (mod default was a 99:1 weighted 0/1), then scope biomes
+#     tight via the add_features biome_modifier. Byte-faithful to the mod feature except
+#     the leading count -> rarity_filter+count(1). ---
+# Cherry biomes: warm-temperate + mediterranean forests ONLY (no plain temperate/birch).
+CHERRY_FOREST = sl(
+    "warm_temperate_woodlands", "warm_temperate_clearings", "mediterranean_forest",
+)
+def _rare_tree_placed(feature, sapling):
+    return {
+        "feature": feature,
+        "placement": [
+            {"type": "minecraft:rarity_filter", "chance": 16},
+            {"type": "minecraft:count", "count": 1},
+            {"type": "minecraft:in_square"},
+            {"type": "minecraft:surface_water_depth_filter", "max_water_depth": 0},
+            {"type": "minecraft:heightmap", "heightmap": "OCEAN_FLOOR"},
+            {"type": "minecraft:biome"},
+            {"type": "minecraft:block_predicate_filter",
+             "predicate": {"type": "minecraft:would_survive",
+                           "state": {"Name": sapling, "Properties": {"stage": "0"}}}},
+        ],
+    }
+# 2.6 Vinery apple -> temperate forests ONLY, rare. Override placed feature (rarity 16)
+#     + scope biomes.
+wj("data/vinery/worldgen/placed_feature/tree_apple.json",
+   _rare_tree_placed("vinery:apple", "vinery:apple_tree_sapling"))
 wj("data/vinery/neoforge/biome_modifier/add_apple_tree.json", {
     "type": "neoforge:add_features",
     "biomes": TEMPERATE_FOREST,
     "features": "vinery:tree_apple",
     "step": "vegetal_decoration",
 })
-# 2.7 Vinery cherry -> temperate + warm-temperate forests.
+# 2.7 Vinery cherry -> warm-temperate + mediterranean forests ONLY, rare.
+wj("data/vinery/worldgen/placed_feature/tree_cherry.json",
+   _rare_tree_placed("vinery:dark_cherry", "vinery:dark_cherry_sapling"))
 wj("data/vinery/neoforge/biome_modifier/add_cherry_tree.json", {
     "type": "neoforge:add_features",
-    "biomes": TEMPERATE_WARM_FOREST,
+    "biomes": CHERRY_FOREST,
     "features": "vinery:tree_cherry",
     "step": "vegetal_decoration",
 })
@@ -287,43 +317,45 @@ wj("data/vinery/neoforge/biome_modifier/add_cherry_tree.json", {
 add_features("beachparty_palm", WARM_BEACHES, "beachparty:palm_tree")
 # 2.9 Beachparty seashells -> all beaches
 add_features("beachparty_seashells", ALL_BEACHES, "beachparty:seashells")
-# 2.10 DustyDecorations seastone / chiseled_seastone -> oceans + deep_ocean + beach.
-#      Same-id overrides (mod scopes to inert vanilla ids). step underground_ores.
+# 2.10 DustyDecorations seastone / chiseled_seastone -> OCEAN FLOOR ONLY (all oceans,
+#      shallow + deep). Beach targets removed — they surfaced ugly tan/dark shoreline
+#      patches (and bled onto stone shores / swamp edges). step underground_ores.
 wj("data/dustydecorations/neoforge/biome_modifier/seastone_biome_modifier.json", {
     "type": "neoforge:add_features",
-    "biomes": ALL_OCEANS + ALL_BEACHES,
+    "biomes": ALL_OCEANS,
     "features": "dustydecorations:seastone",
     "step": "underground_ores",
 })
 wj("data/dustydecorations/neoforge/biome_modifier/chiseled_seastone_biome_modifier.json", {
     "type": "neoforge:add_features",
-    "biomes": DEEP_OCEANS + SHALLOW_OCEANS,
+    "biomes": ALL_OCEANS,
     "features": "dustydecorations:chiseled_seastone",
     "step": "underground_ores",
 })
-# 2.11 DustyDecorations seaglass embedded sand / gravel -> ocean + beach
+# 2.11 DustyDecorations seaglass embedded sand / gravel -> OCEAN FLOOR ONLY (no beaches)
 wj("data/dustydecorations/neoforge/biome_modifier/seaglass_embedded_sand_biome_modifier.json", {
     "type": "neoforge:add_features",
-    "biomes": ALL_OCEANS + ALL_BEACHES,
+    "biomes": ALL_OCEANS,
     "features": "dustydecorations:seaglass_embedded_sand",
     "step": "underground_ores",
 })
 wj("data/dustydecorations/neoforge/biome_modifier/seaglass_embedded_gravel_biome_modifier.json", {
     "type": "neoforge:add_features",
-    "biomes": ALL_OCEANS + ALL_BEACHES,
+    "biomes": ALL_OCEANS,
     "features": "dustydecorations:seaglass_embedded_gravel",
     "step": "underground_ores",
 })
-# 2.12 DustyDecorations embedded / deepslate embedded fish fossil -> ocean/deep_ocean/beach
+# 2.12 DustyDecorations embedded / deepslate embedded fish fossil -> OCEAN FLOOR ONLY
+#      (fossils in deep ocean; no beaches).
 wj("data/dustydecorations/neoforge/biome_modifier/embedded_fish_fossil_biome_modifier.json", {
     "type": "neoforge:add_features",
-    "biomes": ALL_OCEANS + ALL_BEACHES,
+    "biomes": ALL_OCEANS,
     "features": "dustydecorations:embedded_fish_fossil",
     "step": "underground_ores",
 })
 wj("data/dustydecorations/neoforge/biome_modifier/deepslate_embedded_fish_fossil_biome_modifier.json", {
     "type": "neoforge:add_features",
-    "biomes": DEEP_OCEANS + ALL_BEACHES,
+    "biomes": DEEP_OCEANS,
     "features": "dustydecorations:deepslate_embedded_fish_fossil",
     "step": "underground_ores",
 })
@@ -359,7 +391,25 @@ ARCTIC_COAST = sl(
     "arctic_beach", "cold_tundra_beach", "tundra_beach", "arctic_shallow_ocean",
     "arctic_river", "arctic_glacier", "glacial_basin", "arctic_wetlands",
 )
-# D1 walnut tree -> SL temperate forests (mod default: minecraft:plains, inert).
+# D1 walnut tree -> SL temperate forests ONLY, rare (mod default: minecraft:plains,
+#     inert). Override the mod's placed feature (mod default was a 19:1 weighted 0/1) to
+#     a rarity_filter chance 16 + flat count 1, then scope biomes. Byte-faithful to the
+#     mod feature except the leading count -> rarity_filter+count(1).
+wj("data/ecologics/worldgen/placed_feature/walnut.json", {
+    "feature": "ecologics:walnut_tree",
+    "placement": [
+        {"type": "minecraft:rarity_filter", "chance": 16},
+        {"type": "minecraft:count", "count": 1},
+        {"type": "minecraft:in_square"},
+        {"type": "minecraft:surface_water_depth_filter", "max_water_depth": 0},
+        {"type": "minecraft:heightmap", "heightmap": "OCEAN_FLOOR"},
+        {"type": "minecraft:block_predicate_filter",
+         "predicate": {"type": "minecraft:would_survive",
+                       "state": {"Name": "minecraft:oak_sapling",
+                                 "Properties": {"stage": "0"}}}},
+        {"type": "minecraft:biome"},
+    ],
+})
 wj("data/ecologics/neoforge/biome_modifier/add_walnut_tree.json", {
     "type": "neoforge:add_features",
     "biomes": TEMPERATE_FOREST,
@@ -723,8 +773,11 @@ g_moss_ceil = _wrap("moss_patch_ceiling", "minecraft:moss_patch_ceiling",
      _scan("up", _SOLID),
      {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -1},
      {"type": "minecraft:biome"}])
+# rooted_azalea_tree — super-rare lush-cave surface marker. count:1 (~1/chunk, even on
+# ice) replaced with a rarity_filter chance 50 (~1 in 50 chunks).
 g_azalea = _wrap("rooted_azalea_tree", "minecraft:rooted_azalea_tree",
-    [_count(1), {"type": "minecraft:in_square"}, _full_col_height(),
+    [{"type": "minecraft:rarity_filter", "chance": 50},
+     {"type": "minecraft:in_square"}, _full_col_height(),
      _scan("up", _SOLID),
      {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -1},
      {"type": "minecraft:biome"}])
