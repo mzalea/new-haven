@@ -1,0 +1,7 @@
+{
+  "replace": true,
+  "values": [
+    "#minecraft:is_river",
+    "#c:is_swamp"
+  ]
+}

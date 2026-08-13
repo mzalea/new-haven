@@ -1,0 +1,11 @@
+{
+  "type": "neoforge:remove_features",
+  "biomes": [
+    "still_life:arid_highlands",
+    "still_life:xeric_shrubland",
+    "still_life:semiarid_desert",
+    "still_life:wooded_semiarid_desert"
+  ],
+  "features": "minecraft:patch_sugar_cane",
+  "steps": "vegetal_decoration"
+}

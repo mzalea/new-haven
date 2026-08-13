@@ -1,0 +1,26 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:arctic_shallow_ocean",
+    "still_life:cold_shallow_ocean",
+    "still_life:temperate_shallow_ocean",
+    "still_life:subtropical_shallow_ocean",
+    "still_life:tropical_shallow_ocean",
+    "still_life:arctic_deep_ocean",
+    "still_life:cold_deep_ocean",
+    "still_life:temperate_deep_ocean",
+    "still_life:subtropical_deep_ocean",
+    "still_life:tropical_deep_ocean",
+    "still_life:arctic_beach",
+    "still_life:tundra_beach",
+    "still_life:cold_tundra_beach",
+    "still_life:taiga_beach",
+    "still_life:temperate_beach",
+    "still_life:mediterranean_beach",
+    "still_life:savanna_beach",
+    "still_life:tropical_beach",
+    "still_life:arid_beach"
+  ],
+  "features": "dustydecorations:seaglass_embedded_gravel",
+  "step": "underground_ores"
+}

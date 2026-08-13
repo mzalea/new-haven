@@ -1,0 +1,27 @@
+{
+  "type": "farmersdelight:add_features_by_filter",
+  "allowed_biomes": "#minecraft:is_overworld",
+  "denied_biomes": [
+    "minecraft:lush_caves",
+    "minecraft:mushroom_fields",
+    "still_life:barren_caves",
+    "still_life:frozen_caves",
+    "still_life:glowing_caves",
+    "still_life:haunted_depths",
+    "still_life:infested_tunnels",
+    "still_life:mushroom_caves",
+    "still_life:scorched_caves",
+    "still_life:arctic_desert",
+    "still_life:barren_arctic_desert",
+    "still_life:arctic_desert_basin",
+    "still_life:arctic_glacier",
+    "still_life:glacial_basin",
+    "still_life:snowy_tundra",
+    "still_life:barren_tundra",
+    "still_life:arctic_wetlands"
+  ],
+  "features": "farmersdelight:patch_wild_carrots",
+  "max_temperature": 0.9,
+  "min_temperature": 0.4,
+  "step": "vegetal_decoration"
+}

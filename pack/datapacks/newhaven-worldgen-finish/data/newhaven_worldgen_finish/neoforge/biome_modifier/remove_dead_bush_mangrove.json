@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:remove_features",
+  "biomes": [
+    "still_life:mangrove_marsh"
+  ],
+  "features": "minecraft:patch_dead_bush",
+  "steps": "vegetal_decoration"
+}
