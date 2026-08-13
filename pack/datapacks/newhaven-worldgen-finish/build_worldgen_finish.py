@@ -157,86 +157,19 @@ def height_uniform(min_abs, max_abs):
     }
 
 VPF = "data/minecraft/worldgen/placed_feature/"
-# 1.1 ore_granite_upper — cap max Y -> 55 (was 62; SL beaches sit at Y62-63 so 62 still
-#     surfaced at shorelines). Vanilla is uniform 64..128; min lowered to 0 so the range
-#     is valid (the prior 64..62 was inverted -> generated nothing). Buried blobs 0..55.
-wj(VPF + "ore_granite_upper.json", {
-    "feature": "minecraft:ore_granite",
-    "placement": [
-        {"type": "minecraft:rarity_filter", "chance": 6},
-        {"type": "minecraft:in_square"},
-        height_uniform(0, 55),
-        {"type": "minecraft:biome"},
-    ],
-})
-# 1.2 ore_diorite_upper
-wj(VPF + "ore_diorite_upper.json", {
-    "feature": "minecraft:ore_diorite",
-    "placement": [
-        {"type": "minecraft:rarity_filter", "chance": 6},
-        {"type": "minecraft:in_square"},
-        height_uniform(0, 55),
-        {"type": "minecraft:biome"},
-    ],
-})
-# 1.3 ore_andesite_upper
-wj(VPF + "ore_andesite_upper.json", {
-    "feature": "minecraft:ore_andesite",
-    "placement": [
-        {"type": "minecraft:rarity_filter", "chance": 6},
-        {"type": "minecraft:in_square"},
-        height_uniform(0, 55),
-        {"type": "minecraft:biome"},
-    ],
-})
-# 1.3b DEFINITIVE surface-stone fix: air-exposure TRIM on granite/diorite/andesite.
-#     The Y-cap alone wasn't enough — a size-64 blob capped at Y55 still bulges up and
-#     pokes through low beach waterlines (Y62), and vanilla ships discard=0.0 (never
-#     trimmed). Override the CONFIGURED features (shared by regular + _upper placements)
-#     with discard_chance_on_air_exposure=1.0 -> any block exposed to air is discarded, so
-#     stone never shows on ANY surface (beach/desert/cave mouth). Byte-faithful otherwise.
-VCF = "data/minecraft/worldgen/configured_feature/"
-for _stone in ("granite", "diorite", "andesite"):
-    wj(VCF + "ore_%s.json" % _stone, {
-        "type": "minecraft:ore",
-        "config": {
-            "discard_chance_on_air_exposure": 1.0,
-            "size": 20,
-            "targets": [{
-                "state": {"Name": "minecraft:%s" % _stone},
-                "target": {"predicate_type": "minecraft:tag_match",
-                           "tag": "minecraft:base_stone_overworld"},
-            }],
-        },
-    })
-# 1.4 ore_dirt — count 7, cap 160 -> 55 (min stays 0)
-wj(VPF + "ore_dirt.json", {
-    "feature": "minecraft:ore_dirt",
-    "placement": [
-        {"type": "minecraft:count", "count": 7},
-        {"type": "minecraft:in_square"},
-        height_uniform(0, 55),
-        {"type": "minecraft:biome"},
-    ],
-})
-# 1.5 ore_gravel — count 14, full column (below_top/above_bottom) -> cap absolute 55.
-#     Keep min above_bottom 0, cap max at absolute 55.
-wj(VPF + "ore_gravel.json", {
-    "feature": "minecraft:ore_gravel",
-    "placement": [
-        {"type": "minecraft:count", "count": 14},
-        {"type": "minecraft:in_square"},
-        {
-            "type": "minecraft:height_range",
-            "height": {
-                "type": "minecraft:uniform",
-                "max_inclusive": {"absolute": 55},
-                "min_inclusive": {"above_bottom": 0},
-            },
-        },
-        {"type": "minecraft:biome"},
-    ],
-})
+# NOTE (lane-boulder-fix): the entire granite/diorite/andesite/dirt/gravel ore over-reach is
+# REVERTED. The "surface granite" it chased was never ore — it is still_life:stone_cliff, a
+# surface rock-texture disk (see the remove_features in §3.9). RCON verification confirmed the
+# air-exposure discard was INERT on it (stone_cliff is a `disk`, not a `minecraft:ore`, so
+# discard_chance_on_air_exposure never applied), so even the air-exposure override served no
+# purpose here — removed too. Deleted:
+#   - 3 configured_feature ore_{granite,diorite,andesite} overrides (this datapack)
+#   - 5 placed_feature caps ore_{granite,diorite,andesite}_upper + ore_dirt + ore_gravel (this
+#     datapack; dead anyway — SL ships its own ore_*_upper that loads after minecraft:)
+#   - 6 tuning-overlay caps ore_{granite,diorite,andesite}_{lower,upper}
+# Net: vanilla granite/diorite/andesite/dirt/gravel generate naturally (nice underground stone
+# variety for building); zero surface blight because stone_cliff is stripped from sandy biomes.
+# Only the Create striated cap (§1.6) survives — a real, non-clobbered fix.
 # 1.6 Create striated_ores_overworld — cap 70 -> 50, keep create:config_filter.
 wj("data/create/worldgen/placed_feature/striated_ores_overworld.json", {
     "feature": "create:striated_ores_overworld",
@@ -530,6 +463,42 @@ wj(BM + "remove_dead_bush_mangrove.json", {
     "biomes": sl("mangrove_marsh"),
     "features": "minecraft:patch_dead_bush",
     "steps": "vegetal_decoration",
+})
+# 3.9 THE surface-granite FIX (lane-boulder-fix, RCON-verified + predicate-verified). The
+#     pure-granite lump the captain chased on sandy shores is a SINGLE Still Life feature:
+#     still_life:stone_cliff — a dual_noise "cliff rock" disk (count 110/chunk) placed on
+#     WORLD_SURFACE_WG at the raw_generation step. Its inner block_predicate_filter is an
+#     any_of of cliff-edge tests that fire where the surface block (SAND INCLUDED) has air/
+#     water at diagonal offsets — i.e. exactly the sand->water waterline and steep sandy dune
+#     faces — where it replaces sand with granite/tuff/andesite (noise picks the locally-
+#     dominant colour, so it reads as a granite blob). NOT ore (the §1 air-exposure discard is
+#     inert on a disk feature) and NOT the boulder feature. Strip it from the SANDY biomes ONLY
+#     (all 9 beaches + the sandy deserts) via neoforge:remove_features at raw_generation. KEEP
+#     stone_cliff on grass/stone/forest/highland biomes — there the cliff rock is intended
+#     natural texture.
+#
+#     NOT touched (verified inert / not the culprit, so left as SL intends):
+#     - still_life:pf_other/ground/boulders_beach (the mixed-stone `boulder` CF): its placement
+#       predicate requires the block BELOW to be grass/mud/dirt/gravel/podzol/etc — SAND IS
+#       EXCLUDED — so it never fires on real sand beaches; it only textures beaches that back
+#       onto dirt/grass. Left in place.
+#     - still_life:steep_slope_beach: places minecraft:packed_mud, not granite. Left in place.
+BEACHES_9 = sl(
+    "arctic_beach", "arid_beach", "cold_tundra_beach", "mediterranean_beach",
+    "savanna_beach", "taiga_beach", "temperate_beach", "tropical_beach", "tundra_beach",
+)
+# Sandy deserts (all carry stone_cliff). arid_desert included — it has stone_cliff (surface
+# granite on its dune faces) even though it lists no boulder feature.
+SANDY_ALL = BEACHES_9 + sl(
+    "arid_highlands", "arctic_desert_basin", "semiarid_desert", "wooded_semiarid_desert",
+    "xeric_shrubland", "cold_desert", "cold_semi_desert", "arctic_desert",
+    "barren_arctic_desert", "arid_desert",
+)
+wj(BM + "remove_stone_cliff_sandy.json", {
+    "type": "neoforge:remove_features",
+    "biomes": SANDY_ALL,
+    "features": "still_life:stone_cliff",
+    "steps": "raw_generation",
 })
 
 # ===========================================================================
