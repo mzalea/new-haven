@@ -63,6 +63,8 @@ services:
         /datapacks-src/lithosphere-1.7.zip
         /datapacks-src/revamped_shipwrecks
         /datapacks-src/zz_new_haven_still_life_tuning
+        /datapacks-src/zz_newhaven_beach_surface
+        /datapacks-src/zz_newhaven_freeze_tuning
         /datapacks-src/zz_newhaven_dt_trees
         /datapacks-src/newhaven-worldgen-finish
         /datapacks-src/zz_newhaven_mob_biomes
@@ -280,6 +282,13 @@ services:
       # firstOctave -11, volcanic_islands ×2.2. This vendored copy replaces the archived
       # apply-final-worldgen.py generator as the source of truth.
       - "../../pack/datapacks/zz_new_haven_still_life_tuning:/datapacks-src/zz_new_haven_still_life_tuning:ro"
+      # Cold-beach sand surface — re-emits SL noise_settings with only the sand-beach list
+      # extended to taiga/tundra/cold_tundra_beach (terrain byte-identical). Loads after
+      # still_life + champion overlay so this same-path override wins.
+      - "../../pack/datapacks/zz_newhaven_beach_surface:/datapacks-src/zz_newhaven_beach_surface:ro"
+      # Freeze tuning — cold LAND freezes, cold OCEAN/RIVER/shore stays liquid (re-emit of
+      # SL cold-biome JSONs, temperature + frozen mod + ice-body features only). After still_life.
+      - "../../pack/datapacks/zz_newhaven_freeze_tuning:/datapacks-src/zz_newhaven_freeze_tuning:ro"
       # DT tree-strip override — loads after still_life so Dynamic Trees owns all
       # trees (see mods/newhaven-trees). Pairs with the newhaven-trees jar above.
       - "../../pack/datapacks/zz_newhaven_dt_trees:/datapacks-src/zz_newhaven_dt_trees:ro"

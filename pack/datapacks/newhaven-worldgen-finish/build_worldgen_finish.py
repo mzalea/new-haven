@@ -636,4 +636,131 @@ for _empty in ("dense_cheery_wildflowers_biomes", "dense_clovers_biomes",
                "playful_garlands", "frequent_garlands", "infrequent_garlands"):
     wf(_empty, [])
 
+# ===========================================================================
+# §G (captain add-on, baked) — inject vanilla underground content into Still Life's
+# cave biomes. SL's 7 cave biomes ship NO dripstone / lush / sculk features (verified
+# against the SL zip), so vanilla's cave atmosphere is entirely absent underground.
+#
+# CYCLE-SAFETY (critical): the vanilla cave biomes minecraft:dripstone_caves / lush_caves
+# / deep_dark ALSO generate in the SL dimension and already carry these exact vanilla
+# feature ids. Injecting the SAME id (e.g. minecraft:dripstone_cluster) into an SL cave
+# makes that SL cave share a feature with dripstone_caves whose OTHER features sit in a
+# conflicting order -> NeoForge "Feature order cycle" crash (hit on the first §G boot).
+# Fix: wrap EVERY injected feature in a pack-LOCAL placed feature (unique id in this
+# datapack's namespace) that references the vanilla CONFIGURED feature. The ids we inject
+# are then never shared with any vanilla cave biome, so no cross-biome order constraint
+# exists — the same "unique feature id" rule that fixed the §E flower cycle. Counts are
+# also dropped below vanilla's (vanilla tunes them to carpet the all-lush/all-sculk
+# biomes; ordinary caves want atmospheric traces). Configured-feature ids + placements
+# are grep-verified against the 1.21.1 client jar.
+# ===========================================================================
+SL_CAVES = sl("barren_caves", "glowing_caves", "frozen_caves", "haunted_depths",
+              "infested_tunnels", "scorched_caves", "mushroom_caves")
+
+GPF = "data/%s/worldgen/placed_feature/caves/" % NS   # pack-local wrapped placed features
+GFEAT = NS + ":caves/"
+
+# Placement primitives (mirrors of vanilla, so the wrapped features behave identically).
+def _full_col_height():
+    return {"type": "minecraft:height_range",
+            "height": {"type": "minecraft:uniform",
+                       "min_inclusive": {"above_bottom": 0},
+                       "max_inclusive": {"absolute": 256}}}
+def _scan(direction, target):
+    return {"type": "minecraft:environment_scan",
+            "allowed_search_condition": {"type": "minecraft:matching_blocks",
+                                         "blocks": "minecraft:air"},
+            "direction_of_search": direction, "max_steps": 12,
+            "target_condition": target}
+_SOLID = {"type": "minecraft:solid"}
+
+def _wrap(name, configured_feature, placement):
+    """Emit a pack-local placed feature wrapping a vanilla configured feature."""
+    wj(GPF + name + ".json", {"feature": configured_feature, "placement": placement})
+    return GFEAT + name
+
+def _count(c):
+    return {"type": "minecraft:count", "count": c}
+
+# --- G1 DRIPSTONE — configured features large_dripstone / dripstone_cluster /
+#     pointed_dripstone. large_dripstone at local_modifications; the other two at
+#     underground_decoration (the vanilla steps). Counts trimmed ~2-3x below vanilla.
+g_large_drip = _wrap("large_dripstone", "minecraft:large_dripstone",
+    [_count({"type": "minecraft:uniform", "min_inclusive": 4, "max_inclusive": 20}),
+     {"type": "minecraft:in_square"}, _full_col_height(), {"type": "minecraft:biome"}])
+g_drip_cluster = _wrap("dripstone_cluster", "minecraft:dripstone_cluster",
+    [_count({"type": "minecraft:uniform", "min_inclusive": 16, "max_inclusive": 48}),
+     {"type": "minecraft:in_square"}, _full_col_height(), {"type": "minecraft:biome"}])
+g_pointed = _wrap("pointed_dripstone", "minecraft:pointed_dripstone",
+    [_count({"type": "minecraft:uniform", "min_inclusive": 64, "max_inclusive": 128}),
+     {"type": "minecraft:in_square"}, _full_col_height(),
+     _count({"type": "minecraft:uniform", "min_inclusive": 1, "max_inclusive": 5}),
+     {"type": "minecraft:random_offset",
+      "xz_spread": {"type": "minecraft:clamped_normal", "deviation": 3.0,
+                    "max_inclusive": 10, "mean": 0.0, "min_inclusive": -10},
+      "y_spread": {"type": "minecraft:clamped_normal", "deviation": 0.6,
+                   "max_inclusive": 2, "mean": 0.0, "min_inclusive": -2}},
+     {"type": "minecraft:biome"}])
+add_features("caves_large_dripstone", SL_CAVES, [g_large_drip], step="local_modifications")
+add_features("caves_dripstone", SL_CAVES, [g_drip_cluster, g_pointed],
+             step="underground_decoration")
+
+# --- G2 LUSH CAVES content — configured features cave_vine / moss_patch (floor veg) /
+#     moss_patch_ceiling / rooted_azalea_tree / spore_blossom, at vegetal_decoration
+#     (the vanilla lush step). Counts trimmed so it's cozy variety, not a lush carpet.
+g_cave_vine = _wrap("cave_vines", "minecraft:cave_vine",
+    [_count(40), {"type": "minecraft:in_square"}, _full_col_height(),
+     _scan("up", {"type": "minecraft:has_sturdy_face", "direction": "down"}),
+     {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -1},
+     {"type": "minecraft:biome"}])
+g_moss = _wrap("moss_patch", "minecraft:moss_patch",
+    [_count(30), {"type": "minecraft:in_square"}, _full_col_height(),
+     _scan("down", _SOLID),
+     {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": 1},
+     {"type": "minecraft:biome"}])
+g_moss_ceil = _wrap("moss_patch_ceiling", "minecraft:moss_patch_ceiling",
+    [_count(20), {"type": "minecraft:in_square"}, _full_col_height(),
+     _scan("up", _SOLID),
+     {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -1},
+     {"type": "minecraft:biome"}])
+g_azalea = _wrap("rooted_azalea_tree", "minecraft:rooted_azalea_tree",
+    [_count(1), {"type": "minecraft:in_square"}, _full_col_height(),
+     _scan("up", _SOLID),
+     {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -1},
+     {"type": "minecraft:biome"}])
+g_spore = _wrap("spore_blossom", "minecraft:spore_blossom",
+    [_count(8), {"type": "minecraft:in_square"}, _full_col_height(),
+     _scan("up", _SOLID),
+     {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -1},
+     {"type": "minecraft:biome"}])
+add_features("caves_lush", SL_CAVES,
+             [g_moss_ceil, g_cave_vine, g_moss, g_azalea, g_spore],
+             step="vegetal_decoration")
+
+# --- G3 SCULK / DEEP-DARK spread. VERDICT (verified): minecraft:deep_dark IS in the SL
+#     dimension biome source (depth 0.915-1.1) and minecraft:ancient_city generates via
+#     its vanilla builtin has_structure tag (NOT emptied by zz_newhaven_vanilla_off) — so
+#     ancient cities + the Warden ALREADY generate in this pack. This add is purely
+#     ADDITIVE sculk spread into the DEEP layer (y<0) of SL's ordinary cave biomes,
+#     matching vanilla deep_dark's underground_decoration step. sculk_patch_deep_dark
+#     places shriekers (which summon the Warden), so this delivers sculk + Warden
+#     atmosphere in deep caves too, without touching the noise source. Sparse counts +
+#     y<0 gate so it reads as "deep, corrupted", not a blanket.
+g_sculk_vein = _wrap("sculk_vein", "minecraft:sculk_vein",
+    [_count(10), {"type": "minecraft:in_square"},
+     {"type": "minecraft:height_range",
+      "height": {"type": "minecraft:uniform",
+                 "min_inclusive": {"above_bottom": 0},
+                 "max_inclusive": {"absolute": 0}}},
+     {"type": "minecraft:biome"}])
+g_sculk_patch = _wrap("sculk_patch", "minecraft:sculk_patch_deep_dark",
+    [_count(6), {"type": "minecraft:in_square"},
+     {"type": "minecraft:height_range",
+      "height": {"type": "minecraft:uniform",
+                 "min_inclusive": {"above_bottom": 0},
+                 "max_inclusive": {"absolute": 0}}},
+     {"type": "minecraft:biome"}])
+add_features("caves_deep_sculk", SL_CAVES, [g_sculk_vein, g_sculk_patch],
+             step="underground_decoration")
+
 print("done")
