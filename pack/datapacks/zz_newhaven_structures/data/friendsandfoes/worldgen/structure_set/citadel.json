@@ -1,6 +1,9 @@
 {
 	"structures": [
-		{ "structure": "friendsandfoes:citadel", "weight": 1 }
+		{
+			"structure": "friendsandfoes:citadel",
+			"weight": 1
+		}
 	],
 	"placement": {
 		"type": "minecraft:random_spread",

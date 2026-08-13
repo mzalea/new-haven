@@ -1,0 +1,16 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:cold_taiga",
+    "still_life:cold_taiga_clearings",
+    "still_life:evergreen_taiga",
+    "still_life:larch_woodlands",
+    "still_life:pine_woods"
+  ],
+  "features": [
+    "newhaven_worldgen_finish:flora/boreal_lily_of_the_valley",
+    "newhaven_worldgen_finish:flora/boreal_cornflower",
+    "newhaven_worldgen_finish:flora/boreal_dandelion"
+  ],
+  "step": "vegetal_decoration"
+}

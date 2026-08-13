@@ -58,7 +58,7 @@
 		"village_grove": false,
 		"village_jungle": true,
 		"village_meadow": true,
-		"village_mushroom_fields": true,
+		"village_mushroom_fields": false,
 		"village_ocean": false,
 		"village_old_growth_taiga": true,
 		"village_savanna_plateau": false,

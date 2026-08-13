@@ -1,0 +1,11 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "still_life:wooded_semiarid_desert",
+    "still_life:xeric_shrubland"
+  ],
+  "features": [
+    "newhaven_worldgen_finish:flora/arid_edge_dandelion"
+  ],
+  "step": "vegetal_decoration"
+}

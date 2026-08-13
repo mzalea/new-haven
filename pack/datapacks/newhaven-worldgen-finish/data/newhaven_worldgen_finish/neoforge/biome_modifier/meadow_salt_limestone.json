@@ -18,6 +18,7 @@
   ],
   "features": [
     "meadow:ores/ore_salt_buried",
+    "meadow:ores/ore_salt_upper",
     "meadow:ores/ore_limestone"
   ],
   "step": "underground_ores"

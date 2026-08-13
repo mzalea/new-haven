@@ -1,0 +1,13 @@
+{
+	"replace": false,
+	"values": [
+		{
+			"id": "still_life:cold_taiga",
+			"required": false
+		},
+		{
+			"id": "still_life:evergreen_taiga",
+			"required": false
+		}
+	]
+}

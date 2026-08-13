@@ -259,9 +259,13 @@ add_features("meadow_boulders", HIGHLANDS, [
     "meadow:terrain/limestone_boulder_placed",
     "meadow:terrain/limestone_slab_placed",
 ], step="surface_structures")
-# 2.5 Meadow salt ore (buried) + limestone ore -> highlands (underground_ores step)
+# 2.5 Meadow salt ore (buried + upper) + limestone ore -> highlands (underground_ores).
+#     §C2 (WORLDGEN-ENRICH-MASTER): ore_salt_upper (count 22, Y136->top) was omitted
+#     from the original salt bridge and stayed inert (its default targets minecraft:meadow).
+#     Added here so the high-altitude salt vein generates. Underground ore, no surface risk.
 add_features("meadow_salt_limestone", HIGHLANDS, [
     "meadow:ores/ore_salt_buried",
+    "meadow:ores/ore_salt_upper",
     "meadow:ores/ore_limestone",
 ], step="underground_ores")
 # 2.6 Vinery apple -> temperate forests. Same-id override of vinery's modifier,
@@ -325,15 +329,58 @@ wj("data/dustydecorations/neoforge/biome_modifier/deepslate_embedded_fish_fossil
 })
 # 2.13 FD wild potatoes -> cool-climate SL band. Same-id override: replace the
 #      #minecraft:is_overworld allowed set with an explicit cold/boreal SL list.
-#      Keep FD's add_features_by_filter type + temperature window (cold band).
+#      §C1 (WORLDGEN-ENRICH-MASTER): the prior fix narrowed the biome list to
+#      COLD_BOREAL but LEFT min_temp 0.1 / max_temp 0.3 in place. add_features_by_filter
+#      ANDs the biome list with the temp window, and every COLD_BOREAL biome sits at
+#      temp 0.4-0.7 -> empty intersection -> potatoes generated NOWHERE. Drop the temp
+#      window entirely; the COLD_BOREAL biome list alone gates placement now.
 wj("data/farmersdelight/neoforge/biome_modifier/wild_potatoes.json", {
     "type": "farmersdelight:add_features_by_filter",
     "allowed_biomes": COLD_BOREAL,
     "denied_biomes": "#c:is_underground",
     "features": "farmersdelight:patch_wild_potatoes",
-    "max_temperature": 0.3,
-    "min_temperature": 0.1,
     "step": "vegetal_decoration",
+})
+
+# ---------------------------------------------------------------------------
+# §D (WORLDGEN-ENRICH-MASTER) — Ecologics latent worldgen. Every Ecologics block/
+# flora feature targets a bare vanilla biome id -> 100% inert under SL. Same-id
+# overrides of the mod's neoforge:add_features biome_modifiers repoint them at the
+# right SL families. Captain: D1/D2/D3 = ENRICH; D4 coconut/seashell + D5 azalea/moss
+# = leave dead (coconut dups Beachparty's palm; SL lush caves cover moss) — untouched.
+# ---------------------------------------------------------------------------
+# Arid family for prickly pear (SL deserts, ground/sand).
+ARID = sl(
+    "arid_desert", "arid_highlands", "arid_beach", "semiarid_desert",
+    "wooded_semiarid_desert", "xeric_shrubland", "cold_desert", "cold_semi_desert",
+)
+# Arctic coast/shallow band for thin ice (pairs with the bridged penguins).
+ARCTIC_COAST = sl(
+    "arctic_beach", "cold_tundra_beach", "tundra_beach", "arctic_shallow_ocean",
+    "arctic_river", "arctic_glacier", "glacial_basin", "arctic_wetlands",
+)
+# D1 walnut tree -> SL temperate forests (mod default: minecraft:plains, inert).
+wj("data/ecologics/neoforge/biome_modifier/add_walnut_tree.json", {
+    "type": "neoforge:add_features",
+    "biomes": TEMPERATE_FOREST,
+    "features": "ecologics:walnut",
+    "step": "vegetal_decoration",
+})
+# D2 prickly pear -> SL arid biomes (mod default: minecraft:desert, inert). The
+# ecologics:prickly_pear placed feature carries its own survival predicate.
+wj("data/ecologics/neoforge/biome_modifier/add_prickly_pear.json", {
+    "type": "neoforge:add_features",
+    "biomes": ARID,
+    "features": "ecologics:prickly_pear",
+    "step": "vegetal_decoration",
+})
+# D3 thin ice -> SL arctic coasts / shallow (mod default: frozen_ocean/river/
+# snowy_plains, all inert). Keep the mod's top_layer_modification step.
+wj("data/ecologics/neoforge/biome_modifier/add_thin_ice_patch.json", {
+    "type": "neoforge:add_features",
+    "biomes": ARCTIC_COAST,
+    "features": "ecologics:thin_ice_patch",
+    "step": "top_layer_modification",
 })
 
 # ===========================================================================
@@ -445,5 +492,148 @@ wj("data/supplementaries/tags/worldgen/biome/has_wild_flax.json", {
     "replace": True,
     "values": GRASSLAND_TEMPERATE,
 })
+
+# ===========================================================================
+# §E (WORLDGEN-ENRICH-MASTER + FLOWER-SURVEY) — native-realistic per-biome flower
+# palette. Additive on top of Still Life (never strip SL's own flowers). One
+# add_features biome_modifier per (family, flower) placing mostly free/unused vanilla
+# blocks, scoped to explicit still_life:* lists. Density matched to SL's own sparse
+# scale (tries 4-32) so additions blend. All new configured/placed features live in
+# this datapack's own namespace.
+#
+# E1 (Meadow-5 alpine flowers + UA emergents) is ALREADY done above (§2.1 meadow_flowers
+# -> ALPINE; §4.1 UA has_feature tag overrides). NOT re-added here (no-dup rule).
+# E2 = this vanilla palette. E3 = Wilder Flowers blocks folded in by climate (below).
+# ===========================================================================
+CF = "data/%s/worldgen/configured_feature/flora/" % NS
+PF = "data/%s/worldgen/placed_feature/flora/" % NS
+FEAT = NS + ":flora/"
+
+# Ground blocks a flower can sit on (matches SL's cornflower/allium predicate set).
+_GROUND = ["minecraft:grass_block", "minecraft:podzol", "minecraft:moss_block",
+           "minecraft:mycelium", "minecraft:dirt", "minecraft:coarse_dirt"]
+
+def _flower_cf(block, tries):
+    """random_patch configured feature placing one vanilla 1-high flower on ground.
+    (1-high blocks only — 2-high flowers need a dedicated tall_flower feature and are
+    intentionally excluded to avoid broken half-blocks.)"""
+    place = [{
+        "type": "minecraft:block_predicate_filter",
+        "predicate": {"type": "minecraft:all_of", "predicates": [
+            {"type": "minecraft:matching_blocks", "blocks": "minecraft:air"},
+            {"type": "minecraft:matching_blocks", "blocks": _GROUND, "offset": [0, -1, 0]},
+        ]},
+    }]
+    inner = {"type": "minecraft:simple_block",
+             "config": {"to_place": {"type": "minecraft:simple_state_provider",
+                                     "state": {"Name": block}}}}
+    return {"type": "minecraft:random_patch", "config": {
+        "feature": {"feature": inner, "placement": place},
+        "tries": tries, "xz_spread": 7, "y_spread": 3,
+    }}
+
+def _flower_pf(name):
+    return {"feature": FEAT + name, "placement": [
+        {"type": "minecraft:rarity_filter", "chance": 3},
+        {"type": "minecraft:in_square"},
+        {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"},
+        {"type": "minecraft:biome"},
+    ]}
+
+# --- flower registry: flower-name -> (block, tries) ---
+_FLOWERS = {
+    "allium":            ("minecraft:allium", 20),
+    "oxeye_daisy":       ("minecraft:oxeye_daisy", 16),
+    "cornflower":        ("minecraft:cornflower", 16),
+    "dandelion":         ("minecraft:dandelion", 16),
+    "blue_orchid":       ("minecraft:blue_orchid", 20),
+    "pink_petals":       ("minecraft:pink_petals", 12),
+    "spore_blossom":     ("minecraft:spore_blossom", 4),
+    "lily_of_the_valley":("minecraft:lily_of_the_valley", 12),
+    "azure_bluet":       ("minecraft:azure_bluet", 12),
+}
+
+def flora(tag, biomes, *flowers):
+    """Add a per-family flower palette. Each (family, flower) gets its OWN configured
+    + placed feature (named flora/<family>_<flower>) so no single feature id is shared
+    across biomes with conflicting SL feature orders — this is what avoids NeoForge's
+    "Feature order cycle" (a shared feature placed into biomes whose existing SL feature
+    orders disagree forces an unsatisfiable global order). Same block/density as the
+    palette intends; only the feature-id namespacing changed."""
+    feats = []
+    for f in flowers:
+        block, tries = _FLOWERS[f]
+        name = "%s_%s" % (tag, f)
+        wj(CF + name + ".json", _flower_cf(block, tries))
+        wj(PF + name + ".json", _flower_pf(name))
+        feats.append(FEAT + name)
+    wj(BM + "flora_" + tag + ".json", {
+        "type": "neoforge:add_features",
+        "biomes": biomes,
+        "features": feats,
+        "step": "vegetal_decoration",
+    })
+
+# --- FLOWER-SURVEY STEP 3 palette, by SL family (vanilla blocks) ---------------
+# Mediterranean: lavender-read allium signature + sparse oxeye + cornflower.
+flora("mediterranean", MEDITERRANEAN, "allium", "oxeye_daisy", "cornflower")
+# Temperate forest: pink_petals carpet + blue_orchid in wettest old-growth.
+flora("temperate_forest", TEMPERATE_FOREST, "pink_petals", "blue_orchid")
+# Alpine/highland: oxeye + azure_bluet heath (Meadow-5 already added via §2.1).
+flora("alpine", ALPINE, "oxeye_daisy", "azure_bluet", "pink_petals")
+# Savanna/grassland (was near-empty): dandelion signature + sparse oxeye. (SL already
+# places sunflower on mixed_forest_steppe; 2-high flowers excluded here.)
+flora("savanna", SAVANNA, "dandelion", "oxeye_daisy")
+# Tropical (was FLOWERLESS — biggest win): blue_orchid + spore_blossom + pink_petals.
+TROPICAL = sl("tropical_rainforest", "old_growth_tropical_rainforest",
+              "monsoon_forest", "tropical_dry_forest", "tropical_highlands",
+              "dry_tropical_highlands", "tropical_wetlands")
+flora("tropical", TROPICAL, "blue_orchid", "spore_blossom", "pink_petals")
+# Wetland/marsh: blue_orchid + sparse lily_of_the_valley (UA emergents via §4.1).
+WETLAND = sl("bog", "fen", "mire", "temperate_marsh", "mediterranean_marsh",
+             "mangrove_marsh", "temperate_swamp", "mediterranean_swamp",
+             "desert_wetlands", "flooded_grasslands")
+flora("wetland", WETLAND, "blue_orchid", "lily_of_the_valley")
+# Boreal/taiga: lily_of_the_valley + sparse cornflower + dandelion (low density).
+flora("boreal", BOREAL, "lily_of_the_valley", "cornflower", "dandelion")
+# Arid: only very sparse dandelion on wooded/semiarid edges; true desert stays bare.
+flora("arid_edge", sl("wooded_semiarid_desert", "xeric_shrubland"), "dandelion")
+# Cold/arctic: sparse allium on lush_tundra only; barren/arctic stay bare.
+flora("cold_lush", sl("lush_tundra"), "allium")
+# Steppe: cornflower + dandelion atop SL's existing tulips/poppy.
+STEPPE = sl("cold_steppe", "dry_cold_steppe", "mediterranean_steppe",
+            "shrub_steppe", "mixed_forest_steppe")
+flora("steppe", STEPPE, "cornflower", "dandelion")
+
+# ===========================================================================
+# §E3 — Wilder Flowers (mod, added to MODRINTH_PROJECTS in both composes). Its
+# flowers are INERT under SL like everything else (its biome tags default to vanilla
+# flower_forest/meadow/plains). Fold its blocks into the palette by climate by
+# OVERRIDING its own biome tags (replace:true) with explicit SL biome families —
+# reusing WF's own placed features + biome_modifiers. Colours (from the jar textures):
+#   cheery  = yellow/orange/gold -> warm : savanna + mediterranean + temperate
+#   hopeful = pink/white pastel  -> soft : temperate forest + mediterranean
+#   playful = bright red/magenta -> warm : temperate + mediterranean
+#   moody   = purple/blue/dark   -> cool : alpine/highland + boreal
+#   clovers = green groundcover        : temperate + meadow/savanna + boreal + wetland edges
+# The dense / garland / medium WF tags default to flower_forest (inert) and are
+# EMPTIED (replace:true, no values) so nothing over-spawns off a stray vanilla member.
+WFT = "data/wilderflowers/tags/worldgen/biome/"
+def wf(tag, biomes):
+    wj(WFT + tag + ".json", {"replace": True, "values": biomes})
+
+wf("cheery_wildflowers_biomes", SAVANNA + MEDITERRANEAN + TEMPERATE_FOREST)
+wf("hopeful_wildflowers_biomes", TEMPERATE_FOREST + MEDITERRANEAN)
+wf("playful_wildflowers_biomes", TEMPERATE_FOREST + MEDITERRANEAN)
+wf("moody_wildflowers_biomes", ALPINE + BOREAL + HIGHLANDS)
+wf("clovers_biomes", TEMPERATE_FOREST + SAVANNA + BOREAL + WETLAND)
+# Empty the dense / medium / garland variants (default to inert flower_forest; keep
+# the base single-density placements only for a sparse, cozy read).
+for _empty in ("dense_cheery_wildflowers_biomes", "dense_clovers_biomes",
+               "dense_moody_wildflowers_biomes", "dense_playful_wildflowers_biomes",
+               "medium_clovers_biomes",
+               "cheery_garlands", "hopeful_garlands", "moody_garlands",
+               "playful_garlands", "frequent_garlands", "infrequent_garlands"):
+    wf(_empty, [])
 
 print("done")

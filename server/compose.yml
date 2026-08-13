@@ -136,6 +136,10 @@ services:
         dusty-decorations
         upgrade-aquatic
         supplementaries
+        # Wilder Flowers 1.1.0 (no deps) — new flower BLOCK art (wildflowers by mood +
+        # clovers). Its worldgen is inert under SL by default; newhaven-worldgen-finish
+        # folds its blocks into the native per-biome palette by overriding its biome tags.
+        wilder-flowers:1.1.0+1.21.1-neoforge
         critters-and-companions:1.21.1-2.4.1
         # --- mob spawns baked at gen ---
         aquaculture
@@ -288,15 +292,19 @@ services:
       - "./config-overrides/towns_and_towers/structure_enable_or_disable_new.json5:/data/config/towns_and_towers/structure_enable_or_disable_new.json5:ro"
       - "./config-overrides/cristellib/meadow/structure_toggle_config.json5:/data/config/cristellib/meadow/structure_toggle_config.json5:ro"
       - "./config-overrides/cristellib/villagesandpillages/structure_toggle_config.json5:/data/config/cristellib/villagesandpillages/structure_toggle_config.json5:ro"
-      # Naturalist mob-disable config. FML's ConfigTracker atomically REPLACE-renames a
-      # ModConfigSpec TOML on load (to normalize + backfill defaults), which fails on a
-      # single-file bind-mount (can't atomic-rename over a mount point) and crash-loops
-      # boot. So instead of bind-mounting it into /data/config, mount the override dir to
-      # a read-only staging /config and let itzg COPY it in (COPY_CONFIG_SRC below): the
-      # copied file is a normal writable file FML can rewrite. Merges into /data/config,
-      # leaving the cristellib/T&T configs untouched. Our six disable_mobs values are the
-      # source of truth; FML only reformats/backfills around them.
-      - "./config-overrides/naturalist:/config:ro"
+      # Config-overrides copied (not bind-mounted) into /data/config. FML's ConfigTracker
+      # atomically REPLACE-renames a ModConfigSpec TOML on load (to normalize + backfill
+      # defaults), which fails on a single-file bind-mount (can't atomic-rename over a
+      # mount point) and crash-loops boot. So each override file is mounted read-only into
+      # the staging /config dir and itzg COPY_CONFIG-copies it to /data/config as a normal
+      # writable file FML can rewrite. Merges into /data/config, leaving cristellib/T&T
+      # configs untouched. Our values are the source of truth; FML only reformats around them.
+      #  * naturalist-server.toml — disables the 6 mobs New Haven owns via other mods.
+      #  * crittersandcompanions-spawns.toml — mod default spawn table with 5 entries
+      #    retargeted off dead vanilla biome ids onto SL-reaching #tags (dragonfly/koi/
+      #    otter -> rivers+swamps; dumbo_octopus/sea_bunny -> #c:is_ocean).
+      - "./config-overrides/naturalist/naturalist-server.toml:/config/naturalist-server.toml:ro"
+      - "./config-overrides/crittersandcompanions/crittersandcompanions-spawns.toml:/config/crittersandcompanions-spawns.toml:ro"
       # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
       # jar). Redesigns the shipwreck jigsaw into 100s of variations; empties vanilla
       # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.
