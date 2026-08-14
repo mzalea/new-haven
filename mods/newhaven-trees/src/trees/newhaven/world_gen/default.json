@@ -9,7 +9,7 @@
           "newhaven:larch": 1
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -23,7 +23,7 @@
           "newhaven:larch": 1
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -51,15 +51,17 @@
     "apply": {
       "species": {
         "random": {
+          "dynamictrees:spruce": 6,
           "dynamictrees:birch": 6,
-          "dynamictrees:spruce": 4,
+          "dynamictrees:tall_birch": 6,
           "newhaven:pine": 1,
           "newhaven:beech": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -72,7 +74,7 @@
           "dynamictrees:birch": 2
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -83,14 +85,16 @@
       "species": {
         "random": {
           "dynamictrees:spruce": 6,
+          "dynamictrees:mega_spruce": 6,
           "newhaven:larch": 2,
           "dynamictrees:birch": 2,
           "newhaven:pine": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -100,14 +104,16 @@
       "species": {
         "random": {
           "dynamictrees:spruce": 6,
+          "dynamictrees:mega_spruce": 6,
           "newhaven:larch": 2,
           "dynamictrees:birch": 2,
           "newhaven:pine": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -119,7 +125,7 @@
           "newhaven:beech": 6
         }
       },
-      "density": "noise() * 0.8",
+      "density": "noise() * 0.55",
       "chance": 0.9,
       "forestness": 0.6
     }
@@ -139,14 +145,16 @@
     "apply": {
       "species": {
         "random": {
-          "dynamictrees:spruce": 6,
-          "dynamictrees:birch": 2,
-          "newhaven:pine": 1
+          "dynamictrees:mega_spruce": 6,
+          "dynamictrees:spruce": 4,
+          "dynamictrees:birch": 4,
+          "newhaven:pine": 2
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -160,7 +168,7 @@
           "newhaven:pine": 2
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -175,7 +183,7 @@
           "newhaven:baobab": 1
         }
       },
-      "density": "noise() * 0.8",
+      "density": "noise() * 0.55",
       "chance": 0.9,
       "forestness": 0.6
     }
@@ -191,7 +199,7 @@
           "newhaven:baobab": 1
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -207,9 +215,9 @@
           "newhaven:baobab": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6,
-      "forestness": 0.3
+      "density": "noise() * 0.45",
+      "chance": 0.65,
+      "forestness": 0.35
     }
   },
   {
@@ -224,7 +232,7 @@
           "dynamictrees:birch": 1
         }
       },
-      "density": "noise() * 0.8",
+      "density": "noise() * 0.55",
       "chance": 0.9,
       "forestness": 0.6
     }
@@ -239,7 +247,7 @@
           "newhaven:white_mangrove": 4
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -257,9 +265,10 @@
           "newhaven:cedar": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -272,7 +281,7 @@
           "newhaven:cedar": 4
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -290,7 +299,7 @@
           "newhaven:cedar": 1
         }
       },
-      "density": "noise() * 0.8",
+      "density": "noise() * 0.55",
       "chance": 0.9,
       "forestness": 0.6
     }
@@ -305,7 +314,7 @@
           "newhaven:cedar": 1
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -323,9 +332,10 @@
           "newhaven:black_pine": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -340,9 +350,10 @@
           "newhaven:cedar": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -352,15 +363,16 @@
       "species": {
         "random": {
           "dynamictrees:birch": 6,
-          "newhaven:beech": 1,
-          "dynamictrees:spruce": 1,
+          "dynamictrees:tall_birch": 6,
+          "dynamictrees:spruce": 2,
+          "newhaven:beech": 2,
           "dynamictrees:dark_oak": 1,
           "newhaven:pine": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6,
-      "forestness": 0.3
+      "density": "noise() * 0.45",
+      "chance": 0.65,
+      "forestness": 0.35
     }
   },
   {
@@ -376,9 +388,9 @@
           "newhaven:pine": 2
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6,
-      "forestness": 0.3
+      "density": "noise() * 0.45",
+      "chance": 0.65,
+      "forestness": 0.35
     }
   },
   {
@@ -393,9 +405,10 @@
           "newhaven:baobab": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -411,9 +424,10 @@
           "newhaven:pine": 2
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -423,13 +437,15 @@
       "species": {
         "random": {
           "dynamictrees:jungle": 6,
+          "dynamictrees:mega_jungle": 6,
           "dynamictrees:oak": 5,
           "newhaven:marula": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -445,9 +461,10 @@
           "dynamictrees:oak": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -469,7 +486,7 @@
           "newhaven:cedar": 4
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -496,9 +513,10 @@
           "newhaven:pine": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -511,7 +529,7 @@
           "dynamictrees:dark_oak": 2
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -528,9 +546,10 @@
           "newhaven:beech": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -546,7 +565,7 @@
           "dynamictrees:oak": 1
         }
       },
-      "density": "noise() * 0.8",
+      "density": "noise() * 0.55",
       "chance": 0.9,
       "forestness": 0.6
     }
@@ -563,7 +582,7 @@
           "newhaven:baobab": 1
         }
       },
-      "density": "noise() * 0.8",
+      "density": "noise() * 0.55",
       "chance": 0.9,
       "forestness": 0.6
     }
@@ -575,14 +594,16 @@
       "species": {
         "random": {
           "dynamictrees:jungle": 6,
+          "dynamictrees:mega_jungle": 6,
           "dynamictrees:oak": 2,
           "dynamictrees:acacia": 1,
           "newhaven:marula": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -592,14 +613,16 @@
       "species": {
         "random": {
           "dynamictrees:jungle": 6,
+          "dynamictrees:mega_jungle": 6,
           "dynamictrees:oak": 2,
           "dynamictrees:acacia": 1,
           "newhaven:marula": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -614,9 +637,10 @@
           "newhaven:baobab": 1
         }
       },
-      "density": "noise()",
+      "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0
+      "forestness": 1.0,
+      "multipass": true
     }
   },
   {
@@ -635,7 +659,7 @@
           "newhaven:linden": 1
         }
       },
-      "density": "noise() * 0.8",
+      "density": "noise() * 0.55",
       "chance": 0.9,
       "forestness": 0.6
     }
@@ -656,7 +680,7 @@
           "newhaven:linden": 1
         }
       },
-      "density": "noise() * 0.8",
+      "density": "noise() * 0.55",
       "chance": 0.9,
       "forestness": 0.6
     }
@@ -673,7 +697,7 @@
           "dynamictrees:birch": 1
         }
       },
-      "density": "noise() * 0.8",
+      "density": "noise() * 0.55",
       "chance": 0.9,
       "forestness": 0.6
     }
@@ -692,7 +716,7 @@
           "newhaven:cedar": 1
         }
       },
-      "density": "noise() * 0.8",
+      "density": "noise() * 0.55",
       "chance": 0.9,
       "forestness": 0.6
     }
@@ -708,7 +732,7 @@
           "newhaven:baobab": 1
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },
@@ -723,7 +747,7 @@
           "newhaven:beech": 2
         }
       },
-      "density": "noise() * 0.4",
+      "density": "noise() * 0.35",
       "chance": 0.5
     }
   },

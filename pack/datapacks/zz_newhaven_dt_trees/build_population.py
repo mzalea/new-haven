@@ -8,10 +8,10 @@ def read(p):
 # --- SL tree basename -> DT species (from generate.py TREE_MAP + map_tree) ---
 TREE_MAP={
  "oak":"dynamictrees:oak","oak_large":"dynamictrees:oak","oak_ancient":"dynamictrees:oak","oak_old":"dynamictrees:oak","oak_old_large":"dynamictrees:oak","mopane":"dynamictrees:oak","teak":"dynamictrees:oak",
- "birch":"dynamictrees:birch","birch_large":"dynamictrees:birch","birch_dead":"dynamictrees:birch",
- "spruce":"dynamictrees:spruce","spruce_large":"dynamictrees:spruce","spruce_small":"dynamictrees:spruce","douglas_fir":"dynamictrees:spruce","douglas_fir_large":"dynamictrees:spruce",
+ "birch":"dynamictrees:birch","birch_large":"dynamictrees:tall_birch","birch_dead":"dynamictrees:birch",
+ "spruce":"dynamictrees:spruce","spruce_large":"dynamictrees:mega_spruce","spruce_small":"dynamictrees:spruce","douglas_fir":"dynamictrees:spruce","douglas_fir_large":"dynamictrees:mega_spruce",
  "willow":"dynamictrees:dark_oak","willow_dead":"dynamictrees:dark_oak",
- "acacia":"dynamictrees:acacia","acacia_large":"dynamictrees:acacia","mahogany":"dynamictrees:jungle","mahogany_large":"dynamictrees:jungle","kapok":"dynamictrees:jungle","kapok_small":"dynamictrees:jungle","red_mangrove":"dynamictrees:mangrove",
+ "acacia":"dynamictrees:acacia","acacia_large":"dynamictrees:acacia","mahogany":"dynamictrees:jungle","mahogany_large":"dynamictrees:mega_jungle","kapok":"dynamictrees:mega_jungle","kapok_small":"dynamictrees:jungle","red_mangrove":"dynamictrees:mangrove",
  "cypress":"newhaven:cypress","pine":"newhaven:pine","larch":"newhaven:larch","cedar":"newhaven:cedar","olive":"newhaven:olive","olive_large":"newhaven:olive",
  "beech":"newhaven:beech","beech_large":"newhaven:beech","dead_tree":"newhaven:beech","fir":"newhaven:fir","linden":"newhaven:linden","white_mangrove":"newhaven:white_mangrove","black_pine":"newhaven:black_pine",
  "marula":"newhaven:marula","marula_old":"newhaven:marula","baobab":"newhaven:baobab","baobab_large":"newhaven:baobab","palm_crown":None,
@@ -57,10 +57,11 @@ def pf_intensity(pf):
         elif t=='minecraft:count_on_every_layer': v*=m.get('count',1)
     return v
 def tier(i):
-    if i>=130: return ("noise()",1.0,1.0)
-    if i>=60:  return ("noise() * 0.8",0.9,0.6)
-    if i>=25:  return ("noise() * 0.5",0.6,0.3)
-    return ("noise() * 0.4",0.5,None)
+    # DT: treeRadius=(1-density)*9 clamp[2,8]; LOWER density = BIGGER tree. density->size, chance/forestness->fullness.
+    if i>=130: return ("noise() * 0.5",1.0,1.0)
+    if i>=60:  return ("noise() * 0.55",0.9,0.6)
+    if i>=25:  return ("noise() * 0.45",0.65,0.35)
+    return ("noise() * 0.35",0.5,None)
 
 pop=json.load(open("dtpop.json")); dtcov=set()
 for e in pop:
@@ -91,11 +92,18 @@ for bp in glob.glob(f"{SL}/biome/*.json"):
         s=map_tree(base)
         if s: dt[s]=dt.get(s,0)+w
     if not dt: continue
+    # boost tall/mega variants so the canopy reads TALL (SL's large variants were dominant)
+    for tall,reg in (("dynamictrees:mega_spruce","dynamictrees:spruce"),
+                     ("dynamictrees:tall_birch","dynamictrees:birch"),
+                     ("dynamictrees:mega_jungle","dynamictrees:jungle")):
+        if tall in dt:
+            dt[tall]=max(dt[tall], dt.get(reg,0))
     mx=max(dt.values())
     species={s:max(1,round(6*w/mx)) for s,w in sorted(dt.items(),key=lambda x:-x[1])}
     dens,ch,fo=tier(inten)
     ap={"species":{"random":species},"density":dens,"chance":ch}
     if fo is not None: ap["forestness"]=fo
+    if inten>=130: ap["multipass"]=True   # dense forests: 2nd pass fills gaps between big trees
     newpop[biome]={"_comment":f"still_life:{biome.split(':')[-1]} full-fidelity mirror (int={round(inten)})","select":biome,"apply":ap}
 
 # merge into existing default.json (preserve non-DT/0-species entries + ordering)
