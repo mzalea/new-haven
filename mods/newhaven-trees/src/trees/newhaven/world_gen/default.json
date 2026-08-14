@@ -278,10 +278,12 @@
     "apply": {
       "species": {
         "random": {
+          "dynamictrees:oak": 2,
           "dynamictrees:spruce": 2,
           "newhaven:cedar": 1,
           "newhaven:cypress": 6,
-          "newhaven:olive": 1
+          "newhaven:olive": 1,
+          "newhaven:black_pine": 2
         }
       },
       "density": "noise() * 0.5",
@@ -608,13 +610,19 @@
     }
   },
   {
-    "_comment": "still_life:warm_temperate_clearings from groups ['cypress_sparse']",
+    "_comment": "still_life:warm_temperate_clearings from groups ['cypress_sparse'] + oak/beech canopy to match SL broadleaf clearing",
     "select": "still_life:warm_temperate_clearings",
     "apply": {
       "species": {
         "random": {
+          "dynamictrees:oak": 6,
           "dynamictrees:spruce": 2,
-          "newhaven:cypress": 6
+          "newhaven:beech": 3,
+          "newhaven:cypress": 4,
+          "newhaven:olive": 2,
+          "newhaven:black_pine": 1,
+          "newhaven:linden": 1,
+          "newhaven:pine": 1
         }
       },
       "density": "noise() * 0.5",
