@@ -70,6 +70,7 @@ services:
         /datapacks-src/zz_newhaven_mob_biomes
         /datapacks-src/zz_newhaven_structures
         /datapacks-src/zz_newhaven_vanilla_off
+        /datapacks-src/zz_newhaven_supp_tuning
 
       # Copy the Naturalist config-override (mounted at /config, read-only) into
       # /data/config as a real writable file so FML can atomically rewrite it.
@@ -92,6 +93,9 @@ services:
       ENABLE_RCON: "true"
       RCON_PORT: "25575"
       RCON_PASSWORD: "${RCON_PASSWORD}"
+      # Drive the server console without RCON (beta/.env has no RCON_PASSWORD, so
+      # in-game RCON stays disabled). Enables `docker exec ... mc-send-to-console`.
+      CREATE_CONSOLE_IN_PIPE: "true"
 
       # Allow beta releases — several mods (DH, Open Parties, Steam 'n' Rails) ship beta-only
       MODRINTH_ALLOWED_VERSION_TYPE: beta
@@ -326,6 +330,12 @@ services:
       #    otter -> rivers+swamps; dumbo_octopus/sea_bunny -> #c:is_ocean).
       - "../config-overrides/naturalist/naturalist-server.toml:/config/naturalist-server.toml:ro"
       - "../config-overrides/crittersandcompanions/crittersandcompanions-spawns.toml:/config/crittersandcompanions-spawns.toml:ro"
+      #  * supplementaries-common.toml — worldgen tune baked at gen: road_signs OFF
+      #    (structure injection + 200-chunk search lag), random_adventurer_maps OFF
+      #    (cartographer /locate lag spikes), mineshaft_elevator 0.035 -> 0.008 (rare
+      #    treat, was ~2/3 of big mineshafts). Barnacles / wild_flax / cave_urns stay
+      #    ON; urn density + flax biomes are tuned by zz_newhaven_supp_tuning below.
+      - "../config-overrides/supplementaries-common.toml:/config/supplementaries-common.toml:ro"
       # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
       # jar). Redesigns the shipwreck jigsaw into 100s of variations; empties vanilla
       # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.
@@ -342,3 +352,11 @@ services:
       # mods replace their own vanilla counterparts (mineshaft/stronghold/witch hut/
       # jungle+desert temple/fortress) at mod default, so they are not listed here.
       - "../../pack/datapacks/zz_newhaven_vanilla_off:/datapacks-src/zz_newhaven_vanilla_off:ro"
+      # Supplementaries worldgen tune (loads last, alphabetically after all zz_newhaven_*).
+      # Overrides supplementaries:cave_urns placed_feature (count 6/chunk -> rarity 1/4)
+      # and the supplementaries:wild_flax neoforge:add_features biome_modifier, replacing
+      # its "#supplementaries:has_wild_flax" tag ref with an explicit temperate grassy +
+      # river biome list. (The tag is Moonlight-populated in code = un-overridable by
+      # datapack; overriding the biome_modifier itself is the working approach — verified
+      # via `/neoforge dump registry neoforge:biome_modifier` on a fresh gen.)
+      - "../../pack/datapacks/zz_newhaven_supp_tuning:/datapacks-src/zz_newhaven_supp_tuning:ro"
