@@ -1,6 +1,6 @@
 # New Haven
 
-A cozy ocean-to-plate Minecraft pack: fish the seas, explore the deep, sail real
+A cozy Minecraft pack: fish the seas, explore the deep, sail real
 ships, cook what you catch and grow — all on a seasonal clock, with no combat
 pressure on the water.
 

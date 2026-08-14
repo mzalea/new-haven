@@ -1,9 +1,9 @@
 {
-  "feature": "still_life:cf_foliage/groups/temperate_mixed_forest",
-  "placement": [
-    {
-      "type": "minecraft:count",
-      "count": 0
-    }
-  ]
+ "feature": "still_life:cf_foliage/groups/temperate_mixed_forest",
+ "placement": [
+  {
+   "type": "minecraft:count",
+   "count": 0
+  }
+ ]
 }
