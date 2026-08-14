@@ -3,7 +3,7 @@
 Project-specific instructions for agents working in this repo. These override the
 ship globals (`~/.ship/agents.md`) where they conflict.
 
-New Haven is a cozy ocean-to-plate Minecraft pack: fish the seas, explore the
+New Haven is a cozy Minecraft pack: fish the seas, explore the
 deep, sail real ships, cook what you catch and grow, all on a seasonal clock.
 Preserve that shape.
 
@@ -36,7 +36,7 @@ design rationale; do not recreate it in-repo.
 - Create is cozy settlement infrastructure, not a tech-grind destination.
 - Prefer keep / cut / defer decisions over vague commentary.
 - Launch-safe over perfect: if a change threatens the launch window, prefer
-  **Deferred** unless it is core to the ocean-to-plate loop.
+  **Deferred** unless it is core to the fish-cook-provision loop.
 
 ## Change discipline
 
