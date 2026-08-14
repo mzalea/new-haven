@@ -103,7 +103,6 @@ for bp in glob.glob(f"{SL}/biome/*.json"):
     dens,ch,fo=tier(inten)
     ap={"species":{"random":species},"density":dens,"chance":ch}
     if fo is not None: ap["forestness"]=fo
-    if inten>=130: ap["multipass"]=True   # dense forests: 2nd pass fills gaps between big trees
     newpop[biome]={"_comment":f"still_life:{biome.split(':')[-1]} full-fidelity mirror (int={round(inten)})","select":biome,"apply":ap}
 
 # merge into existing default.json (preserve non-DT/0-species entries + ordering)

@@ -60,8 +60,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -93,8 +92,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -112,8 +110,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -153,8 +150,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -267,8 +263,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -334,8 +329,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -352,8 +346,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -407,8 +400,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -426,8 +418,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -444,8 +435,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -456,15 +446,14 @@
         "random": {
           "dynamictrees:spruce": 6,
           "newhaven:pine": 3,
-          "dynamictrees:birch": 1,
+          "dynamictrees:birch": 2,
           "newhaven:beech": 1,
           "dynamictrees:oak": 1
         }
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -515,8 +504,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -548,8 +536,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -602,8 +589,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -621,8 +607,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
@@ -639,8 +624,7 @@
       },
       "density": "noise() * 0.5",
       "chance": 1.0,
-      "forestness": 1.0,
-      "multipass": true
+      "forestness": 1.0
     }
   },
   {
