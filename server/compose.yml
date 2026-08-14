@@ -341,6 +341,7 @@ services:
       # jungle+desert temple/fortress) at mod default, so they are not listed here.
       - "../pack/datapacks/zz_newhaven_vanilla_off:/datapacks-src/zz_newhaven_vanilla_off:ro"
       # Supplementaries worldgen tune (loads last). cave_urns 6/chunk -> rarity 1/4;
-      # #supplementaries:has_wild_flax replaced with temperate grassy + river biomes.
-      # wild_flax placement is Moonlight-dynamic — tag override is boot-verified on prod.
+      # supplementaries:wild_flax biome_modifier overridden to an explicit temperate
+      # grassy + river biome list (its "#has_wild_flax" tag is Moonlight-populated in
+      # code, so the biome_modifier itself is the override point — registry-verified).
       - "../pack/datapacks/zz_newhaven_supp_tuning:/datapacks-src/zz_newhaven_supp_tuning:ro"

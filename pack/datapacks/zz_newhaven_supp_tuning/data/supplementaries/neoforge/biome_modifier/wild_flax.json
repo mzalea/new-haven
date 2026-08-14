@@ -1,6 +1,6 @@
 {
-  "replace": true,
-  "values": [
+  "type": "neoforge:add_features",
+  "biomes": [
     "minecraft:plains",
     "minecraft:sunflower_plains",
     "minecraft:meadow",
@@ -10,5 +10,7 @@
     "minecraft:old_growth_birch_forest",
     "minecraft:savanna",
     "minecraft:river"
-  ]
+  ],
+  "features": "supplementaries:wild_flax",
+  "step": "vegetal_decoration"
 }
