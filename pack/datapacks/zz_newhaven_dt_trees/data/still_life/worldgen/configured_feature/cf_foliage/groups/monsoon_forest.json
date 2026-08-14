@@ -4,10 +4,6 @@
   "default": "still_life:pf_foliage/bushes/oak_bush",
   "features": [
    {
-    "chance": 0.3,
-    "feature": "still_life:pf_foliage/trees/mahogany"
-   },
-   {
     "chance": 0.6,
     "feature": "still_life:pf_foliage/bushes/oak_bush"
    },

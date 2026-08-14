@@ -5,10 +5,6 @@
   "features": [
    {
     "chance": 0.3,
-    "feature": "still_life:pf_foliage/trees/birch_dead"
-   },
-   {
-    "chance": 0.3,
     "feature": "still_life:pf_foliage/bushes/oak_bush"
    },
    {
