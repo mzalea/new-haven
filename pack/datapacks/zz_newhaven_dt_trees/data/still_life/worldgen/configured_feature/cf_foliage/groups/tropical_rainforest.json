@@ -12,7 +12,7 @@
     "feature": "still_life:pf_foliage/noop"
    },
    {
-    "chance": 0.1,
+    "chance": 0.035,
     "feature": "still_life:pf_foliage/bushes/oak_bush"
    },
    {
