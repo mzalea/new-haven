@@ -20,6 +20,14 @@
     "feature": "still_life:pf_foliage/bushes/azalea_bush"
    },
    {
+    "chance": 0.05,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
+    "chance": 0.012,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
     "chance": 0.4,
     "feature": "still_life:pf_foliage/bushes/birch_bush"
    }

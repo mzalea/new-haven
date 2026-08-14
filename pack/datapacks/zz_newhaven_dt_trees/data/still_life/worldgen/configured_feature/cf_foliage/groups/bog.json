@@ -4,6 +4,18 @@
   "default": "still_life:pf_foliage/bushes/birch_bush",
   "features": [
    {
+    "chance": 0.7,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
+    "chance": 0.1,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
+    "chance": 0.3,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
     "chance": 0.3,
     "feature": "still_life:pf_foliage/bushes/oak_bush"
    },

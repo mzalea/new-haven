@@ -1,8 +1,12 @@
 {
  "type": "minecraft:random_selector",
  "config": {
-  "default": "still_life:pf_foliage/bushes/birch_bush",
+  "default": "still_life:pf_foliage/noop",
   "features": [
+   {
+    "chance": 0.3,
+    "feature": "still_life:pf_foliage/noop"
+   },
    {
     "chance": 0.3,
     "feature": "still_life:pf_foliage/bushes/birch_bush"
@@ -10,6 +14,10 @@
    {
     "chance": 0.3,
     "feature": "still_life:pf_foliage/bushes/acacia_bush_big"
+   },
+   {
+    "chance": 0.1,
+    "feature": "still_life:pf_foliage/noop"
    }
   ]
  }

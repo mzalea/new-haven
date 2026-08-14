@@ -37,6 +37,12 @@ for bp in glob.glob(f"{SL}/biome/*.json"):
 for d in (f"{OUT}/placed_feature/pf_foliage/groups", f"{OUT}/configured_feature/cf_foliage/groups"):
     os.makedirs(d,exist_ok=True)
     for f in glob.glob(d+"/*.json"): os.remove(f)
+# no-op placed feature (references a real cf, count:0 -> places nothing) so removing
+# tree slots from a random_selector does NOT boost bush frequency.
+NOOP="still_life:pf_foliage/noop"
+os.makedirs(f"{OUT}/placed_feature/pf_foliage",exist_ok=True)
+json.dump({"feature":"still_life:cf_foliage/bushes/azalea_bush","placement":[{"type":"minecraft:count","count":0}]},
+          open(f"{OUT}/placed_feature/pf_foliage/noop.json","w"),indent=1)
 dec={}
 for _,_,cf in triples:
     if cf in dec: continue
@@ -47,11 +53,14 @@ for _,_,cf in triples:
     if not removed: dec[cf]=('skip',); continue
     kept=[e for e in feats if not remove_tree(e.get('feature',''))]
     if kept:
-        nd=default
-        if nd and remove_tree(nd):
-            bush=[e['feature'] for e in kept if '/bushes/' in e.get('feature','')]
-            nd=bush[0] if bush else kept[0]['feature']
-        dec[cf]=('filter',{"type":"minecraft:random_selector","config":{"default":nd,"features":kept}})
+        newfeats=[]
+        for e in feats:
+            if remove_tree(e.get('feature','')):
+                newfeats.append({"chance":e.get('chance',0.1),"feature":NOOP})
+            else:
+                newfeats.append(e)
+        nd=default if (default and not remove_tree(default)) else NOOP
+        dec[cf]=('filter',{"type":"minecraft:random_selector","config":{"default":nd,"features":newfeats}})
     else: dec[cf]=('drop',)
 filt=[]; dropg=set(); skip=[]
 for cf,d0 in dec.items():

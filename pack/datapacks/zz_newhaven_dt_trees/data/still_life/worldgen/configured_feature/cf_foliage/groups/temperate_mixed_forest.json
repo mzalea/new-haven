@@ -1,8 +1,36 @@
 {
  "type": "minecraft:random_selector",
  "config": {
-  "default": "still_life:pf_foliage/bushes/oak_bush",
+  "default": "still_life:pf_foliage/noop",
   "features": [
+   {
+    "chance": 0.1,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
+    "chance": 0.01,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
+    "chance": 0.1,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
+    "chance": 0.25,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
+    "chance": 0.7,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
+    "chance": 0.2,
+    "feature": "still_life:pf_foliage/noop"
+   },
+   {
+    "chance": 0.5,
+    "feature": "still_life:pf_foliage/noop"
+   },
    {
     "chance": 0.1,
     "feature": "still_life:pf_foliage/bushes/oak_bush"
