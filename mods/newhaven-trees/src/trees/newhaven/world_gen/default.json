@@ -9,8 +9,8 @@
           "newhaven:larch": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -23,8 +23,8 @@
           "newhaven:larch": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -72,8 +72,8 @@
           "dynamictrees:spruce": 6
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -105,8 +105,9 @@
           "newhaven:pine": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
     }
   },
   {
@@ -119,8 +120,9 @@
           "newhaven:palm": 4
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.8",
+      "chance": 0.9,
+      "forestness": 0.6
     }
   },
   {
@@ -159,8 +161,8 @@
           "newhaven:pine": 2
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -174,8 +176,9 @@
           "newhaven:marula": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.8",
+      "chance": 0.9,
+      "forestness": 0.6
     }
   },
   {
@@ -189,8 +192,8 @@
           "newhaven:marula": 2
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -206,7 +209,8 @@
         }
       },
       "density": "noise() * 0.5",
-      "chance": 0.6
+      "chance": 0.6,
+      "forestness": 0.3
     }
   },
   {
@@ -221,8 +225,9 @@
           "newhaven:pine": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.8",
+      "chance": 0.9,
+      "forestness": 0.6
     }
   },
   {
@@ -235,8 +240,8 @@
           "newhaven:white_mangrove": 3
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -268,8 +273,8 @@
           "newhaven:olive": 6
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -286,8 +291,9 @@
           "newhaven:black_pine": 2
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.8",
+      "chance": 0.9,
+      "forestness": 0.6
     }
   },
   {
@@ -300,8 +306,8 @@
           "newhaven:cypress": 6
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -335,8 +341,9 @@
           "newhaven:fir": 2
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
     }
   },
   {
@@ -353,7 +360,8 @@
         }
       },
       "density": "noise() * 0.5",
-      "chance": 0.6
+      "chance": 0.6,
+      "forestness": 0.3
     }
   },
   {
@@ -369,9 +377,9 @@
           "newhaven:pine": 2
         }
       },
-      "density": "noise()",
-      "chance": 1.0,
-      "forestness": 1.0
+      "density": "noise() * 0.5",
+      "chance": 0.6,
+      "forestness": 0.3
     }
   },
   {
@@ -462,8 +470,8 @@
           "newhaven:olive": 6
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -504,8 +512,8 @@
           "dynamictrees:dark_oak": 2
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -539,8 +547,9 @@
           "newhaven:pine": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.8",
+      "chance": 0.9,
+      "forestness": 0.6
     }
   },
   {
@@ -555,9 +564,9 @@
           "newhaven:marula": 2
         }
       },
-      "density": "noise()",
-      "chance": 1.0,
-      "forestness": 1.0
+      "density": "noise() * 0.8",
+      "chance": 0.9,
+      "forestness": 0.6
     }
   },
   {
@@ -572,8 +581,9 @@
           "newhaven:marula": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
     }
   },
   {
@@ -588,8 +598,9 @@
           "newhaven:marula": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
     }
   },
   {
@@ -625,8 +636,9 @@
           "newhaven:pine": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.8",
+      "chance": 0.9,
+      "forestness": 0.6
     }
   },
   {
@@ -645,8 +657,9 @@
           "newhaven:pine": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.8",
+      "chance": 0.9,
+      "forestness": 0.6
     }
   },
   {
@@ -661,8 +674,9 @@
           "newhaven:pine": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.8",
+      "chance": 0.9,
+      "forestness": 0.6
     }
   },
   {
@@ -679,9 +693,9 @@
           "newhaven:olive": 5
         }
       },
-      "density": "noise()",
-      "chance": 1.0,
-      "forestness": 1.0
+      "density": "noise() * 0.8",
+      "chance": 0.9,
+      "forestness": 0.6
     }
   },
   {
@@ -695,8 +709,8 @@
           "newhaven:marula": 1
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -710,8 +724,8 @@
           "newhaven:beech": 2
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
@@ -725,8 +739,8 @@
           "newhaven:larch": 6
         }
       },
-      "density": "noise() * 0.5",
-      "chance": 0.6
+      "density": "noise() * 0.4",
+      "chance": 0.5
     }
   },
   {
