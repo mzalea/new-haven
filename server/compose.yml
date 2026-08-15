@@ -243,7 +243,10 @@ services:
       # - ../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
       # - ../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
       # - ../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
+      # - ../mods/newhaven-core/build/libs/newhaven-core-0.1.0.jar:/data/mods/newhaven-core.jar:ro
       # - ../mods/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
+      # ^ tempo + newhaven-core = time/seasons/growth system; re-add post-bake with the
+      #   SS/Better Days defer layer + newhaven-crops/newhaven-seasons datapacks (DEFER-SET-READD.md).
       # newhaven-trees = DT worldgen (GEN); stays.
       - ../mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar:/data/mods/newhaven-trees.jar:ro
       # Version-locked worldgen datapacks. Bind-mounted into a read-only STAGING dir
