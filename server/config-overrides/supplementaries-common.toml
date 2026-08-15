@@ -172,7 +172,7 @@
 	[functional.safe]
 		enabled = true
 		#Makes safes only breakable by their owner or by a player in creative
-		prevent_breaking = false
+		prevent_breaking = true
 		#Make safes simpler so they do not require keys:
 		#they will be bound to the first person that opens one and only that person will be able to interact with them
 		simple_safes = false
@@ -191,7 +191,7 @@
 		slots = 9
 
 	[functional.bamboo_spikes]
-		enabled = true
+		enabled = false
 		tipped_spikes = true
 		#Allows entities killed by spikes to drop loot as if they were killed by a player
 		player_loot = false
@@ -222,7 +222,7 @@
 			"quark:dirty_glass_pane" = "minecraft:glass_pane"
 
 	[functional.cannon]
-		enabled = true
+		enabled = false
 		#Makes TNT-like block shot from a cannon explode on impact
 		#Allowed Values: IGNITE, IGNITE_ON_IMPACT, NONE
 		explode_tnt = "IGNITE"
@@ -241,14 +241,14 @@
 		music_disc_heave_ho = true
 
 		[functional.cannon.cannon_boat]
-			enabled = true
+			enabled = false
 			#Cannon boat recoil multiplier. Higher values will make the cannon boat recoil more when firing a cannonball
 			# Default: 0.5
 			# Range: 0.0 ~ 5.0
 			recoil_multiplier = 0.5
 
 		[functional.cannon.cannonball]
-			enabled = true
+			enabled = false
 			#Cannonball power scaling. Higher values will make cannonballs have more energy. Reminder that the damage and breaking power of a cannonball is proportional to its energy (speed squared) times this constant
 			# Default: 3.5
 			# Range: 0.0 ~ 100.0
@@ -259,7 +259,7 @@
 			break_radius = 1.1
 
 		[functional.cannon.plunderer]
-			enabled = true
+			enabled = false
 			galleon = true
 
 	[functional.present]
@@ -570,7 +570,7 @@
 		bound_distance = 64
 
 	[tools.bomb]
-		enabled = true
+		enabled = false
 		#Bomb explosion radius (damage depends on this)
 		# Default: 2.0
 		# Range: 0.1 ~ 10.0
@@ -595,7 +595,7 @@
 			break_blocks = "WEAK"
 
 	[tools.slingshot]
-		enabled = true
+		enabled = false
 		#Slingshot range multiplier. Affect the initial projectile speed
 		# Default: 1.0
 		# Range: 0.0 ~ 5.0
@@ -653,7 +653,7 @@
 
 	[tweaks.ai_tweaks]
 		#Allows pillagers to use cannon boats. Add more entities to the 'supplementaries:can_use_cannon_boat' tag to allow them to use cannon boats as well
-		pillagers_use_cannon_boats = true
+		pillagers_use_cannon_boats = false
 		#Allows mobs (like raiders and endermen) to dismount from boats when on land. Add more entities to the 'supplementaries:can_dismount_boats' tag to allow them to dismount as well
 		smart_boat_dismount = true
 		#Allows traders to open doors (because they couldn't apparently)
@@ -671,7 +671,7 @@
 
 	[tweaks.throwable_bricks]
 		#Throw bricks at your foes! Might break glass blocks
-		enabled = true
+		enabled = false
 
 	[tweaks.placeable_sticks]
 		#Allow placeable sticks
@@ -680,7 +680,7 @@
 		blaze_rods = true
 
 	[tweaks.placeable_gunpowder]
-		enabled = true
+		enabled = false
 		#Number of ticks it takes for gunpowder to burn 1 stage (out of 8). Increase to slow it down
 		# Default: 2
 		# Range: 0 ~ 20
@@ -782,9 +782,9 @@
 		#If true, pistons can push blocks that have a block entity (e.g. chests, furnaces). Blocks whose push reaction is BLOCK are still immovable regardless of this setting.
 		#Quark takes priority here: while its 'pistons move tile entities' module is enabled this option does nothing and Quark handles piston moves instead, since the two implementations would otherwise both rebuild the moved block entity and wipe its contents. Turn that module off to use this one, which supports more cases (pulleys, cauldron filling, cooperative pistons).
 		#Pulleys and ropes follow whichever implementation is active, so turning both off stops them from moving block entities too.
-		push_block_entities = true
+		push_block_entities = false
 		#If true, adjacent pistons facing the same direction can pool their 12-block push budget to move structures larger than a single piston could handle alone (e.g. two side-by-side pistons pushing a 24-block slime contraption). Only triggers when a single piston's vanilla resolve would fail.
-		cooperative_pistons = true
+		cooperative_pistons = false
 		#If true, pushing an empty cauldron into a water or lava source (with a piston or a pulley) fills it with that fluid, instead of leaving it empty. Also tops up cauldrons being moved.
 		moved_cauldron_filling = true
 

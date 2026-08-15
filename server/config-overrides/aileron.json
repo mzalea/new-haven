@@ -1,0 +1,13 @@
+{
+  "fireworkUseBehaviour": "COSMETIC",
+  "doCameraRoll": true,
+  "cameraRollScale": 1.0,
+  "cameraRollSpeed": 0.1,
+  "cloudskipperSpeedMultiplier": 0.0,
+  "cloudskipperCloudLevel": 192.0,
+  "smokestackAirRecharge": false,
+  "smokestackChargeTicks": 20,
+  "campfiresPushPlayers": false,
+  "campfirePushMaxStrength": 24.0,
+  "campfirePushBaseStrength": 10.0
+}
