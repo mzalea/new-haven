@@ -71,6 +71,8 @@ services:
         /datapacks-src/zz_newhaven_structures
         /datapacks-src/zz_newhaven_vanilla_off
         /datapacks-src/zz_newhaven_supp_tuning
+        /datapacks-src/zz_newhaven_cdp_tweaks
+        /datapacks-src/zz_newhaven_diet
 
       # Copy the Naturalist config-override (mounted at /config, read-only) into
       # /data/config as a real writable file so FML can atomically rewrite it.
@@ -187,64 +189,68 @@ services:
         # --- launch-ops infra: re-added for pregen + map (read the existing world) ---
         bluemap
         chunky
-        # ===== DEFERRED: re-add AFTER launch-world generation (no regen needed) =====
-        # All slugs below ship no worldgen assets (verified in GEN-SET-CLASSIFICATION.md).
-        # Uncomment to restore post-gen. (bluemap + chunky un-deferred above for launch ops.)
-        # caelus
-        # dragonlib
-        # supermartijn642s-core-lib
-        # supermartijn642s-config-lib
-        # extralib
-        # create-dragons-plus
-        # oceans-delight
-        # small-ships
-        # cooking-for-blockheads
-        # puzzles-lib
-        # distanthorizons
-        # serene-seasons
-        # realistic-bees
-        # betterdays
-        # no-night-skip
-        # servercore
-        # ferrite-core
-        # modernfix
-        # clumps
-        # kotlin-for-forge
-        # slice-and-dice
-        # create-steam-n-rails-1.21.1
-        # copycats
-        # create-deco
-        # create-central-kitchen
-        # create-railways-navigator
-        # create-connected
-        # create-power-loader
-        # interiors
-        # open-parties-and-claims
-        # spuds-shops
-        # aileron
-        # harvest-with-ease
-        # universal-bone-meal
-        # jump-over-fences
-        # universal-sawmill
-        # sophisticated-backpacks
-        # sophisticated-core
-        # storagedrawers
-        # carry-on
+        # ===== DEFERRED gameplay layer — re-added on beta 2026-08-14 for the defer-set pass =====
+        # On prod these stay commented until the 40k bake finishes. See DEFER-SET-READD.md.
+        caelus
+        dragonlib
+        supermartijn642s-core-lib
+        supermartijn642s-config-lib
+        extralib
+        create-dragons-plus
+        oceans-delight
+        small-ships
+        cooking-for-blockheads
+        puzzles-lib
+        distanthorizons
+        serene-seasons
+        realistic-bees
+        betterdays
+        no-night-skip
+        servercore
+        ferrite-core
+        modernfix
+        clumps
+        kotlin-for-forge
+        slice-and-dice
+        create-steam-n-rails-1.21.1
+        copycats
+        create-deco
+        create-central-kitchen
+        create-railways-navigator
+        create-connected
+        create-power-loader
+        interiors
+        open-parties-and-claims
+        spuds-shops
+        aileron
+        harvest-with-ease
+        universal-bone-meal
+        jump-over-fences
+        universal-sawmill
+        storagedrawers
+        carry-on
         # azmine
-        # elytra-slot
-        # comforts
-        # easy-magic
-        # lootr
-        # plasmo-voice
-        # sooty-chimneys
-        # diagonal-walls
-        # diagonal-windows
-        # macaws-paintings
-        # macaws-lights-and-lamps
-        # labels
-        # trash-cans
-        # camerapture
-        # modelfix
+        elytra-slot
+        comforts
+        easy-magic
+        lootr
+        plasmo-voice
+        sooty-chimneys
+        diagonal-walls
+        diagonal-windows
+        macaws-paintings
+        macaws-lights-and-lamps
+        labels
+        trash-cans
+        camerapture
+        modelfix
+        # defer-set-decisions
+        reliable-gliders
+        brewin-and-chewin
+        # worn-path pinned to the true-1.21.1 build (1.6.1 is mislabeled 1.21.11); dep architectury-api already above
+        worn-path:xuX2x2d9
+        # food-variety-layer
+        diet-appleseed-edition:dLBjP0a3
 
     volumes:
       - ./data:/data
@@ -261,6 +267,14 @@ services:
       # - ../../mods/sleepatdusk/build/libs/sleepatdusk-0.1.0.jar:/data/mods/sleepatdusk.jar:ro
       # newhaven-trees = DT worldgen (GEN); stays.
       - ../../mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar:/data/mods/newhaven-trees.jar:ro
+      # Backpacked (MrCrayfish) + its Framework dep — vendored jars (not on Modrinth,
+      # CurseForge-only), so bind-mounted read-only like the custom mods. The backpack
+      # decision (replaces Sophisticated). Drop-on-death set via config-override.
+      - ../../mods-vendored/framework-neoforge-1.21.1-0.13.11.jar:/data/mods/framework.jar:ro
+      - ../../mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar:/data/mods/backpacked.jar:ro
+      # Enhanced Mob Cap — per-MobCategory spawn-cap multipliers (CurseForge-only, server-side,
+      # no deps). Cozy tuning: fewer monsters, more sea life. Config set via config-override.
+      - ../../mods-vendored/enhancedmobcap-1.0.0.jar:/data/mods/enhancedmobcap.jar:ro
       # Version-locked worldgen datapacks. Bind-mounted into a read-only STAGING dir
       # (/datapacks-src, NOT under /data/world) — itzg's start-setupDatapack copies each
       # listed source into <world>/datapacks at boot via the DATAPACKS env above.
@@ -336,6 +350,18 @@ services:
       #    treat, was ~2/3 of big mineshafts). Barnacles / wild_flax / cave_urns stay
       #    ON; urn density + flax biomes are tuned by zz_newhaven_supp_tuning below.
       - "../config-overrides/supplementaries-common.toml:/config/supplementaries-common.toml:ro"
+      # Defer-set config tune (2026-08-14): Reliable Gliders descent-only (updraft 0);
+      # OPAC claims no longer forceload chunks (maxPlayerClaimForceloads 0). Backpacked
+      # drop-on-death + Drawers 512-base are already the mod defaults (no override needed).
+      - "../config-overrides/reliable_gliders.json:/config/reliable_gliders.json:ro"
+      - "../config-overrides/openpartiesandclaims-server.toml:/config/openpartiesandclaims-server.toml:ro"
+      - "../config-overrides/harvest_with_ease-common.toml:/config/harvest_with_ease-common.toml:ro"
+      - "../config-overrides/smallships-common.toml:/config/smallships-common.toml:ro"
+      - "../config-overrides/worn_path.json5:/config/worn_path.json5:ro"
+      - "../config-overrides/enhancedmobcap-common.toml:/config/enhancedmobcap-common.toml:ro"
+      - "../config-overrides/aileron.json:/config/aileron.json:ro"
+      - "../config-overrides/create_dragons_plus-common.toml:/config/create_dragons_plus-common.toml:ro"
+      - "../config-overrides/appleseed-common.toml:/config/appleseed-common.toml:ro"
       # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
       # jar). Redesigns the shipwreck jigsaw into 100s of variations; empties vanilla
       # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.
@@ -360,3 +386,5 @@ services:
       # datapack; overriding the biome_modifier itself is the working approach — verified
       # via `/neoforge dump registry neoforge:biome_modifier` on a fresh gen.)
       - "../../pack/datapacks/zz_newhaven_supp_tuning:/datapacks-src/zz_newhaven_supp_tuning:ro"
+      - "../../pack/datapacks/zz_newhaven_cdp_tweaks:/datapacks-src/zz_newhaven_cdp_tweaks:ro"
+      - "../../pack/datapacks/zz_newhaven_diet:/datapacks-src/zz_newhaven_diet:ro"
