@@ -396,7 +396,7 @@ services:
       - "../config-overrides/gravestone-server.toml:/config/gravestone-server.toml:ro"
       # Steam'n'Rails: realisticTrains=true (momentum physics — captain trial 2026-08-15).
       - "../config-overrides/railways-server.toml:/config/railways-server.toml:ro"
-      # Upgrade Aquatic: Thrasher daytime spawn 0.75->0.3 (sharks night-concentrated; squid/turtle/sand kept).
+      # Upgrade Aquatic: Thrasher daytime spawn 0.0 (night ONLY; captain 2026-08-15); squid/turtle/sand kept.
       - "../config-overrides/upgrade_aquatic-common.toml:/config/upgrade_aquatic-common.toml:ro"
       # Vinery: wine aging reachable (daysPerYear 24->8, yearsPerEffectLevel 6->2); fermentation untouched.
       - "../config-overrides/vinery.toml:/config/vinery.toml:ro"
