@@ -1,0 +1,85 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+group = 'com.newhaven'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+    // Dynamic Trees (compile-time API for the tree-log migration; provided at runtime by the mod).
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+
+java {
+    // System JDK is 25 (Fedora 44 has no JDK 21 package); foojay resolver
+    // auto-provisions the Java 21 toolchain the pack's server runs on.
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+neoForge {
+    // Pin to the exact version server/compose.yml runs.
+    version = '21.1.235'
+
+    parchment {
+        minecraftVersion = '1.21.1'
+        mappingsVersion = '2024.11.17'
+    }
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        // Headless GameTest server — the integration gate. Loads the mod, runs
+        // every @GameTest in the newhaven_core namespace, exits non-zero on failure.
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_core'
+        }
+    }
+
+    mods {
+        newhaven_core {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    // Dynamic Trees API — compile-time only; DT (a required pack mod) provides it at runtime.
+    // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).
+    compileOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'
+
+    // Fast, Minecraft-free unit tests for the pure catch-up math (see src/test/java).
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // The tree-cleanup unit test drives the flood-fills with fastutil long collections and BlockPos
+    // keys — the same fastutil Minecraft 1.21.1 bundles, so the test speaks production's types exactly.
+    testImplementation 'it.unimi.dsi:fastutil:8.5.12'
+    // Gson is a standalone library Minecraft ships; it lets the FeedbackCommand outbox-line test parse
+    // JSON without booting Minecraft (same use as hearthfolk's codec tests).
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    archiveBaseName = 'newhaven-core'
+}

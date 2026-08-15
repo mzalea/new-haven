@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.newhaven.core.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CropBonemealMixin",
+    "EatBlockGoalSheepMixin",
+    "ServerLevelHibernationMixin",
+    "ServerLevelSnowMixin",
+    "SheepGrazeMixin",
+    "ZombieReinforcementMixin"
+  ],
+  "server": [
+    "CropBonemealMixin",
+    "EatBlockGoalSheepMixin",
+    "ServerLevelHibernationMixin",
+    "ServerLevelSnowMixin",
+    "SheepGrazeMixin",
+    "ZombieReinforcementMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
