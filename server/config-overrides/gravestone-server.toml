@@ -6,7 +6,7 @@ replaceable_blocks = ["#gravestone:grave_replaceable"]
 #If this is set to true the obituary will be taken out of your inventory when you break the grave
 remove_obituary = false
 #If this is set to true only the player that owns the grave and admins can break the grave
-only_owners_can_break = true
+only_owners_can_break = false
 #If this is set to true the ghost of the dead player will be spawned when the grave is broken
 spawn_ghost = false
 #If this is set to true the ghost player will defend the player
