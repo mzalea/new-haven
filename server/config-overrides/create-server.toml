@@ -162,7 +162,7 @@
 		#Maximum amount of blocks in a structure movable by Pistons, Bearings or other means.
 		# Default: 2048
 		# Range: > 1
-		maxBlocksMoved = 2048
+		maxBlocksMoved = 1024
 		#.
 		#Maximum value of a chassis attachment range.
 		# Default: 16
@@ -374,7 +374,7 @@
 	#The minimum amount of fluid blocks the hose pulley needs to find before deeming it an infinite source.
 	# Default: 10000
 	# Range: > -1
-	hosePulleyBlockThreshold = 10000
+	hosePulleyBlockThreshold = 100
 	#.
 	#Whether hose pulleys should continue filling up above-threshold sources.
 	fillInfinite = false
