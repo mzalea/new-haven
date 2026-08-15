@@ -211,11 +211,11 @@ services:
         servercore
         ferrite-core
         modernfix
-        clumps
+        # clumps removed per the 2026-08-14 worksheet SKIP (keep individual xp orbs)
         kotlin-for-forge
         slice-and-dice
         create-steam-n-rails-1.21.1
-        copycats
+        # copycats removed per the 2026-08-14 worksheet SKIP (decorative Create addon)
         create-deco
         create-central-kitchen
         create-railways-navigator
@@ -367,6 +367,29 @@ services:
       - "../config-overrides/aileron.json:/config/aileron.json:ro"
       - "../config-overrides/create_dragons_plus-common.toml:/config/create_dragons_plus-common.toml:ro"
       - "../config-overrides/appleseed-common.toml:/config/appleseed-common.toml:ro"
+      # Config-worksheet apply (2026-08-15): the numeric picks from the 2026-08-14 config
+      # worksheet that never landed. Full-file copies of the mod defaults with only the
+      # worksheet's target keys changed. GEN-set mods here (create, farmersdelight,
+      # aquaculture, realisticbees, distanthorizons, sliceanddice, meadow, beachparty)
+      # carry to prod at cutover too — see DEFER-SET-READD.md.
+      - "../config-overrides/create-server.toml:/config/create-server.toml:ro"
+      - "../config-overrides/create_connected-server.toml:/config/create_connected-server.toml:ro"
+      - "../config-overrides/createrailwaysnavigator-common.toml:/config/createrailwaysnavigator-common.toml:ro"
+      - "../config-overrides/cookingforblockheads-common.toml:/config/cookingforblockheads-common.toml:ro"
+      - "../config-overrides/carryon-common.toml:/config/carryon-common.toml:ro"
+      - "../config-overrides/realisticbees.json5:/config/realisticbees.json5:ro"
+      - "../config-overrides/DistantHorizons.toml:/config/DistantHorizons.toml:ro"
+      - "../config-overrides/lootr-common.toml:/config/lootr-common.toml:ro"
+      - "../config-overrides/easymagic-server.toml:/config/easymagic-server.toml:ro"
+      - "../config-overrides/aquaculture-common.toml:/config/aquaculture-common.toml:ro"
+      - "../config-overrides/farmersdelight-common.toml:/config/farmersdelight-common.toml:ro"
+      - "../config-overrides/crittersandcompanions-common.toml:/config/crittersandcompanions-common.toml:ro"
+      - "../config-overrides/beachparty-common.toml:/config/beachparty-common.toml:ro"
+      - "../config-overrides/meadow-common.toml:/config/meadow-common.toml:ro"
+      - "../config-overrides/sawmill-common.toml:/config/sawmill-common.toml:ro"
+      - "../config-overrides/sliceanddice-common.toml:/config/sliceanddice-common.toml:ro"
+      # comforts: usable for the lie-down aesthetic (No Night Skip owns time), autoUse off.
+      - "../config-overrides/comforts-server.toml:/config/comforts-server.toml:ro"
       # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
       # jar). Redesigns the shipwreck jigsaw into 100s of variations; empties vanilla
       # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.
