@@ -1,17 +1,4 @@
 {
-  "replace": false,
-  "values": [
-    "still_life:dry_tropical_highlands",
-    "still_life:flooded_grasslands",
-    "still_life:flooded_savanna",
-    "still_life:humid_savanna",
-    "still_life:mangrove_marsh",
-    "still_life:old_growth_tropical_rainforest",
-    "still_life:tropical_beach",
-    "still_life:tropical_dry_forest",
-    "still_life:tropical_highlands",
-    "still_life:tropical_rainforest_river",
-    "still_life:tropical_rainforest",
-    "still_life:tropical_wetlands"
-  ]
+  "replace": true,
+  "values": []
 }
