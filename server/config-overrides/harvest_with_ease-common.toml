@@ -8,7 +8,7 @@
 # Game balancing settings
 [balancing]
 	# Require holding a hoe (either hands) to right-click harvest.
-	"require hoe" = false
+	"require hoe" = true
 	# If [require hoe] is set to true, damage the hoe of the given amount (0 to disable, must be an integer).
 	# Default: 0
 	# Range: > 0
@@ -30,9 +30,9 @@
 	# Amount of experience points to grant on harvest (0 to disable, must be an integer).
 	# Default: 0
 	# Range: > 0
-	"exp on harvest" = 0
+	"exp on harvest" = 2
 	# Whether to gather drops near the player when harvesting.
-	"gather drops" = false
+	"gather drops" = true
 
 #Multi-harvest settings
 [multiharvest]
