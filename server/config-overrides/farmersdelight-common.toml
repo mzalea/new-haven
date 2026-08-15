@@ -13,7 +13,7 @@
 	#The chance (in decimal percentage) of Rich Soil providing a bone meal boost to a crop planted on it. Set to 0.0 to disable.
 	# Default: 0.2
 	# Range: 0.0 ~ 1.0
-	richSoilBoostChance = 0.4
+	richSoilBoostChance = 0.2
 	#If enabled, tomato crops will be able to climb any rope tagged as farmersdelight:ropes. If disabled, this will be restricted to this mod's rope only.
 	#Beware: this will convert these blocks into the block specified in defaultTomatoVineRope.
 	enableTomatoVineClimbingTaggedRopes = true
