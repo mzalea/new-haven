@@ -238,6 +238,8 @@ services:
         comforts:3kpPjcTc
         easy-magic:MxbfrOEv
         lootr:rxFmYTxd
+        # GraveStone (henkelmax) — death-recovery graves (Lane 11) — owner-only no-expiry — Both-side so clients need it too
+        gravestone-mod:3a6KIbgL
         plasmo-voice:SCojmeXV
         sooty-chimneys:prx2oU0O
         diagonal-walls:2k3GCxEt
@@ -390,6 +392,8 @@ services:
       - "../config-overrides/meadow-common.toml:/config/meadow-common.toml:ro"
       - "../config-overrides/sawmill-common.toml:/config/sawmill-common.toml:ro"
       - "../config-overrides/sliceanddice-common.toml:/config/sliceanddice-common.toml:ro"
+      # GraveStone: only_owners_can_break = true (owner+admin only — anti-grief, Lane 11).
+      - "../config-overrides/gravestone-server.toml:/config/gravestone-server.toml:ro"
       # comforts: usable for the lie-down aesthetic (No Night Skip owns time), autoUse off.
       - "../config-overrides/comforts-server.toml:/config/comforts-server.toml:ro"
       # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
