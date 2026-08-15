@@ -182,7 +182,8 @@ services:
         yungs-better-nether-fortresses
         yungs-better-ocean-monuments
         tidal-towns
-        towns-and-towers
+        # pinned to 1.13.9 — 1.13.10 (2026-08-15) ships a NeoForge jar missing the modLoader header (boot-fatal)
+        towns-and-towers:5PS5OhIh
         villages-and-pillages
         ribbits
         # --- dynamic trees (DT worldgen; pairs with newhaven-trees jar + DT datapack) ---
