@@ -20,7 +20,7 @@ pressure on the water.
 ## What's in the repo
 
 ```
-mods/     custom mod source — gooddog, hearthfolk, tempo, sleepatdusk,
+mods/     custom mod source — gooddog, hearthfolk, tempo,
           newhaven-trees. Each is MIT, has its own README, and builds with
           ./gradlew jar.
 pack/     the data-driven pack: datapacks/ (shipping gameplay), config/
