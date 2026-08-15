@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "still_life:snowy_tundra", "required": false },
+    { "id": "still_life:snowy_barren_peaks", "required": false },
+    { "id": "still_life:snowy_boreal_alpine_tundra", "required": false },
+    { "id": "still_life:alpine_tundra", "required": false },
+    { "id": "still_life:arctic_beach", "required": false },
+    { "id": "still_life:cold_tundra_beach", "required": false },
+    { "id": "still_life:arctic_shallow_ocean", "required": false },
+    { "id": "still_life:arctic_deep_ocean", "required": false }
+  ]
+}

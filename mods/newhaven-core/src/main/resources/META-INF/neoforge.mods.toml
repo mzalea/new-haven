@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "newhaven_core"
+version = "0.1.0"
+displayName = "New Haven Core"
+description = "Server-side world behavior for the New Haven pack: chunk-load growth catch-up, empty-server hibernation, snow that falls but only sticks in real snow biomes, and lie-down-anytime rest with a Well Rested buff."
+
+[[mixins]]
+config = "newhaven_core.mixins.json"
+
+[[dependencies.newhaven_core]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.newhaven_core]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"

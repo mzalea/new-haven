@@ -1,0 +1,22 @@
+{
+  "replace": true,
+  "values": [
+    "minecraft:wheat_seeds",
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:beetroot_seeds",
+    "minecraft:pumpkin_seeds",
+    "minecraft:melon_seeds",
+    "minecraft:sweet_berries",
+    { "id": "farmersdelight:tomato_seeds", "required": false },
+    { "id": "farmersdelight:onion", "required": false },
+    { "id": "farmersdelight:rice_panicle", "required": false },
+    { "id": "farmersdelight:rice", "required": false },
+    { "id": "supplementaries:flax_seeds", "required": false },
+    { "id": "vinery:red_grape_seeds", "required": false },
+    { "id": "vinery:white_grape_seeds", "required": false },
+    { "id": "vinery:taiga_grape_seeds_red", "required": false },
+    { "id": "vinery:taiga_grape_seeds_white", "required": false },
+    { "id": "upgrade_aquatic:mulberry", "required": false }
+  ]
+}

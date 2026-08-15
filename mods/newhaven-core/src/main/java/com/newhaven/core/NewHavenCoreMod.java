@@ -1,0 +1,29 @@
+package com.newhaven.core;
+
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+
+/**
+ * Entry point for New Haven Core — the pack's server-side world-behavior mod. Four features, each
+ * config-gated: chunk-load growth catch-up (crops + baby animals), empty-server hibernation, snow
+ * that falls but only sticks in real snow biomes, and lie-down-anytime rest with a Well Rested buff.
+ *
+ * <p>Hibernation and snow are Mixins (they cancel vanilla work no event exposes); catch-up and rest
+ * ride NeoForge game-bus events. See {@code newhaven_core.mixins.json}.
+ */
+@Mod(NewHavenCoreMod.MOD_ID)
+public final class NewHavenCoreMod {
+
+    public static final String MOD_ID = "newhaven_core";
+
+    public NewHavenCoreMod(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.COMMON, NewHavenCoreConfig.SPEC);
+        NewHavenCoreAttachments.ATTACHMENTS.register(modBus);
+
+        NeoForge.EVENT_BUS.register(CatchupEvents.class);
+        NeoForge.EVENT_BUS.register(RestEvents.class);
+    }
+}
