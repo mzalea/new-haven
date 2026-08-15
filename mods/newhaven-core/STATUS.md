@@ -38,8 +38,11 @@ Datapacks (add to the DATAPACKS env + a `../pack/datapacks/<name>:/datapacks-src
 `newhaven-crops-v1`, `newhaven-seasons-v1`.
 
 ## Config values to apply on defer-set re-add (verified on beta)
-- `tempo-common.toml`: crops / baby_growth / breed_cooldown `default_multiplier = 0.7`.
-- `dynamictrees-server.toml`: `treeGrowthMultiplier = 0.7`.
+- `tempo-common.toml`: crops / baby_growth / breed_cooldown `default_multiplier = 0.3` (cozy-slower —
+  staples ~5 in-game days, baby→adult ~67 min / ~2.2 days, breed cooldown ~17 min).
+- `newhaven_core-common.toml`: `catchup.animal_growth_multiplier = 0.3` (mirrors baby_growth; the mod
+  default is already 0.3).
+- `dynamictrees-server.toml`: `treeGrowthMultiplier = 0.7` (trees ~5–15 days, the ambient layer).
 - `betterdays-common.toml`: `speedMethod = "MINUTES"`, `daySpeedMinutes = 25.0`, `nightSpeedMinutes = 5.0`, `enableSleepFeature = false`.
 - `sereneseasons/seasons.toml`: `sub_season_duration = 16`, `progress_season_while_offline = false`, `generate_snow_ice = true`.
 - `sereneseasons/fertility.toml`: `out_of_season_crop_behavior = 1`, `underground_fertility_level = -64`, `crop_tooltips = true`.

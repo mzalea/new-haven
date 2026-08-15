@@ -36,8 +36,8 @@ public final class NewHavenCoreConfig {
                 .define("enabled", true);
         CATCHUP_ANIMAL_MULT = b
                 .comment("Multiplier applied to baby aging / breed-cooldown catch-up. Mirror Tempo's",
-                        "animals.baby_growth so catch-up matches live growth (pack default 0.7).")
-                .defineInRange("animal_growth_multiplier", 0.7, 0.0, 1000.0);
+                        "animals.baby_growth so catch-up matches live growth (pack default 0.3).")
+                .defineInRange("animal_growth_multiplier", 0.3, 0.0, 1000.0);
         CATCHUP_MAX_TICKS = b
                 .comment("Cap on simulated random-ticks per crop on reload (keeps a huge time gap cheap;",
                         "a crop only needs a few dozen ticks to reach full growth anyway).")
