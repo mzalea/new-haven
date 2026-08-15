@@ -22,7 +22,7 @@
 | Distant Horizons | 3.1.2-b | World Generation | LOD render — terrain to the true horizon; high-impact over open ocean. Run server-side too to serve LODs to clients (see Performance baseline). **Beta.** |
 | Serene Seasons | 10.1.0.3 | World & Time | Four seasons; farming pauses in winter. Still Life biomes need a season-mapping pass once the final seed/biome set is locked. |
 | Realistic Bees | latest | World & Time | Bees seek flowers, build wild hives, go hostile when attacked |
-| Better Days | 3.3.5.0 | World & Time | Day-length lever: `speedMethod = MINUTES`, 25-min day / 5-min night, both sides (SURVIVAL_SPEC §5.1, config.md). Never use its `SEASON` speed mode — that's the override that conflicts with Serene Seasons. Set `enableSleepFeature = false` (No Night Skip owns sleep). |
+| Better Days | 3.3.6.3 | World & Time | Day-length lever: `speedMethod = MINUTES`, 25-min day / 5-min night, both sides (SURVIVAL_SPEC §5.1, config.md). Set `enableSleepFeature = false` (No Night Skip owns sleep). Note: 3.3.6.3 (wendall911 fork) has no `SEASON` speedMethod at all (RATIO/MINUTES/REALTIME only) — the old "never use SEASON" caution is moot on this jar. |
 | YUNG's Better Dungeons | latest | Structures |  |
 | YUNG's Better Mineshafts | latest | Structures |  |
 | YUNG's Better Strongholds | latest | Structures |  |
