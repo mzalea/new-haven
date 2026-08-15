@@ -392,7 +392,7 @@ services:
       - "../config-overrides/meadow-common.toml:/config/meadow-common.toml:ro"
       - "../config-overrides/sawmill-common.toml:/config/sawmill-common.toml:ro"
       - "../config-overrides/sliceanddice-common.toml:/config/sliceanddice-common.toml:ro"
-      # GraveStone: only_owners_can_break = false (anyone can break/recover; captain 2026-08-15). break_pickup sorts items back; obituary book gives location.
+      # GraveStone (captain 2026-08-15): anyone breaks; break+sneak pickup both on; no obituary (Xaero minimap death markers instead); no ghost; non-strict placement; no expiry.
       - "../config-overrides/gravestone-server.toml:/config/gravestone-server.toml:ro"
       # comforts: usable for the lie-down aesthetic (No Night Skip owns time), autoUse off.
       - "../config-overrides/comforts-server.toml:/config/comforts-server.toml:ro"
