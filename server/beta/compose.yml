@@ -131,125 +131,125 @@ services:
       # after launch-world generation is just uncommenting (no regen needed).
       MODRINTH_PROJECTS: |
         # --- libraries required by GEN mods ---
-        architectury-api
-        moonlight
-        geckolib
-        balm
-        collective
-        glitchcore
-        cristel-lib
-        cobweb
-        resourceful-lib
-        yungs-api
-        blueprint
+        architectury-api:1IiqEQGl
+        moonlight:Gh4IJiwq
+        geckolib:tPkJmim6
+        balm:KgypwTqX
+        collective:4XRlrKGN
+        glitchcore:S2TfWrZR
+        cristel-lib:Sduz0AWP
+        cobweb:c10AZba0
+        resourceful-lib:x99nCLTm
+        yungs-api:ZB22DE9q
+        blueprint:LMGtMapI
         # curios: hard runtime dep of lets-do-beachparty (ICurioItem) — pulled back
         # into GEN for dependency completeness (boot-smoke 2026-08-11). Without it
         # beachparty fails to construct and the server crash-loops before worldgen.
-        curios
+        curios:yohfFbgD
         # --- worldgen perf (KEEP for the bake; content-neutral) ---
-        noisium
+        noisium:nJBE6tif
         # --- features / ores / vegetation (write into chunks at gen) ---
-        create
-        farmers-delight
-        lets-do-beachparty
-        lets-do-meadow
-        lets-do-vinery
-        lets-do-hearth-timber
-        dusty-decorations
-        upgrade-aquatic
-        supplementaries
+        create:UjX6dr61
+        farmers-delight:GbNuOZ4S
+        lets-do-beachparty:oKpAot1a
+        lets-do-meadow:GwAjZwzx
+        lets-do-vinery:ZywXpLC6
+        lets-do-hearth-timber:TW85kEGf
+        dusty-decorations:vAhGaZOr
+        upgrade-aquatic:3ZycbXog
+        supplementaries:ZHJvgW8G
         # Wilder Flowers 1.1.0 (no deps) — new flower BLOCK art (wildflowers by mood +
         # clovers). Its worldgen is inert under SL by default; newhaven-worldgen-finish
         # folds its blocks into the native per-biome palette by overriding its biome tags.
         wilder-flowers:1.1.0+1.21.1-neoforge
         critters-and-companions:1.21.1-2.4.1
         # --- mob spawns baked at gen ---
-        aquaculture
-        citadel
-        friends-and-foes-forge
+        aquaculture:5pbz0ETj
+        citadel:ZkgKf4xj
+        friends-and-foes-forge:zeGwtTNo
         # Naturalist + Ecologics animal roster. Creature spawns bake at gen so both
         # are GEN-set. GeckoLib above is their shared dep. Naturalist's six duplicates
         # are disabled via config-overrides/naturalist; Ecologics camel via datapack.
-        naturalist
-        ecologics
+        naturalist:5VOUtmLM
+        ecologics:ihEiqSv4
         # --- structures ---
-        yungs-better-dungeons
-        yungs-better-mineshafts
-        yungs-better-strongholds
-        yungs-better-witch-huts
-        yungs-better-jungle-temples
-        yungs-better-desert-temples
-        yungs-better-nether-fortresses
-        yungs-better-ocean-monuments
-        tidal-towns
+        yungs-better-dungeons:D6aZn0Em
+        yungs-better-mineshafts:Go3nbneL
+        yungs-better-strongholds:8U0dIfSM
+        yungs-better-witch-huts:AvedwcIe
+        yungs-better-jungle-temples:P00i2hJn
+        yungs-better-desert-temples:GQ9iNWkI
+        yungs-better-nether-fortresses:iopJiJQp
+        yungs-better-ocean-monuments:yFjEcj2g
+        tidal-towns:xWUN0cml
         # pinned to 1.13.9 — 1.13.10 (2026-08-15) ships a NeoForge jar missing the modLoader header (boot-fatal)
         towns-and-towers:5PS5OhIh
-        villages-and-pillages
-        ribbits
+        villages-and-pillages:3BGfKjMb
+        ribbits:XrUKaWrw
         # --- dynamic trees (DT worldgen; pairs with newhaven-trees jar + DT datapack) ---
-        dynamictrees
-        dynamictreesplus
+        dynamictrees:G4uJ0UA0
+        dynamictreesplus:LX5fWOvU
         # --- launch-ops infra: re-added for pregen + map (read the existing world) ---
-        bluemap
-        chunky
+        bluemap:8iJcPOHJ
+        chunky:LuFhm4eU
         # ===== DEFERRED gameplay layer — re-added on beta 2026-08-14 for the defer-set pass =====
         # On prod these stay commented until the 40k bake finishes. See DEFER-SET-READD.md.
-        caelus
-        dragonlib
-        supermartijn642s-core-lib
-        supermartijn642s-config-lib
-        extralib
-        create-dragons-plus
-        oceans-delight
-        small-ships
-        cooking-for-blockheads
-        puzzles-lib
-        distanthorizons
-        serene-seasons
-        realistic-bees
-        betterdays
-        no-night-skip
-        servercore
-        ferrite-core
-        modernfix
+        caelus:KsfI4QsR
+        dragonlib:x376YU9w
+        supermartijn642s-core-lib:81s25oaA
+        supermartijn642s-config-lib:qKL9jM75
+        extralib:XiN8YQh7
+        create-dragons-plus:zQDQbNih
+        oceans-delight:ja5Qg1xw
+        small-ships:6poGZvvr
+        cooking-for-blockheads:MQCIy6VF
+        puzzles-lib:5A6wiMVf
+        distanthorizons:ZpKb4kZp
+        serene-seasons:SPj5bJoM
+        realistic-bees:KTWiwQK4
+        betterdays:Ho93yCC3
+        no-night-skip:tsCEcZsP
+        servercore:6N9hXiRa
+        ferrite-core:x7kQWVju
+        modernfix:VsJnrw8k
         # clumps removed per the 2026-08-14 worksheet SKIP (keep individual xp orbs)
-        kotlin-for-forge
-        slice-and-dice
-        create-steam-n-rails-1.21.1
+        kotlin-for-forge:uhJhCT7X
+        slice-and-dice:N67LJgrN
+        create-steam-n-rails-1.21.1:czVeSmZo
         # copycats removed per the 2026-08-14 worksheet SKIP (decorative Create addon)
-        create-deco
-        create-central-kitchen
-        create-railways-navigator
-        create-connected
-        create-power-loader
-        interiors
-        open-parties-and-claims
-        spuds-shops
-        aileron
-        harvest-with-ease
-        universal-bone-meal
-        jump-over-fences
-        universal-sawmill
-        storagedrawers
-        carry-on
+        create-deco:qrcMVoBD
+        create-central-kitchen:1mQSm4Yb
+        create-railways-navigator:hjpv7klQ
+        create-connected:klOWKza5
+        create-power-loader:3Y4r0ItR
+        interiors:gBrfZy6S
+        open-parties-and-claims:h4aUy171
+        spuds-shops:e6t9dR2G
+        aileron:XDz1C9KI
+        harvest-with-ease:cjDrwP2Q
+        universal-bone-meal:5g9aZDW0
+        jump-over-fences:g065XzyS
+        universal-sawmill:RIxcwgDb
+        storagedrawers:px0CCB06
+        carry-on:PV8oLZ1q
         # azmine
-        elytra-slot
-        comforts
-        easy-magic
-        lootr
-        plasmo-voice
-        sooty-chimneys
-        diagonal-walls
-        diagonal-windows
-        macaws-paintings
-        macaws-lights-and-lamps
-        labels
-        trash-cans
-        camerapture
-        modelfix
+        elytra-slot:RX6A02W1
+        comforts:3kpPjcTc
+        easy-magic:MxbfrOEv
+        lootr:rxFmYTxd
+        plasmo-voice:SCojmeXV
+        sooty-chimneys:prx2oU0O
+        diagonal-walls:2k3GCxEt
+        diagonal-windows:IwUmOLxe
+        macaws-paintings:W9QHKmDh
+        macaws-lights-and-lamps:5U2kQZIL
+        labels:oQH8Om8c
+        trash-cans:lSKYKJdm
+        camerapture:bCB7PwmA
+        modelfix:X2U8ceG9
         # defer-set-decisions
-        reliable-gliders
-        brewin-and-chewin
+        reliable-gliders:HFLhMfNC
+        brewin-and-chewin:MbcR48Ou
         # worn-path pinned to the true-1.21.1 build (1.6.1 is mislabeled 1.21.11); dep architectury-api already above
         worn-path:xuX2x2d9
         # food-variety-layer
