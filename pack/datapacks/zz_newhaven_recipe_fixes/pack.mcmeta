@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "New Haven — disables 4 broken upstream recipes (malformed ingredient/result formats, or referencing an unregistered item) that spam RecipeManager parse errors at boot. Non-functional loss: all 4 are already unloadable; pink dye + placards remain craftable via their valid recipes."
+  }
+}

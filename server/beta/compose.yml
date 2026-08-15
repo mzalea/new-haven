@@ -73,6 +73,7 @@ services:
         /datapacks-src/zz_newhaven_supp_tuning
         /datapacks-src/zz_newhaven_cdp_tweaks
         /datapacks-src/zz_newhaven_diet
+        /datapacks-src/zz_newhaven_recipe_fixes
         /datapacks-src/newhaven-seasons-v1
         /datapacks-src/newhaven-crops-v1
 
@@ -417,5 +418,8 @@ services:
       - "../../pack/datapacks/zz_newhaven_supp_tuning:/datapacks-src/zz_newhaven_supp_tuning:ro"
       - "../../pack/datapacks/zz_newhaven_cdp_tweaks:/datapacks-src/zz_newhaven_cdp_tweaks:ro"
       - "../../pack/datapacks/zz_newhaven_diet:/datapacks-src/zz_newhaven_diet:ro"
+      # Disables 4 broken upstream recipes (create netherite_backtank ×2, createdeco:placard,
+      # wilderflowers pink-dye milling) that spam RecipeManager parse errors at boot.
+      - "../../pack/datapacks/zz_newhaven_recipe_fixes:/datapacks-src/zz_newhaven_recipe_fixes:ro"
       - "../../pack/datapacks/newhaven-seasons-v1:/datapacks-src/newhaven-seasons-v1:ro"
       - "../../pack/datapacks/newhaven-crops-v1:/datapacks-src/newhaven-crops-v1:ro"
