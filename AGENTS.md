@@ -14,7 +14,7 @@ Preserve that shape.
 The repo is the shippable pack, split into two doors plus the source it's built from:
 
 - `mods/` — custom mod source (gooddog, hearthfolk, tempo,
-  newhaven-trees). Each is MIT, has its own README, builds with `./gradlew jar`.
+  newhaven-trees, newhaven-core). Each is MIT, has its own README, builds with `./gradlew jar`.
 - `pack/` — data-driven pack: `datapacks/` (shipping gameplay), `config/`
   (FTB Quests source), `worldgen/` (version-locked Still Life + Lithosphere zips).
 - `server/` — the run rig (`compose.yml`).
