@@ -382,6 +382,65 @@ ANALOG = {
     "black_pine": "spruce", "marula": "acacia", "baobab": "jungle", "palm": "jungle",
 }
 
+def emit_branch_loot():
+    """Emit the branch fell/break loot tables for every CUSTOM family.
+
+    Root cause of the "branch drops as a raw item" bug: when a DT branch is felled
+    OR broken, drops come from a loot table the branch block resolves as
+    `<species.ns>:trees/branches/<species.path>` (primary) falling back to the branch
+    block's own name `<fam.ns>:trees/branches/<fam>_branch` (see BranchBlock +
+    LootTableSupplier: both keys, if absent, resolve to LootTable.EMPTY). DT core ships
+    these tables for its built-in families (data/dynamictrees/loot_table/trees/branches/*),
+    but our custom newhaven families ship none — so felling drops nothing and a manual
+    break yields the branch BlockItem (the untranslated block.dynamictrees.<fam>_branch key).
+
+    Fix: ship the fallback table per branch block, keyed by the branch block name so ONE
+    file covers every species of that family. Format mirrors DT core exactly: a logs pool
+    (primitive_log × dynamictrees:multiply_logs_count) and a sticks pool
+    (minecraft:stick × dynamictrees:multiply_sticks_count), both with explosion_decay.
+
+    NAMESPACE: DT registers the branch block in ITS OWN namespace ("dynamictrees:<fam>_branch",
+    verified live), so the LootTableSupplier fallback (baseName) is
+    `dynamictrees:trees/branches/<fam>_branch` — the tables MUST live under data/dynamictrees/,
+    not data/newhaven/. This overlays alongside DT core's own branch tables (distinct paths).
+    """
+    LOOT = os.path.join(HERE, "src", "data", "dynamictrees", "loot_table", "trees", "branches")
+
+    def table(logid, seq):
+        return {
+            "type": "minecraft:block",
+            "pools": [
+                {"bonus_rolls": 0.0, "rolls": 1.0, "entries": [{
+                    "type": "minecraft:item", "name": logid,
+                    "functions": [
+                        {"function": "dynamictrees:multiply_logs_count"},
+                        {"function": "minecraft:explosion_decay"},
+                    ]}]},
+                {"bonus_rolls": 0.0, "rolls": 1.0, "entries": [{
+                    "type": "minecraft:item", "name": "minecraft:stick",
+                    "functions": [
+                        {"function": "dynamictrees:multiply_sticks_count"},
+                        {"function": "minecraft:explosion_decay"},
+                    ]}]},
+            ],
+            "random_sequence": f"dynamictrees:trees/branches/{seq}",
+        }
+
+    n = 0
+    fam_dir = os.path.join(OUT, "families")
+    for fn in sorted(os.listdir(fam_dir)):
+        if not fn.endswith(".json"):
+            continue
+        fam = fn[:-5]
+        fj = json.load(open(os.path.join(fam_dir, fn)))
+        prim = fj["primitive_log"]
+        strip = fj.get("primitive_stripped_log", prim)
+        # keyed by branch block name = the LootTableSupplier fallback (baseName)
+        w(os.path.join(LOOT, f"{fam}_branch.json"), table(prim, f"{fam}_branch"))
+        w(os.path.join(LOOT, f"stripped_{fam}_branch.json"), table(strip, f"stripped_{fam}_branch"))
+        n += 2
+    return n
+
 def emit_client_assets():
     """DT registers branch/sapling blocks + seed/branch items per custom family/species
     but ships NO client models for them (only its built-in families have assets) — so
@@ -432,6 +491,8 @@ emit_jocodes()
 emit_world_gen()
 n_cfg, n_pure = emit_override_datapack()
 n_assets = emit_client_assets()
+n_loot = emit_branch_loot()
+print(f"branch loot tables   : {n_loot} tables (fell/break drops primitive_log, not the branch item)")
 print(f"client branch assets : {n_assets} blocks (fixes purple/black boxes on custom families)")
 
 print(f"families : {len(NEW_FAMILIES)} new  ({', '.join(NEW_FAMILIES)})")
