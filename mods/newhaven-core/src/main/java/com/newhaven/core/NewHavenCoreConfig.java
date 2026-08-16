@@ -25,6 +25,9 @@ public final class NewHavenCoreConfig {
     // snow
     public static final ModConfigSpec.BooleanValue SNOW_RESTRICT;
 
+    // drops require a killer
+    public static final ModConfigSpec.BooleanValue DROPS_REQUIRE_KILLER;
+
     // thrasher boat hunt
     public static final ModConfigSpec.BooleanValue THRASHER_BOAT_HUNT_ENABLED;
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_RANGE;
@@ -74,6 +77,17 @@ public final class NewHavenCoreConfig {
         SNOW_RESTRICT = b
                 .comment("When true, snow-layer + ice placement is cancelled outside the snow-biome tag.")
                 .define("restrict_to_snow_biomes", true);
+        b.pop();
+
+        b.comment("Drops only from a real kill (classic pre-1.0 behavior): a mob drops loot only when a",
+                "player, mob, or projectile shooter is responsible for its death. Attacker-less deaths",
+                "(suffocation, drowning, fall, cactus, sun-burn) drop nothing — this is what keeps rivers",
+                "and fresh chunks from filling with floating fish, arrows, and bones from mobs that spawned",
+                "and died on their own. Players are always exempt so their inventory still drops.");
+        b.push("drops");
+        DROPS_REQUIRE_KILLER = b
+                .comment("When true, a mob killed with no responsible entity drops no items.")
+                .define("require_killer", true);
         b.pop();
 
         b.comment("Thrasher boat hunt: a thrasher (Upgrade Aquatic) also detects a PLAYER-OCCUPIED vanilla",

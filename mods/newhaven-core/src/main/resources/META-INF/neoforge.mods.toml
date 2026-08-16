@@ -6,7 +6,7 @@ license = "MIT"
 modId = "newhaven_core"
 version = "0.1.0"
 displayName = "New Haven Core"
-description = "Server-side world behavior for the New Haven pack: chunk-load growth catch-up, empty-server hibernation, snow that falls but only sticks in real snow biomes, and lie-down-anytime rest with a Well Rested buff."
+description = "Server-side world behavior for the New Haven pack: chunk-load growth catch-up, empty-server hibernation, snow that falls but only sticks in real snow biomes, lie-down-anytime rest with a Well Rested buff, thrasher boat-hunting, and drops-only-from-a-real-kill."
 
 [[mixins]]
 config = "newhaven_core.mixins.json"
