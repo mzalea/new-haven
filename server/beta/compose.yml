@@ -407,6 +407,17 @@ services:
       - "../config-overrides/camerapture.server.json:/config/camerapture.server.json:ro"
       # comforts: usable for the lie-down aesthetic (No Night Skip owns time), autoUse off.
       - "../config-overrides/comforts-server.toml:/config/comforts-server.toml:ro"
+      # Time/seasons/growth config (2026-08-15): the tuned values for the landed
+      # time/seasons/growth system were hand-edited into beta's /data/config and never
+      # wired as overrides, so the launch cutover shipped the MODS to prod but not their
+      # tuning — prod ran defaults (Better Days RATIO 10/10 not MINUTES 25/5; tempo crops
+      # 1.0 not 0.3; DT 0.5 not 0.7; SS season 8 not 16). These full-file overrides fix
+      # delivery + reproducibility. newhaven-core defaults are already correct (no override).
+      - "../config-overrides/betterdays-common.toml:/config/betterdays-common.toml:ro"
+      - "../config-overrides/tempo-common.toml:/config/tempo-common.toml:ro"
+      - "../config-overrides/dynamictrees-server.toml:/config/dynamictrees-server.toml:ro"
+      - "../config-overrides/sereneseasons/seasons.toml:/config/sereneseasons/seasons.toml:ro"
+      - "../config-overrides/sereneseasons/fertility.toml:/config/sereneseasons/fertility.toml:ro"
       # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
       # jar). Redesigns the shipwreck jigsaw into 100s of variations; empties vanilla
       # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.
