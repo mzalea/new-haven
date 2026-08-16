@@ -1,0 +1,1 @@
+tellraw @a "[resetxaero] reset all the system message flags §r§e§s§e§t§x§a§e§r§o"

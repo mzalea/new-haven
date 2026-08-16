@@ -80,6 +80,7 @@ services:
         /datapacks-src/zz_newhaven_recipe_fixes
         /datapacks-src/newhaven-seasons-v1
         /datapacks-src/newhaven-crops-v1
+        /datapacks-src/xaeros_map_server_utils
 
       # Copy the Naturalist config-override (mounted at /config, read-only) into
       # /data/config as a real writable file so FML can atomically rewrite it.
@@ -438,3 +439,7 @@ services:
       - "../../pack/datapacks/zz_newhaven_recipe_fixes:/datapacks-src/zz_newhaven_recipe_fixes:ro"
       - "../../pack/datapacks/newhaven-seasons-v1:/datapacks-src/newhaven-seasons-v1:ro"
       - "../../pack/datapacks/newhaven-crops-v1:/datapacks-src/newhaven-crops-v1:ro"
+      # Xaero's Map Server Utils — fair-play datapack. Arms silent fairxaero on join
+      # (disables entity radar + cave mode client-side; keeps minimap + waypoints).
+      # RCON one-time after enable: /function xaero:autorun/set/silent/fairxaero
+      - "../../pack/datapacks/xaeros_map_server_utils:/datapacks-src/xaeros_map_server_utils:ro"
