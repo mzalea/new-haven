@@ -18,3 +18,10 @@ server/data/
 
 # Transient test-server data
 .run/
+# Stripped from history 2026-08-16 (junk/test-runtime/screenshots) — never re-track:
+archive/
+server/dt-test/
+server/*/dt_test_data/
+preview-shots/
+# Any env-suffixed file (rcon/run secrets) anywhere, not just top-level .env
+*.env
