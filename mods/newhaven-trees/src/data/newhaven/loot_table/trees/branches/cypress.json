@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:acacia_wood",
+          "name": "minecraft:stripped_spruce_log",
           "functions": [
             {
               "function": "dynamictrees:multiply_logs_count"
@@ -38,5 +38,5 @@
       ]
     }
   ],
-  "random_sequence": "dynamictrees:trees/branches/olive_branch"
+  "random_sequence": "newhaven:trees/branches/cypress"
 }

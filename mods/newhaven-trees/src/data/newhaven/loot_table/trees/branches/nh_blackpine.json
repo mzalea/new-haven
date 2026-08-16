@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:stripped_oak_log",
+          "name": "minecraft:mangrove_log",
           "functions": [
             {
               "function": "dynamictrees:multiply_logs_count"
@@ -38,5 +38,5 @@
       ]
     }
   ],
-  "random_sequence": "dynamictrees:trees/branches/stripped_nh_linden_branch"
+  "random_sequence": "newhaven:trees/branches/nh_blackpine"
 }
