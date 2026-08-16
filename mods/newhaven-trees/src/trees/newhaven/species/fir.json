@@ -1,6 +1,6 @@
 {
-  "_target": "SL fir \u2014 2x2 conifer on stripped_dark_oak_log, mangrove_leaves in SL (use spruce)",
-  "family": "newhaven:nh_beech",
+  "_target": "SL fir \u2014 2x2 conifer; DT spruce family (was nh_beech/stripped_dark_oak)",
+  "family": "dynamictrees:spruce",
   "leaves_properties": "dynamictrees:spruce",
   "growth_logic_kit": "dynamictrees:conifer",
   "tapering": 0.25,

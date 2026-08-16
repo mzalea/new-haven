@@ -1,6 +1,6 @@
 {
-  "_target": "SL palm \u2014 tall tropical on stripped_spruce_log trunk (approximation)",
-  "family": "newhaven:cypress",
+  "_target": "SL palm \u2014 tall tropical; DT jungle family (was cypress/stripped_spruce)",
+  "family": "dynamictrees:jungle",
   "leaves_properties": "dynamictrees:jungle",
   "tapering": 0.2,
   "signal_energy": 14.0,
