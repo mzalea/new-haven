@@ -27,10 +27,10 @@ schematicVersion = 5
 			shipGeneralCannonModifier = 2.5
 			#Speed bonus for a paddle ship while paddling in percent.
 			#Range: -500.0 ~ 500.0
-			shipGeneralPaddlingModifier = 35.0
+			shipGeneralPaddlingModifier = 4.0
 			#Maximum speed bonus and penalty depending on the ship biome type in percent.
 			#Range: 0.0 ~ 500.0
-			shipGeneralBiomeModifier = 20.0
+			shipGeneralBiomeModifier = 4.0
 			#Damage reduction per shield in percent.
 			#Range: -500.0 ~ 500.0
 			shipGeneralShieldDamageReduction = 3.0
@@ -60,7 +60,7 @@ schematicVersion = 5
 			#Range: 1.0 ~ 10000.0
 			shipAttributeCogMaxHealth = 450.0
 			#Range: 0.0 ~ 100.0
-			shipAttributeCogMaxSpeed = 30.0
+			shipAttributeCogMaxSpeed = 32.0
 			#Range: 0.0 ~ 100.0
 			shipAttributeCogMaxReverseSpeed = 0.1
 			#Range: 0.0 ~ 100.0
@@ -86,7 +86,7 @@ schematicVersion = 5
 			#Range: 0.0 ~ 10000.0
 			shipAttributeBriggMaxHealth = 450.0
 			#Range: 0.0 ~ 100.0
-			shipAttributeBriggMaxSpeed = 35.0
+			shipAttributeBriggMaxSpeed = 32.0
 			#Range: 0.0 ~ 100.0
 			shipAttributeBriggMaxReverseSpeed = 0.1
 			#Range: 0.0 ~ 100.0
@@ -112,7 +112,7 @@ schematicVersion = 5
 			#Range: 0.0 ~ 10000.0
 			shipAttributeGalleyMaxHealth = 200.0
 			#Range: 0.0 ~ 100.0
-			shipAttributeGalleyMaxSpeed = 30.0
+			shipAttributeGalleyMaxSpeed = 32.0
 			#Range: 0.0 ~ 100.0
 			shipAttributeGalleyMaxReverseSpeed = 0.1
 			#Range: 0.0 ~ 100.0
@@ -138,7 +138,7 @@ schematicVersion = 5
 			#Range: 0.0 ~ 10000.0
 			shipAttributeDrakkarMaxHealth = 200.0
 			#Range: 0.0 ~ 100.0
-			shipAttributeDrakkarMaxSpeed = 30.0
+			shipAttributeDrakkarMaxSpeed = 32.0
 			#Range: 0.0 ~ 100.0
 			shipAttributeDrakkarMaxReverseSpeed = 0.1
 			#Range: 0.0 ~ 100.0

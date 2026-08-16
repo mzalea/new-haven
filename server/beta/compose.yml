@@ -419,6 +419,12 @@ services:
       - "../config-overrides/dynamictrees-server.toml:/config/dynamictrees-server.toml:ro"
       - "../config-overrides/sereneseasons/seasons.toml:/config/sereneseasons/seasons.toml:ro"
       - "../config-overrides/sereneseasons/fertility.toml:/config/sereneseasons/fertility.toml:ro"
+      # Backpacked: one backpack only (maxEquipable 5->1), cozier size (rows 5->3 = 27 slots),
+      # and Recall + Reforge augments disabled. Slot count / equip menu are server-created
+      # container menus, so these bind server-side (augment popup may still list them on an
+      # un-updated client, but they can't be used).
+      - "../config-overrides/backpacked.backpack.toml:/config/backpacked.backpack.toml:ro"
+      - "../config-overrides/backpacked.augments.toml:/config/backpacked.augments.toml:ro"
       # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
       # jar). Redesigns the shipwreck jigsaw into 100s of variations; empties vanilla
       # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.
