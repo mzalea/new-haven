@@ -28,6 +28,9 @@ public final class NewHavenCoreConfig {
     // drops require a killer
     public static final ModConfigSpec.BooleanValue DROPS_REQUIRE_KILLER;
 
+    // tree-log migration
+    public static final ModConfigSpec.BooleanValue TREE_MIGRATION_ENABLED;
+
     // thrasher boat hunt
     public static final ModConfigSpec.BooleanValue THRASHER_BOAT_HUNT_ENABLED;
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_RANGE;
@@ -88,6 +91,17 @@ public final class NewHavenCoreConfig {
         DROPS_REQUIRE_KILLER = b
                 .comment("When true, a mob killed with no responsible entity drops no items.")
                 .define("require_killer", true);
+        b.pop();
+
+        b.comment("Tree-log migration: when a chunk loads, any Dynamic Tree whose placed trunk is a",
+                "different wood than its species now maps to (because a species was repointed to another",
+                "log) is transformed in place to the correct family — trunk rebuilt at the same shape,",
+                "leaves re-skinned — so existing trees drop/look right without replanting. One-time per",
+                "tree, spread lazily as the world is explored.");
+        b.push("tree_log_migration");
+        TREE_MIGRATION_ENABLED = b
+                .comment("Master switch for the on-chunk-load tree-log migration.")
+                .define("enabled", true);
         b.pop();
 
         b.comment("Thrasher boat hunt: a thrasher (Upgrade Aquatic) also detects a PLAYER-OCCUPIED vanilla",
