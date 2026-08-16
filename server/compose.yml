@@ -86,7 +86,7 @@ services:
       # (The cristellib/T&T configs stay direct :ro bind-mounts under volumes.)
       COPY_CONFIG_DEST: /data/config
 
-      DIFFICULTY: normal
+      DIFFICULTY: hard
       GAMEMODE: survival
       SPAWN_PROTECTION: "16"
       MAX_PLAYERS: "20"
