@@ -195,7 +195,7 @@ services:
         bluemap:8iJcPOHJ
         chunky:LuFhm4eU
         # ===== Gameplay layer — LANDED to prod at the 2026-08-15 launch cutover =====
-        # No worldgen assets, so activating these needed no regen. See DEFER-SET-READD.md.
+        # No worldgen assets so activating these needed no regen (see DEFER-SET-READD.md).
         caelus:KsfI4QsR
         dragonlib:x376YU9w
         supermartijn642s-core-lib:81s25oaA
