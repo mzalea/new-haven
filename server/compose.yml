@@ -77,6 +77,7 @@ services:
         /datapacks-src/zz_newhaven_diet
         /datapacks-src/zz_newhaven_recipe_fixes
         /datapacks-src/zz_newhaven_loot_cleanup
+        /datapacks-src/zz_newhaven_warm_coasts
         /datapacks-src/newhaven-seasons-v1
         /datapacks-src/newhaven-crops-v1
         /datapacks-src/xaeros_map_server_utils
@@ -94,8 +95,8 @@ services:
       ONLINE_MODE: "true"
 
       # Performance — simulation low, view generous for DH LOD clients
-      SIMULATION_DISTANCE: "6"
-      VIEW_DISTANCE: "12"
+      SIMULATION_DISTANCE: "10"
+      VIEW_DISTANCE: "16"
       MAX_TICK_TIME: "60000"
 
       # RCON — set RCON_PASSWORD in .env
@@ -457,6 +458,7 @@ services:
       # count (was up to 5 per chest -> 1-2). Lootr instances this per player, so easy
       # shipwrecks stay rewarding without handing everyone diamond stacks.
       - "../pack/datapacks/zz_newhaven_loot_cleanup:/datapacks-src/zz_newhaven_loot_cleanup:ro"
+      - "../pack/datapacks/zz_newhaven_warm_coasts:/datapacks-src/zz_newhaven_warm_coasts:ro"
       - "../pack/datapacks/newhaven-seasons-v1:/datapacks-src/newhaven-seasons-v1:ro"
       - "../pack/datapacks/newhaven-crops-v1:/datapacks-src/newhaven-crops-v1:ro"
       # Xaero's Map Server Utils — fair-play datapack. Arms silent fairxaero on join
