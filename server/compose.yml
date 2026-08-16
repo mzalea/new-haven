@@ -261,6 +261,9 @@ services:
 
     volumes:
       - ./data:/data
+      # Server-list icon (64x64 PNG). Read-only bind over /data so a fresh boot always
+      # shows the New Haven logo; the server reads it at startup (restart to update).
+      - "./server-icon.png:/data/server-icon.png:ro"
       # Custom mods — the pack's four+one locally-built jars (no Modrinth slug).
       # Bind-mounted read-only into the itzg-managed mods dir so the whole pack
       # is described here. Build them first: run `./gradlew jar` in each
