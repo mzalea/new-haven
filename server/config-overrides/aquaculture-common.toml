@@ -4,13 +4,16 @@
 	# Range: 0 ~ 255
 	"Amount of Message In A Bottle messages - Used to add additional custom messages" = 29
 	"Enable debug mode? (Enables additional logging)" = false
-	"Show Fillet recipes in JEI?" = false
+	"Show Fillet recipes in JEI?" = true
 	# Default: 13
 	# Range: 0 ~ 63
 	"How many blocks below sea level Aquaculture fish can spawn" = 24
 
 [neptunium_options]
-	"Enable recipes for Neptunium items?" = true
+	# Neptunium de-OP (captain 2026-08-15): items OFF kills the better-than-diamond
+	# sword/pick/axe (the actual balance problem); armor ON keeps the thematic water
+	# set (water breathing / dolphin's grace) as the rare fishing prize.
+	"Enable recipes for Neptunium items?" = false
 	"Enable recipes for Neptunium armor?" = true
 	#Should Neptune's bounty be added as fishing loot? Very rare.
 	"Add Neptune's Bounty as loot?" = true
