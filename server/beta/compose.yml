@@ -19,6 +19,9 @@ services:
     tty: true
     ports:
       - "25566:25565"
+      # Plasmo Voice UDP — shares the game port (Plasmo server config port=0 binds
+      # the MC port for voice); publishing it exposes voice through the firewall.
+      - "25566:25565/udp"
       - "25576:25575"
       - "8101:8100"
     environment:
