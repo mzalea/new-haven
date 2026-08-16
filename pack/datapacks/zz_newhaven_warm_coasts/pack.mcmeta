@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "New Haven \u2014 warm-coast no-snow: lift warm shore/marsh biomes (tropical/temperate/savanna beaches + mangrove marsh) above the 0.8 SereneSeasons winter-dip gate so they never render falling snow; crops stay season-gated (biomes remain un-tagged)."
+  }
+}
