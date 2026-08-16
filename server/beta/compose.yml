@@ -276,7 +276,7 @@ services:
       # mod's version changes.
       # gooddog + hearthfolk stay PARKED (still in dev); tempo + newhaven-core are ACTIVE below.
       # - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
-      # - ../../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
+      - ../../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
       # tempo + newhaven-core = the time/seasons/growth system (ACTIVE — pairs with
       # the SS/Better Days/No Night Skip defer layer + newhaven-crops datapack).
       - ../../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
