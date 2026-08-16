@@ -1,16 +1,19 @@
 package com.newhaven.core.gametest;
 
 import com.newhaven.core.CatchupEvents;
+import com.newhaven.core.NaturalDeathEvents;
 import com.newhaven.core.NewHavenCoreMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 
 /**
@@ -62,6 +65,28 @@ public class NewHavenCoreGameTests {
         cow.setAge(1000); // mid post-breed cooldown
         CatchupEvents.ageForGap(cow, 4000, 0.7); // step 2800 > 1000 → clears to 0
         helper.assertValueEqual(cow.getAge(), 0, "cooldown should clear to breed-ready, never negative");
+        helper.succeed();
+    }
+
+    /**
+     * Drops-only-from-a-real-kill: an attacker-less death (suffocation) suppresses a mob's drops, while a
+     * player-attributed death does not. Exercises the real {@link DamageSources} the game builds.
+     */
+    @GameTest(template = "arena")
+    public void suppressesDropsOnlyForAttackerlessDeaths(GameTestHelper helper) {
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(3, 2, 3));
+        DamageSources sources = helper.getLevel().damageSources();
+
+        helper.assertTrue(
+                NaturalDeathEvents.shouldSuppressDrops(cow, sources.inWall()),
+                "suffocation has no attacker — drops should be suppressed");
+        helper.assertFalse(
+                NaturalDeathEvents.shouldSuppressDrops(cow, sources.mobAttack(cow)),
+                "a mob kill has an attacker — drops should be kept");
+        helper.assertFalse(
+                NaturalDeathEvents.shouldSuppressDrops(
+                        helper.makeMockPlayer(GameType.SURVIVAL), sources.inWall()),
+                "player victims are exempt — inventory drops must never be suppressed");
         helper.succeed();
     }
 }
