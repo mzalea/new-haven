@@ -79,6 +79,7 @@ services:
         /datapacks-src/zz_newhaven_diet
         /datapacks-src/zz_newhaven_recipe_fixes
         /datapacks-src/zz_newhaven_loot_cleanup
+        /datapacks-src/zz_newhaven_warm_coasts
         /datapacks-src/newhaven-seasons-v1
         /datapacks-src/newhaven-crops-v1
         /datapacks-src/xaeros_map_server_utils
@@ -276,7 +277,7 @@ services:
       # mod's version changes.
       # gooddog + hearthfolk stay PARKED (still in dev); tempo + newhaven-core are ACTIVE below.
       # - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
-      # - ../../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
+      - ../../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
       # tempo + newhaven-core = the time/seasons/growth system (ACTIVE — pairs with
       # the SS/Better Days/No Night Skip defer layer + newhaven-crops datapack).
       - ../../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
@@ -462,6 +463,7 @@ services:
       # count (was up to 5 per chest -> 1-2). Lootr instances this per player, so easy
       # shipwrecks stay rewarding without handing everyone diamond stacks.
       - "../../pack/datapacks/zz_newhaven_loot_cleanup:/datapacks-src/zz_newhaven_loot_cleanup:ro"
+      - "../../pack/datapacks/zz_newhaven_warm_coasts:/datapacks-src/zz_newhaven_warm_coasts:ro"
       - "../../pack/datapacks/newhaven-seasons-v1:/datapacks-src/newhaven-seasons-v1:ro"
       - "../../pack/datapacks/newhaven-crops-v1:/datapacks-src/newhaven-crops-v1:ro"
       # Xaero's Map Server Utils — fair-play datapack. Arms silent fairxaero on join

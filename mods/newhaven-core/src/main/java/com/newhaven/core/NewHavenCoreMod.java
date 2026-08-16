@@ -7,12 +7,14 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * Entry point for New Haven Core — the pack's server-side world-behavior mod. Four features, each
- * config-gated: chunk-load growth catch-up (crops + baby animals), empty-server hibernation, snow
- * that falls but only sticks in real snow biomes, and lie-down-anytime rest with a Well Rested buff.
+ * Entry point for New Haven Core — the pack's server-side world-behavior mod. Config-gated features:
+ * chunk-load growth catch-up (crops + baby animals), empty-server hibernation, snow that falls but only
+ * sticks in real snow biomes, lie-down-anytime rest with a Well Rested buff, thrasher boat-hunting, and
+ * drops-only-from-a-real-kill (attacker-less deaths drop nothing).
  *
- * <p>Hibernation and snow are Mixins (they cancel vanilla work no event exposes); catch-up and rest
- * ride NeoForge game-bus events. See {@code newhaven_core.mixins.json}.
+ * <p>Hibernation and snow are Mixins (they cancel vanilla work no event exposes); catch-up, rest,
+ * thrasher hunting, and natural-death drop suppression ride NeoForge game-bus events. See
+ * {@code newhaven_core.mixins.json}.
  */
 @Mod(NewHavenCoreMod.MOD_ID)
 public final class NewHavenCoreMod {
@@ -26,5 +28,6 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(CatchupEvents.class);
         NeoForge.EVENT_BUS.register(RestEvents.class);
         NeoForge.EVENT_BUS.register(ThrasherBoatEvents.class);
+        NeoForge.EVENT_BUS.register(NaturalDeathEvents.class);
     }
 }
