@@ -25,6 +25,9 @@ public final class NewHavenCoreConfig {
     // snow
     public static final ModConfigSpec.BooleanValue SNOW_RESTRICT;
 
+    // tree-log migration
+    public static final ModConfigSpec.BooleanValue TREE_MIGRATION_ENABLED;
+
     // thrasher boat hunt
     public static final ModConfigSpec.BooleanValue THRASHER_BOAT_HUNT_ENABLED;
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_RANGE;
@@ -74,6 +77,17 @@ public final class NewHavenCoreConfig {
         SNOW_RESTRICT = b
                 .comment("When true, snow-layer + ice placement is cancelled outside the snow-biome tag.")
                 .define("restrict_to_snow_biomes", true);
+        b.pop();
+
+        b.comment("Tree-log migration: when a chunk loads, any Dynamic Tree whose placed trunk is a",
+                "different wood than its species now maps to (because a species was repointed to another",
+                "log) is transformed in place to the correct family — trunk rebuilt at the same shape,",
+                "leaves re-skinned — so existing trees drop/look right without replanting. One-time per",
+                "tree, spread lazily as the world is explored.");
+        b.push("tree_log_migration");
+        TREE_MIGRATION_ENABLED = b
+                .comment("Master switch for the on-chunk-load tree-log migration.")
+                .define("enabled", true);
         b.pop();
 
         b.comment("Thrasher boat hunt: a thrasher (Upgrade Aquatic) also detects a PLAYER-OCCUPIED vanilla",

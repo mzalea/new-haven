@@ -8,6 +8,8 @@ version = '0.1.0'
 
 repositories {
     mavenCentral()
+    // Dynamic Trees (compile-time API for the tree-log migration; provided at runtime by the mod).
+    maven { url = 'https://api.modrinth.com/maven' }
 }
 
 java {
@@ -51,6 +53,10 @@ neoForge {
 }
 
 dependencies {
+    // Dynamic Trees API — compile-time only; DT (a required pack mod) provides it at runtime.
+    // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).
+    compileOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'
+
     // Fast, Minecraft-free unit tests for the pure catch-up math (see src/test/java).
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
