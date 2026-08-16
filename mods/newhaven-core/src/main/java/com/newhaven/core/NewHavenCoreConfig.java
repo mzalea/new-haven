@@ -25,6 +25,11 @@ public final class NewHavenCoreConfig {
     // snow
     public static final ModConfigSpec.BooleanValue SNOW_RESTRICT;
 
+    // thrasher boat hunt
+    public static final ModConfigSpec.BooleanValue THRASHER_BOAT_HUNT_ENABLED;
+    public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_RANGE;
+    public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_SPEED;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -69,6 +74,23 @@ public final class NewHavenCoreConfig {
         SNOW_RESTRICT = b
                 .comment("When true, snow-layer + ice placement is cancelled outside the snow-biome tag.")
                 .define("restrict_to_snow_biomes", true);
+        b.pop();
+
+        b.comment("Thrasher boat hunt: a thrasher (Upgrade Aquatic) also detects a PLAYER-OCCUPIED vanilla",
+                "boat / chest boat, swims to it, and rams the rider out into the water — where the thrasher's",
+                "own sonar grab then takes over. The boat survives. Small Ships use a different entity class",
+                "and are unaffected. Apex-predator exception to the pack's no-combat-on-water rule; since",
+                "thrashers only spawn at night, this danger is effectively night-only.");
+        b.push("thrasher_boat_hunt");
+        THRASHER_BOAT_HUNT_ENABLED = b
+                .comment("Master switch. When off, thrashers ignore boats (stock Upgrade Aquatic behavior).")
+                .define("enabled", true);
+        THRASHER_BOAT_HUNT_RANGE = b
+                .comment("How far (blocks) a thrasher detects an occupied boat.")
+                .defineInRange("detection_range", 24.0, 4.0, 128.0);
+        THRASHER_BOAT_HUNT_SPEED = b
+                .comment("Swim-speed multiplier while charging a boat.")
+                .defineInRange("charge_speed", 1.3, 0.1, 5.0);
         b.pop();
 
         SPEC = b.build();
