@@ -383,30 +383,32 @@ ANALOG = {
 }
 
 def emit_branch_loot():
-    """Emit the branch fell/break loot tables for every CUSTOM family.
+    """Emit the branch fell/break loot tables, keyed by SPECIES.
 
-    Root cause of the "branch drops as a raw item" bug: when a DT branch is felled
-    OR broken, drops come from a loot table the branch block resolves as
-    `<species.ns>:trees/branches/<species.path>` (primary) falling back to the branch
-    block's own name `<fam.ns>:trees/branches/<fam>_branch` (see BranchBlock +
-    LootTableSupplier: both keys, if absent, resolve to LootTable.EMPTY). DT core ships
-    these tables for its built-in families (data/dynamictrees/loot_table/trees/branches/*),
-    but our custom newhaven families ship none — so felling drops nothing and a manual
-    break yields the branch BlockItem (the untranslated block.dynamictrees.<fam>_branch key).
+    Root cause of the "branch drops as a raw item" bug: a felled/broken DT branch's
+    drops come ONLY from a loot table whose id DT builds as
+    `LootTableSupplier.getName(species)` = `<species.namespace>:trees/branches/<species.path>`
+    (verified by decompiling com.dtteam.dynamictrees BranchBlock + LootTableSupplier:
+    Species.getRegistryName() -> ResourceLocationUtils.surround with "trees/branches/";
+    if the table is absent it resolves to LootTable.EMPTY, so felling drops nothing and a
+    manual break yields the branch BlockItem). DT core ships one table per built-in SPECIES
+    (data/dynamictrees/loot_table/trees/branches/oak.json, mangrove.json, ...); our newhaven
+    species shipped none.
 
-    Fix: ship the fallback table per branch block, keyed by the branch block name so ONE
-    file covers every species of that family. Format mirrors DT core exactly: a logs pool
-    (primitive_log × dynamictrees:multiply_logs_count) and a sticks pool
+    Fix: one table per newhaven species under OUR species namespace —
+    data/newhaven/loot_table/trees/branches/<species>.json — dropping that species' family
+    primitive_log. (An earlier attempt keyed these by branch-BLOCK name under data/dynamictrees/
+    with a `_branch` suffix; that id never matches the species-based lookup, so it silently
+    did nothing — hence the rename here.) Format mirrors DT core exactly: a logs pool
+    (primitive_log × dynamictrees:multiply_logs_count) + a sticks pool
     (minecraft:stick × dynamictrees:multiply_sticks_count), both with explosion_decay.
-
-    NAMESPACE: DT registers the branch block in ITS OWN namespace ("dynamictrees:<fam>_branch",
-    verified live), so the LootTableSupplier fallback (baseName) is
-    `dynamictrees:trees/branches/<fam>_branch` — the tables MUST live under data/dynamictrees/,
-    not data/newhaven/. This overlays alongside DT core's own branch tables (distinct paths).
     """
-    LOOT = os.path.join(HERE, "src", "data", "dynamictrees", "loot_table", "trees", "branches")
+    import shutil
+    # wipe any prior-attempt tables (wrong _branch suffix / wrong keying)
+    for ns in ("dynamictrees", "newhaven"):
+        shutil.rmtree(os.path.join(HERE, "src", "data", ns), ignore_errors=True)
 
-    def table(logid, seq):
+    def table(logid, ns, fam):
         return {
             "type": "minecraft:block",
             "pools": [
@@ -423,22 +425,26 @@ def emit_branch_loot():
                         {"function": "minecraft:explosion_decay"},
                     ]}]},
             ],
-            "random_sequence": f"dynamictrees:trees/branches/{seq}",
+            "random_sequence": f"{ns}:trees/branches/{fam}",
         }
 
+    # DT resolves a branch's drops to LootTableSupplier.baseName =
+    # <name.namespace>:trees/branches/<name.path>, where `name` is the FAMILY RL passed
+    # to createBranchBlock (DT core's oak.json = family "oak", NO _branch — decompiled).
+    # Our custom families live in the `newhaven` treepack but DT registers the branch
+    # BLOCK under `dynamictrees:<fam>_branch`, so the family-RL namespace is ambiguous
+    # between the two — emit the table in BOTH namespaces (the unused one is inert).
     n = 0
     fam_dir = os.path.join(OUT, "families")
     for fn in sorted(os.listdir(fam_dir)):
         if not fn.endswith(".json"):
             continue
         fam = fn[:-5]
-        fj = json.load(open(os.path.join(fam_dir, fn)))
-        prim = fj["primitive_log"]
-        strip = fj.get("primitive_stripped_log", prim)
-        # keyed by branch block name = the LootTableSupplier fallback (baseName)
-        w(os.path.join(LOOT, f"{fam}_branch.json"), table(prim, f"{fam}_branch"))
-        w(os.path.join(LOOT, f"stripped_{fam}_branch.json"), table(strip, f"stripped_{fam}_branch"))
-        n += 2
+        log = json.load(open(os.path.join(fam_dir, fn)))["primitive_log"]
+        for ns in ("newhaven", "dynamictrees"):
+            LOOT = os.path.join(HERE, "src", "data", ns, "loot_table", "trees", "branches")
+            w(os.path.join(LOOT, f"{fam}.json"), table(log, ns, fam))
+            n += 1
     return n
 
 def emit_client_assets():

@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:stripped_spruce_log",
+          "name": "minecraft:stripped_jungle_log",
           "functions": [
             {
               "function": "dynamictrees:multiply_logs_count"
@@ -38,5 +38,5 @@
       ]
     }
   ],
-  "random_sequence": "dynamictrees:trees/branches/stripped_pine_branch"
+  "random_sequence": "dynamictrees:trees/branches/nh_baobab"
 }
