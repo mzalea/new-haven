@@ -78,6 +78,7 @@ services:
         /datapacks-src/zz_newhaven_create_tweaks
         /datapacks-src/zz_newhaven_diet
         /datapacks-src/zz_newhaven_recipe_fixes
+        /datapacks-src/zz_newhaven_loot_cleanup
         /datapacks-src/newhaven-seasons-v1
         /datapacks-src/newhaven-crops-v1
         /datapacks-src/xaeros_map_server_utils
@@ -448,6 +449,10 @@ services:
       # Disables 4 broken upstream recipes (create netherite_backtank ×2, createdeco:placard,
       # wilderflowers pink-dye milling) that spam RecipeManager parse errors at boot.
       - "../../pack/datapacks/zz_newhaven_recipe_fixes:/datapacks-src/zz_newhaven_recipe_fixes:ro"
+      # Shipwreck-treasure loot cleanup: keep the vanilla table, just cap the diamond
+      # count (was up to 5 per chest -> 1-2). Lootr instances this per player, so easy
+      # shipwrecks stay rewarding without handing everyone diamond stacks.
+      - "../../pack/datapacks/zz_newhaven_loot_cleanup:/datapacks-src/zz_newhaven_loot_cleanup:ro"
       - "../../pack/datapacks/newhaven-seasons-v1:/datapacks-src/newhaven-seasons-v1:ro"
       - "../../pack/datapacks/newhaven-crops-v1:/datapacks-src/newhaven-crops-v1:ro"
       # Xaero's Map Server Utils — fair-play datapack. Arms silent fairxaero on join
