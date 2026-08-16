@@ -1,6 +1,6 @@
 {
-  "_target": "SL marula \u2014 savanna spreading crown on mangrove_log, azalea_leaves in SL (use acacia)",
-  "family": "newhaven:nh_blackpine",
+  "_target": "SL marula \u2014 savanna spreading crown; DT acacia family (was nh_blackpine/mangrove_log)",
+  "family": "dynamictrees:acacia",
   "leaves_properties": "dynamictrees:acacia",
   "tapering": 0.35,
   "signal_energy": 10.0,

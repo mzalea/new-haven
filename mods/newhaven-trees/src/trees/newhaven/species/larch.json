@@ -1,6 +1,6 @@
 {
   "_target": "still_life:larch \u2014 upward-branching trunk base6 +7/+4 (~6-17, avg 12), tall narrow conifer, mega-pine crown r1-2; dark_oak_log + acacia_leaves (autumn)",
-  "family": "dynamictrees:dark_oak",
+  "family": "dynamictrees:spruce",
   "leaves_properties": "dynamictrees:birch",
   "growth_logic_kit": "dynamictrees:conifer",
   "tapering": 0.22,
