@@ -18,6 +18,10 @@ server/data/
 
 # Transient test-server data
 .run/
+
+# Generated client packwiz tree — staging output of scripts/gen-client-pack.sh.
+# Its published home is the public new-haven-pack repo (GitHub Pages); not tracked here.
+client/modpack/
 # Stripped from history 2026-08-16 (junk/test-runtime/screenshots) — never re-track:
 archive/
 server/dt-test/
