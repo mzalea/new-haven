@@ -46,6 +46,8 @@ rsync -a --delete \
   --exclude='CNAME' \
   --exclude='.gitignore' \
   --exclude='*.mrpack' \
+  --exclude='New-Haven.zip' \
+  --exclude='migrate-map.*' \
   "$SRC/" "$PACK_REPO/"
 
 echo "== commit + push =="
