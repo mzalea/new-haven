@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.newhaven.backpack.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ArmorSlotElytraMixin",
+    "BackpackHelperMixin",
+    "ElytraItemUseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
