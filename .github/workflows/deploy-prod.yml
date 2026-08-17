@@ -1,0 +1,113 @@
+# Deploy PROD — Phase 2 of the CI/CD spike (§6, §4b data safety).
+#
+# GATED BY DESIGN, three ways, so it stays dormant until the captain sets it up:
+#   1. It triggers only on push to `release/prod`, a branch that does not yet
+#      exist and is reached only through a captain-reviewed promote PR
+#      (main -> release/prod). That review IS the prod approval (spike §3).
+#   2. It targets `runs-on: [self-hosted, arcturus]` — no such runner exists
+#      until the captain registers it (docs/CICD-SETUP.md).
+#   3. It references secrets (PROD_DEPLOY_SSH_KEY, PROD_HOST, ...) that do not
+#      exist until the captain adds them.
+#
+# The VPS NEVER builds. Jars are built on the Arcturus runner and rsynced over
+# SSH (port 22, already open + fail2ban'd). The BACKUP GATE runs FIRST and the
+# job aborts if it fails (fail closed).
+
+name: Deploy Prod
+
+on:
+  push:
+    branches:
+      - release/prod
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false # never interrupt an in-flight save-safe restart
+
+jobs:
+  deploy-prod:
+    name: deploy prod (Arcturus runner -> VPS over ssh)
+    runs-on: [self-hosted, arcturus]
+    env:
+      # Non-secret prod coordinates come from repo/runner vars; the SSH key and
+      # backup repo creds are secrets, referenced only where used below.
+      PROD_HOST: ${{ secrets.PROD_HOST }}                 # e.g. mc.mzalea.com
+      PROD_USER: ${{ secrets.PROD_USER }}                 # dedicated deploy user (spike §7 rec)
+      PROD_ROOT: ${{ vars.PROD_ROOT }}                    # e.g. /opt/new-haven (non-secret)
+      NH_BACKUP_MODE: ${{ vars.NH_BACKUP_MODE }}          # restic | local (non-secret)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Build the jars on Arcturus. The VPS never builds.
+      - name: Build mod jars
+        run: |
+          set -euo pipefail
+          for mod in newhaven-core tempo gooddog hearthfolk; do
+            echo "== building $mod =="
+            (cd "mods/$mod" && ./gradlew --no-daemon build)
+          done
+
+      - name: Configure SSH to the VPS
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          # Key material is decrypted only into this runner process on our box.
+          printf '%s\n' "${{ secrets.PROD_DEPLOY_SSH_KEY }}" > ~/.ssh/nh_prod_deploy
+          chmod 600 ~/.ssh/nh_prod_deploy
+          printf '%s\n' "${{ secrets.PROD_KNOWN_HOSTS }}" > ~/.ssh/known_hosts_nh
+          chmod 600 ~/.ssh/known_hosts_nh
+
+      # BACKUP GATE — runs FIRST on the VPS; if it fails the job stops here and
+      # nothing is deployed. Restic/B2 creds are passed as env for this step only.
+      - name: Pre-deploy backup gate (fail closed)
+        env:
+          RESTIC_REPOSITORY: ${{ secrets.RESTIC_REPOSITORY }}
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+          B2_ACCOUNT_ID: ${{ secrets.B2_ACCOUNT_ID }}
+          B2_ACCOUNT_KEY: ${{ secrets.B2_ACCOUNT_KEY }}
+        run: |
+          set -euo pipefail
+          # Ship the current backup script to the VPS and run the gate there.
+          scp -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -P 22 \
+            scripts/deploy/backup-prod.sh scripts/deploy/lib-safe-restart.sh \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
+          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" \
+            "NH_PROD_ROOT='${PROD_ROOT}' NH_BACKUP_MODE='${NH_BACKUP_MODE:-local}' \
+             RESTIC_REPOSITORY='${RESTIC_REPOSITORY:-}' RESTIC_PASSWORD='${RESTIC_PASSWORD:-}' \
+             B2_ACCOUNT_ID='${B2_ACCOUNT_ID:-}' B2_ACCOUNT_KEY='${B2_ACCOUNT_KEY:-}' \
+             bash '${PROD_ROOT}/scripts/deploy/backup-prod.sh' backup"
+
+      # Only reached if the backup gate passed. Rsync the built jars + deploy
+      # scripts to the VPS. --delete is intentionally NOT used (never prune the
+      # live world/config); we ship jars, config, and the deploy scripts.
+      - name: Rsync built jars + config to the VPS
+        run: |
+          set -euo pipefail
+          rsync -az --mkpath \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            mods/newhaven-core/build/libs/ mods/tempo/build/libs/ \
+            mods/gooddog/build/libs/ mods/hearthfolk/build/libs/ \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/deploy-jars/"
+          rsync -az \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            server/ scripts/deploy/ \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/rsync-staging/"
+
+      # Save-safe restart of the LIVE world, driven on the VPS.
+      - name: Save-safe prod deploy (remote)
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" \
+            "NH_PROD_ROOT='${PROD_ROOT}' bash '${PROD_ROOT}/scripts/deploy/prod-deploy.sh'"
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/nh_prod_deploy ~/.ssh/known_hosts_nh
