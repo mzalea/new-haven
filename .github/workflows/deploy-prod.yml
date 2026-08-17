@@ -44,11 +44,14 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      # Build the jars on Arcturus. The VPS never builds.
+      # Build the jars on Arcturus. The VPS never builds. Only the mods that prod
+      # actually mounts (server/compose.yml): newhaven-core + tempo. gooddog and
+      # hearthfolk are PARKED (commented out on prod) — never ship them here.
+      # newhaven-trees has no gradlew (prebuilt jar) and already lives on the VPS.
       - name: Build mod jars
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo gooddog hearthfolk; do
+          for mod in newhaven-core tempo; do
             echo "== building $mod =="
             (cd "mods/$mod" && ./gradlew --no-daemon build)
           done
@@ -73,32 +76,41 @@ jobs:
           B2_ACCOUNT_KEY: ${{ secrets.B2_ACCOUNT_KEY }}
         run: |
           set -euo pipefail
-          # Ship the current backup script to the VPS and run the gate there.
-          scp -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -P 22 \
-            scripts/deploy/backup-prod.sh scripts/deploy/lib-safe-restart.sh \
+          # Ship ALL THREE deploy scripts to the VPS (the final step runs
+          # prod-deploy.sh from here, so it must be current too). --mkpath creates
+          # the scripts/deploy dir if absent.
+          rsync -az --mkpath \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            scripts/deploy/backup-prod.sh scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh \
             "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
+          # World lives at server/data/world on this VPS (compose is in server/),
+          # NOT the script default $NH_PROD_ROOT/data/world — pass the real paths.
           ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
             "${PROD_USER}@${PROD_HOST}" \
             "NH_PROD_ROOT='${PROD_ROOT}' NH_BACKUP_MODE='${NH_BACKUP_MODE:-local}' \
+             NH_WORLD_PATH='${PROD_ROOT}/server/data/world' \
+             NH_CONFIG_PATH='${PROD_ROOT}/server/data/config' \
+             NH_MODS_PATH='${PROD_ROOT}/server/data/mods' \
+             NH_COMPOSE_FILE='${PROD_ROOT}/server/compose.yml' \
              RESTIC_REPOSITORY='${RESTIC_REPOSITORY:-}' RESTIC_PASSWORD='${RESTIC_PASSWORD:-}' \
              B2_ACCOUNT_ID='${B2_ACCOUNT_ID:-}' B2_ACCOUNT_KEY='${B2_ACCOUNT_KEY:-}' \
              bash '${PROD_ROOT}/scripts/deploy/backup-prod.sh' backup"
 
-      # Only reached if the backup gate passed. Rsync the built jars + deploy
-      # scripts to the VPS. --delete is intentionally NOT used (never prune the
-      # live world/config); we ship jars, config, and the deploy scripts.
-      - name: Rsync built jars + config to the VPS
+      # Only reached if the backup gate passed. Rsync the freshly built jars
+      # STRAIGHT INTO the bind-mount paths the prod compose reads
+      # (../mods/<mod>/build/libs → ${PROD_ROOT}/mods/<mod>/build/libs), so the
+      # save-safe restart actually picks them up. Only the two prod-mounted mods;
+      # NEVER ship gooddog/hearthfolk (parked) or server/ config (the VPS carries
+      # live operational drift that is not in git — must not be overwritten).
+      - name: Rsync built jars into the prod bind-mount paths
         run: |
           set -euo pipefail
-          rsync -az --mkpath \
-            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            mods/newhaven-core/build/libs/ mods/tempo/build/libs/ \
-            mods/gooddog/build/libs/ mods/hearthfolk/build/libs/ \
-            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/deploy-jars/"
-          rsync -az \
-            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            server/ scripts/deploy/ \
-            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/rsync-staging/"
+          for mod in newhaven-core tempo; do
+            rsync -az --mkpath \
+              -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+              "mods/$mod/build/libs/" \
+              "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/mods/$mod/build/libs/"
+          done
 
       # Save-safe restart of the LIVE world, driven on the VPS.
       - name: Save-safe prod deploy (remote)
