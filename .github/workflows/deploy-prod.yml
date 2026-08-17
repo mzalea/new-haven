@@ -101,8 +101,7 @@ jobs:
       # STRAIGHT INTO the bind-mount paths the prod compose reads
       # (../mods/<mod>/build/libs → ${PROD_ROOT}/mods/<mod>/build/libs), so the
       # save-safe restart actually picks them up. Only the two prod-mounted mods;
-      # NEVER ship gooddog/hearthfolk (parked) or server/ config (the VPS carries
-      # live operational drift that is not in git — must not be overwritten).
+      # NEVER ship gooddog/hearthfolk (parked).
       - name: Rsync built jars into the prod bind-mount paths
         run: |
           set -euo pipefail
@@ -111,6 +110,25 @@ jobs:
               -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
               "mods/$mod/build/libs/" \
               "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/mods/$mod/build/libs/"
+          done
+
+      # Config-overrides + datapacks: the jar pipeline alone never carried these, so
+      # config/datapack changes (nutrition, tiger, weather, loot) couldn't reach prod.
+      # main was reconciled to prod's live settings on 2026-08-17 (every previously-
+      # "drifted" file — VIEW_DISTANCE, config tweaks — already matches main), so a
+      # straight sync is safe and reverts nothing. NO --delete (never remove a VPS-only
+      # file). compose.yml is deliberately NOT synced: its env (view/sim distance) needs
+      # a container recreate, not the save-safe restart. On the restart itzg COPY_CONFIG
+      # stages the /config-mounted .tomls into /data/config and re-copies /datapacks-src
+      # into the world, so everything applies in the same bounce.
+      - name: Rsync config-overrides + datapacks into prod
+        run: |
+          set -euo pipefail
+          for tree in server/config-overrides pack/datapacks; do
+            rsync -az --mkpath \
+              -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+              "$tree/" \
+              "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/$tree/"
           done
 
       # Save-safe restart of the LIVE world, driven on the VPS.
