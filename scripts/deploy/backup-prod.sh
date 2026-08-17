@@ -94,16 +94,19 @@ restic_restore() {
 local_backup() {
   mkdir -p "$NH_BACKUP_LOCAL_DIR"
   local label="new-haven-prod-$(date -u +%Y%m%d-%H%M%S)"
-  local out="$NH_BACKUP_LOCAL_DIR/$label.tar.gz"
+  # Uncompressed tar on purpose: the world is mostly already-compressed .mca
+  # region data, so gzip gains ~15% for a large CPU cost on the live box. Plain
+  # tar is I/O-bound (minutes, not tens of minutes). Disk headroom is ample.
+  local out="$NH_BACKUP_LOCAL_DIR/$label.tar"
   log "local tarball -> $out"
   local targets=()
   targets+=("-C" "$(dirname "$NH_WORLD_PATH")" "$(basename "$NH_WORLD_PATH")")
   [ -d "$NH_MODS_PATH" ]   && targets+=("-C" "$(dirname "$NH_MODS_PATH")" "$(basename "$NH_MODS_PATH")")
   [ -d "$NH_CONFIG_PATH" ] && targets+=("-C" "$(dirname "$NH_CONFIG_PATH")" "$(basename "$NH_CONFIG_PATH")")
-  tar -czf "$out" "${targets[@]}" || die "tar failed — deploy MUST abort"
+  tar -cf "$out" "${targets[@]}" || die "tar failed — deploy MUST abort"
   # Fail closed: confirm the archive exists, is non-empty, and lists cleanly.
   [ -s "$out" ] || die "tarball is empty/missing — deploy MUST abort"
-  tar -tzf "$out" >/dev/null || die "tarball is corrupt (tar -t failed) — deploy MUST abort"
+  tar -tf "$out" >/dev/null || die "tarball is corrupt (tar -t failed) — deploy MUST abort"
   echo "$out" > "$NH_BACKUP_LOCAL_DIR/latest"
   log "local snapshot confirmed: $out ($(du -h "$out" | cut -f1))"
 }
@@ -116,7 +119,7 @@ local_restore() {
   local target="${NH_RESTORE_TARGET:-$NH_PROD_ROOT/restore-$(date -u +%Y%m%d-%H%M%S)}"
   log "local restore $path -> $target (server MUST be stopped first)"
   mkdir -p "$target"
-  tar -xzf "$path" -C "$target" || die "restore extraction failed"
+  tar -xf "$path" -C "$target" || die "restore extraction failed"
   log "restored to $target — inspect, then swap into $NH_PROD_ROOT/data with the server stopped"
 }
 
