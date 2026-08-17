@@ -22,11 +22,11 @@
 	#Chance for cherries to grow
 	# Default: 0.4
 	# Range: 0.0 ~ 1.0
-	cherryGrowthChance = 0.4
+	cherryGrowthChance = 0.1
 	#Chance for apples to grow
 	# Default: 0.4
 	# Range: 0.0 ~ 1.0
-	appleGrowthChance = 0.4
+	appleGrowthChance = 0.1
 	#Chance for grapes to grow
 	# Default: 0.5
 	# Range: 0.0 ~ 1.0

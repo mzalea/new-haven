@@ -8,7 +8,7 @@
 	#overrides, Serene Seasons' winter pause — a paused crop still will not grow.
 	# Default: 1.0
 	# Range: 0.0 ~ 1000.0
-	default_multiplier = 0.3
+	default_multiplier = 0.25
 	#Per-block overrides, e.g. "minecraft:wheat=0.5" or "#minecraft:crops=0.75".
 	overrides = []
 
