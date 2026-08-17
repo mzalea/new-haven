@@ -39,7 +39,7 @@
 	grains_is_negative = false
 	#覆盖谷物的 ignore_attack 字段
 	#Override grains ignore_attack field.
-	grains_ignore_attack = false
+	grains_ignore_attack = true
 	#覆盖谷物的 ignore_hunger 字段
 	#Override grains ignore_hunger field.
 	grains_ignore_hunger = false
@@ -48,7 +48,7 @@
 	fruits_is_negative = false
 	#覆盖水果的 ignore_attack 字段
 	#Override fruits ignore_attack field.
-	fruits_ignore_attack = false
+	fruits_ignore_attack = true
 	#覆盖水果的 ignore_hunger 字段
 	#Override fruits ignore_hunger field.
 	fruits_ignore_hunger = false
@@ -57,7 +57,7 @@
 	vegetables_is_negative = false
 	#覆盖蔬菜的 ignore_attack 字段
 	#Override vegetables ignore_attack field.
-	vegetables_ignore_attack = false
+	vegetables_ignore_attack = true
 	#覆盖蔬菜的 ignore_hunger 字段
 	#Override vegetables ignore_hunger field.
 	vegetables_ignore_hunger = false
@@ -66,7 +66,7 @@
 	proteins_is_negative = false
 	#覆盖蛋白质的 ignore_attack 字段
 	#Override proteins ignore_attack field.
-	proteins_ignore_attack = false
+	proteins_ignore_attack = true
 	#覆盖蛋白质的 ignore_hunger 字段
 	#Override proteins ignore_hunger field.
 	proteins_ignore_hunger = false
@@ -75,7 +75,7 @@
 	sugars_is_negative = false
 	#覆盖糖类的 ignore_attack 字段
 	#Override sugars ignore_attack field.
-	sugars_ignore_attack = false
+	sugars_ignore_attack = true
 	#覆盖糖类的 ignore_hunger 字段
 	#Override sugars ignore_hunger field.
 	sugars_ignore_hunger = false
