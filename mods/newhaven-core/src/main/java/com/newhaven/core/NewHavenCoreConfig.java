@@ -43,6 +43,10 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.IntValue REPOP_TARGET_PER_CHUNK;
     public static final ModConfigSpec.IntValue REPOP_REWILD_DAYS;
 
+    // chunky auto-pause
+    public static final ModConfigSpec.BooleanValue CHUNKY_AUTOPAUSE_ENABLED;
+    public static final ModConfigSpec.IntValue CHUNKY_AUTOPAUSE_RESUME_DELAY;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -130,11 +134,11 @@ public final class NewHavenCoreConfig {
 
         b.comment("Wildlife repopulation: the world was pre-generated (Chunky), which skips the one-time",
                 "worldgen animal spawn — so land animals (the CREATURE category: sheep, cow, deer, bears)",
-                "are nearly absent, while bugs and water life self-populate. On chunk load this lazily",
-                "replays each chunk's own biome worldgen creature spawn ONCE on first load, at reduced",
-                "density (add-only, never deletes; a biome with an empty creature list gets nothing — no",
-                "livestock backfill). Bugs / fish / otters are left alone. Bumping 'ruleset_version'",
-                "re-seeds every chunk on its next load.");
+                "are nearly absent, while bugs and water life self-populate. On a chunk's first player visit",
+                "this clears its WILD land animals and replays the biome's worldgen creature spawn once, so",
+                "each visited chunk ends with one authentic population (tamed/named/owned animals are spared;",
+                "a biome with an empty creature list gets nothing). Bugs / fish / otters are left alone.",
+                "Bumping 'ruleset_version' re-seeds every chunk on its next load.");
         b.push("repopulation");
         REPOP_ENABLED = b
                 .comment("Master switch for chunk-load wildlife repopulation.")
@@ -151,15 +155,28 @@ public final class NewHavenCoreConfig {
                         "0.35 is roughly a third of natural density — 1.0 is the faithful clean-and-replace value.")
                 .defineInRange("spawn_chance", 0.35, 0.0, 1.0);
         REPOP_TARGET_PER_CHUNK = b
-                .comment("Skip a chunk that already holds this many land animals (CREATURE category,",
-                        "including a player's own herd — so settlements are never piled onto). Vanilla",
-                        "creature cap is 10 per chunk.")
+                .comment("Skip a chunk that already holds this many OWNED land animals (tamed/named/leashed —",
+                        "so a player's herd or farm is never disturbed). Vanilla creature cap is 10 per chunk.")
                 .defineInRange("target_creatures_per_chunk", 4, 1, 10);
         REPOP_REWILD_DAYS = b
                 .comment("RESERVED — re-wild-on-abandonment is deferred to a future version; this value has no",
                         "effect yet. (When enabled: in-game days a chunk must have been unloaded before a return",
                         "tops it up, so only long-abandoned frontier refreshes.)")
                 .defineInRange("rewild_after_days", 6, 1, 1000);
+        b.pop();
+
+        b.comment("Chunky Auto-Pause: pregeneration runs ONLY while the server is empty. It pauses the",
+                "moment a player joins and resumes after the server has stayed empty for the resume delay",
+                "(so a quick disconnect/reconnect doesn't thrash it). While empty with a live pregen task,",
+                "hibernation yields just enough to drive chunk generation — time, seasons, crops, weather",
+                "and mob spawning stay frozen; only chunks generate. No-op if Chunky isn't installed.");
+        b.push("chunky_autopause");
+        CHUNKY_AUTOPAUSE_ENABLED = b
+                .comment("Master switch for pause-on-join / resume-when-empty and the hibernation pregen yield.")
+                .define("enabled", true);
+        CHUNKY_AUTOPAUSE_RESUME_DELAY = b
+                .comment("Seconds the server must stay empty before pregen resumes (anti rejoin-spam debounce).")
+                .defineInRange("resume_delay_seconds", 300, 0, 86400);
         b.pop();
 
         SPEC = b.build();
