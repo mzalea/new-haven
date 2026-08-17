@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+# Generate the packwiz CLIENT modpack (client/modpack/) from the server's mod set.
+#
+# Why a generator: the client must run the SAME mod versions as the server or it
+# can't join. server/compose.yml (MODRINTH_PROJECTS) is the source of truth for the
+# both-sided set; we mirror its exact slug:VERSION_ID pins. Client-only render/UI
+# mods (Sodium, Iris, JEI, minimap, atmosphere) are NOT on the server, so latest is
+# fine for those. Vendored (CurseForge) + active custom jars are hosted as raw files.
+#
+# Update flow: change the server mod set -> re-run this -> publish client/modpack/.
+#
+# Usage:  scripts/gen-client-pack.sh [--channel prod|beta]
+#         --channel prod  (default) reads server/compose.yml, writes client/modpack/
+#         --channel beta  reads server/beta/compose.yml, writes client/modpack-beta/
+#         COMPOSE=/path/to/compose.yml  env override for the compose source
+#         PACK=/path/to/output          env override for the output directory
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+PACKWIZ="${PACKWIZ:-$HOME/go/bin/packwiz}"
+
+# --- channel selection ---
+CHANNEL="prod"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --channel) CHANNEL="$2"; shift 2 ;;
+    *) echo "Usage: $0 [--channel prod|beta]" >&2; exit 1 ;;
+  esac
+done
+
+case "$CHANNEL" in
+  prod)
+    PACK="${PACK:-$REPO/client/modpack}"
+    COMPOSE="${COMPOSE:-$REPO/server/compose.yml}"
+    ;;
+  beta)
+    PACK="${PACK:-$REPO/client/modpack-beta}"
+    COMPOSE="${COMPOSE:-$REPO/server/beta/compose.yml}"
+    ;;
+  *)
+    echo "ERROR: unknown channel '$CHANNEL'. Use prod or beta." >&2; exit 1 ;;
+esac
+
+echo "== channel: $CHANNEL | compose: $COMPOSE | output: $PACK =="
+
+if [[ ! -f "$COMPOSE" ]]; then
+  echo "ERROR: compose file not found: $COMPOSE" >&2; exit 1
+fi
+if [[ ! -d "$PACK" ]]; then
+  echo "ERROR: pack output directory not found: $PACK" >&2
+  echo "  Create it with: mkdir -p '$PACK' && (cd '$PACK' && packwiz init ...)" >&2
+  exit 1
+fi
+
+cd "$PACK"
+
+# --- server-only infra in MODRINTH_PROJECTS that clients must NOT get ---
+EXCLUDE_SERVER_ONLY="bluemap chunky servercore spark"
+
+# --- custom jars that are ACTIVE both-sided on the server (host as raw files) ---
+#     Only mods the CLIENT actually needs go here. gooddog is active on the server
+#     but SERVER-ONLY (no client render), so it stays out. hearthfolk (parked) and
+#     removed mods (sleepatdusk) stay out too. villagers + backpack render client-
+#     side, so they're hosted here. Add the jar path when a mod goes both-sided.
+CUSTOM_JARS=(
+  "$REPO/mods/tempo/build/libs/tempo-0.1.0.jar"
+  "$REPO/mods/newhaven-core/build/libs/newhaven-core-0.1.0.jar"
+  "$REPO/mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
+  "$REPO/mods/newhaven-villagers/build/libs/newhaven-villagers-0.1.0.jar"
+  "$REPO/mods/newhaven-backpack/build/libs/newhaven-backpack-0.1.0.jar"
+)
+
+# --- vendored CurseForge jars that are both-sided (host as raw files) ---
+#     enhancedmobcap is server-side spawn-caps only -> excluded from the client.
+VENDORED_JARS=(
+  "$REPO/mods-vendored/framework-neoforge-1.21.1-0.13.11.jar"
+  "$REPO/mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar"
+)
+
+# --- client-only mods (not on the server; latest compatible build is fine) ---
+#     Slugs per client/mods-client.md + client/settings.md §2.
+#     Use "slug=VERSION_ID" to PIN — needed when latest overshoots the locked
+#     NeoForge 21.1.235 (e.g. JEI 19.42+ requires 21.1.238; 19.39.0.372 is the
+#     newest JEI that runs on 235).
+CLIENT_ONLY=(
+  # Vinery is delisted from the server's MODRINTH_PROJECTS (the server runs a vendored, patched
+  # jar — see mods-vendored/PATCHES.md), so the client must pull STOCK Vinery here to keep parity.
+  # The removed mixin is ServerLevel-gated, so stock client-side is a no-op. Pinned to the server's
+  # version (ZywXpLC6). The now-false "Bone Meal won't get consumed" tooltip is stripped client-side
+  # by newhaven-core's WinemakerTooltipCleanup (a tooltip event), so no resource pack is needed.
+  lets-do-vinery=ZywXpLC6
+  sodium iris immediatelyfast entityculling jei=zHNxmOqp appleskin jade
+  # Xaero World Map 1.45.0 requires Open Parties and Claims 0.30.0+, while the
+  # server is pinned to OPAC 0.29.3. Keep the last compatible map release.
+  xaeros-minimap xaeros-world-map=55gtOc9Y
+  ambientsounds sound-physics-remastered cool-rain-reforged
+  not-enough-animations 3dskinlayers subtle-effects travelers-titles particle-rain
+  # client settings/keybind profile (Default Options) + its config-screen lib; pinned to
+  # the 21.1.235-compatible versions already shipped in the packs (latter overshoots 235).
+  default-options=1zt17WsC yacl=7TVdVtxF
+)
+
+# --- shaderpack: bundled, but ships OFF (config/iris.properties). GTX 1080 floor. ---
+SHADERPACKS=( sildurs-enhanced-default-shaders )
+
+echo "== clean previous mod set =="
+rm -f mods/*.pw.toml mods/*.jar shaderpacks/*.pw.toml
+$PACKWIZ refresh >/dev/null
+
+echo "== both-sided set from $COMPOSE (exact version pins) =="
+# Pull the MODRINTH_PROJECTS block (8-space block-scalar lines), split slug:token.
+awk '/MODRINTH_PROJECTS: \|/{f=1; next} f{ if($0 ~ /^        / || $0 ~ /^[[:space:]]*$/) print; else f=0 }' "$COMPOSE" \
+  | sed 's/#.*//' | grep -E '^        [a-z0-9]' \
+  | while read -r line; do
+      slug="${line%%:*}"; slug="$(echo "$slug" | tr -d '[:space:]')"
+      token="${line#*:}";  token="$(echo "$token" | tr -d '[:space:]')"
+      case " $EXCLUDE_SERVER_ONLY " in *" $slug "*) echo "  skip (server-only): $slug"; continue;; esac
+      if [[ "$token" =~ ^[A-Za-z0-9]{8}$ ]]; then
+        $PACKWIZ modrinth add --project-id "$slug" --version-id "$token" -y >/dev/null \
+          && echo "  pin  $slug @ $token" || echo "  FAIL $slug @ $token"
+      else
+        # token is a version NUMBER, not an ID -> resolve it to the exact version ID
+        # and pin (NOT latest — latest drifts the client off the server and breaks
+        # netcode-channel version handshakes, e.g. critters-and-companions).
+        vid=$(curl -s "https://api.modrinth.com/v2/project/$slug/version" \
+          | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((v['id'] for v in d if v['version_number']=='$token'),''))")
+        if [[ -n "$vid" ]]; then
+          $PACKWIZ modrinth add --project-id "$slug" --version-id "$vid" -y >/dev/null \
+            && echo "  pin  $slug @ $vid (from version '$token')" || echo "  FAIL $slug @ $vid"
+        else
+          echo "  FAIL $slug — version '$token' not found on Modrinth"
+        fi
+      fi
+    done
+
+echo "== client-only render/UI/atmosphere mods (latest, or pinned via slug=ID) =="
+for entry in "${CLIENT_ONLY[@]}"; do
+  if [[ "$entry" == *=* ]]; then
+    slug="${entry%%=*}"; vid="${entry#*=}"
+    $PACKWIZ modrinth add --project-id "$slug" --version-id "$vid" -y >/dev/null \
+      && echo "  pin  $slug @ $vid" || echo "  FAIL $slug @ $vid"
+  else
+    $PACKWIZ modrinth add "$entry" -y >/dev/null && echo "  add  $entry" || echo "  FAIL $entry"
+  fi
+done
+
+echo "== shaderpack (bundled, ships off) =="
+for slug in "${SHADERPACKS[@]}"; do
+  $PACKWIZ modrinth add "$slug" -y >/dev/null && echo "  add  $slug" || echo "  FAIL $slug"
+done
+
+echo "== raw-hosted jars (custom + vendored) =="
+for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do
+  if [[ -f "$jar" ]]; then cp "$jar" mods/ && echo "  copy $(basename "$jar")"
+  else
+    # FAIL CLOSED: these are both-sided server mods. Silently skipping one ships a
+    # client pack missing a mod the server requires (this dropped newhaven-trees once,
+    # because it has no gradle build so it was absent on the runner). Never publish
+    # a pack short a both-sided mod — a no-gradle jar must be committed/tracked.
+    echo "ERROR: required both-sided jar missing: $jar" >&2
+    echo "  If it has no gradle build (e.g. newhaven-trees), it must be committed to the repo." >&2
+    exit 1
+  fi
+done
+
+# --- guard: the client-side update-nag suppression must survive every regen ---
+# Some mods print "new version available" to the player (chat/toast/screen) from a
+# CLIENT-side check the server can't disable. We silence them per-mod:
+#   * apply-once (DefaultOptions extra/, never overwrites a player's config) for
+#     Plasmo Voice + both Xaero maps;
+#   * the packwiz-managed base file (packwiz wins the sync race) for DH + Iris.
+# These live under the pack's config/ (untouched by the mods-only clean above), so a
+# stray delete/reset would silently bring the nags back — fail closed if any go missing.
+echo "== verify update-nag suppression defaults present =="
+NAG_EXTRA=(
+  "config/defaultoptions/extra/config/plasmovoice/client/config.toml"
+  "config/defaultoptions/extra/config/xaero/minimap/client.cfg"
+  "config/defaultoptions/extra/config/xaero/world-map/client.cfg"
+)
+for f in "${NAG_EXTRA[@]}"; do
+  [[ -f "$f" ]] || { echo "ERROR: missing update-nag default: $PACK/$f" >&2; exit 1; }
+done
+grep -q 'disableUpdateMessage=true' config/iris.properties \
+  || { echo "ERROR: config/iris.properties missing disableUpdateMessage=true" >&2; exit 1; }
+grep -q 'enableAutoUpdater = false' config/DistantHorizons.toml \
+  || { echo "ERROR: config/DistantHorizons.toml missing enableAutoUpdater = false" >&2; exit 1; }
+
+echo "== client config seeds =="
+# PlasmoVoice: the client runs its OWN Modrinth update check (su.plo.voice.client.BaseVoiceClient),
+# gated solely by this client-side flag (default true) — the server config check_for_updates=false
+# does NOT reach it. Seed it false so the version-locked pack stops nagging every player, op or not.
+# Only this one key is seeded; PlasmoVoice fills the rest (audio/keybinds) with its defaults.
+mkdir -p config/plasmovoice
+cat > config/plasmovoice/client.toml <<'TOML'
+# Managed by scripts/gen-client-pack.sh — do not hand-edit; regenerate to change.
+check_for_updates = false
+TOML
+echo "  seed config/plasmovoice/client.toml (check_for_updates=false)"
+
+echo "== refresh index =="
+$PACKWIZ refresh
+echo "== done: $($PACKWIZ list | wc -l) metafile mods + $(ls mods/*.jar 2>/dev/null | wc -l) raw jars =="
