@@ -1,0 +1,197 @@
+# Spec — Discord word-of-mouth onboarding
+
+Date: 2026-08-17. Status: **LOCKED — ready to build.** Nothing built yet.
+
+## Goal
+
+Grow the server by referral, no public listing. A person joins the Discord, links
+their Minecraft account (which whitelists them and hands over install steps), and
+trusted members can mint a few invites of their own. The loop repeats. Every hop
+is capped and attributable.
+
+## Architecture
+
+A small Discord bot running as a **sidecar container** in the VPS
+`/opt/new-haven` compose, sharing the itzg console-in pipe.
+
+```
+Discord ──interactions──▶  bot (VPS sidecar)  ──write──▶  console-in pipe  ──▶  MC server
+   ▲                          │
+   └──── roles / invites ──────┘   SQLite (link + invite tables)   ──outbound──▶ Mojang API
+```
+
+- **Stack:** discord.js + TypeScript (repo TS-strict rule), `better-sqlite3`.
+- **The bot's two server capabilities:** (1) **write** to itzg's console-in pipe
+  (`CREATE_CONSOLE_IN_PIPE`, already used on beta) to run `whitelist add/remove`;
+  (2) **read** `/data/whitelist.json` via a read-only bind mount, to confirm
+  writes landed and to reconcile. No RCON, no open port, no shared secret, no
+  docker socket. Zero inbound network — Discord and Mojang are both outbound.
+- **Secrets:** bot token + any config in a git-ignored env file the human applies.
+- **Discord app config:** enable the `GUILD_MEMBERS` and `GUILD_INVITES` intents
+  (member joins + invite-use tracking). Message content is **not** needed.
+
+## Access gate = the whitelist
+
+The server's own whitelist is the hard gate — it's already enabled, so there is
+**zero server-side code to build**:
+
+- **Link → `whitelist add <name>`.** Unlinked people can't connect.
+- **Unlink → `whitelist remove <name>`.**
+
+This is also the cleanest experience for a brand-new player, because linking is
+step one inside Discord — they're whitelisted *before* they ever open the game, so
+connecting always succeeds with no dead-ends:
+
+> join Discord → click **Link** → type name → bot: "you're in, here's how to
+> install + connect" → they connect and it just works.
+
+(An open server with an in-game "locked-down limbo" for unlinked players was
+rejected: it needs a custom datapack/mod to jail + mute + silence join messages,
+puts a stranger on the box, and drops confused newcomers into a box with no
+explanation.)
+
+## Roles & channels
+
+| Role         | How you get it            | Grants                                    |
+|--------------|---------------------------|-------------------------------------------|
+| *(none)*     | fresh join                | sees only `#start` (+ rules). Invisible.  |
+| `Resident`   | auto, on successful link  | community channels + visibility           |
+| `Settler`    | **hand-granted** by you   | the ability to mint invites               |
+
+Unlinked members are walled off with Discord-native role-gated channels: no
+community access, not shown in member lists, and **no "X joined" announcement
+fires**. Granting `Resident` on link is what reveals them — and *that* is when the
+welcome announcement posts (naming their linked MC name). Join = silent; link =
+revealed + announced. A member who never links never appears to anyone.
+
+## Interactions
+
+Onboarding is a **guided prompt**, not a slash command to discover.
+
+- **Link (button + modal).** On join, the bot posts a prompt in `#start` — an
+  embed with a **"Link my Minecraft account"** button. Clicking opens a modal with
+  one field (Minecraft name). On submit the bot:
+  1. resolves name → UUID via Mojang (rejects "no such player" back in the modal),
+  2. stores/updates the durable `link(discord_id ↔ uuid, name)`,
+  3. writes `whitelist add <name>` to the pipe,
+  4. grants the `Resident` role (reveals + announces),
+  5. DMs the install steps.
+- **Fixing a typo / changing account:** click the same Link button again.
+  Re-submitting writes `whitelist remove <old>` then `whitelist add <new>` and
+  updates the stored link. One button does first-link and re-link — idempotent.
+- **`/status`** — shows the member their current linked name (and later: role,
+  invites remaining).
+- **`/invite`** (see referral loop) — gated to `Settler`.
+- **`/admin link <member> <name>`** — admin-only (Discord Manage Server
+  permission). Links *another* member: same pipeline as the button (Mojang
+  resolve → store link → whitelist if not already → grant `Resident`), but run by
+  you on their behalf. Covers two needs:
+  - **backfilling the ~6 players whitelisted before the bot existed** — one
+    command each, and the DB catches up to reality;
+  - any future hand-managed case (the DB stays authoritative instead of drifting
+    when you whitelist someone manually).
+- **`/admin unlink <member>`** — admin-only inverse: removes the link, writes
+  `whitelist remove`, revokes `Resident`.
+
+### Write confirmation (pipe is fire-and-forget)
+
+After writing `whitelist add/remove` to the pipe, the bot **polls
+`/data/whitelist.json` (read-only mount) until the UUID appears/disappears**
+(timeout ~10 s). The reply reflects truth, not hope:
+
+- confirmed → "✅ you're whitelisted" + install steps;
+- timeout (server down/restarting) → "⏳ linked — server's restarting, whitelist
+  lands when it's back"; the bot retries the pipe write until confirmed.
+
+### Reconciliation
+
+On startup (and via `/admin audit`), the bot diffs `whitelist.json` against its
+`link` table and reports to the admin channel: whitelisted-but-unlinked entries
+(candidates for `/admin link`) and linked-but-not-whitelisted ones (retry the
+add). The DB and the server's file can't silently drift.
+
+The **link is the durable identity** future features hang off (playtime roles,
+in-game perks, referral tree, chat bridge). Bound on **UUID** so a Minecraft
+name-change never breaks it.
+
+## Install steps (the DM / `#start` content)
+
+Sourced from a repo file so the bot and docs can't drift:
+
+- Install Prism Launcher.
+- Add instance → import from URL → `https://pack.mzalea.com/pack.toml` (note the
+  space-in-folder bootstrap gotcha).
+- Set account, launch, connect to `mc.mzalea.com:25565`.
+
+## Referral loop
+
+- You **hand-grant** the `Settler` role to members you trust. Only `Settler`s can
+  invite. (Optional cosmetic: Discord's built-in "member for X days" auto-role for
+  a baseline — inviting still requires the manual `Settler` grant.)
+- **`/invite`** mints a **single-use, non-expiring** Discord invite
+  (`max_uses=1, max_age=0`) and DMs it. **Cap: 3 per member.** The bot counts
+  `invite` rows per inviter and refuses past the cap.
+- On `guild_member_add`, the bot diffs the guild's invite-use counts (standard
+  Discord technique) to learn which code was used and records `invite.used_by` —
+  yielding a full referral tree (who brought whom).
+- New member lands in `#start` → the link prompt. Loop closes.
+
+## Security & anti-abuse
+
+- **Ownership is verified free by online-mode.** `ONLINE_MODE: true`, so only the
+  real owner of a Mojang account can log in as it — whitelisting a wrong/foreign
+  name is harmless, the imposter still can't join. No codes or in-game step in v1.
+- **One link per Discord account** — re-linking *updates* the single link, never
+  adds a second → nobody whitelists armies of alts.
+- **Rate-limit** re-links per user (e.g. 5/hour).
+- Entry is invite-gated; invites are single-use + capped at 3.
+- Bot is outbound-only: no inbound port, no RCON, no shared secret, no docker
+  socket. Its sole server power is the whitelist add/remove it writes to the pipe.
+
+*Deferred hardening:* if the Discord↔account binding itself ever needs to be
+airtight (not just the whitelist), add a one-time code typed in-game and confirmed
+from the server log. Not needed for v1.
+
+## Data model (one SQLite file)
+
+```
+link(discord_id PK, uuid, name, linked_at)
+invite(code PK, inviter_discord_id, created_at, used_by, used_at)
+```
+
+## Config values (starting points, all tunable)
+
+| Setting                 | Value          |
+|-------------------------|----------------|
+| Invites per `Settler`   | 3              |
+| Re-link rate limit      | 5 / hour       |
+| `Settler` promotion     | manual, by you |
+| Baseline auto-role      | off (optional) |
+
+## Build order
+
+- **P0 — spine + gate.** Discord role-gated channels (fresh join sees only
+  `#start`, no announce) · sidecar container + console-pipe write +
+  whitelist.json confirm-poll · link button/modal → Mojang resolve →
+  `whitelist add` → grant `Resident` → DM steps · re-link typo fix · `/status` ·
+  `/admin link|unlink` + backfill of the pre-bot whitelisted players ·
+  startup reconcile audit.
+- **P1 — onboarding polish.** `/howto` / install steps sourced from a repo file ·
+  welcome announcement on link.
+- **P2 — referral loop.** `/invite` single-use + 3/cap + `Settler` gate + join
+  attribution.
+- **Later (optional).** Playtime-based auto-promote (read `world/stats/<uuid>.json`,
+  still no RCON) · referral-tree view · leaderboard.
+
+## Decided
+
+- Host: compose sidecar in `/opt/new-haven` (shares the console-in pipe).
+- Interaction: guided welcome prompt on join (button → modal) for members; slash
+  commands are `/status`, `/invite` (Settler), `/admin link|unlink|audit` (you).
+- Gate: server whitelist (link = add, unlink = remove).
+- Verification: online-mode; no in-game code in v1.
+- Roles: `Resident` (auto on link), `Settler` (hand-granted, unlocks invites).
+
+## Still open (needs captain green-light before building)
+
+- Adding the sidecar service to the captain-managed prod compose.
