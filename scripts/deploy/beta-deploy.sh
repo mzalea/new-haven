@@ -28,6 +28,17 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT_DEFAULT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 NH_BETA_ROOT="${NH_BETA_ROOT:-$REPO_ROOT_DEFAULT}"
 
+# Safety net: never operate on a CI runner's ephemeral checkout. `up -d` from
+# there recreates beta on a throwaway world (and the tree is wiped between runs).
+# The caller (CI) must point NH_BETA_ROOT at the permanent beta home.
+case "$NH_BETA_ROOT" in
+  */actions-runner/_work/*)
+    echo "[FATAL] NH_BETA_ROOT resolves to an ephemeral runner checkout ($NH_BETA_ROOT)." >&2
+    echo "        Set NH_BETA_ROOT to the permanent beta home (e.g. /home/michael/projects/new-haven)." >&2
+    exit 1
+    ;;
+esac
+
 export NH_COMPOSE_FILE="$NH_BETA_ROOT/server/beta/compose.yml"
 export NH_SERVICE="minecraft"     # compose service name for the mc container
 export NH_CONTAINER="new-haven-beta"

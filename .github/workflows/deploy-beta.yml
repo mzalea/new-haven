@@ -56,9 +56,13 @@ jobs:
           NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }} # REQUIRED: the permanent beta home
         run: |
           set -euo pipefail
-          if [ -n "${NH_BETA_ROOT}" ]; then
-            export NH_BETA_ROOT
-          else
-            unset NH_BETA_ROOT
+          # FAIL CLOSED: an empty NH_BETA_ROOT would make beta-deploy.sh operate on
+          # this ephemeral runner checkout and recreate beta on a throwaway world
+          # (this actually happened once — the variable didn't persist through a
+          # GitHub outage). Refuse to deploy rather than clobber beta.
+          if [ -z "${NH_BETA_ROOT}" ]; then
+            echo "::error::NH_BETA_ROOT Actions variable is empty/unset. Refusing to deploy — set the repo variable NH_BETA_ROOT=/home/michael/projects/new-haven (Settings → Secrets and variables → Actions → Variables)."
+            exit 1
           fi
+          export NH_BETA_ROOT
           bash scripts/deploy/beta-deploy.sh
