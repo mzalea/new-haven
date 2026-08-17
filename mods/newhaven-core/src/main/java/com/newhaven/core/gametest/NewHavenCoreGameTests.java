@@ -3,6 +3,7 @@ package com.newhaven.core.gametest;
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
 import com.newhaven.core.NewHavenCoreMod;
+import com.newhaven.core.WildlifeRepopulation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -10,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -87,6 +89,28 @@ public class NewHavenCoreGameTests {
                 NaturalDeathEvents.shouldSuppressDrops(
                         helper.makeMockPlayer(GameType.SURVIVAL), sources.inWall()),
                 "player victims are exempt — inventory drops must never be suppressed");
+        helper.succeed();
+    }
+
+    /**
+     * Repopulation density cap only counts LAND animals (CREATURE): a cow counts, a cod (WATER_CREATURE)
+     * does not. This is the add-only safety — the cap that stops a chunk being piled onto must ignore the
+     * self-populating water/ambient life the system deliberately leaves alone.
+     */
+    @GameTest(template = "arena")
+    public void densityCapCountsLandAnimalsOnly(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+
+        // Delta-based (robust to anything else already in the chunk): a cod adds nothing, a cow adds one.
+        int base = WildlifeRepopulation.countLandCreatures(level, chunk);
+        helper.spawn(EntityType.COD, here); // WATER_CREATURE — self-populating, must be ignored
+        helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), base,
+                "a cod (WATER_CREATURE) must not count toward the land-animal density cap");
+        helper.spawn(EntityType.COW, new BlockPos(5, 2, 3)); // CREATURE
+        helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), base + 1,
+                "a cow (CREATURE) must count exactly once");
         helper.succeed();
     }
 }

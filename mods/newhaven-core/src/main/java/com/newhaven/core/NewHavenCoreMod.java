@@ -30,5 +30,6 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(ThrasherBoatEvents.class);
         NeoForge.EVENT_BUS.register(NaturalDeathEvents.class);
         NeoForge.EVENT_BUS.register(TreeLogMigration.class);
+        NeoForge.EVENT_BUS.register(WildlifeRepopulation.class);
     }
 }
