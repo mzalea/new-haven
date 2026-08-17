@@ -1,0 +1,165 @@
+# New Haven CI.
+#
+# Validates custom mods and datapacks on a self-hosted build runner.
+#
+# FAST-BY-DEFAULT design:
+#   - Triggers on pull_request + push to main only (no double-run on every branch push).
+#   - A `changes` job path-filters the diff, so a PR only builds/tests what it touched:
+#     a datapack-only PR runs just `datapack verify`; a one-mod PR runs just that mod.
+#     Touching CI itself or scripts/ci forces the full set (the `shared` filter).
+#   - build + gametest are ONE job per mod (was two), so no duplicate checkout/JDK setup.
+#
+# NOTE on branch protection: because unrelated jobs are SKIPPED (not run), if `main`
+# protection ever requires specific checks, mark them "do not require if skipped" or
+# require only the `changes` + `ci-complete` gate below.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Cancel superseded runs on the same ref to save runner time.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # --- Detect what changed so we only run the relevant jobs -------------------
+  changes:
+    name: detect changes
+    runs-on: [self-hosted, build]
+    outputs:
+      mods: ${{ steps.set.outputs.mods }}
+      datapacks: ${{ steps.set.outputs.datapacks }}
+      trees: ${{ steps.set.outputs.trees }}
+      shared: ${{ steps.set.outputs.shared }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # need history to diff against the base
+
+      - id: set
+        name: Compute changed paths -> changed-mods matrix (shared change => all)
+        run: |
+          set -uo pipefail
+          changed=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags origin "${{ github.base_ref }}" 2>/dev/null || true
+            changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" 2>/dev/null || true)"
+          else
+            before="${{ github.event.before }}"
+            if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ]; then
+              changed="$(git diff --name-only "$before" "${{ github.sha }}" 2>/dev/null || true)"
+            else
+              changed="$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)"
+            fi
+          fi
+
+          shared=false; datapacks=false; trees=false
+          # Fail-safe: if we could not determine the diff, run the FULL suite (never skip silently).
+          if [ -z "$changed" ]; then
+            echo "could not determine changed files -> running full CI (fail-safe)"
+            shared=true
+          fi
+          echo "changed files:"; printf '%s\n' "$changed"
+          match() { printf '%s\n' "$changed" | grep -qE "$1"; }
+
+          match '^(\.github/workflows/ci\.yml$|scripts/ci/)' && shared=true
+          match '^pack/datapacks/' && datapacks=true
+          match '^mods/newhaven-trees/' && trees=true
+
+          mods=()
+          if [ "$shared" = true ]; then
+            mods=(newhaven-core tempo gooddog hearthfolk newhaven-backpack newhaven-villagers)
+          else
+            for m in newhaven-core tempo gooddog hearthfolk newhaven-backpack newhaven-villagers; do
+              match "^mods/$m/" && mods+=("$m")
+            done
+          fi
+          if [ ${#mods[@]} -eq 0 ]; then jm='[]'; else printf -v j '"%s",' "${mods[@]}"; jm="[${j%,}]"; fi
+
+          {
+            echo "mods=$jm"
+            echo "datapacks=$datapacks"
+            echo "trees=$trees"
+            echo "shared=$shared"
+          } >> "$GITHUB_OUTPUT"
+          echo "-> mods=$jm datapacks=$datapacks trees=$trees shared=$shared"
+
+  # --- Build + GameTest each changed mod in one job ---------------------------
+  # gooddog defines no @GameTest, so it builds only. newhaven-trees has no gradle
+  # build (prebuilt jar gated by verify.py in datapack-verify), so it's not here.
+  check-mods:
+    name: check ${{ matrix.mod }}
+    needs: changes
+    if: needs.changes.outputs.mods != '[]'
+    runs-on: [self-hosted, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        mod: ${{ fromJSON(needs.changes.outputs.mods) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21" # NeoForge 1.21.1 targets Java 21
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ matrix.mod }}-${{ hashFiles(format('mods/{0}/**/*.gradle', matrix.mod), format('mods/{0}/gradle.properties', matrix.mod), format('mods/{0}/gradle/wrapper/gradle-wrapper.properties', matrix.mod)) }}
+          restore-keys: |
+            gradle-${{ matrix.mod }}-
+            gradle-
+
+      - name: Build jar (+ GameTests for mods that define them)
+        working-directory: mods/${{ matrix.mod }}
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon build
+          case "${{ matrix.mod }}" in
+            newhaven-core|tempo|hearthfolk|newhaven-villagers)
+              ./gradlew --no-daemon runGameTestServer ;;
+            *)
+              echo "no GameTests for ${{ matrix.mod }} — build only" ;;
+          esac
+
+  # --- Datapack validation (only when datapacks / trees / CI change) ----------
+  datapack-verify:
+    name: datapack verify
+    needs: changes
+    if: needs.changes.outputs.datapacks == 'true' || needs.changes.outputs.trees == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: [self-hosted, build]
+    steps:
+      - uses: actions/checkout@v4
+
+      # The validation script is stdlib-only, so the system python3 is enough.
+      - name: newhaven-trees structural gate
+        working-directory: mods/newhaven-trees
+        run: python3 verify.py
+
+      - name: Validate datapack JSON + pack.mcmeta
+        run: python3 scripts/ci/validate-datapacks.py
+
+  # --- Single success gate (stable required-check target) ---------------------
+  # Green when every job that actually ran passed (skipped jobs don't fail it).
+  ci-complete:
+    name: ci complete
+    needs: [changes, check-mods, datapack-verify]
+    if: always()
+    runs-on: [self-hosted, build]
+    steps:
+      - name: Fail if any needed job failed
+        run: |
+          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "true" ]; then
+            echo "a CI job failed or was cancelled"; exit 1
+          fi
+          echo "all CI jobs that ran passed"
