@@ -84,6 +84,9 @@ CLIENT_ONLY=(
   xaeros-minimap xaeros-world-map
   ambientsounds sound-physics-remastered cool-rain-reforged
   not-enough-animations 3dskinlayers subtle-effects travelers-titles particle-rain
+  # client settings/keybind profile (Default Options) + its config-screen lib; pinned to
+  # the 21.1.235-compatible versions already shipped in the packs (latter overshoots 235).
+  default-options=1zt17WsC yacl=7TVdVtxF
 )
 
 # --- shaderpack: bundled, but ships OFF (config/iris.properties). GTX 1080 floor. ---
