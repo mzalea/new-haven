@@ -36,6 +36,14 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_RANGE;
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_SPEED;
 
+    // wildlife repopulation
+    public static final ModConfigSpec.BooleanValue REPOP_ENABLED;
+    public static final ModConfigSpec.IntValue REPOP_VERSION;
+    public static final ModConfigSpec.DoubleValue REPOP_SPAWN_CHANCE;
+    public static final ModConfigSpec.IntValue REPOP_TARGET_PER_CHUNK;
+    public static final ModConfigSpec.IntValue REPOP_REWILD_DAYS;
+
+    // chunky auto-pause
     public static final ModConfigSpec.BooleanValue CHUNKY_AUTOPAUSE_ENABLED;
     public static final ModConfigSpec.IntValue CHUNKY_AUTOPAUSE_RESUME_DELAY;
 
@@ -122,6 +130,39 @@ public final class NewHavenCoreConfig {
         THRASHER_BOAT_HUNT_SPEED = b
                 .comment("Swim-speed multiplier while charging a boat.")
                 .defineInRange("charge_speed", 1.3, 0.1, 5.0);
+        b.pop();
+
+        b.comment("Wildlife repopulation: the world was pre-generated (Chunky), which skips the one-time",
+                "worldgen animal spawn — so land animals (the CREATURE category: sheep, cow, deer, bears)",
+                "are nearly absent, while bugs and water life self-populate. On a chunk's first player visit",
+                "this clears its WILD land animals and replays the biome's worldgen creature spawn once, so",
+                "each visited chunk ends with one authentic population (tamed/named/owned animals are spared;",
+                "a biome with an empty creature list gets nothing). Bugs / fish / otters are left alone.",
+                "Bumping 'ruleset_version' re-seeds every chunk on its next load.");
+        b.push("repopulation");
+        REPOP_ENABLED = b
+                .comment("Master switch for chunk-load wildlife repopulation.")
+                .define("enabled", true);
+        REPOP_VERSION = b
+                .comment("Repopulation ruleset version. A chunk seeds when its stored version is lower than",
+                        "this, then stamps it. 0 = inert (nothing ever seeds). Bump to re-seed the whole world.")
+                .defineInRange("ruleset_version", 1, 0, 1_000_000);
+        REPOP_SPAWN_CHANCE = b
+                .comment("Per-chunk chance the seeding pass fires at all. 1.0 = every visited chunk gets one",
+                        "faithful worldgen roll (natural density); lower = sparser. Ships player-ready at 0.35;",
+                        "tune live without a restart via '/repopcal chance <0..1>' (session value), then bake the",
+                        "chosen number here. NOTE the biome's own creature-probability adds further sparsity, so",
+                        "0.35 is roughly a third of natural density — 1.0 is the faithful clean-and-replace value.")
+                .defineInRange("spawn_chance", 0.35, 0.0, 1.0);
+        REPOP_TARGET_PER_CHUNK = b
+                .comment("Skip a chunk that already holds this many OWNED land animals (tamed/named/leashed —",
+                        "so a player's herd or farm is never disturbed). Vanilla creature cap is 10 per chunk.")
+                .defineInRange("target_creatures_per_chunk", 4, 1, 10);
+        REPOP_REWILD_DAYS = b
+                .comment("RESERVED — re-wild-on-abandonment is deferred to a future version; this value has no",
+                        "effect yet. (When enabled: in-game days a chunk must have been unloaded before a return",
+                        "tops it up, so only long-abandoned frontier refreshes.)")
+                .defineInRange("rewild_after_days", 6, 1, 1000);
         b.pop();
 
         b.comment("Chunky Auto-Pause: pregeneration runs ONLY while the server is empty. It pauses the",

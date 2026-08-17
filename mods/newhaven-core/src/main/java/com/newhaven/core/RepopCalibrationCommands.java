@@ -1,0 +1,529 @@
+package com.newhaven.core;
+
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.Saddleable;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * Op-only calibration / inspection commands for wildlife repopulation — the measured window into
+ * "how alive does this biome feel". Acts at the caller's position (players in-world, or the console
+ * via {@code execute positioned X Y Z run repopcal ...}), with knobs as arguments so a calibration
+ * sweep never touches config or restarts the server.
+ *
+ * <pre>
+ *   /repopcal biome                       biome here + its runtime CREATURE spawn list
+ *   /repopcal sim &lt;chunks&gt; [chance]       Monte-Carlo the seed math for this biome (no world change)
+ *   /repopcal clearwild &lt;radius&gt;          kill WILD land animals in radius (protected animals spared)
+ *   /repopcal seed &lt;radius&gt; [chance]      run the real seed pass over loaded chunks, then census
+ *   /repopcal report &lt;radius&gt;             census by mob category + species (also a prod health check)
+ *   /repopcal chance [value]              show, or LIVE-set, spawn_chance — no restart needed
+ *   /repopcal version [n]                 show, or LIVE-set, ruleset_version — bumping re-seeds the world
+ *   /repopcal reset &lt;radius&gt;              re-arm first-visits in radius + reseed now (calibration redo)
+ *   /repopcal dumpall                     write EVERY biome's CREATURE spawn table to the log file
+ * </pre>
+ *
+ * <p>Every command's output is also appended (plain-text, colors stripped) to {@code repopcal.log} in
+ * the server directory, so a calibration session leaves a readable transcript. {@code chance} and
+ * {@code version} write the live {@link NewHavenCoreConfig} values so a density sweep needs no restart.
+ *
+ * <p>{@code clearwild} exists so a naturally-generated world (beta) can mimic prod's Chunky-empty
+ * chunks; it spares anything persistent, named, tamed, leashed, saddled, or carrying a passenger.
+ */
+@EventBusSubscriber(modid = NewHavenCoreMod.MOD_ID)
+public final class RepopCalibrationCommands {
+
+    /** The self-populating categories reported alongside CREATURE for density work. */
+    private static final MobCategory[] REPORT_CATEGORIES = {
+            MobCategory.CREATURE, MobCategory.AMBIENT, MobCategory.WATER_CREATURE, MobCategory.WATER_AMBIENT};
+
+    // Legacy §-code palette. colorize() parses these into real Components (so colors render on any
+    // client), and stripColors() removes them for the plain-text repopcal.log transcript.
+    private static final String H = "§"    + "6"; // header / title  (gold)
+    private static final String N = "§"    + "f"; // number / value  (white)
+    private static final String L = "§"    + "7"; // label           (gray)
+    private static final String GOOD = "§" + "a"; // high / good     (green)
+    private static final String WARN = "§" + "e"; // mid             (yellow)
+    private static final String BAD = "§"  + "c"; // low / empty     (red)
+    private static final String ACC = "§"  + "b"; // entity / accent (aqua)
+    private static final DateTimeFormatter LOG_TS = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private RepopCalibrationCommands() {}
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("repopcal")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("biome")
+                        .executes(RepopCalibrationCommands::biome))
+                .then(Commands.literal("sim")
+                        .then(Commands.argument("chunks", IntegerArgumentType.integer(1, 1_000_000))
+                                .executes(ctx -> sim(ctx, NewHavenCoreConfig.REPOP_SPAWN_CHANCE.get()))
+                                .then(Commands.argument("chance", DoubleArgumentType.doubleArg(0.0, 1.0))
+                                        .executes(ctx -> sim(ctx, DoubleArgumentType.getDouble(ctx, "chance"))))))
+                .then(Commands.literal("clearwild")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
+                                .executes(RepopCalibrationCommands::clearWildCommand)))
+                .then(Commands.literal("seed")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
+                                .executes(ctx -> seed(ctx, NewHavenCoreConfig.REPOP_SPAWN_CHANCE.get()))
+                                .then(Commands.argument("chance", DoubleArgumentType.doubleArg(0.0, 1.0))
+                                        .executes(ctx -> seed(ctx, DoubleArgumentType.getDouble(ctx, "chance"))))))
+                .then(Commands.literal("report")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
+                                .executes(RepopCalibrationCommands::report)))
+                .then(Commands.literal("chance")
+                        .executes(ctx -> showChance(ctx))
+                        .then(Commands.argument("value", DoubleArgumentType.doubleArg(0.0, 1.0))
+                                .executes(RepopCalibrationCommands::setChance)))
+                .then(Commands.literal("version")
+                        .executes(ctx -> showVersion(ctx))
+                        .then(Commands.argument("n", IntegerArgumentType.integer(0, 1_000_000))
+                                .executes(RepopCalibrationCommands::setVersion)))
+                .then(Commands.literal("reset")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
+                                .executes(RepopCalibrationCommands::reset)))
+                .then(Commands.literal("dumpall")
+                        .executes(RepopCalibrationCommands::dumpAll)));
+    }
+
+    // ------------------------------------------------------------------ live knobs
+
+    private static int showChance(CommandContext<CommandSourceStack> ctx) {
+        reply(ctx.getSource(), H + "spawn_chance " + N + fmt2(NewHavenCoreConfig.REPOP_SPAWN_CHANCE.get())
+                + L + " (set live: /repopcal chance <0..1>)");
+        return 1;
+    }
+
+    private static int setChance(CommandContext<CommandSourceStack> ctx) {
+        double value = DoubleArgumentType.getDouble(ctx, "value");
+        double old = NewHavenCoreConfig.REPOP_SPAWN_CHANCE.get();
+        NewHavenCoreConfig.REPOP_SPAWN_CHANCE.set(value); // live, in-memory; no restart
+        reply(ctx.getSource(), GOOD + "spawn_chance " + N + fmt2(old) + GOOD + " → " + N + fmt2(value)
+                + L + " (live now; walk fresh terrain or /repopcal reset to re-seed explored chunks)");
+        return 1;
+    }
+
+    private static int showVersion(CommandContext<CommandSourceStack> ctx) {
+        reply(ctx.getSource(), H + "ruleset_version " + N + NewHavenCoreConfig.REPOP_VERSION.get()
+                + L + " (bump to re-seed the whole world on next chunk load)");
+        return 1;
+    }
+
+    private static int setVersion(CommandContext<CommandSourceStack> ctx) {
+        int n = IntegerArgumentType.getInteger(ctx, "n");
+        int old = NewHavenCoreConfig.REPOP_VERSION.get();
+        NewHavenCoreConfig.REPOP_VERSION.set(n); // live
+        reply(ctx.getSource(), GOOD + "ruleset_version " + N + old + GOOD + " → " + N + n
+                + L + " (every chunk with a lower stamp re-seeds on its next load = global reset)");
+        return 1;
+    }
+
+    // ------------------------------------------------------------------ reset (local re-arm + reseed)
+
+    private static int reset(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+        double chance = NewHavenCoreConfig.REPOP_SPAWN_CHANCE.get();
+
+        int loaded = 0;
+        int fired = 0;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                ChunkPos cpos = new ChunkPos(center.x + dx, center.z + dz);
+                if (!level.hasChunk(cpos.x, cpos.z)) {
+                    continue;
+                }
+                loaded++;
+                // Re-arm the first-visit stamp (0 < any live ruleset_version) so this chunk counts as
+                // unvisited again for the natural pass too, then reseed it now at the current chance.
+                level.getChunk(cpos.x, cpos.z).setData(NewHavenCoreAttachments.CHUNK_REPOP_VERSION, 0);
+                if (WildlifeRepopulation.repopulate(level, cpos, chance)) {
+                    fired++;
+                }
+            }
+        }
+        int side = 2 * radius + 1;
+        String header = ACC + "reset " + L + "r=" + N + radius + L + " chance=" + N + fmt2(chance)
+                + L + ": re-armed " + N + loaded + L + " chunks, reseeded " + N + fired
+                + L + " (" + side + "x" + side + " area)";
+        level.getServer().execute(() -> reply(source, header + "\n" + census(level, center, radius)));
+        return fired;
+    }
+
+    // ------------------------------------------------------------------ biome
+
+    private static int biome(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        BlockPos surface = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE,
+                BlockPos.containing(source.getPosition()));
+        Holder<Biome> biome = level.getBiome(surface);
+        MobSpawnSettings settings = biome.value().getMobSettings();
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(H).append("biome ").append(N).append(biomeId(biome))
+                .append(L).append(" @ ").append(N).append(surface.getX()).append(',').append(surface.getZ())
+                .append(L).append("  creature_probability=").append(N).append(fmt2(settings.getCreatureProbability()));
+        List<MobSpawnSettings.SpawnerData> spawners = settings.getMobs(MobCategory.CREATURE).unwrap();
+        if (spawners.isEmpty()) {
+            sb.append("\n  ").append(BAD).append("CREATURE spawn list EMPTY ")
+                    .append(L).append("(nothing seeds here — repop replays worldgen only)");
+        } else {
+            sb.append("\n").append(L).append("CREATURE spawn list:");
+            for (MobSpawnSettings.SpawnerData data : spawners) {
+                int w = data.getWeight().asInt();
+                sb.append("\n  ").append(ACC).append(EntityType.getKey(data.type))
+                        .append(L).append(" w=").append(wColor(w)).append(w)
+                        .append(L).append(" pack ").append(N).append(data.minCount).append('-').append(data.maxCount);
+            }
+        }
+        reply(source, sb.toString());
+        return 1;
+    }
+
+    // ------------------------------------------------------------------ sim
+
+    /**
+     * Replays the selection math of {@code NaturalSpawner.spawnMobsForChunkGeneration} (the
+     * geometric creature-probability loop over the weighted list) under our cozy-sparse chance
+     * gate, with no placement checks and no world mutation. An upper bound on real seeding —
+     * placement rejects some spots — but exact for composition and the occupancy split.
+     */
+    private static int sim(CommandContext<CommandSourceStack> ctx, double chance) {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        int chunks = IntegerArgumentType.getInteger(ctx, "chunks");
+        Holder<Biome> biome = level.getBiome(level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE,
+                BlockPos.containing(source.getPosition())));
+        MobSpawnSettings settings = biome.value().getMobSettings();
+        var weighted = settings.getMobs(MobCategory.CREATURE);
+        float probability = settings.getCreatureProbability();
+        RandomSource random = level.getRandom();
+
+        Map<String, Integer> species = new TreeMap<>();
+        int occupied = 0;
+        long total = 0;
+        for (int c = 0; c < chunks; c++) {
+            if (random.nextDouble() >= chance) {
+                continue;
+            }
+            int inChunk = 0;
+            while (random.nextFloat() < probability) {
+                var picked = weighted.getRandom(random);
+                if (picked.isEmpty()) {
+                    break;
+                }
+                MobSpawnSettings.SpawnerData data = picked.get();
+                int pack = data.minCount + random.nextInt(1 + data.maxCount - data.minCount);
+                inChunk += pack;
+                species.merge(EntityType.getKey(data.type).toString(), pack, Integer::sum);
+            }
+            if (inChunk > 0) {
+                occupied++;
+            }
+            total += inChunk;
+        }
+
+        long grandTotal = Math.max(1, total);
+        StringBuilder sb = new StringBuilder();
+        sb.append(H).append("sim ").append(N).append(biomeId(biome))
+                .append(L).append(" chance=").append(N).append(fmt2(chance))
+                .append(L).append(" over ").append(N).append(chunks).append(L).append(" chunks (upper bound)");
+        sb.append(String.format("%n  " + L + "occupied " + N + "%d/%d " + L + "(" + N + "%.0f%%" + L
+                        + ")  avg " + N + "%.2f" + L + "/chunk  avg " + N + "%.2f" + L + "/occupied",
+                occupied, chunks, 100.0 * occupied / chunks, (double) total / chunks,
+                occupied == 0 ? 0.0 : (double) total / occupied));
+        species.forEach((id, n) -> sb.append(String.format(
+                "%n  " + ACC + "%s " + N + "%d " + L + "(%.0f%%)", id, n, 100.0 * n / grandTotal)));
+        reply(source, sb.toString());
+        return 1;
+    }
+
+    // ------------------------------------------------------------------ clearwild
+
+    private static int clearWildCommand(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+        int removed = clearWild(level, center, radius);
+        reply(source, WARN + "clearwild " + L + "r=" + N + radius + L + ": removed " + BAD + removed
+                + L + " wild land animals (persistent/named/tamed/leashed/saddled/ridden spared)");
+        return removed;
+    }
+
+    /** Discard wild CREATUREs in the chunk radius; anything a player plausibly owns is spared. */
+    public static int clearWild(ServerLevel level, ChunkPos center, int radius) {
+        List<Mob> wild = level.getEntitiesOfClass(Mob.class, chunkRadiusBox(level, center, radius),
+                m -> m.getType().getCategory() == MobCategory.CREATURE && isWild(m));
+        wild.forEach(Entity::discard);
+        return wild.size();
+    }
+
+    /** True only for an animal no player has touched — the ones a prod-mimic reset may delete. */
+    public static boolean isWild(Mob mob) {
+        if (mob.isPersistenceRequired() || mob.hasCustomName() || mob.isLeashed() || mob.isVehicle()) {
+            return false;
+        }
+        if (mob instanceof TamableAnimal tamable && tamable.isTame()) {
+            return false;
+        }
+        if (mob instanceof AbstractHorse horse && horse.isTamed()) {
+            return false;
+        }
+        return !(mob instanceof Saddleable saddleable) || !saddleable.isSaddled();
+    }
+
+    // ------------------------------------------------------------------ seed
+
+    private static int seed(CommandContext<CommandSourceStack> ctx, double chance) {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+
+        int loaded = 0;
+        int fired = 0;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                ChunkPos cpos = new ChunkPos(center.x + dx, center.z + dz);
+                if (!level.hasChunk(cpos.x, cpos.z)) {
+                    continue;
+                }
+                loaded++;
+                if (WildlifeRepopulation.repopulate(level, cpos, chance)) {
+                    fired++;
+                }
+            }
+        }
+
+        int side = 2 * radius + 1;
+        String header = H + "seed " + L + "r=" + N + radius + L + " chance=" + N + fmt2(chance)
+                + L + ": fired on " + N + fired + L + " of " + N + loaded + L + " loaded chunks ("
+                + side + "x" + side + " area)";
+        // Spawned entities are queued by addFreshEntity — census only sees them next tick.
+        level.getServer().execute(() ->
+                reply(source, header + "\n" + census(level, center, radius)));
+        return fired;
+    }
+
+    // ------------------------------------------------------------------ report
+
+    private static int report(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+        reply(source, H + "report " + L + "r=" + N + radius + "\n" + census(level, center, radius));
+        return 1;
+    }
+
+    /** Per-category density + species table over the loaded chunks of the radius. */
+    private static String census(ServerLevel level, ChunkPos center, int radius) {
+        List<ChunkPos> loadedChunks = new ArrayList<>();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                ChunkPos cpos = new ChunkPos(center.x + dx, center.z + dz);
+                if (level.hasChunk(cpos.x, cpos.z)) {
+                    loadedChunks.add(cpos);
+                }
+            }
+        }
+        int emptyOfCreatures = 0;
+        for (ChunkPos cpos : loadedChunks) {
+            if (WildlifeRepopulation.countLandCreatures(level, cpos) == 0) {
+                emptyOfCreatures++;
+            }
+        }
+
+        List<Mob> mobs = level.getEntitiesOfClass(Mob.class, chunkRadiusBox(level, center, radius));
+        StringBuilder sb = new StringBuilder();
+        int total = 2 * radius + 1;
+        sb.append("  ").append(L).append("chunks ").append(N).append(loadedChunks.size())
+                .append(L).append('/').append(N).append(total * total).append(L).append(" loaded");
+        for (MobCategory category : REPORT_CATEGORIES) {
+            Map<String, Integer> species = new TreeMap<>();
+            int count = 0;
+            for (Mob mob : mobs) {
+                if (mob.getType().getCategory() == category) {
+                    count++;
+                    species.merge(EntityType.getKey(mob.getType()).toString(), 1, Integer::sum);
+                }
+            }
+            String catColor = category == MobCategory.CREATURE ? H : L;
+            sb.append(String.format("%n  " + catColor + "%s " + N + "%d " + L + "(" + N + "%.2f" + L + "/chunk",
+                    category.getName(), count,
+                    loadedChunks.isEmpty() ? 0.0 : (double) count / loadedChunks.size()));
+            if (category == MobCategory.CREATURE && !loadedChunks.isEmpty()) {
+                double emptyPct = 100.0 * emptyOfCreatures / loadedChunks.size();
+                sb.append(L).append(", ").append(emptyPct >= 50 ? BAD : WARN)
+                        .append(String.format("%.0f%%", emptyPct)).append(L).append(" empty");
+            }
+            sb.append(L).append(')');
+            if (!species.isEmpty()) {
+                sb.append(L).append(": ").append(ACC);
+                sb.append(String.join(L + ", " + ACC,
+                        species.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).toList()));
+            }
+        }
+        return sb.toString();
+    }
+
+    // ------------------------------------------------------------------ shared
+
+    private static AABB chunkRadiusBox(ServerLevel level, ChunkPos center, int radius) {
+        return new AABB(
+                (center.x - radius) << 4, level.getMinBuildHeight(), (center.z - radius) << 4,
+                ((center.x + radius) << 4) + 16, level.getMaxBuildHeight(), ((center.z + radius) << 4) + 16);
+    }
+
+    private static String biomeId(Holder<Biome> biome) {
+        return biome.unwrapKey().map(k -> k.location().toString()).orElse("?");
+    }
+
+    private static String fmt2(double d) {
+        return String.format("%.2f", d);
+    }
+
+    /** Weight colour: green ≥10 (common), yellow 3-9, red <3 — so an underweighted species pops out. */
+    private static String wColor(int weight) {
+        if (weight >= 10) {
+            return GOOD;
+        }
+        return weight >= 3 ? WARN : BAD;
+    }
+
+    // ------------------------------------------------------------------ dumpall
+
+    /** Write every biome's merged CREATURE spawn list to the log file — the whole-pack audit. */
+    private static int dumpAll(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        var biomeReg = source.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+
+        List<String> lines = new ArrayList<>();
+        int empty = 0;
+        for (var entry : biomeReg.entrySet()) {
+            ResourceLocation id = entry.getKey().location();
+            MobSpawnSettings settings = entry.getValue().getMobSettings();
+            List<MobSpawnSettings.SpawnerData> creatures = settings.getMobs(MobCategory.CREATURE).unwrap();
+            StringBuilder line = new StringBuilder(
+                    String.format("%-46s p=%.2f  ", id, settings.getCreatureProbability()));
+            if (creatures.isEmpty()) {
+                line.append("(EMPTY)");
+                empty++;
+            } else {
+                List<String> parts = new ArrayList<>();
+                for (MobSpawnSettings.SpawnerData d : creatures) {
+                    parts.add(String.format("%s w%d %d-%d",
+                            EntityType.getKey(d.type), d.getWeight().asInt(), d.minCount, d.maxCount));
+                }
+                line.append(String.join("   ", parts));
+            }
+            lines.add(line.toString());
+        }
+        lines.sort(null);
+
+        StringBuilder file = new StringBuilder(
+                "REPOP SPAWN-TABLE DUMP — every biome's CREATURE spawn list (merged: vanilla + mods + datapacks)\n");
+        lines.forEach(l -> file.append(l).append('\n'));
+        file.append(String.format("== %d biomes, %d with an EMPTY creature list ==", lines.size(), empty));
+        logToFile(file.toString()); // straight to disk — far too big for chat
+
+        int emptyCount = empty;
+        reply(source, GOOD + "dumpall " + L + "wrote " + N + lines.size() + L + " biomes ("
+                + N + emptyCount + L + " empty) to " + N + "repopcal.log" + L
+                + " — read it off the server disk.");
+        return lines.size();
+    }
+
+    // ------------------------------------------------------------------ output plumbing
+
+    /** Send colourised feedback to the caller AND append a plain-text copy to repopcal.log. */
+    private static void reply(CommandSourceStack source, String colored) {
+        source.sendSuccess(() -> colorize(colored), false);
+        logToFile(stripColors(colored));
+    }
+
+    /** Parse legacy §-codes into a real Component so colours render regardless of client handling. */
+    private static Component colorize(String s) {
+        MutableComponent out = Component.empty();
+        Style style = Style.EMPTY;
+        StringBuilder buf = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '§' && i + 1 < s.length()) {
+                if (buf.length() > 0) {
+                    out.append(Component.literal(buf.toString()).setStyle(style));
+                    buf.setLength(0);
+                }
+                ChatFormatting fmt = ChatFormatting.getByCode(Character.toLowerCase(s.charAt(++i)));
+                if (fmt == ChatFormatting.RESET) {
+                    style = Style.EMPTY;
+                } else if (fmt != null) {
+                    style = style.applyFormat(fmt);
+                }
+            } else {
+                buf.append(c);
+            }
+        }
+        if (buf.length() > 0) {
+            out.append(Component.literal(buf.toString()).setStyle(style));
+        }
+        return out;
+    }
+
+    private static String stripColors(String s) {
+        return s.replaceAll("§.", "");
+    }
+
+    private static void logToFile(String plain) {
+        try {
+            Path f = FMLPaths.GAMEDIR.get().resolve("repopcal.log");
+            Files.writeString(f, "[" + LocalDateTime.now().format(LOG_TS) + "]\n" + plain + "\n\n",
+                    StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException ignored) {
+            // best-effort transcript; never fail a command over the log file
+        }
+    }
+}

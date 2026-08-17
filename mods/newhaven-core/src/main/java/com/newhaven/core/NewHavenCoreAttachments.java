@@ -15,6 +15,12 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  *       exactly the unloaded span.</li>
  *   <li>{@link #ENTITY_LAST_SEEN} — on an {@code AgeableMob}: the {@code dayTime} it was last seen
  *       ticking, refreshed periodically while loaded. On reload the gap ages it up.</li>
+ *   <li>{@link #CHUNK_REPOP_VERSION} — on a {@code LevelChunk}: the wildlife-repopulation ruleset
+ *       version last applied. When the config version is higher, the chunk re-seeds on next load.</li>
+ *   <li>{@link #CHUNK_REPOP_SEEN} — RESERVED for the deferred re-wild pass: on a {@code LevelChunk} it
+ *       would carry the {@code dayTime} the chunk was last seen (its own clock, not
+ *       {@link #CHUNK_LAST_DAY}, so an abandoned-gap read can't race Catchup's re-stamp; a large gap =
+ *       long abandonment). Registered but currently unwritten — first-visit repop does not use it.</li>
  * </ul>
  *
  * Both default to {@link #UNSTAMPED}, which means "never seen" → no catch-up (avoids a brand-new
@@ -35,6 +41,18 @@ public final class NewHavenCoreAttachments {
 
     public static final Supplier<AttachmentType<Long>> ENTITY_LAST_SEEN =
             ATTACHMENTS.register("entity_last_seen", () -> AttachmentType
+                    .builder(() -> UNSTAMPED)
+                    .serialize(Codec.LONG)
+                    .build());
+
+    public static final Supplier<AttachmentType<Integer>> CHUNK_REPOP_VERSION =
+            ATTACHMENTS.register("chunk_repop_version", () -> AttachmentType
+                    .builder(() -> 0)
+                    .serialize(Codec.INT)
+                    .build());
+
+    public static final Supplier<AttachmentType<Long>> CHUNK_REPOP_SEEN =
+            ATTACHMENTS.register("chunk_repop_seen", () -> AttachmentType
                     .builder(() -> UNSTAMPED)
                     .serialize(Codec.LONG)
                     .build());
