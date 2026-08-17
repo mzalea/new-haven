@@ -25,3 +25,4 @@ server/*/dt_test_data/
 preview-shots/
 # Any env-suffixed file (rcon/run secrets) anywhere, not just top-level .env
 *.env
+.dev/
