@@ -5,37 +5,21 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent;
-import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * Rest, not sleep-skip. Beds work at any time of day (time never skips — No Night Skip + Better Days
- * own that), and lying down grants a gentle Well Rested buff once per in-game day. Only the vanilla
- * time-of-day restriction ({@code NOT_POSSIBLE_NOW}) is lifted; the bed's other safety checks
- * (obstructed, too far, occupied, monsters) are left intact.
+ * Rest buff only. Sleeping stays vanilla (night-only, and No Night Skip + Better Days keep it from
+ * skipping time); lying down in a bed grants a gentle Well Rested buff once per in-game day.
+ *
+ * <p>Daytime bed use is intentionally NOT enabled here: holding a player asleep during the day put
+ * the world clock into a state that raced SereneSeasons' day-time-delta season counter. Beds are
+ * therefore left fully vanilla — this handler only adds the buff on top.
  */
 public final class RestEvents {
 
     private static final int TICKS_PER_DAY = 24000;
 
     private RestEvents() {}
-
-    /** Let a player start sleeping during the day by clearing only the time-of-day problem. */
-    @SubscribeEvent
-    public static void onCanSleep(CanPlayerSleepEvent event) {
-        if (NewHavenCoreConfig.REST_ENABLED.get() && event.getProblem() == Player.BedSleepingProblem.NOT_POSSIBLE_NOW) {
-            event.setProblem(null);
-        }
-    }
-
-    /** Don't auto-wake the sleeper at dawn just because it's now daytime. */
-    @SubscribeEvent
-    public static void onCanContinueSleeping(CanContinueSleepingEvent event) {
-        if (NewHavenCoreConfig.REST_ENABLED.get() && event.getProblem() == Player.BedSleepingProblem.NOT_POSSIBLE_NOW) {
-            event.setContinueSleeping(true);
-        }
-    }
 
     /** Grant the Well Rested buff the tick a player begins sleeping, once per in-game day. */
     @SubscribeEvent
