@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Shared save-safe deploy primitives for New Haven (spike §4b "Data safety").
+#
+# Sourced by beta-deploy.sh and prod-deploy.sh. Never SIGKILLs a live world:
+# the sequence is save-all flush -> save-off -> announce+countdown -> GRACEFUL
+# stop (itzg mc-server-runner traps SIGTERM; `docker compose stop -t <grace>`)
+# -> swap jars/config (caller does this) -> up -d -> wait healthy -> save-on.
+#
+# NEVER `docker kill`, `docker compose down -t 0`, or SIGKILL — region writes
+# must finish or the world corrupts.
+#
+# Console driver abstraction: prod uses RCON (ENABLE_RCON=true, rcon-cli); beta
+# has no RCON secret and drives its console via CREATE_CONSOLE_IN_PIPE
+# (mc-send-to-console). The caller sets NH_CONSOLE=rcon|pipe.
+set -euo pipefail
+
+# Required env, set by the caller before sourcing functions:
+#   NH_COMPOSE_FILE   path to the compose.yml
+#   NH_SERVICE        compose service name (the mc service)
+#   NH_CONTAINER      container_name (new-haven | new-haven-beta)
+#   NH_CONSOLE        rcon | pipe
+#   NH_EXEC_USER      optional uid/name to `docker compose exec -u` as (default:
+#                     none). Beta's CREATE_CONSOLE_IN_PIPE console is owned by
+#                     uid 1000, so mc-send-to-console must exec as 1000; prod
+#                     (rcon) leaves this unset.
+#   NH_STOP_GRACE     seconds to allow for a clean stop (default 120)
+#   NH_HEALTH_TIMEOUT seconds to wait for the server to come back (default 600)
+
+NH_STOP_GRACE="${NH_STOP_GRACE:-120}"
+NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
+
+log() { echo "[$(date -u +%H:%M:%S)] $*"; }
+die() { echo "[$(date -u +%H:%M:%S)] FATAL: $*" >&2; exit 1; }
+
+_compose() { docker compose -f "$NH_COMPOSE_FILE" "$@"; }
+
+# Send one Minecraft server console command into the running container.
+nh_console() {
+  local cmd="$1"
+  # Optional `-u <user>` for the exec (beta's pipe console needs uid 1000).
+  local u=()
+  [ -n "${NH_EXEC_USER:-}" ] && u=(-u "$NH_EXEC_USER")
+  case "$NH_CONSOLE" in
+    rcon)
+      # RCON stays loopback-only inside the container; rcon-cli reads the
+      # password from the container env (RCON_PASSWORD), never from us.
+      _compose exec "${u[@]}" -T "$NH_SERVICE" rcon-cli "$cmd"
+      ;;
+    pipe)
+      _compose exec "${u[@]}" -T "$NH_SERVICE" mc-send-to-console "$cmd"
+      ;;
+    *)
+      die "NH_CONSOLE must be rcon|pipe, got '${NH_CONSOLE:-}'"
+      ;;
+  esac
+}
+
+# True if the mc container is up. Idempotent: safe to call any time.
+nh_is_running() {
+  [ "$(docker inspect -f '{{.State.Running}}' "$NH_CONTAINER" 2>/dev/null || echo false)" = "true" ]
+}
+
+# Flush + freeze saves and warn players before we take the server down.
+nh_pre_stop_save() {
+  if ! nh_is_running; then
+    log "container $NH_CONTAINER not running; skipping pre-stop save"
+    return 0
+  fi
+  log "save-all flush"
+  nh_console "save-all flush" || die "save-all flush failed — refusing to stop"
+  log "save-off (freeze writes)"
+  nh_console "save-off" || die "save-off failed — refusing to stop"
+  log "announcing deploy to players"
+  nh_console "say Server updating — restarting in 10s. Hold tight." || true
+  # Short countdown; harmless if no players are on.
+  for n in 10 5 3 2 1; do
+    nh_console "say Restart in ${n}s" || true
+    sleep 1
+  done
+}
+
+# Graceful stop. Respects stop_grace_period via -t; mc-server-runner catches
+# SIGTERM and shuts the world down cleanly. NEVER SIGKILL.
+nh_graceful_stop() {
+  log "graceful stop (compose stop -t ${NH_STOP_GRACE})"
+  _compose stop -t "$NH_STOP_GRACE" "$NH_SERVICE" || die "graceful stop failed"
+}
+
+# Bring the server back up. Idempotent (up -d is a no-op if already current).
+nh_start() {
+  log "up -d"
+  _compose up -d "$NH_SERVICE"
+}
+
+# Wait until the server answers a console command (world loaded), or time out.
+nh_wait_healthy() {
+  log "waiting up to ${NH_HEALTH_TIMEOUT}s for the server to respond"
+  local deadline=$(( $(date +%s) + NH_HEALTH_TIMEOUT ))
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    if nh_is_running && nh_console "list" >/dev/null 2>&1; then
+      log "server is responding to console (healthy)"
+      return 0
+    fi
+    sleep 5
+  done
+  die "server did not become healthy within ${NH_HEALTH_TIMEOUT}s"
+}
+
+# Re-enable autosave. Best-effort but logged.
+nh_post_start_save_on() {
+  log "save-on (re-enable autosave)"
+  nh_console "save-on" || log "WARN: save-on failed; autosave may be off — check the server"
+}
