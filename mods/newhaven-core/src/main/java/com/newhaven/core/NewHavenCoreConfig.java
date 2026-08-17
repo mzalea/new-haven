@@ -42,8 +42,6 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.DoubleValue REPOP_SPAWN_CHANCE;
     public static final ModConfigSpec.IntValue REPOP_TARGET_PER_CHUNK;
     public static final ModConfigSpec.IntValue REPOP_REWILD_DAYS;
-    public static final ModConfigSpec.IntValue REPOP_LIVESTOCK_MIN;
-    public static final ModConfigSpec.IntValue REPOP_LIVESTOCK_MAX;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -133,9 +131,10 @@ public final class NewHavenCoreConfig {
         b.comment("Wildlife repopulation: the world was pre-generated (Chunky), which skips the one-time",
                 "worldgen animal spawn — so land animals (the CREATURE category: sheep, cow, deer, bears)",
                 "are nearly absent, while bugs and water life self-populate. On chunk load this lazily",
-                "seeds each chunk's own biome-appropriate land animals at reduced density (add-only, never",
-                "deletes). Bugs / fish / otters are left alone. A chunk abandoned for a long time re-wilds",
-                "on return, and bumping 'ruleset_version' re-seeds every chunk on its next load.");
+                "replays each chunk's own biome worldgen creature spawn at reduced density (add-only, never",
+                "deletes; a biome with an empty creature list gets nothing — no livestock backfill). Bugs /",
+                "fish / otters are left alone. A chunk abandoned for a long time re-wilds on return, and",
+                "bumping 'ruleset_version' re-seeds every chunk on its next load.");
         b.push("repopulation");
         REPOP_ENABLED = b
                 .comment("Master switch for chunk-load wildlife repopulation.")
@@ -159,13 +158,6 @@ public final class NewHavenCoreConfig {
                         "Frequently-loaded base chunks have tiny gaps and so never re-wild; only long-abandoned",
                         "frontier refreshes.")
                 .defineInRange("rewild_after_days", 6, 1, 1000);
-        REPOP_LIVESTOCK_MIN = b
-                .comment("For biomes tagged #newhaven_core:repopulate_livestock (villages / coast with empty",
-                        "creature lists), the min size of the curated farm-animal family added.")
-                .defineInRange("livestock_family_min", 2, 1, 16);
-        REPOP_LIVESTOCK_MAX = b
-                .comment("Max size of that curated farm-animal family.")
-                .defineInRange("livestock_family_max", 4, 1, 16);
         b.pop();
 
         SPEC = b.build();

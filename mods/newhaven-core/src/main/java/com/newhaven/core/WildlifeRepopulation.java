@@ -2,20 +2,14 @@ package com.newhaven.core;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -29,10 +23,12 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
  * are fine. On chunk load this seeds each chunk's own biome-appropriate land animals at reduced
  * density, add-only (it never deletes anything, so player-tended herds are untouchable).
  *
- * <p>The heavy lifting is {@link NaturalSpawner#spawnMobsForChunkGeneration}: it replays the exact
+ * <p>The whole pass is {@link NaturalSpawner#spawnMobsForChunkGeneration}: it replays the exact
  * vanilla worldgen CREATURE spawn using the biome's <em>runtime</em> spawn list — which already
  * merges every fauna mod's and vanilla's per-biome creatures — so the result is biome-authentic for
- * free, jittered into small family packs and placed only where valid.
+ * free, jittered into small family packs and placed only where valid. A biome that ships an empty
+ * creature-spawn list (e.g. some village / coast biomes) simply gets nothing here — repop is a
+ * faithful replay of worldgen, never a livestock backfill.
  *
  * <p>Two serialized chunk clocks drive it (see {@link NewHavenCoreAttachments}): a
  * {@code CHUNK_REPOP_VERSION} gates the one-time first-visit seed (bump the config version to re-seed
@@ -44,14 +40,6 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 public final class WildlifeRepopulation {
 
     private static final int TICKS_PER_DAY = 24000;
-
-    /** Biomes (villages / coast) with empty CREATURE lists that should still get a little livestock. */
-    static final TagKey<Biome> REPOPULATE_LIVESTOCK = TagKey.create(
-            Registries.BIOME, ResourceLocation.fromNamespaceAndPath(NewHavenCoreMod.MOD_ID, "repopulate_livestock"));
-
-    /** Curated farm animals for the empty-biome supplement; one is picked per family. */
-    private static final EntityType<?>[] LIVESTOCK = {
-            EntityType.SHEEP, EntityType.COW, EntityType.PIG, EntityType.CHICKEN};
 
     private WildlifeRepopulation() {}
 
@@ -128,14 +116,10 @@ public final class WildlifeRepopulation {
                 new BlockPos(cpos.getMiddleBlockX(), 0, cpos.getMiddleBlockZ()));
         Holder<Biome> biome = level.getBiome(center);
 
-        // Base: replay the vanilla worldgen CREATURE spawn — biome-authentic across all mod + vanilla
-        // land animals, jittered into small packs, placed only where valid.
+        // Replay the vanilla worldgen CREATURE spawn — biome-authentic across all mod + vanilla land
+        // animals, jittered into small packs, placed only where valid. A biome with an empty creature
+        // list gets nothing; repop never backfills livestock into empty-spawner biomes.
         NaturalSpawner.spawnMobsForChunkGeneration(level, biome, cpos, random);
-
-        // Supplement: villages / coast have empty creature lists, so add a small curated livestock family.
-        if (biome.is(REPOPULATE_LIVESTOCK)) {
-            supplementLivestock(level, center, random);
-        }
         return true;
     }
 
@@ -145,26 +129,5 @@ public final class WildlifeRepopulation {
                 cpos.getMaxBlockX() + 1, level.getMaxBuildHeight(), cpos.getMaxBlockZ() + 1);
         return level.getEntitiesOfClass(Mob.class, box,
                 m -> m.getType().getCategory() == MobCategory.CREATURE).size();
-    }
-
-    private static void supplementLivestock(ServerLevel level, BlockPos near, RandomSource random) {
-        EntityType<?> type = LIVESTOCK[random.nextInt(LIVESTOCK.length)];
-        int min = NewHavenCoreConfig.REPOP_LIVESTOCK_MIN.get();
-        int max = Math.max(min, NewHavenCoreConfig.REPOP_LIVESTOCK_MAX.get());
-        int count = min + random.nextInt(max - min + 1);
-        for (int i = 0; i < count; i++) {
-            BlockPos surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    near.offset(random.nextInt(9) - 4, 0, random.nextInt(9) - 4));
-            if (isGrassSpawn(level, surface)) {
-                type.spawn(level, surface, MobSpawnType.NATURAL);
-            }
-        }
-    }
-
-    /** A valid livestock spot: grass underfoot, two air blocks to stand in. */
-    private static boolean isGrassSpawn(ServerLevel level, BlockPos pos) {
-        return level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK)
-                && level.getBlockState(pos).isAir()
-                && level.getBlockState(pos.above()).isAir();
     }
 }

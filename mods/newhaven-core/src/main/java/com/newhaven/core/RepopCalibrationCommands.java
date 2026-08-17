@@ -96,10 +96,7 @@ public final class RepopCalibrationCommands {
                 .append(" | creature_probability=").append(settings.getCreatureProbability());
         List<MobSpawnSettings.SpawnerData> spawners = settings.getMobs(MobCategory.CREATURE).unwrap();
         if (spawners.isEmpty()) {
-            sb.append("\n  CREATURE spawn list: EMPTY");
-            sb.append(biome.is(WildlifeRepopulation.REPOPULATE_LIVESTOCK)
-                    ? " (in #repopulate_livestock — supplement fires here)"
-                    : " (NOT in #repopulate_livestock — nothing will seed here)");
+            sb.append("\n  CREATURE spawn list: EMPTY (nothing will seed here — repop replays worldgen only)");
         } else {
             for (MobSpawnSettings.SpawnerData data : spawners) {
                 sb.append("\n  ").append(EntityType.getKey(data.type))
