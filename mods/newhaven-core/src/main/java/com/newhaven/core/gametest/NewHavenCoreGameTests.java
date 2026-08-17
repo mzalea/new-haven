@@ -3,7 +3,9 @@ package com.newhaven.core.gametest;
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
 import com.newhaven.core.NewHavenCoreMod;
+import com.newhaven.core.RepopCalibrationCommands;
 import com.newhaven.core.WildlifeRepopulation;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -112,5 +114,44 @@ public class NewHavenCoreGameTests {
         helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), base + 1,
                 "a cow (CREATURE) must count exactly once");
         helper.succeed();
+    }
+
+    /**
+     * The calibration reset ({@code /repopcal clearwild}) is the one destructive helper in the
+     * repopulation kit, so its protection predicate must be provably safe: a plain wild cow is
+     * removed, while a named or persistence-flagged one — anything a player plausibly owns — survives.
+     * All three spawn at the SAME position so they share a chunk and radius 0 covers exactly them
+     * (no cross-arena bleed).
+     */
+    @GameTest(template = "arena")
+    public void clearWildSparesProtectedAnimals(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        // helper.spawn marks mobs persistent (anti-despawn), which IS one of the protections —
+        // so the wild + named cows are added directly, without that flag.
+        Cow wild = addPlainCow(helper, here);
+        Cow named = addPlainCow(helper, here);
+        named.setCustomName(Component.literal("Bessie"));
+        Cow persistent = helper.spawn(EntityType.COW, here); // persistence flag set by the helper
+
+        helper.assertTrue(RepopCalibrationCommands.isWild(wild), "an untouched cow is wild");
+        helper.assertFalse(RepopCalibrationCommands.isWild(named), "a named cow is protected");
+        helper.assertFalse(RepopCalibrationCommands.isWild(persistent), "a persistent cow is protected");
+
+        RepopCalibrationCommands.clearWild(level, new ChunkPos(helper.absolutePos(here)), 0);
+        helper.assertTrue(wild.isRemoved(), "clearwild must remove the wild cow");
+        helper.assertFalse(named.isRemoved(), "clearwild must spare the named cow");
+        helper.assertFalse(persistent.isRemoved(), "clearwild must spare the persistent cow");
+        helper.succeed();
+    }
+
+    /** A cow added without GameTestHelper.spawn's persistence flag — i.e. genuinely wild. */
+    private static Cow addPlainCow(GameTestHelper helper, BlockPos rel) {
+        ServerLevel level = helper.getLevel();
+        Cow cow = EntityType.COW.create(level);
+        BlockPos abs = helper.absolutePos(rel);
+        cow.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0F, 0.0F);
+        level.addFreshEntity(cow);
+        return cow;
     }
 }

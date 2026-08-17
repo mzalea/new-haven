@@ -1,6 +1,5 @@
 package com.newhaven.core;
 
-import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -22,7 +21,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
-import org.slf4j.Logger;
 
 /**
  * Lazy wildlife repopulation for a pre-generated world. Chunky pregen skips the one-time worldgen
@@ -45,7 +43,6 @@ import org.slf4j.Logger;
  */
 public final class WildlifeRepopulation {
 
-    private static final Logger LOG = LogUtils.getLogger();
     private static final int TICKS_PER_DAY = 24000;
 
     /** Biomes (villages / coast) with empty CREATURE lists that should still get a little livestock. */
@@ -108,14 +105,23 @@ public final class WildlifeRepopulation {
     }
 
     private static void repopulate(ServerLevel level, ChunkPos cpos) {
+        repopulate(level, cpos, NewHavenCoreConfig.REPOP_SPAWN_CHANCE.get());
+    }
+
+    /**
+     * The seed pass, with the cozy-sparse chance explicit so the {@code /repopcal seed} calibration
+     * command can sweep candidate values without touching config. Returns whether the pass fired
+     * (density cap and chance roll both allow it).
+     */
+    static boolean repopulate(ServerLevel level, ChunkPos cpos, double chance) {
         // Density guard: never pile onto a chunk that already has enough land animals (incl. a herd).
         if (countLandCreatures(level, cpos) >= NewHavenCoreConfig.REPOP_TARGET_PER_CHUNK.get()) {
-            return;
+            return false;
         }
         RandomSource random = level.getRandom();
         // Cozy-sparse: most chunks get nothing; the ones that fire lean on the biome's own weights.
-        if (random.nextDouble() >= NewHavenCoreConfig.REPOP_SPAWN_CHANCE.get()) {
-            return;
+        if (random.nextDouble() >= chance) {
+            return false;
         }
 
         BlockPos center = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE,
@@ -130,6 +136,7 @@ public final class WildlifeRepopulation {
         if (biome.is(REPOPULATE_LIVESTOCK)) {
             supplementLivestock(level, center, random);
         }
+        return true;
     }
 
     public static int countLandCreatures(ServerLevel level, ChunkPos cpos) {
