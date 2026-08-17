@@ -141,7 +141,15 @@ done
 echo "== raw-hosted jars (custom + vendored) =="
 for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do
   if [[ -f "$jar" ]]; then cp "$jar" mods/ && echo "  copy $(basename "$jar")"
-  else echo "  MISSING $jar (build it first?)"; fi
+  else
+    # FAIL CLOSED: these are both-sided server mods. Silently skipping one ships a
+    # client pack missing a mod the server requires (this dropped newhaven-trees once,
+    # because it has no gradle build so it was absent on the runner). Never publish
+    # a pack short a both-sided mod — a no-gradle jar must be committed/tracked.
+    echo "ERROR: required both-sided jar missing: $jar" >&2
+    echo "  If it has no gradle build (e.g. newhaven-trees), it must be committed to the repo." >&2
+    exit 1
+  fi
 done
 
 echo "== refresh index =="
