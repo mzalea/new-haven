@@ -1,0 +1,60 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+group = 'com.newhaven'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    // System JDK is 25 (Fedora 44 has no JDK 21 package); foojay resolver
+    // auto-provisions the Java 21 toolchain the pack's server runs on.
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+neoForge {
+    // Pin to the exact version server/compose.yml runs.
+    version = '21.1.235'
+
+    parchment {
+        minecraftVersion = '1.21.1'
+        mappingsVersion = '2024.11.17'
+    }
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        // Headless GameTest server — boots the mod, runs every @GameTest in the
+        // newhaven_villagers namespace, exits non-zero on any failure. This is
+        // the CI gate: `./gradlew runGameTestServer`.
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_villagers'
+        }
+    }
+
+    mods {
+        newhaven_villagers {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    archiveBaseName = 'newhaven-villagers'
+}
