@@ -36,6 +36,9 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_RANGE;
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_SPEED;
 
+    public static final ModConfigSpec.BooleanValue CHUNKY_AUTOPAUSE_ENABLED;
+    public static final ModConfigSpec.IntValue CHUNKY_AUTOPAUSE_RESUME_DELAY;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -119,6 +122,20 @@ public final class NewHavenCoreConfig {
         THRASHER_BOAT_HUNT_SPEED = b
                 .comment("Swim-speed multiplier while charging a boat.")
                 .defineInRange("charge_speed", 1.3, 0.1, 5.0);
+        b.pop();
+
+        b.comment("Chunky Auto-Pause: pregeneration runs ONLY while the server is empty. It pauses the",
+                "moment a player joins and resumes after the server has stayed empty for the resume delay",
+                "(so a quick disconnect/reconnect doesn't thrash it). While empty with a live pregen task,",
+                "hibernation yields just enough to drive chunk generation — time, seasons, crops, weather",
+                "and mob spawning stay frozen; only chunks generate. No-op if Chunky isn't installed.");
+        b.push("chunky_autopause");
+        CHUNKY_AUTOPAUSE_ENABLED = b
+                .comment("Master switch for pause-on-join / resume-when-empty and the hibernation pregen yield.")
+                .define("enabled", true);
+        CHUNKY_AUTOPAUSE_RESUME_DELAY = b
+                .comment("Seconds the server must stay empty before pregen resumes (anti rejoin-spam debounce).")
+                .defineInRange("resume_delay_seconds", 300, 0, 86400);
         b.pop();
 
         SPEC = b.build();
