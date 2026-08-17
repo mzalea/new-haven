@@ -8,12 +8,18 @@
 # LOCAL exec — no network hop, no secrets. Beta drives its console via
 # CREATE_CONSOLE_IN_PIPE (mc-send-to-console), so NH_CONSOLE=pipe.
 #
-# Assumes the caller (CI) has already built the mod jars this deploy checkout
-# needs (mods/*/build/libs). This script does NOT build.
+# Assumes the caller (CI) has already built the mod jars in THIS checkout
+# (mods/*/build/libs). This script does NOT build. When NH_BETA_ROOT points at a
+# different tree than this checkout (the normal CI case: the runner builds in its
+# ephemeral workspace, but beta actually runs from ~/projects/new-haven), the
+# freshly built custom-mod jars are synced into NH_BETA_ROOT before the restart.
 #
 # Env (with defaults suitable for the Arcturus checkout layout):
-#   NH_BETA_ROOT      repo/checkout root that holds server/beta/compose.yml
-#                     (default: repo root inferred from this script's location)
+#   NH_BETA_ROOT      repo/checkout root that holds server/beta/compose.yml AND the
+#                     bind-mounted world/mods (default: this script's own repo root).
+#                     In CI set the `NH_BETA_ROOT` Actions variable to the permanent
+#                     beta home (/home/michael/projects/new-haven) so the restart
+#                     acts on the real world, not the runner's empty checkout.
 #   NH_STOP_GRACE     graceful-stop seconds (default 120; matches spike)
 #   NH_HEALTH_TIMEOUT seconds to wait for the world to come back (default 600)
 set -euo pipefail
@@ -26,6 +32,10 @@ export NH_COMPOSE_FILE="$NH_BETA_ROOT/server/beta/compose.yml"
 export NH_SERVICE="minecraft"     # compose service name for the mc container
 export NH_CONTAINER="new-haven-beta"
 export NH_CONSOLE="pipe"
+# Beta's console is a named pipe (CREATE_CONSOLE_IN_PIPE) owned by uid 1000, so
+# `mc-send-to-console` must exec as that user — otherwise it aborts with
+# "Exec needs to be run with user ID 1000" and the save-safe restart fails closed.
+export NH_EXEC_USER="${NH_EXEC_USER:-1000}"
 export NH_STOP_GRACE="${NH_STOP_GRACE:-120}"
 export NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
 
@@ -43,10 +53,28 @@ nh_pre_stop_save
 # 2. Graceful stop (never SIGKILL).
 nh_graceful_stop
 
-# 3. Jars/config are already on disk in this checkout (bind-mounted by compose);
-#    swapping them is just having the up-to-date tree here. Nothing to copy for
-#    the local canary — compose re-reads the bind mounts on `up -d`.
-log "swap step: bind-mounted jars/config come from this checkout (no copy needed)"
+# 3. Sync freshly built custom-mod jars into the beta home. Beta's compose
+#    bind-mounts ../../mods/<mod>/build/libs; when we built in a different tree
+#    (CI: the runner's ephemeral checkout) we must copy those jars into
+#    NH_BETA_ROOT so `up -d` re-reads them. If NH_BETA_ROOT *is* this checkout
+#    (local dry-run), this is a no-op. Only the gradle-built mods are synced;
+#    newhaven-trees ships a prebuilt jar (no gradlew) and is left as-is in the
+#    home, and gooddog is parked (not mounted on beta).
+if [ "$REPO_ROOT_DEFAULT" != "$NH_BETA_ROOT" ]; then
+  for mod in newhaven-core tempo hearthfolk; do
+    src="$REPO_ROOT_DEFAULT/mods/$mod/build/libs"
+    dst="$NH_BETA_ROOT/mods/$mod/build/libs"
+    if compgen -G "$src/*.jar" >/dev/null; then
+      mkdir -p "$dst"
+      cp -f "$src"/*.jar "$dst"/
+      log "synced $mod jar(s) -> $dst"
+    else
+      die "expected built jar for $mod at $src but found none — did the build step run?"
+    fi
+  done
+else
+  log "swap step: NH_BETA_ROOT is this checkout — bind mounts already current (no copy)"
+fi
 
 # 4. Bring it back up.
 nh_start

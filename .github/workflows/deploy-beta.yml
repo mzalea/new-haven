@@ -34,21 +34,26 @@ jobs:
           java-version: "21"
 
       # Build the custom mod jars locally (never on the VPS — this is Arcturus).
-      # Beta's compose bind-mounts mods/*/build/libs, so the jars must exist here.
+      # Only the gradle mods that beta actually mounts: newhaven-core, tempo,
+      # hearthfolk. gooddog is parked (not bind-mounted on beta) and newhaven-trees
+      # has no gradlew — it ships a prebuilt jar gated by verify.py in CI — so
+      # neither is built here. beta-deploy.sh syncs these jars into NH_BETA_ROOT.
       - name: Build mod jars
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo gooddog hearthfolk; do
+          for mod in newhaven-core tempo hearthfolk; do
             echo "== building $mod =="
             (cd "mods/$mod" && ./gradlew --no-daemon build)
           done
 
-      # Save-safe local restart of new-haven-beta. NH_BETA_ROOT defaults to this
-      # checkout; the captain may point it at the permanent ~/deploy/new-haven
-      # home (spike §5) via a runner-level env if beta's world lives there.
+      # Save-safe local restart of new-haven-beta. Set the NH_BETA_ROOT Actions
+      # variable to the permanent beta home (/home/michael/projects/new-haven)
+      # where beta's world + bind mounts live — otherwise it acts on this
+      # ephemeral runner checkout, which has no world. beta-deploy.sh syncs the
+      # freshly built jars from this checkout into that home before the restart.
       - name: Save-safe beta deploy
         env:
-          NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }} # optional; empty => this checkout
+          NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }} # REQUIRED: the permanent beta home
         run: |
           set -euo pipefail
           if [ -n "${NH_BETA_ROOT}" ]; then

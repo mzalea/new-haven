@@ -19,6 +19,10 @@ set -euo pipefail
 #   NH_SERVICE        compose service name (the mc service)
 #   NH_CONTAINER      container_name (new-haven | new-haven-beta)
 #   NH_CONSOLE        rcon | pipe
+#   NH_EXEC_USER      optional uid/name to `docker compose exec -u` as (default:
+#                     none). Beta's CREATE_CONSOLE_IN_PIPE console is owned by
+#                     uid 1000, so mc-send-to-console must exec as 1000; prod
+#                     (rcon) leaves this unset.
 #   NH_STOP_GRACE     seconds to allow for a clean stop (default 120)
 #   NH_HEALTH_TIMEOUT seconds to wait for the server to come back (default 600)
 
@@ -33,14 +37,17 @@ _compose() { docker compose -f "$NH_COMPOSE_FILE" "$@"; }
 # Send one Minecraft server console command into the running container.
 nh_console() {
   local cmd="$1"
+  # Optional `-u <user>` for the exec (beta's pipe console needs uid 1000).
+  local u=()
+  [ -n "${NH_EXEC_USER:-}" ] && u=(-u "$NH_EXEC_USER")
   case "$NH_CONSOLE" in
     rcon)
       # RCON stays loopback-only inside the container; rcon-cli reads the
       # password from the container env (RCON_PASSWORD), never from us.
-      _compose exec -T "$NH_SERVICE" rcon-cli "$cmd"
+      _compose exec "${u[@]}" -T "$NH_SERVICE" rcon-cli "$cmd"
       ;;
     pipe)
-      _compose exec -T "$NH_SERVICE" mc-send-to-console "$cmd"
+      _compose exec "${u[@]}" -T "$NH_SERVICE" mc-send-to-console "$cmd"
       ;;
     *)
       die "NH_CONSOLE must be rcon|pipe, got '${NH_CONSOLE:-}'"
