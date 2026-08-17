@@ -125,13 +125,13 @@
 		grains_ranges = ["60-80:attribute(minecraft:generic.max_health,2.0)", "81-100:attribute(minecraft:generic.max_health,4.0)"]
 		#水果营养值奖励节点设置 - 默认使用数据文件配置
 		#Fruits effect range settings. Uses data file config by default.
-		fruits_ranges = ["60-80:attribute(minecraft:generic.attack_speed,0.05)", "81-100:attribute(minecraft:generic.attack_speed,0.15)"]
+		fruits_ranges = ["60-80:attribute(minecraft:generic.attack_speed,0.05)", "81-100:attribute(minecraft:generic.attack_speed,0.25)"]
 		#蔬菜营养值奖励节点设置 - 默认使用数据文件配置
 		#Vegetables effect range settings. Uses data file config by default.
 		vegetables_ranges = ["60-80:attribute(minecraft:generic.armor_toughness,1.0)", "81-100:attribute(minecraft:generic.armor_toughness,2.0),attribute(minecraft:generic.armor,2.0)"]
 		#蛋白质营养值奖励节点设置 - 默认使用数据文件配置
 		#Proteins effect range settings. Uses data file config by default.
-		proteins_ranges = ["60-80:attribute(minecraft:generic.attack_damage,1.0),attribute(minecraft:generic.armor,1.0)", "81-100:attribute(minecraft:generic.attack_damage,2.0),attribute(minecraft:generic.armor,2.0)"]
+		proteins_ranges = ["60-80:attribute(minecraft:generic.attack_damage,1.0),attribute(minecraft:generic.armor,1.0)", "81-100:attribute(minecraft:generic.attack_damage,3.0),attribute(minecraft:generic.armor,2.0)"]
 		#糖类营养值奖励节点设置 - 默认使用数据文件配置
 		#Sugars effect range settings. Uses data file config by default.
 		sugars_ranges = ["60-80:attribute(minecraft:generic.movement_speed,0.02)", "81-100:attribute(minecraft:generic.movement_speed,0.03)"]
