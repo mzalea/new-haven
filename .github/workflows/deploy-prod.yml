@@ -88,6 +88,7 @@ jobs:
           ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
             "${PROD_USER}@${PROD_HOST}" \
             "NH_PROD_ROOT='${PROD_ROOT}' NH_BACKUP_MODE='${NH_BACKUP_MODE:-local}' \
+             NH_BACKUP_CLASS='deploy' NH_BACKUP_KEEP='2' \
              NH_WORLD_PATH='${PROD_ROOT}/server/data/world' \
              NH_CONFIG_PATH='${PROD_ROOT}/server/data/config' \
              NH_MODS_PATH='${PROD_ROOT}/server/data/mods' \
