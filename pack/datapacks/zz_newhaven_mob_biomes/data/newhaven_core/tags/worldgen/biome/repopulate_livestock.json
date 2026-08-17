@@ -1,37 +1,133 @@
 {
   "replace": false,
   "values": [
-    "still_life:has_structure/exclusives/village_classic",
-    "still_life:has_structure/exclusives/village_iberian",
-    "still_life:has_structure/exclusives/village_mediterranean",
-    "still_life:has_structure/exclusives/village_nilotic",
-    "still_life:has_structure/exclusives/village_oriental",
-    "still_life:has_structure/exclusives/village_piglin",
-    "still_life:has_structure/exclusives/village_rustic",
-    "still_life:has_structure/exclusives/village_swedish",
-    "still_life:has_structure/exclusives/village_tudor",
-    "still_life:has_structure/village_badlands_pueblo",
-    "still_life:has_structure/village_beach_lighthouse",
-    "still_life:has_structure/village_birch_forest_romanian",
-    "still_life:has_structure/village_deep_oceans_ships",
-    "still_life:has_structure/village_desert",
-    "still_life:has_structure/village_flower_forest_japanese",
-    "still_life:has_structure/village_forest_ruins",
-    "still_life:has_structure/village_grove_villager_outpost",
-    "still_life:has_structure/village_jungle_tribal",
-    "still_life:has_structure/village_meadow_swiss",
-    "still_life:has_structure/village_mushroom_fields_fantasy",
-    "still_life:has_structure/village_old_growth_taiga_polish",
-    "still_life:has_structure/village_plains",
-    "still_life:has_structure/village_savanna",
-    "still_life:has_structure/village_savanna_plateau_ramshackled",
-    "still_life:has_structure/village_snowy",
-    "still_life:has_structure/village_snowy_slopes_inn",
-    "still_life:has_structure/village_snowy_taiga_viking",
-    "still_life:has_structure/village_sparse_jungle_polynesian",
-    "still_life:has_structure/village_sunflower_plains_farm",
-    "still_life:has_structure/village_swamp_boat",
-    "still_life:has_structure/village_taiga",
-    "still_life:has_structure/village_wooded_badlands_tipi"
+    {
+      "id": "still_life:has_structure/exclusives/village_classic",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/exclusives/village_iberian",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/exclusives/village_mediterranean",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/exclusives/village_nilotic",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/exclusives/village_oriental",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/exclusives/village_piglin",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/exclusives/village_rustic",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/exclusives/village_swedish",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/exclusives/village_tudor",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_badlands_pueblo",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_beach_lighthouse",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_birch_forest_romanian",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_deep_oceans_ships",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_desert",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_flower_forest_japanese",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_forest_ruins",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_grove_villager_outpost",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_jungle_tribal",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_meadow_swiss",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_mushroom_fields_fantasy",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_old_growth_taiga_polish",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_plains",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_savanna",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_savanna_plateau_ramshackled",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_snowy",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_snowy_slopes_inn",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_snowy_taiga_viking",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_sparse_jungle_polynesian",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_sunflower_plains_farm",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_swamp_boat",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_taiga",
+      "required": false
+    },
+    {
+      "id": "still_life:has_structure/village_wooded_badlands_tipi",
+      "required": false
+    }
   ]
 }
