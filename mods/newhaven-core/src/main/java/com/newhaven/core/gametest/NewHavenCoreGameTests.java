@@ -145,6 +145,53 @@ public class NewHavenCoreGameTests {
         helper.succeed();
     }
 
+    /**
+     * The first-visit pass is clean-and-replace: on a chunk it fires, it clears the WILD land animals
+     * and reseeds — but anything a player owns is spared. Chance 1.0 forces the fire. A wild cow must
+     * be gone afterwards; a named cow must survive.
+     */
+    @GameTest(template = "arena")
+    public void repopulateReplacesWildSparesOwned(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+
+        Cow wild = addPlainCow(helper, here);
+        Cow named = addPlainCow(helper, here);
+        named.setCustomName(Component.literal("Bessie"));
+
+        helper.assertTrue(WildlifeRepopulation.repopulate(level, chunk, 1.0),
+                "chance 1.0 with no owned herd must fire the clean-and-replace pass");
+        helper.assertTrue(wild.isRemoved(), "the wild cow must be cleared by the replace pass");
+        helper.assertFalse(named.isRemoved(), "the named (owned) cow must be spared");
+        helper.succeed();
+    }
+
+    /**
+     * The owned-density cap protects a settled chunk: once it already holds target-many owned animals
+     * (a herd/farm), the pass leaves it entirely alone — no wipe, no reseed — even at chance 1.0.
+     */
+    @GameTest(template = "arena")
+    public void repopulateSkipsSettledChunk(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+
+        // Enough owned animals to reach the cap (default target 4) — named makes them owned, not wild.
+        Cow[] herd = new Cow[4];
+        for (int i = 0; i < herd.length; i++) {
+            herd[i] = addPlainCow(helper, here);
+            herd[i].setCustomName(Component.literal("Herd" + i));
+        }
+
+        helper.assertFalse(WildlifeRepopulation.repopulate(level, chunk, 1.0),
+                "a chunk already at the owned-animal cap must not fire");
+        for (Cow cow : herd) {
+            helper.assertFalse(cow.isRemoved(), "a settled herd must be left untouched");
+        }
+        helper.succeed();
+    }
+
     /** A cow added without GameTestHelper.spawn's persistence flag — i.e. genuinely wild. */
     private static Cow addPlainCow(GameTestHelper helper, BlockPos rel) {
         ServerLevel level = helper.getLevel();

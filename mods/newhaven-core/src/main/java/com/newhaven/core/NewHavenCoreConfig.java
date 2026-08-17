@@ -131,10 +131,10 @@ public final class NewHavenCoreConfig {
         b.comment("Wildlife repopulation: the world was pre-generated (Chunky), which skips the one-time",
                 "worldgen animal spawn — so land animals (the CREATURE category: sheep, cow, deer, bears)",
                 "are nearly absent, while bugs and water life self-populate. On chunk load this lazily",
-                "replays each chunk's own biome worldgen creature spawn at reduced density (add-only, never",
-                "deletes; a biome with an empty creature list gets nothing — no livestock backfill). Bugs /",
-                "fish / otters are left alone. A chunk abandoned for a long time re-wilds on return, and",
-                "bumping 'ruleset_version' re-seeds every chunk on its next load.");
+                "replays each chunk's own biome worldgen creature spawn ONCE on first load, at reduced",
+                "density (add-only, never deletes; a biome with an empty creature list gets nothing — no",
+                "livestock backfill). Bugs / fish / otters are left alone. Bumping 'ruleset_version'",
+                "re-seeds every chunk on its next load.");
         b.push("repopulation");
         REPOP_ENABLED = b
                 .comment("Master switch for chunk-load wildlife repopulation.")
@@ -154,9 +154,9 @@ public final class NewHavenCoreConfig {
                         "creature cap is 10 per chunk.")
                 .defineInRange("target_creatures_per_chunk", 4, 1, 10);
         REPOP_REWILD_DAYS = b
-                .comment("In-game days a chunk must have been unloaded before a return re-wilds (tops up) it.",
-                        "Frequently-loaded base chunks have tiny gaps and so never re-wild; only long-abandoned",
-                        "frontier refreshes.")
+                .comment("RESERVED — re-wild-on-abandonment is deferred to a future version; this value has no",
+                        "effect yet. (When enabled: in-game days a chunk must have been unloaded before a return",
+                        "tops it up, so only long-abandoned frontier refreshes.)")
                 .defineInRange("rewild_after_days", 6, 1, 1000);
         b.pop();
 
