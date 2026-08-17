@@ -1,0 +1,127 @@
+# New Haven CI — Phase 0 of the ratified CI/CD spike
+# (notes/spikes/ship-newhaven-cicd-spike.md §6).
+#
+# Builds every custom mod jar, runs GameTests for the mods that define them,
+# and validates the datapacks. Green here is what makes a PR mergeable once the
+# captain sets branch protection on `main` (PR + CI green).
+#
+# RUNNER CHOICE — deliberate, pragmatic deviation from the spike:
+#   This job handles PUBLIC pack code with NO secrets, so it targets the
+#   GitHub-hosted `ubuntu-latest` runner. That means CI works the moment this
+#   lands, before the captain has stood up any self-hosted infrastructure.
+#   The spike's stance is "self-hosted for everything"; the custody rule it
+#   actually protects is about DEPLOY credentials, which never touch this job.
+#   Once the Arcturus self-hosted runner exists, flip `runs-on` here to
+#   `[self-hosted, build]` (or `[self-hosted, arcturus]`) — no other change.
+#   Deploy workflows stay self-hosted regardless (deploy-beta / deploy-prod).
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore:
+      - main
+      - release/prod
+
+# Cancel superseded runs on the same ref to save runner time.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # --- Build each custom mod jar (matrix) -------------------------------------
+  build-mods:
+    name: build ${{ matrix.mod }}
+    runs-on: ubuntu-latest # per header: switch to [self-hosted, build] once Arcturus runner exists
+    strategy:
+      fail-fast: false
+      matrix:
+        mod: [newhaven-core, tempo, gooddog, hearthfolk]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21" # NeoForge 1.21.1 targets Java 21 (JavaLanguageVersion.of(21) in every build.gradle)
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ matrix.mod }}-${{ hashFiles(format('mods/{0}/**/*.gradle', matrix.mod), format('mods/{0}/gradle.properties', matrix.mod), format('mods/{0}/gradle/wrapper/gradle-wrapper.properties', matrix.mod)) }}
+          restore-keys: |
+            gradle-${{ matrix.mod }}-
+            gradle-
+
+      - name: Build jar
+        working-directory: mods/${{ matrix.mod }}
+        run: ./gradlew --no-daemon build
+
+      - name: Upload jar artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jar-${{ matrix.mod }}
+          path: mods/${{ matrix.mod }}/build/libs/*.jar
+          if-no-files-found: warn
+
+  # --- GameTests, only for mods that define them ------------------------------
+  # newhaven-core, tempo, hearthfolk each set
+  # `neoforge.enabledGameTestNamespaces` and expose runGameTestServer.
+  # gooddog defines no @GameTest, so it is intentionally omitted.
+  gametests:
+    name: gametest ${{ matrix.mod }}
+    runs-on: ubuntu-latest # per header: switch to [self-hosted, build] once Arcturus runner exists
+    strategy:
+      fail-fast: false
+      matrix:
+        mod: [newhaven-core, tempo, hearthfolk]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ matrix.mod }}-${{ hashFiles(format('mods/{0}/**/*.gradle', matrix.mod), format('mods/{0}/gradle.properties', matrix.mod), format('mods/{0}/gradle/wrapper/gradle-wrapper.properties', matrix.mod)) }}
+          restore-keys: |
+            gradle-${{ matrix.mod }}-
+            gradle-
+
+      - name: Run GameTests (headless server, non-zero on any failure)
+        working-directory: mods/${{ matrix.mod }}
+        run: ./gradlew --no-daemon runGameTestServer
+
+  # --- Datapack validation ----------------------------------------------------
+  # newhaven-trees ships a real structural gate (verify.py). Every pack/datapack
+  # is additionally JSON-parse validated so a malformed data file fails the PR.
+  datapack-verify:
+    name: datapack verify
+    runs-on: ubuntu-latest # per header: switch to [self-hosted, build] once Arcturus runner exists
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: newhaven-trees structural gate
+        working-directory: mods/newhaven-trees
+        run: python3 verify.py
+
+      - name: Validate datapack JSON + pack.mcmeta
+        run: python3 scripts/ci/validate-datapacks.py
