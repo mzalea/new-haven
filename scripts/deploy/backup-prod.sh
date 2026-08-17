@@ -37,6 +37,11 @@ NH_CONFIG_PATH="${NH_CONFIG_PATH:-$NH_PROD_ROOT/data/config}"
 NH_BACKUP_LOCAL_DIR="${NH_BACKUP_LOCAL_DIR:-$NH_PROD_ROOT/backups}"
 NH_CONTAINER="${NH_CONTAINER:-new-haven}"
 NH_COMPOSE_FILE="${NH_COMPOSE_FILE:-$NH_PROD_ROOT/server/compose.yml}"
+# Retention (local backend). Backups are tagged by CLASS so each class prunes
+# independently: deploy-gate snapshots keep few (they're just rollback safety);
+# a future daily timer runs with NH_BACKUP_CLASS=daily NH_BACKUP_KEEP=<X>.
+NH_BACKUP_CLASS="${NH_BACKUP_CLASS:-deploy}"
+NH_BACKUP_KEEP="${NH_BACKUP_KEEP:-2}"
 
 log() { echo "[$(date -u +%H:%M:%S)] backup: $*"; }
 die() { echo "[$(date -u +%H:%M:%S)] backup FATAL: $*" >&2; exit 1; }
@@ -91,9 +96,26 @@ restic_restore() {
 }
 
 # --- local tarball backend -------------------------------------------------
+# Retention: after a confirmed new snapshot, keep only the newest NH_BACKUP_KEEP
+# tarballs OF THE SAME CLASS. Pruning runs AFTER the new backup lands, so a
+# failed backup never deletes an existing good one (fail-safe).
+prune_local_backups() {
+  local keep="$NH_BACKUP_KEEP"
+  case "$keep" in ''|*[!0-9]*) log "WARN: NH_BACKUP_KEEP='$keep' not numeric; skipping prune"; return 0;; esac
+  [ "$keep" -lt 1 ] && { log "NH_BACKUP_KEEP<1 — keeping all ${NH_BACKUP_CLASS} backups"; return 0; }
+  local n=0 f
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    n=$((n+1))
+    [ "$n" -le "$keep" ] && continue
+    rm -f "$f" && log "pruned old ${NH_BACKUP_CLASS} backup: $(basename "$f")"
+  done < <(ls -1t "$NH_BACKUP_LOCAL_DIR"/new-haven-prod-"${NH_BACKUP_CLASS}"-*.tar 2>/dev/null)
+  log "retention: kept newest $keep ${NH_BACKUP_CLASS} backup(s)"
+}
+
 local_backup() {
   mkdir -p "$NH_BACKUP_LOCAL_DIR"
-  local label="new-haven-prod-$(date -u +%Y%m%d-%H%M%S)"
+  local label="new-haven-prod-${NH_BACKUP_CLASS}-$(date -u +%Y%m%d-%H%M%S)"
   # Uncompressed tar on purpose: the world is mostly already-compressed .mca
   # region data, so gzip gains ~15% for a large CPU cost on the live box. Plain
   # tar is I/O-bound (minutes, not tens of minutes). Disk headroom is ample.
@@ -109,6 +131,7 @@ local_backup() {
   tar -tf "$out" >/dev/null || die "tarball is corrupt (tar -t failed) — deploy MUST abort"
   echo "$out" > "$NH_BACKUP_LOCAL_DIR/latest"
   log "local snapshot confirmed: $out ($(du -h "$out" | cut -f1))"
+  prune_local_backups
 }
 
 local_restore() {
