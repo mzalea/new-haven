@@ -1,0 +1,6 @@
+{
+  "role": "herbalist",
+  "seasons": {
+    "spring": { "work_mult_percent": 120 }
+  }
+}

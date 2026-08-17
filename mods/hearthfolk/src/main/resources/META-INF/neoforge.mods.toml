@@ -1,0 +1,23 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "hearthfolk"
+version = "0.1.0"
+displayName = "Hearthfolk"
+description = "Villagers with jobs, schedules, and shop stands. New Haven's living villages."
+
+[[dependencies.hearthfolk]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.hearthfolk]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"

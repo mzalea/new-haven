@@ -1,0 +1,9 @@
+{
+  "role": "herbalist",
+  "sells": [
+    { "item": "minecraft:potion#minecraft:night_vision",    "weight": 3, "batch_size": 1, "base_price": 4 },
+    { "item": "minecraft:potion#minecraft:water_breathing", "weight": 3, "batch_size": 1, "base_price": 4 },
+    { "item": "minecraft:sweet_berries",                    "weight": 2, "batch_size": 4, "base_price": 1 },
+    { "item": "minecraft:glow_berries",                     "weight": 2, "batch_size": 4, "base_price": 1 }
+  ]
+}
