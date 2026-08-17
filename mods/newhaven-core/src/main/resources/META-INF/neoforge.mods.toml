@@ -24,3 +24,12 @@ type = "required"
 versionRange = "[1.21.1]"
 ordering = "NONE"
 side = "BOTH"
+
+# Optional: Chunky Auto-Pause integrates via Chunky's API when present. Load AFTER
+# Chunky so its API is initialized; the feature no-ops when Chunky is absent.
+[[dependencies.newhaven_core]]
+modId = "chunky"
+type = "optional"
+versionRange = "[1.4,)"
+ordering = "AFTER"
+side = "BOTH"
