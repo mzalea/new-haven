@@ -9,13 +9,48 @@
 #
 # Update flow: change the server mod set -> re-run this -> publish client/modpack/.
 #
-# Usage:  scripts/gen-client-pack.sh
+# Usage:  scripts/gen-client-pack.sh [--channel prod|beta]
+#         --channel prod  (default) reads server/compose.yml, writes client/modpack/
+#         --channel beta  reads server/beta/compose.yml, writes client/modpack-beta/
+#         COMPOSE=/path/to/compose.yml  env override for the compose source
+#         PACK=/path/to/output          env override for the output directory
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-PACK="$REPO/client/modpack"
-COMPOSE="$REPO/server/compose.yml"
 PACKWIZ="${PACKWIZ:-$HOME/go/bin/packwiz}"
+
+# --- channel selection ---
+CHANNEL="prod"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --channel) CHANNEL="$2"; shift 2 ;;
+    *) echo "Usage: $0 [--channel prod|beta]" >&2; exit 1 ;;
+  esac
+done
+
+case "$CHANNEL" in
+  prod)
+    PACK="${PACK:-$REPO/client/modpack}"
+    COMPOSE="${COMPOSE:-$REPO/server/compose.yml}"
+    ;;
+  beta)
+    PACK="${PACK:-$REPO/client/modpack-beta}"
+    COMPOSE="${COMPOSE:-$REPO/server/beta/compose.yml}"
+    ;;
+  *)
+    echo "ERROR: unknown channel '$CHANNEL'. Use prod or beta." >&2; exit 1 ;;
+esac
+
+echo "== channel: $CHANNEL | compose: $COMPOSE | output: $PACK =="
+
+if [[ ! -f "$COMPOSE" ]]; then
+  echo "ERROR: compose file not found: $COMPOSE" >&2; exit 1
+fi
+if [[ ! -d "$PACK" ]]; then
+  echo "ERROR: pack output directory not found: $PACK" >&2
+  echo "  Create it with: mkdir -p '$PACK' && (cd '$PACK' && packwiz init ...)" >&2
+  exit 1
+fi
 
 cd "$PACK"
 
