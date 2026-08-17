@@ -144,9 +144,11 @@ public final class NewHavenCoreConfig {
                         "this, then stamps it. 0 = inert (nothing ever seeds). Bump to re-seed the whole world.")
                 .defineInRange("ruleset_version", 1, 0, 1_000_000);
         REPOP_SPAWN_CHANCE = b
-                .comment("Per-chunk chance the seeding pass fires at all (cozy-sparse: most chunks get",
-                        "nothing; the ones that fire use the biome's own weights + pack sizes). 1.0 = every",
-                        "eligible chunk attempts a spawn.")
+                .comment("Per-chunk chance the seeding pass fires at all. 1.0 = every visited chunk gets one",
+                        "faithful worldgen roll (natural density); lower = sparser. Ships player-ready at 0.35;",
+                        "tune live without a restart via '/repopcal chance <0..1>' (session value), then bake the",
+                        "chosen number here. NOTE the biome's own creature-probability adds further sparsity, so",
+                        "0.35 is roughly a third of natural density — 1.0 is the faithful clean-and-replace value.")
                 .defineInRange("spawn_chance", 0.35, 0.0, 1.0);
         REPOP_TARGET_PER_CHUNK = b
                 .comment("Skip a chunk that already holds this many land animals (CREATURE category,",
