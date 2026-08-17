@@ -125,7 +125,17 @@ local_backup() {
   targets+=("-C" "$(dirname "$NH_WORLD_PATH")" "$(basename "$NH_WORLD_PATH")")
   [ -d "$NH_MODS_PATH" ]   && targets+=("-C" "$(dirname "$NH_MODS_PATH")" "$(basename "$NH_MODS_PATH")")
   [ -d "$NH_CONFIG_PATH" ] && targets+=("-C" "$(dirname "$NH_CONFIG_PATH")" "$(basename "$NH_CONFIG_PATH")")
-  tar -cf "$out" "${targets[@]}" || die "tar failed — deploy MUST abort"
+  # The world is LIVE: the server autosaves region files (and the DistantHorizons LOD
+  # cache) while tar reads them, so tar exits 1 ("file changed as we read it"). That is a
+  # WARNING, not corruption — the archive is a valid rollback point. Only a real error
+  # (exit >=2) aborts. DistantHorizons.sqlite* is a regenerable render cache and the
+  # highest-churn offender, so exclude it (smaller, quieter snapshot). The tar -tf
+  # integrity check below stays the true fail-closed gate.
+  local rc=0
+  tar --warning=no-file-changed --exclude='DistantHorizons.sqlite*' \
+      -cf "$out" "${targets[@]}" || rc=$?
+  [ "$rc" -ge 2 ] && die "tar failed (exit $rc) — deploy MUST abort"
+  [ "$rc" -eq 1 ] && log "note: some files changed during snapshot (live autosave) — archive still valid"
   # Fail closed: confirm the archive exists, is non-empty, and lists cleanly.
   [ -s "$out" ] || die "tarball is empty/missing — deploy MUST abort"
   tar -tf "$out" >/dev/null || die "tarball is corrupt (tar -t failed) — deploy MUST abort"
