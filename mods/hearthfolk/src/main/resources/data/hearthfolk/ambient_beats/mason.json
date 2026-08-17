@@ -1,0 +1,8 @@
+{
+  "profession": "minecraft:mason",
+  "particle": "minecraft:crit",
+  "sound": "minecraft:block.grindstone.use",
+  "sound_interval_ticks": 150,
+  "held_item": "minecraft:brick",
+  "extra": null
+}

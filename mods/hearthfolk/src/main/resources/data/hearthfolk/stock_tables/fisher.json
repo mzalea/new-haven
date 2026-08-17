@@ -1,0 +1,10 @@
+{
+  "role": "fisher",
+  "sells": [
+    { "item": "minecraft:cod",           "weight": 3, "batch_size": 3, "base_price": 1 },
+    { "item": "minecraft:salmon",        "weight": 2, "batch_size": 3, "base_price": 1 },
+    { "item": "minecraft:cooked_cod",    "weight": 2, "batch_size": 3, "base_price": 1 },
+    { "item": "minecraft:cooked_salmon", "weight": 2, "batch_size": 3, "base_price": 1 },
+    { "item": "minecraft:tropical_fish", "weight": 1, "batch_size": 1, "base_price": 1 }
+  ]
+}

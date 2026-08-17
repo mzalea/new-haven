@@ -1,0 +1,6 @@
+{
+  "role": "fisher",
+  "seasons": {
+    "winter": { "idle_bands": ["dawn", "midday"] }
+  }
+}
