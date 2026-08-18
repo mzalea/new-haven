@@ -1,0 +1,40 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PROPOSAL — merge into server/compose.yml (captain applies; agents don't touch
+# the prod compose). Two changes:
+#
+#   1. On the existing `mc` service, add the console-in pipe env so the bot can
+#      write `whitelist add/remove` without RCON (mirrors beta):
+#
+#        services:
+#          mc:
+#            environment:
+#              CREATE_CONSOLE_IN_PIPE: "true"
+#
+#      (Prod's real RCON can stay enabled or be turned off — the bot never uses it.)
+#
+#   2. Add the sidecar service below. It shares the host ./data dir so it can
+#      write the FIFO (/data/.console.in) and read whitelist.json. No ports, no
+#      RCON, no docker socket. The node user is uid 1000, matching itzg, so file
+#      permissions line up.
+# ─────────────────────────────────────────────────────────────────────────────
+
+  discord-bot:
+    build: ./discord-bot
+    container_name: new-haven-discord-bot
+    restart: unless-stopped
+    depends_on:
+      - mc
+    env_file:
+      - ./discord-bot/.env          # human-applied; git-ignored; holds the bot token
+    environment:
+      CONSOLE_PIPE: /mcdata/.console.in
+      WHITELIST_JSON: /mcdata/whitelist.json
+      SQLITE_PATH: /state/bot.sqlite
+    volumes:
+      # Shared with the mc server: write the console FIFO + read whitelist.json.
+      # rw is required because writing a FIFO is a write; the bot only ever
+      # touches .console.in and whitelist.json under this path.
+      - ./data:/mcdata
+      # The bot's own persistent database (link + invite tables).
+      - ./discord-bot/state:/state
+    # No `ports:` — the bot is outbound-only (Discord gateway + Mojang HTTPS).

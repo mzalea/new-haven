@@ -1,0 +1,102 @@
+# New Haven — Discord onboarding bot
+
+Word-of-mouth onboarding for the New Haven server. A person joins the Discord,
+links their Minecraft account (which whitelists them and hands over install
+steps), and trusted members can mint a few single-use invites of their own.
+
+Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
+
+## What it does
+
+- **Gate = the server whitelist.** Linking runs `whitelist add`; unlinking runs
+  `whitelist remove`. Written to itzg's console-in FIFO — **no RCON, no open
+  port, no docker socket.** Mojang and Discord are outbound-only.
+- **Guided link**, not a slash command: a button in `#start` opens a modal for
+  the Minecraft name. On submit the bot resolves it via Mojang, whitelists it,
+  grants `Resident` (which reveals channels + posts the welcome), and DMs the
+  install steps. Re-click the button to switch accounts (removes old, adds new).
+- **One Minecraft account per Discord user.** Re-linking updates the single link.
+- **Leaving the Discord auto-unlinks** (removes from the whitelist).
+- **Referral loop:** hand-grant `Settler` to unlock `/invite` — single-use,
+  non-expiring, capped (default 3). Join attribution is tracked (who brought
+  whom); **no reward** to the inviter.
+- **Reconciliation:** on boot and via `/admin audit`, the bot diffs its database
+  against `whitelist.json` and reports/repairs drift.
+
+## Commands
+
+| Command | Who | Effect |
+|---|---|---|
+| Link button (in `#start`) | anyone | link / re-link a Minecraft account |
+| `/status` | anyone | your linked name + invites remaining |
+| `/invite` | `Settler` | mint a single-use invite (up to the cap) |
+| `/admin link <member> <name>` | Manage Server | link someone (backfills pre-bot players) |
+| `/admin unlink <member>` | Manage Server | unlink + remove from whitelist |
+| `/admin audit` | Manage Server | reconcile report |
+
+## Setup (human steps)
+
+### 1. Create the Discord application
+1. https://discord.com/developers/applications → **New Application**.
+2. **Bot** tab → copy the **token** (this is `DISCORD_TOKEN`).
+3. **General Information** → copy the **Application ID** (`DISCORD_CLIENT_ID`).
+4. **Bot** tab → **Privileged Gateway Intents** → enable **Server Members
+   Intent**. (Message Content is *not* needed.)
+5. **OAuth2 → URL Generator**: scopes `bot` + `applications.commands`; bot
+   permissions **Manage Roles**, **Create Invite**, **Send Messages**,
+   **Read Message History**. Open the generated URL and add the bot to the guild.
+6. Put the bot's role **above** `Resident` and `Settler` in the role list so it
+   can assign them.
+
+### 2. Set up the guild
+- Channels: `#start` (visible to everyone), a member-only community area, and a
+  private admin-log channel.
+- Roles: `Resident` and `Settler`. Configure channel permissions so that
+  **without `Resident`, a member sees only `#start`** (and isn't shown in the
+  member list / gets no join announcement). Granting `Resident` is what reveals
+  them.
+- Turn on Developer Mode (User Settings → Advanced) and right-click to **Copy
+  ID** for each channel and role.
+
+### 3. Configure and deploy
+1. `cp .env.example .env` and fill every value. **Never commit `.env`.**
+2. Merge `compose.snippet.yml` into `server/compose.yml` (see that file's header —
+   it adds `CREATE_CONSOLE_IN_PIPE: "true"` to the `mc` service and a
+   `discord-bot` sidecar).
+3. `mkdir -p server/discord-bot/state` (holds the bot's SQLite DB).
+4. `docker compose up -d --build discord-bot`.
+5. On first boot the bot registers its commands, posts the link prompt in
+   `#start`, and logs a reconcile report to the admin channel. Backfill the
+   pre-bot whitelisted players with `/admin link`.
+
+## Develop / test locally
+
+```sh
+npm install
+npm test          # 40 unit tests (vitest)
+npm run typecheck # tsc --noEmit
+npm run dev       # runs against a real .env (needs a Discord app + guild)
+```
+
+The high/critical `npm audit` findings are in the **dev-only** test toolchain
+(vitest/vite/esbuild dev servers) and are pruned from the production image
+(`npm ci --omit=dev`); they never ship.
+
+## Layout
+
+```
+src/
+  config.ts          env parsing (fails fast on missing vars)
+  mojang.ts          name → UUID resolution (outbound HTTPS)
+  console-pipe.ts    the only server power: write to the console FIFO
+  whitelist.ts       read-only whitelist.json parse + confirm-poll
+  db.ts              SQLite: link + invite tables
+  link-service.ts    link/relink/unlink pipeline (Discord-agnostic, tested)
+  referral.ts        invite-diff attribution (pure)
+  rate-limit.ts      sliding-window re-link limiter
+  reconcile.ts       link-table vs whitelist.json diff (pure)
+  messages.ts        player-facing copy + install steps
+  discord/           discord.js layer: ui, commands, interactions, roles,
+                     referral-service, context
+  index.ts           entrypoint + event wiring
+```

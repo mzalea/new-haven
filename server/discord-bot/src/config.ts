@@ -1,0 +1,65 @@
+/**
+ * Environment-backed configuration. Fails fast and loud: a missing required
+ * value throws at boot rather than surfacing as a confusing runtime error later.
+ */
+
+export interface Config {
+  token: string;
+  clientId: string;
+  guildId: string;
+  channels: { start: string; welcome: string; admin: string };
+  roles: { resident: string; settler: string };
+  consolePipe: string;
+  whitelistJson: string;
+  sqlitePath: string;
+  mcServerAddress: string;
+  packUrl: string;
+  inviteCap: number;
+  relinkRatePerHour: number;
+  confirmTimeoutMs: number;
+  maxAccountsPerUser: number;
+}
+
+function req(env: NodeJS.ProcessEnv, key: string): string {
+  const v = env[key];
+  if (v === undefined || v.trim() === '') {
+    throw new Error(`Missing required environment variable: ${key}`);
+  }
+  return v.trim();
+}
+
+function num(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
+  const raw = env[key];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) {
+    throw new Error(`Environment variable ${key} must be a number, got: ${raw}`);
+  }
+  return n;
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  return {
+    token: req(env, 'DISCORD_TOKEN'),
+    clientId: req(env, 'DISCORD_CLIENT_ID'),
+    guildId: req(env, 'DISCORD_GUILD_ID'),
+    channels: {
+      start: req(env, 'CHANNEL_START'),
+      welcome: req(env, 'CHANNEL_WELCOME'),
+      admin: req(env, 'CHANNEL_ADMIN'),
+    },
+    roles: {
+      resident: req(env, 'ROLE_RESIDENT'),
+      settler: req(env, 'ROLE_SETTLER'),
+    },
+    consolePipe: env.CONSOLE_PIPE?.trim() || '/mcdata/.console.in',
+    whitelistJson: env.WHITELIST_JSON?.trim() || '/mcdata/whitelist.json',
+    sqlitePath: env.SQLITE_PATH?.trim() || '/state/bot.sqlite',
+    mcServerAddress: env.MC_SERVER_ADDRESS?.trim() || 'mc.mzalea.com:25565',
+    packUrl: env.PACK_URL?.trim() || 'https://pack.mzalea.com/pack.toml',
+    inviteCap: num(env, 'INVITE_CAP', 3),
+    relinkRatePerHour: num(env, 'RELINK_RATE_PER_HOUR', 5),
+    confirmTimeoutMs: num(env, 'CONFIRM_TIMEOUT_MS', 10_000),
+    maxAccountsPerUser: num(env, 'MAX_ACCOUNTS_PER_USER', 1),
+  };
+}
