@@ -1,0 +1,17 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "package": "com.newhaven.core.mixin.suppress",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AcornHatItemMixin",
+    "BeachpartyEventHandlerMixin",
+    "CompletionistBannerEntityMixin",
+    "RubberRingCurioMixin",
+    "SwimSuitCurioMixin",
+    "SwimWingsCurioMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
