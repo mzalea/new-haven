@@ -29,6 +29,10 @@ services:
       TYPE: NEOFORGE
       VERSION: "1.21.1"
       NEOFORGE_VERSION: "21.1.235"
+      # Prune auto-downloaded mods no longer in the download set (delisted from
+      # MODRINTH_PROJECTS). Manifest-tracked, so bind-mounted custom/vendored jars are
+      # never touched. Takes effect on a container recreate, not a save-safe restart.
+      REMOVE_OLD_MODS: "true"
 
       # Memory — 8 GB sweet spot; raise on Orchard if headroom allows
       MEMORY: "8G"
