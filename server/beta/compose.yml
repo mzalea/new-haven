@@ -86,6 +86,7 @@ services:
         /datapacks-src/zz_newhaven_warm_coasts
         /datapacks-src/newhaven-seasons-v1
         /datapacks-src/newhaven-crops-v1
+        /datapacks-src/zz_newhaven_curios_cosmetic
         /datapacks-src/xaeros_map_server_utils
 
       # Copy the Naturalist config-override (mounted at /config, read-only) into
@@ -467,6 +468,10 @@ services:
       - "../../pack/datapacks/zz_newhaven_warm_coasts:/datapacks-src/zz_newhaven_warm_coasts:ro"
       - "../../pack/datapacks/newhaven-seasons-v1:/datapacks-src/newhaven-seasons-v1:ro"
       - "../../pack/datapacks/newhaven-crops-v1:/datapacks-src/newhaven-crops-v1:ro"
+      # Curios cosmetic layer — assigns the buff-neutralised Winemaker armour (4 pieces) and C&C
+      # Acorn Hat to Curios slots (head/belt/feet) so they can be worn for flavour. Beachparty's
+      # curios items already carry their own slot tags in-jar, so they are not listed here.
+      - "../../pack/datapacks/zz_newhaven_curios_cosmetic:/datapacks-src/zz_newhaven_curios_cosmetic:ro"
       # Xaero's Map Server Utils — fair-play datapack. Arms silent fairxaero on join
       # (disables entity radar + cave mode client-side; keeps minimap + waypoints).
       # RCON one-time after enable: /function xaero:autorun/set/silent/fairxaero

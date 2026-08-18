@@ -57,6 +57,11 @@ dependencies {
     // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).
     compileOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'
 
+    // Curios API — compile-time only; Curios is a required pack mod (hard dep of Beachparty) so it is
+    // always present at runtime. Referenced only from CuriosCosmetics (@Dist.CLIENT).
+    // Pinned to the pack's exact version (server/compose.yml curios:yohfFbgD).
+    compileOnly 'maven.modrinth:curios:yohfFbgD'
+
     // Fast, Minecraft-free unit tests for the pure catch-up math (see src/test/java).
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
