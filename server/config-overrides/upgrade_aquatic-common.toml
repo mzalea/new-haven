@@ -20,7 +20,15 @@
 		#The max height that Thrashers can spawn at
 		# Default: 30
 		# Range: -64 ~ 320
-		"Thrasher max spawn height" = 30
+		# Raised 30 -> 55 so thrashers spawn just below the y63 surface, where player boats cross.
+		# This is what makes the newhaven-core boat-hunt actually fire: that goal only rams boats
+		# within THRASHER_BOAT_HUNT_RANGE (24 blocks) of the thrasher, and at the old height 30 a
+		# thrasher sat 33+ blocks under a surface boat — permanently out of range, so crossings were
+		# never attacked. At 55 a thrasher is ~8 below the boat, well inside 24, so a night/storm
+		# crossing gets rammed and the rider tipped into the water. (The range itself is a
+		# newhaven-core mod config in /data/config, not reachable via the save-safe pipeline; the
+		# spawn height is, so it's the lever here.)
+		"Thrasher max spawn height" = 55
 		#The chance of a Thrasher spawning during the daytime
 		# Default: 0.75
 		# Range: 0.0 ~ 1.0
