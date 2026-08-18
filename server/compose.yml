@@ -255,8 +255,6 @@ services:
         # defer-set-decisions
         reliable-gliders:HFLhMfNC
         brewin-and-chewin:MbcR48Ou
-        # worn-path pinned to the true-1.21.1 build (1.6.1 is mislabeled 1.21.11); dep architectury-api already above
-        worn-path:xuX2x2d9
         # food-variety-layer
         diet-appleseed-edition:dLBjP0a3
 
@@ -369,7 +367,6 @@ services:
       - "./config-overrides/openpartiesandclaims-server.toml:/config/openpartiesandclaims-server.toml:ro"
       - "./config-overrides/harvest_with_ease-common.toml:/config/harvest_with_ease-common.toml:ro"
       - "./config-overrides/smallships-common.toml:/config/smallships-common.toml:ro"
-      - "./config-overrides/worn_path.json5:/config/worn_path.json5:ro"
       - "./config-overrides/enhancedmobcap-common.toml:/config/enhancedmobcap-common.toml:ro"
       - "./config-overrides/aileron.json:/config/aileron.json:ro"
       - "./config-overrides/create_dragons_plus-common.toml:/config/create_dragons_plus-common.toml:ro"
