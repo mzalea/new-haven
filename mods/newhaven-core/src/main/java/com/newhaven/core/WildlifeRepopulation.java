@@ -1,5 +1,6 @@
 package com.newhaven.core;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -25,6 +26,14 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
  * CREATURE spawn once — a clean-and-replace, so each visited chunk ends with exactly one authentic,
  * biome-appropriate population instead of Chunky-era gaps. Anything a player owns
  * (tamed/named/leashed/saddled/ridden) is spared, so herds and farms are untouchable.
+ *
+ * <p>The mirror problem is the self-populating categories: water life ({@code WATER_CREATURE} /
+ * {@code WATER_AMBIENT}) and {@code AMBIENT} bugs/bats spawn continuously and freeze into every chunk
+ * a player passes, so a pre-generated world accumulates otter rafts and fish shoals far past a natural
+ * density. The same first visit therefore also <em>thins</em> each of those categories' WILD members
+ * down to a configurable per-chunk cap ({@link #thinWildToCap}) — removing excess, never adding — so
+ * the frozen glut is trimmed the moment the chunk is revisited. This thinning is deterministic (it
+ * ignores the cozy-sparse land {@code spawn_chance}); continuous spawning refills to the cap over time.
  *
  * <p>The whole pass is {@link NaturalSpawner#spawnMobsForChunkGeneration}: it replays the exact
  * vanilla worldgen CREATURE spawn using the biome's <em>runtime</em> spawn list — which already
@@ -121,6 +130,18 @@ public final class WildlifeRepopulation {
      */
     public static boolean repopulate(ServerLevel level, ChunkPos cpos, double chance) {
         RandomSource random = level.getRandom();
+
+        // Passive over-population thinning FIRST, and unconditionally: the water + ambient categories
+        // self-populate continuously and freeze into every visited chunk, so a pre-gen-era world piles
+        // up otter rafts and fish shoals. Trim each such category's WILD members to its per-chunk cap
+        // (owned/named/leashed spared by isWild). This removes excess — never adds — so it runs on every
+        // first visit regardless of the cozy-sparse land roll below, reaching already-frozen gluts.
+        if (NewHavenCoreConfig.REPOP_THIN_PASSIVE_ENABLED.get()) {
+            thinWildToCap(level, cpos, MobCategory.WATER_CREATURE, NewHavenCoreConfig.REPOP_CAP_WATER_CREATURE.get());
+            thinWildToCap(level, cpos, MobCategory.WATER_AMBIENT, NewHavenCoreConfig.REPOP_CAP_WATER_AMBIENT.get());
+            thinWildToCap(level, cpos, MobCategory.AMBIENT, NewHavenCoreConfig.REPOP_CAP_AMBIENT.get());
+        }
+
         // Cozy-sparse: most chunks get nothing. Roll FIRST, so a no-spawn chunk is left exactly as it
         // was — the wipe below only runs on a chunk we are about to reseed, never leaving a barren hole.
         if (random.nextDouble() >= chance) {
@@ -147,6 +168,26 @@ public final class WildlifeRepopulation {
         // list gets nothing; repop never backfills livestock into empty-spawner biomes.
         NaturalSpawner.spawnMobsForChunkGeneration(level, biome, cpos, random);
         return true;
+    }
+
+    /**
+     * Discard the chunk's WILD members of a self-populating category beyond {@code cap}; owned animals
+     * (tamed/named/leashed/…) are spared by {@link RepopCalibrationCommands#isWild}. A cap of 0 clears
+     * the category outright. Idempotent — a chunk already at or under the cap is untouched. Returns the
+     * number removed. {@code discard()} removes with no death/drops, matching natural despawn.
+     */
+    public static int thinWildToCap(ServerLevel level, ChunkPos cpos, MobCategory category, int cap) {
+        List<Mob> wild = level.getEntitiesOfClass(Mob.class, chunkBox(level, cpos),
+                m -> m.getType().getCategory() == category && RepopCalibrationCommands.isWild(m));
+        if (wild.size() <= cap) {
+            return 0;
+        }
+        int removed = 0;
+        for (int i = cap; i < wild.size(); i++) {
+            wild.get(i).discard();
+            removed++;
+        }
+        return removed;
     }
 
     /** All land animals (CREATURE) in the chunk, regardless of owner — the census/report count. */

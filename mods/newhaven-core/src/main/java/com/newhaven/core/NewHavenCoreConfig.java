@@ -43,6 +43,12 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.IntValue REPOP_TARGET_PER_CHUNK;
     public static final ModConfigSpec.IntValue REPOP_REWILD_DAYS;
 
+    // passive over-population thinning (water + ambient categories)
+    public static final ModConfigSpec.BooleanValue REPOP_THIN_PASSIVE_ENABLED;
+    public static final ModConfigSpec.IntValue REPOP_CAP_WATER_CREATURE;
+    public static final ModConfigSpec.IntValue REPOP_CAP_WATER_AMBIENT;
+    public static final ModConfigSpec.IntValue REPOP_CAP_AMBIENT;
+
     // chunky auto-pause
     public static final ModConfigSpec.BooleanValue CHUNKY_AUTOPAUSE_ENABLED;
     public static final ModConfigSpec.IntValue CHUNKY_AUTOPAUSE_RESUME_DELAY;
@@ -137,8 +143,10 @@ public final class NewHavenCoreConfig {
                 "are nearly absent, while bugs and water life self-populate. On a chunk's first player visit",
                 "this clears its WILD land animals and replays the biome's worldgen creature spawn once, so",
                 "each visited chunk ends with one authentic population (tamed/named/owned animals are spared;",
-                "a biome with an empty creature list gets nothing). Bugs / fish / otters are left alone.",
-                "Bumping 'ruleset_version' re-seeds every chunk on its next load.");
+                "a biome with an empty creature list gets nothing). The same first visit also THINS the",
+                "self-populating categories (water life, bugs/bats) down to a per-chunk cap — see below —",
+                "so pre-gen-era otter rafts and fish shoals frozen into visited chunks are trimmed instead",
+                "of left to pile up. Bumping 'ruleset_version' re-seeds + re-thins every chunk on next load.");
         b.push("repopulation");
         REPOP_ENABLED = b
                 .comment("Master switch for chunk-load wildlife repopulation.")
@@ -163,6 +171,29 @@ public final class NewHavenCoreConfig {
                         "effect yet. (When enabled: in-game days a chunk must have been unloaded before a return",
                         "tops it up, so only long-abandoned frontier refreshes.)")
                 .defineInRange("rewild_after_days", 6, 1, 1000);
+        REPOP_THIN_PASSIVE_ENABLED = b
+                .comment("Thin the self-populating categories on a chunk's first visit. Unlike land animals",
+                        "(which were absent and get ADDED), water life and bugs/bats OVER-populate: they spawn",
+                        "continuously and freeze into every chunk you pass, so visited rivers/oceans accumulate",
+                        "otter rafts and fish shoals far past a natural density. When true, the first visit",
+                        "discards each category's WILD members beyond its per-chunk cap (owned/named/leashed/",
+                        "tamed spared). This runs on EVERY first visit regardless of 'spawn_chance' — it removes",
+                        "excess, it never adds — so already-frozen gluts are trimmed the moment you return.")
+                .define("thin_passive_overpopulation", true);
+        REPOP_CAP_WATER_CREATURE = b
+                .comment("Max WILD WATER_CREATURE per chunk after a first visit (otters, squid, dolphins,",
+                        "koi, nautilus, thrashers, whales). Excess is discarded; continuous spawning refills",
+                        "to the live cap over time. Live-tune via '/repopcal cap watercreature <n>'.")
+                .defineInRange("cap_water_creature_per_chunk", 4, 0, 64);
+        REPOP_CAP_WATER_AMBIENT = b
+                .comment("Max WILD WATER_AMBIENT per chunk (cod, salmon, tropical fish, pufferfish, and the",
+                        "modded fish). Higher than water-creature because fish naturally shoal. Live-tune via",
+                        "'/repopcal cap waterambient <n>'.")
+                .defineInRange("cap_water_ambient_per_chunk", 8, 0, 64);
+        REPOP_CAP_AMBIENT = b
+                .comment("Max WILD AMBIENT per chunk (bats + the Critters&Companions / Naturalist bugs).",
+                        "Live-tune via '/repopcal cap ambient <n>'.")
+                .defineInRange("cap_ambient_per_chunk", 6, 0, 64);
         b.pop();
 
         b.comment("Chunky Auto-Pause: pregeneration runs ONLY while the server is empty. It pauses the",

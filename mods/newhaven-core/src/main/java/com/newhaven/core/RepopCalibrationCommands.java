@@ -38,6 +38,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLPaths;
@@ -57,6 +58,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /repopcal report &lt;radius&gt;             census by mob category + species (also a prod health check)
  *   /repopcal chance [value]              show, or LIVE-set, spawn_chance — no restart needed
  *   /repopcal version [n]                 show, or LIVE-set, ruleset_version — bumping re-seeds the world
+ *   /repopcal cap [&lt;cat&gt; &lt;n&gt;]              show, or LIVE-set, the water/ambient per-chunk thinning caps
  *   /repopcal reset &lt;radius&gt;              re-arm first-visits in radius + reseed now (calibration redo)
  *   /repopcal dumpall                     write EVERY biome's CREATURE spawn table to the log file
  * </pre>
@@ -118,6 +120,17 @@ public final class RepopCalibrationCommands {
                         .executes(ctx -> showVersion(ctx))
                         .then(Commands.argument("n", IntegerArgumentType.integer(0, 1_000_000))
                                 .executes(RepopCalibrationCommands::setVersion)))
+                .then(Commands.literal("cap")
+                        .executes(RepopCalibrationCommands::showCaps)
+                        .then(Commands.literal("watercreature")
+                                .then(Commands.argument("n", IntegerArgumentType.integer(0, 64))
+                                        .executes(ctx -> setCap(ctx, MobCategory.WATER_CREATURE))))
+                        .then(Commands.literal("waterambient")
+                                .then(Commands.argument("n", IntegerArgumentType.integer(0, 64))
+                                        .executes(ctx -> setCap(ctx, MobCategory.WATER_AMBIENT))))
+                        .then(Commands.literal("ambient")
+                                .then(Commands.argument("n", IntegerArgumentType.integer(0, 64))
+                                        .executes(ctx -> setCap(ctx, MobCategory.AMBIENT)))))
                 .then(Commands.literal("reset")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
                                 .executes(RepopCalibrationCommands::reset)))
@@ -154,6 +167,36 @@ public final class RepopCalibrationCommands {
         NewHavenCoreConfig.REPOP_VERSION.set(n); // live
         reply(ctx.getSource(), GOOD + "ruleset_version " + N + old + GOOD + " → " + N + n
                 + L + " (every chunk with a lower stamp re-seeds on its next load = global reset)");
+        return 1;
+    }
+
+    /** The live per-chunk thinning cap for a self-populating category, or null if that category isn't thinned. */
+    private static ModConfigSpec.IntValue capFor(MobCategory category) {
+        return switch (category) {
+            case WATER_CREATURE -> NewHavenCoreConfig.REPOP_CAP_WATER_CREATURE;
+            case WATER_AMBIENT -> NewHavenCoreConfig.REPOP_CAP_WATER_AMBIENT;
+            case AMBIENT -> NewHavenCoreConfig.REPOP_CAP_AMBIENT;
+            default -> null;
+        };
+    }
+
+    private static int showCaps(CommandContext<CommandSourceStack> ctx) {
+        boolean on = NewHavenCoreConfig.REPOP_THIN_PASSIVE_ENABLED.get();
+        reply(ctx.getSource(), H + "passive thinning " + (on ? GOOD + "ON" : BAD + "OFF")
+                + L + "  caps/chunk: " + ACC + "water_creature " + N + NewHavenCoreConfig.REPOP_CAP_WATER_CREATURE.get()
+                + L + ", " + ACC + "water_ambient " + N + NewHavenCoreConfig.REPOP_CAP_WATER_AMBIENT.get()
+                + L + ", " + ACC + "ambient " + N + NewHavenCoreConfig.REPOP_CAP_AMBIENT.get()
+                + L + " (set live: /repopcal cap <watercreature|waterambient|ambient> <0..64>)");
+        return 1;
+    }
+
+    private static int setCap(CommandContext<CommandSourceStack> ctx, MobCategory category) {
+        int n = IntegerArgumentType.getInteger(ctx, "n");
+        ModConfigSpec.IntValue cap = capFor(category);
+        int old = cap.get();
+        cap.set(n); // live, in-memory; no restart
+        reply(ctx.getSource(), GOOD + category.getName() + " cap " + N + old + GOOD + " → " + N + n
+                + L + " (live now; applies on each chunk's next first visit — /repopcal reset <r> to re-thin explored chunks)");
         return 1;
     }
 
@@ -399,6 +442,11 @@ public final class RepopCalibrationCommands {
                 double emptyPct = 100.0 * emptyOfCreatures / loadedChunks.size();
                 sb.append(L).append(", ").append(emptyPct >= 50 ? BAD : WARN)
                         .append(String.format("%.0f%%", emptyPct)).append(L).append(" empty");
+            }
+            // Show the thinning cap for the self-populating categories, so a density read shows headroom.
+            ModConfigSpec.IntValue cap = capFor(category);
+            if (cap != null) {
+                sb.append(L).append(", cap ").append(N).append(cap.get());
             }
             sb.append(L).append(')');
             if (!species.isEmpty()) {
