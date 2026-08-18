@@ -27,6 +27,13 @@ services:
       TYPE: NEOFORGE
       VERSION: "1.21.1"
       NEOFORGE_VERSION: "21.1.235"
+      # Prune managed mods that were downloaded before but are no longer in the
+      # download set (e.g. a mod delisted from MODRINTH_PROJECTS). itzg tracks what
+      # IT installed via a manifest, so this only removes auto-downloaded jars — the
+      # bind-mounted custom/vendored jars (newhaven-core, tempo, framework, …) are
+      # never touched. Closes the "delisted mod keeps loading off disk" trap. Takes
+      # effect on a container recreate (up -d), not a save-safe restart.
+      REMOVE_OLD_MODS: "true"
 
       # Memory — 8 GB sweet spot; raise on Orchard if headroom allows
       MEMORY: "8G"
