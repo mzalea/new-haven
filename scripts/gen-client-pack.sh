@@ -80,6 +80,12 @@ VENDORED_JARS=(
 #     NeoForge 21.1.235 (e.g. JEI 19.42+ requires 21.1.238; 19.39.0.372 is the
 #     newest JEI that runs on 235).
 CLIENT_ONLY=(
+  # Vinery is delisted from the server's MODRINTH_PROJECTS (the server runs a vendored, patched
+  # jar — see mods-vendored/PATCHES.md), so the client must pull STOCK Vinery here to keep parity.
+  # The removed mixin is ServerLevel-gated, so stock client-side is a no-op. Pinned to the server's
+  # version (ZywXpLC6). The now-false "Bone Meal won't get consumed" tooltip is stripped client-side
+  # by newhaven-core's WinemakerTooltipCleanup (a tooltip event), so no resource pack is needed.
+  lets-do-vinery=ZywXpLC6
   sodium iris immediatelyfast entityculling jei=zHNxmOqp appleskin jade
   xaeros-minimap xaeros-world-map
   ambientsounds sound-physics-remastered cool-rain-reforged

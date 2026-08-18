@@ -6,8 +6,6 @@
   "mixins": [
     "AcornHatItemMixin",
     "BeachpartyEventHandlerMixin",
-    "BoneMealCaptureMixin",
-    "BoneMealEnforceMixin",
     "CompletionistBannerEntityMixin",
     "RubberRingCurioMixin",
     "SwimSuitCurioMixin",
