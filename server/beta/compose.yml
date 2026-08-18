@@ -165,7 +165,8 @@ services:
         farmers-delight:GbNuOZ4S
         lets-do-beachparty:oKpAot1a
         lets-do-meadow:GwAjZwzx
-        lets-do-vinery:ZywXpLC6
+        # lets-do-vinery:ZywXpLC6 -> replaced by the vendored, patched jar bind-mounted below
+        # (BoneMealItemMixin removed = no full-Winemaker-set infinite-bonemeal). See mods-vendored/PATCHES.md.
         lets-do-hearth-timber:TW85kEGf
         dusty-decorations:vAhGaZOr
         upgrade-aquatic:3ZycbXog
@@ -294,6 +295,9 @@ services:
       # Enhanced Mob Cap — per-MobCategory spawn-cap multipliers (CurseForge-only, server-side,
       # no deps). Cozy tuning: fewer monsters, more sea life. Config set via config-override.
       - ../../mods-vendored/enhancedmobcap-1.0.0.jar:/data/mods/enhancedmobcap.jar:ro
+      # Vinery, patched server-side: BoneMealItemMixin removed (no full-Winemaker-set infinite
+      # bonemeal). Delisted from MODRINTH_PROJECTS above so only this loads. See mods-vendored/PATCHES.md.
+      - ../../mods-vendored/letsdo-vinery-neoforge-1.5.3-nh1.jar:/data/mods/vinery.jar:ro
       # Version-locked worldgen datapacks. Bind-mounted into a read-only STAGING dir
       # (/datapacks-src, NOT under /data/world) — itzg's start-setupDatapack copies each
       # listed source into <world>/datapacks at boot via the DATAPACKS env above.
