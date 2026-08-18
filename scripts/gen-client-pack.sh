@@ -80,6 +80,12 @@ VENDORED_JARS=(
 #     NeoForge 21.1.235 (e.g. JEI 19.42+ requires 21.1.238; 19.39.0.372 is the
 #     newest JEI that runs on 235).
 CLIENT_ONLY=(
+  # Vinery is delisted from the server's MODRINTH_PROJECTS (the server runs a vendored, patched
+  # jar — see mods-vendored/PATCHES.md), so the client must pull STOCK Vinery here to keep parity.
+  # The removed mixin is ServerLevel-gated, so stock client-side is a no-op. Pinned to the server's
+  # version (ZywXpLC6). The misleading "Bone Meal won't get consumed" tooltip is blanked by the
+  # nh-overrides resource pack below.
+  lets-do-vinery=ZywXpLC6
   sodium iris immediatelyfast entityculling jei=zHNxmOqp appleskin jade
   xaeros-minimap xaeros-world-map
   ambientsounds sound-physics-remastered cool-rain-reforged
@@ -151,6 +157,17 @@ for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do
     exit 1
   fi
 done
+
+echo "== bundle nh-overrides resource pack (blanks tooltips for server-removed buffs) =="
+RP_SRC="$REPO/client/resourcepacks-src/nh-overrides"
+if [[ -d "$RP_SRC" ]]; then
+  mkdir -p resourcepacks
+  rm -f resourcepacks/nh-overrides.zip
+  ( cd "$RP_SRC" && zip -qr "$PACK/resourcepacks/nh-overrides.zip" . -x '.*' )
+  echo "  add  nh-overrides.zip (enabled via options.txt resourcePacks)"
+else
+  echo "  skip: $RP_SRC missing"
+fi
 
 echo "== refresh index =="
 $PACKWIZ refresh
