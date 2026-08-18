@@ -1,0 +1,1 @@
+tellraw @a "[nominimap] disables the minimap completely §n§o§m§i§n§i§m§a§p"

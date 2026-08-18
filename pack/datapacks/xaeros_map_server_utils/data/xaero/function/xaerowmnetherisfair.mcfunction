@@ -1,0 +1,1 @@
+tellraw @a "[xaerowmnetherisfair] causes world map cave mode to work in the nether despite the minimap being fair-play §x§a§e§r§o§w§m§n§e§t§h§e§r§i§s§f§a§i§r"
