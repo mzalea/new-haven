@@ -37,6 +37,10 @@ The server's own whitelist is the hard gate — it's already enabled, so there i
 
 - **Link → `whitelist add <name>`.** Unlinked people can't connect.
 - **Unlink → `whitelist remove <name>`.**
+- **Leaving the Discord unlinks automatically.** On `guild_member_remove` the bot
+  writes `whitelist remove <name>`, deletes the `link` row, and logs it to the
+  admin channel. Membership *is* access — quit the community, lose the whitelist.
+  (Requires the `GUILD_MEMBERS` intent, already enabled.)
 
 This is also the cleanest experience for a brand-new player, because linking is
 step one inside Discord — they're whitelisted *before* they ever open the game, so
@@ -133,7 +137,8 @@ Sourced from a repo file so the bot and docs can't drift:
   `invite` rows per inviter and refuses past the cap.
 - On `guild_member_add`, the bot diffs the guild's invite-use counts (standard
   Discord technique) to learn which code was used and records `invite.used_by` —
-  yielding a full referral tree (who brought whom).
+  yielding a full referral tree (who brought whom). **Attribution only — no reward
+  to the inviter.** We track who referred whom; we don't pay for it.
 - New member lands in `#start` → the link prompt. Loop closes.
 
 ## Security & anti-abuse
@@ -175,6 +180,7 @@ invite(code PK, inviter_discord_id, created_at, used_by, used_at)
   whitelist.json confirm-poll · link button/modal → Mojang resolve →
   `whitelist add` → grant `Resident` → DM steps · re-link typo fix · `/status` ·
   `/admin link|unlink` + backfill of the pre-bot whitelisted players ·
+  **leave-Discord auto-unlink (`guild_member_remove` → whitelist remove)** ·
   startup reconcile audit.
 - **P1 — onboarding polish.** `/howto` / install steps sourced from a repo file ·
   welcome announcement on link.
@@ -189,7 +195,11 @@ invite(code PK, inviter_discord_id, created_at, used_by, used_at)
 - Interaction: guided welcome prompt on join (button → modal) for members; slash
   commands are `/status`, `/invite` (Settler), `/admin link|unlink|audit` (you).
 - Gate: server whitelist (link = add, unlink = remove).
-- Verification: online-mode; no in-game code in v1.
+- **Leaving the Discord auto-unlinks (whitelist remove).** Membership = access.
+- **One Minecraft account per Discord user** (re-link updates, never adds a second).
+- Verification: online-mode; no in-game code in v1 — linking's payoff is the gate +
+  onboarding + attribution, none of which need a code, so nothing is left on the table.
+- **Referral: attribution tree only, no inviter reward.**
 - Roles: `Resident` (auto on link), `Settler` (hand-granted, unlocks invites).
 
 ## Still open (needs captain green-light before building)
