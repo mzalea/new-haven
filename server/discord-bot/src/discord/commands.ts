@@ -17,7 +17,7 @@ export function commandDefinitions(): RESTPostAPIApplicationCommandsJSONBody[] {
 
   const invite = new SlashCommandBuilder()
     .setName('invite')
-    .setDescription('Mint a single-use invite to New Haven (Settlers only).');
+    .setDescription('Mint a single-use invite to New Haven (Locals only).');
 
   const admin = new SlashCommandBuilder()
     .setName('admin')

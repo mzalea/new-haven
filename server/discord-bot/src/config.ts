@@ -8,7 +8,7 @@ export interface Config {
   clientId: string;
   guildId: string;
   channels: { start: string; welcome: string; admin: string };
-  roles: { resident: string; settler: string };
+  roles: { member: string; inviter: string };
   consolePipe: string;
   whitelistJson: string;
   sqlitePath: string;
@@ -49,8 +49,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       admin: req(env, 'CHANNEL_ADMIN'),
     },
     roles: {
-      resident: req(env, 'ROLE_RESIDENT'),
-      settler: req(env, 'ROLE_SETTLER'),
+      member: req(env, 'ROLE_MEMBER'), // Discord display: "Settler" — auto on link
+      inviter: req(env, 'ROLE_INVITER'), // Discord display: "Local" — unlocks /invite
     },
     consolePipe: env.CONSOLE_PIPE?.trim() || '/mcdata/.console.in',
     whitelistJson: env.WHITELIST_JSON?.trim() || '/mcdata/whitelist.json',

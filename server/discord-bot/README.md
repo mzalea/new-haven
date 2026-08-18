@@ -13,11 +13,11 @@ Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
   port, no docker socket.** Mojang and Discord are outbound-only.
 - **Guided link**, not a slash command: a button in `#start` opens a modal for
   the Minecraft name. On submit the bot resolves it via Mojang, whitelists it,
-  grants `Resident` (which reveals channels + posts the welcome), and DMs the
+  grants `Settler` (which reveals channels + posts the welcome), and DMs the
   install steps. Re-click the button to switch accounts (removes old, adds new).
 - **One Minecraft account per Discord user.** Re-linking updates the single link.
 - **Leaving the Discord auto-unlinks** (removes from the whitelist).
-- **Referral loop:** hand-grant `Settler` to unlock `/invite` — single-use,
+- **Referral loop:** hand-grant `Local` to unlock `/invite` — single-use,
   non-expiring, capped (default 3). Join attribution is tracked (who brought
   whom); **no reward** to the inviter.
 - **Reconciliation:** on boot and via `/admin audit`, the bot diffs its database
@@ -29,7 +29,7 @@ Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
 |---|---|---|
 | Link button (in `#start`) | anyone | link / re-link a Minecraft account |
 | `/status` | anyone | your linked name + invites remaining |
-| `/invite` | `Settler` | mint a single-use invite (up to the cap) |
+| `/invite` | `Local` | mint a single-use invite (up to the cap) |
 | `/admin link <member> <name>` | Manage Server | link someone (backfills pre-bot players) |
 | `/admin unlink <member>` | Manage Server | unlink + remove from whitelist |
 | `/admin audit` | Manage Server | reconcile report |
@@ -45,16 +45,21 @@ Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
 5. **OAuth2 → URL Generator**: scopes `bot` + `applications.commands`; bot
    permissions **Manage Roles**, **Create Invite**, **Send Messages**,
    **Read Message History**. Open the generated URL and add the bot to the guild.
-6. Put the bot's role **above** `Resident` and `Settler` in the role list so it
+6. Put the bot's role **above** `Settler` and `Local` in the role list so it
    can assign them.
 
 ### 2. Set up the guild
+Role ladder: **Drifter → Settler → Local → Pioneer**. Only two are bot-driven:
+`Settler` (`ROLE_MEMBER`, auto on link) and `Local` (`ROLE_INVITER`, unlocks
+`/invite`). `Drifter` (newcomer) and `Pioneer` (OG) are cosmetic — the bot never
+touches them.
+
 - Channels: `#start` (visible to everyone), a member-only community area, and a
   private admin-log channel.
-- Roles: `Resident` and `Settler`. Configure channel permissions so that
-  **without `Resident`, a member sees only `#start`** (and isn't shown in the
-  member list / gets no join announcement). Granting `Resident` is what reveals
-  them.
+- Roles: create all four; the bot only needs the `Settler` and `Local` IDs.
+  Configure channel permissions so that **without `Settler`, a member sees only
+  `#start`** (and isn't shown in the member list / gets no join announcement).
+  Granting `Settler` is what reveals them.
 - Turn on Developer Mode (User Settings → Advanced) and right-click to **Copy
   ID** for each channel and role.
 

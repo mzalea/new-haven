@@ -8,8 +8,8 @@ const base: NodeJS.ProcessEnv = {
   CHANNEL_START: 's',
   CHANNEL_WELCOME: 'w',
   CHANNEL_ADMIN: 'a',
-  ROLE_RESIDENT: 'r',
-  ROLE_SETTLER: 'se',
+  ROLE_MEMBER: 'r',
+  ROLE_INVITER: 'se',
 };
 
 describe('loadConfig', () => {

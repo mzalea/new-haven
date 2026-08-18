@@ -59,15 +59,19 @@ explanation.)
 
 ## Roles & channels
 
-| Role         | How you get it            | Grants                                    |
-|--------------|---------------------------|-------------------------------------------|
-| *(none)*     | fresh join                | sees only `#start` (+ rules). Invisible.  |
-| `Resident`   | auto, on successful link  | community channels + visibility           |
-| `Settler`    | **hand-granted** by you   | the ability to mint invites               |
+Ladder: **Drifter → Settler → Local → Pioneer**. Only two rungs are bot-driven
+(`ROLE_MEMBER` = Settler, `ROLE_INVITER` = Local); Drifter/Pioneer are cosmetic.
+
+| Role        | How you get it            | Grants                                    |
+|-------------|---------------------------|-------------------------------------------|
+| `Drifter`   | fresh join (cosmetic)     | sees only `#start` (+ rules). Invisible.  |
+| `Settler`   | auto, on successful link  | community channels + visibility           |
+| `Local`     | **hand-granted** by you   | the ability to mint invites               |
+| `Pioneer`   | hand-granted (cosmetic)   | prestige for OGs; bot ignores it          |
 
 Unlinked members are walled off with Discord-native role-gated channels: no
 community access, not shown in member lists, and **no "X joined" announcement
-fires**. Granting `Resident` on link is what reveals them — and *that* is when the
+fires**. Granting `Settler` on link is what reveals them — and *that* is when the
 welcome announcement posts (naming their linked MC name). Join = silent; link =
 revealed + announced. A member who never links never appears to anyone.
 
@@ -81,24 +85,24 @@ Onboarding is a **guided prompt**, not a slash command to discover.
   1. resolves name → UUID via Mojang (rejects "no such player" back in the modal),
   2. stores/updates the durable `link(discord_id ↔ uuid, name)`,
   3. writes `whitelist add <name>` to the pipe,
-  4. grants the `Resident` role (reveals + announces),
+  4. grants the `Settler` role (reveals + announces),
   5. DMs the install steps.
 - **Fixing a typo / changing account:** click the same Link button again.
   Re-submitting writes `whitelist remove <old>` then `whitelist add <new>` and
   updates the stored link. One button does first-link and re-link — idempotent.
 - **`/status`** — shows the member their current linked name (and later: role,
   invites remaining).
-- **`/invite`** (see referral loop) — gated to `Settler`.
+- **`/invite`** (see referral loop) — gated to `Local`.
 - **`/admin link <member> <name>`** — admin-only (Discord Manage Server
   permission). Links *another* member: same pipeline as the button (Mojang
-  resolve → store link → whitelist if not already → grant `Resident`), but run by
+  resolve → store link → whitelist if not already → grant `Settler`), but run by
   you on their behalf. Covers two needs:
   - **backfilling the ~6 players whitelisted before the bot existed** — one
     command each, and the DB catches up to reality;
   - any future hand-managed case (the DB stays authoritative instead of drifting
     when you whitelist someone manually).
 - **`/admin unlink <member>`** — admin-only inverse: removes the link, writes
-  `whitelist remove`, revokes `Resident`.
+  `whitelist remove`, revokes `Settler`.
 
 ### Write confirmation (pipe is fire-and-forget)
 
@@ -132,9 +136,9 @@ Sourced from a repo file so the bot and docs can't drift:
 
 ## Referral loop
 
-- You **hand-grant** the `Settler` role to members you trust. Only `Settler`s can
+- You **hand-grant** the `Local` role to members you trust. Only `Local`s can
   invite. (Optional cosmetic: Discord's built-in "member for X days" auto-role for
-  a baseline — inviting still requires the manual `Settler` grant.)
+  a baseline — inviting still requires the manual `Local` grant.)
 - **`/invite`** mints a **single-use, non-expiring** Discord invite
   (`max_uses=1, max_age=0`) and DMs it. **Cap: 3 per member.** The bot counts
   `invite` rows per inviter and refuses past the cap.
@@ -171,9 +175,9 @@ invite(code PK, inviter_discord_id, created_at, used_by, used_at)
 
 | Setting                 | Value          |
 |-------------------------|----------------|
-| Invites per `Settler`   | 3              |
+| Invites per `Local`   | 3              |
 | Re-link rate limit      | 5 / hour       |
-| `Settler` promotion     | manual, by you |
+| `Local` promotion     | manual, by you |
 | Baseline auto-role      | off (optional) |
 
 ## Build order
@@ -181,13 +185,13 @@ invite(code PK, inviter_discord_id, created_at, used_by, used_at)
 - **P0 — spine + gate.** Discord role-gated channels (fresh join sees only
   `#start`, no announce) · sidecar container + console-pipe write +
   whitelist.json confirm-poll · link button/modal → Mojang resolve →
-  `whitelist add` → grant `Resident` → DM steps · re-link typo fix · `/status` ·
+  `whitelist add` → grant `Settler` → DM steps · re-link typo fix · `/status` ·
   `/admin link|unlink` + backfill of the pre-bot whitelisted players ·
   **leave-Discord auto-unlink (`guild_member_remove` → whitelist remove)** ·
   startup reconcile audit.
 - **P1 — onboarding polish.** `/howto` / install steps sourced from a repo file ·
   welcome announcement on link.
-- **P2 — referral loop.** `/invite` single-use + 3/cap + `Settler` gate + join
+- **P2 — referral loop.** `/invite` single-use + 3/cap + `Local` gate + join
   attribution.
 - **Later (optional).** Playtime-based auto-promote (read `world/stats/<uuid>.json`,
   still no RCON) · referral-tree view · leaderboard.
@@ -196,14 +200,14 @@ invite(code PK, inviter_discord_id, created_at, used_by, used_at)
 
 - Host: compose sidecar in `/opt/new-haven` (shares the console-in pipe).
 - Interaction: guided welcome prompt on join (button → modal) for members; slash
-  commands are `/status`, `/invite` (Settler), `/admin link|unlink|audit` (you).
+  commands are `/status`, `/invite` (Local), `/admin link|unlink|audit` (you).
 - Gate: server whitelist (link = add, unlink = remove).
 - **Leaving the Discord auto-unlinks (whitelist remove).** Membership = access.
 - **One Minecraft account per Discord user** (re-link updates, never adds a second).
 - Verification: online-mode; no in-game code in v1 — linking's payoff is the gate +
   onboarding + attribution, none of which need a code, so nothing is left on the table.
 - **Referral: attribution tree only, no inviter reward.**
-- Roles: `Resident` (auto on link), `Settler` (hand-granted, unlocks invites).
+- Roles: `Settler` (auto on link), `Local` (hand-granted, unlocks invites).
 
 ## Still open (needs captain green-light before building)
 

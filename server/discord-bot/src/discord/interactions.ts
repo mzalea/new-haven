@@ -12,7 +12,7 @@ import {
 } from 'discord.js';
 import type { AppContext } from './context.js';
 import { CUSTOM_ID, linkModal } from './ui.js';
-import { grantResident, isSettler, revokeResident } from './roles.js';
+import { grantMemberRole, isInviter, revokeMemberRole } from './roles.js';
 import { mintInvite } from './referral-service.js';
 import { installSteps, welcomeAnnouncement } from '../messages.js';
 import { reconcile } from '../reconcile.js';
@@ -73,7 +73,7 @@ async function handleLinkModal(ctx: AppContext, i: ModalSubmitInteraction): Prom
     case 'ok': {
       const member = await fetchMember(ctx, i.user.id);
       const firstLink = !outcome.previous;
-      const revealed = await grantResident(member, ctx.cfg.roles.resident);
+      const revealed = await grantMemberRole(member, ctx.cfg.roles.member);
 
       if (firstLink && revealed) await announceWelcome(ctx, i.user.id, outcome.profile.name);
 
@@ -114,17 +114,17 @@ async function handleStatus(ctx: AppContext, i: ChatInputCommandInteraction): Pr
   }
   const used = ctx.db.countInvitesByInviter(i.user.id);
   const member = await fetchMember(ctx, i.user.id);
-  const canInvite = isSettler(member, ctx.cfg.roles.settler);
+  const canInvite = isInviter(member, ctx.cfg.roles.inviter);
   const inviteLine = canInvite
     ? `Invites remaining: **${Math.max(0, ctx.cfg.inviteCap - used)}** of ${ctx.cfg.inviteCap}.`
-    : 'Inviting unlocks once you are made a Settler.';
+    : 'Inviting unlocks once you are made a Local.';
   await i.reply({ content: `Linked as **${link.name}**.\n${inviteLine}`, flags: EPHEMERAL });
 }
 
 async function handleInvite(ctx: AppContext, i: ChatInputCommandInteraction): Promise<void> {
   const member = await fetchMember(ctx, i.user.id);
-  if (!isSettler(member, ctx.cfg.roles.settler)) {
-    await i.reply({ content: 'Only Settlers can mint invites.', flags: EPHEMERAL });
+  if (!isInviter(member, ctx.cfg.roles.inviter)) {
+    await i.reply({ content: 'Only Locals can mint invites.', flags: EPHEMERAL });
     return;
   }
   await i.deferReply({ flags: EPHEMERAL });
@@ -159,8 +159,8 @@ async function adminLink(ctx: AppContext, i: ChatInputCommandInteraction): Promi
     return;
   }
   const member = await fetchMember(ctx, target.id);
-  await grantResident(member, ctx.cfg.roles.resident);
-  await i.editReply(`Linked <@${target.id}> as **${outcome.profile.name}** and granted Resident.`);
+  await grantMemberRole(member, ctx.cfg.roles.member);
+  await i.editReply(`Linked <@${target.id}> as **${outcome.profile.name}** and granted Settler.`);
 }
 
 async function adminUnlink(ctx: AppContext, i: ChatInputCommandInteraction): Promise<void> {
@@ -173,7 +173,7 @@ async function adminUnlink(ctx: AppContext, i: ChatInputCommandInteraction): Pro
   }
   try {
     const member = await fetchMember(ctx, target.id);
-    await revokeResident(member, ctx.cfg.roles.resident);
+    await revokeMemberRole(member, ctx.cfg.roles.member);
   } catch {
     // Member may have already left the guild; whitelist removal already happened.
   }

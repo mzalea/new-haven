@@ -19,7 +19,7 @@ import { SlidingWindow } from './rate-limit.js';
 import { registerCommands } from './discord/commands.js';
 import { routeInteraction } from './discord/interactions.js';
 import { attributeJoin, refreshInviteCache } from './discord/referral-service.js';
-import { revokeResident } from './discord/roles.js';
+import { revokeMemberRole } from './discord/roles.js';
 import type { AppContext } from './discord/context.js';
 import { LINK_PROMPT_TITLE } from './messages.js';
 import { linkButtonRow, linkPromptEmbed } from './discord/ui.js';
@@ -72,7 +72,7 @@ async function main(): Promise<void> {
 
   client.on(Events.InteractionCreate, (i) => void routeInteraction(ctx, i));
 
-  // A fresh join is invisible (no Resident) and simply sees #start. We only
+  // A fresh join is invisible (no Settler role) and simply sees #start. We only
   // attribute which invite brought them; the link prompt drives the rest.
   client.on(Events.GuildMemberAdd, async (member: GuildMember) => {
     try {
@@ -96,7 +96,7 @@ async function main(): Promise<void> {
   // Keep attribution accurate even if a role was lost mid-session (defensive).
   client.on(Events.GuildMemberUpdate, async (_old, updated) => {
     if (!db.getLinkByDiscord(updated.id)) {
-      await revokeResident(updated as GuildMember, cfg.roles.resident).catch(() => undefined);
+      await revokeMemberRole(updated as GuildMember, cfg.roles.member).catch(() => undefined);
     }
   });
 
