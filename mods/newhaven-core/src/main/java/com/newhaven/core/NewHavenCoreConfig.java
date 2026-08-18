@@ -65,6 +65,7 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue BUFF_SUPPRESSION_ENABLED;
     public static final ModConfigSpec.BooleanValue SUPPRESS_BEACHPARTY;
     public static final ModConfigSpec.BooleanValue SUPPRESS_CRITTERSANDCOMPANIONS;
+    public static final ModConfigSpec.BooleanValue SUPPRESS_VINERY_BONEMEAL;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -277,6 +278,12 @@ public final class NewHavenCoreConfig {
         SUPPRESS_CRITTERSANDCOMPANIONS = b
                 .comment("Strip the Acorn Hat's +4 max-health modifier (keeps its 1 base armor point).")
                 .define("suppress_crittersandcompanions", true);
+        SUPPRESS_VINERY_BONEMEAL = b
+                .comment("Close Vinery's Winemaker-set bonemeal exploit: while wearing the full set, Vinery",
+                        "refunds every consumed bonemeal (infinite bonemeal). When true, bonemeal is consumed",
+                        "normally for full-set wearers, without affecting non-wearers and without wrongly",
+                        "consuming on a failed use (no valid target).")
+                .define("suppress_vinery_bonemeal", true);
         b.pop();
 
         SPEC = b.build();
