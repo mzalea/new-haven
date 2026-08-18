@@ -36,6 +36,9 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_RANGE;
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_SPEED;
 
+    // thrasher weather gate
+    public static final ModConfigSpec.BooleanValue THRASHER_WEATHER_GATE_ENABLED;
+
     // wildlife repopulation
     public static final ModConfigSpec.BooleanValue REPOP_ENABLED;
     public static final ModConfigSpec.IntValue REPOP_VERSION;
@@ -132,10 +135,23 @@ public final class NewHavenCoreConfig {
                 .define("enabled", true);
         THRASHER_BOAT_HUNT_RANGE = b
                 .comment("How far (blocks) a thrasher detects an occupied boat.")
-                .defineInRange("detection_range", 24.0, 4.0, 128.0);
+                .defineInRange("detection_range", 40.0, 4.0, 128.0);
         THRASHER_BOAT_HUNT_SPEED = b
-                .comment("Swim-speed multiplier while charging a boat.")
-                .defineInRange("charge_speed", 1.3, 0.1, 5.0);
+                .comment("Swim-speed multiplier while charging a boat. Kept above 1.0 so the longer",
+                        "detection range actually lands — a slow thrasher just trails a moving boat forever.")
+                .defineInRange("charge_speed", 1.5, 0.1, 5.0);
+        b.pop();
+
+        b.comment("Thrasher weather gate: restrict wild thrasher / great-thrasher spawns to night OR an",
+                "active thunderstorm — open water is only dangerous when it should be. Upgrade Aquatic's",
+                "\"Thrasher daytime spawn chance\" is set to 1.0 (config-overrides/upgrade_aquatic-common.toml)",
+                "so every daytime spawn attempt reaches this gate; clear-daytime spawns are then cancelled",
+                "and stormy-daytime spawns are kept. COUPLING: with this gate OFF while that chance is 1.0,",
+                "thrashers spawn around the clock — turn the chance back to 0.0 if you disable the gate.");
+        b.push("thrasher_spawn");
+        THRASHER_WEATHER_GATE_ENABLED = b
+                .comment("When true, wild thrashers only spawn at night or during a thunderstorm.")
+                .define("weather_gate", true);
         b.pop();
 
         b.comment("Wildlife repopulation: the world was pre-generated (Chunky), which skips the one-time",

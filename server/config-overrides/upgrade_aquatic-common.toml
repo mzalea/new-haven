@@ -24,11 +24,16 @@
 		#The chance of a Thrasher spawning during the daytime
 		# Default: 0.75
 		# Range: 0.0 ~ 1.0
-		"Thrasher daytime spawn chance" = 0.0
-		#The chance a Thrasher has of spawning as a Great Thrasher in Deep Frozen Oceans
+		# Raised to 1.0 so the daytime decision falls to newhaven-core's thrasher weather gate,
+		# which keeps daytime spawns only during thunderstorms (night is always allowed). If
+		# newhaven-core is NOT present, set this back to 0.0 or thrashers spawn around the clock.
+		"Thrasher daytime spawn chance" = 1.0
+		#The chance a Thrasher has of spawning as a Great Thrasher (in any ocean, via the New Haven
+		#mob-biome datapack that extends has_spawn/great_thrasher). Kept low so the Great Thrasher
+		#stays a rare menace everywhere rather than a Deep-Frozen-only guarantee.
 		# Default: 0.25
 		# Range: 0.0 ~ 1.0
-		"Great Thrasher spawn chance" = 0.25
+		"Great Thrasher spawn chance" = 0.02
 
 	[mobs.squid]
 		#If Squids give nearby entities Blindness when releasing ink
