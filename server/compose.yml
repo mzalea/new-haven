@@ -27,13 +27,19 @@ services:
       TYPE: NEOFORGE
       VERSION: "1.21.1"
       NEOFORGE_VERSION: "21.1.235"
-      # Prune managed mods that were downloaded before but are no longer in the
-      # download set (e.g. a mod delisted from MODRINTH_PROJECTS). itzg tracks what
-      # IT installed via a manifest, so this only removes auto-downloaded jars — the
-      # bind-mounted custom/vendored jars (newhaven-core, tempo, framework, …) are
-      # never touched. Closes the "delisted mod keeps loading off disk" trap. Takes
+      # Prune auto-downloaded mods no longer in the download set (delisted from
+      # MODRINTH_PROJECTS) — e.g. Worn Path, or stock Vinery once we swapped to the
+      # patched jar. Closes the "delisted mod keeps loading off disk" trap. Takes
       # effect on a container recreate (up -d), not a save-safe restart.
+      #
+      # REMOVE_OLD_MODS_EXCLUDE is REQUIRED: itzg's pruner does a blanket `find -delete`
+      # over every *.jar in /data/mods, with NO exemption for bind-mounts. Our custom +
+      # vendored jars are bind-mounted there read-only, so the pruner tries to delete them
+      # and dies with "Device or resource busy" → crash loop. Listing every bind-mounted
+      # basename here makes the pruner skip them while still removing real delisted
+      # downloads. Keep this in sync with the jars bind-mounted into /data/mods below.
       REMOVE_OLD_MODS: "true"
+      REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,enhancedmobcap.jar,gooddog.jar,hearthfolk.jar"
 
       # Memory — 8 GB sweet spot; raise on Orchard if headroom allows
       MEMORY: "8G"
@@ -163,7 +169,7 @@ services:
         farmers-delight:GbNuOZ4S
         lets-do-beachparty:oKpAot1a
         lets-do-meadow:GwAjZwzx
-        # lets-do-vinery:ZywXpLC6 -> replaced by the vendored, patched jar bind-mounted below
+        # lets-do-vinery:ZywXpLC6 -> replaced by the vendored patched jar (bind-mounted below)
         # (BoneMealItemMixin removed = no full-Winemaker-set infinite-bonemeal). See mods-vendored/PATCHES.md.
         lets-do-hearth-timber:TW85kEGf
         dusty-decorations:vAhGaZOr
@@ -245,11 +251,11 @@ services:
         carry-on:PV8oLZ1q
         # azmine
         elytra-slot:RX6A02W1
-        # Cosmetic Armor Reworked (forked) — a second, display-only armor set: wear stat armor for
-        # function, show a different set (e.g. the buff-neutralised Winemaker armour / Acorn Hat) for
-        # looks. Both-sided (client needs it too); renders via the vanilla armour layer, so armour-shaped
-        # cosmetics look right with no per-item renderer. Distinct from Curios (accessory slots): CAR
-        # overrides the 4 armour slots' appearance, Curios adds extra accessory slots — they coexist.
+        # cosmetic-armor-reworked (forked): display-only second armor set (real armor keeps working).
+        # Both-sided. Renders through the vanilla armour layer so armour-shaped cosmetics look correct.
+        # Distinct from Curios: CAR skins the 4 armor slots and Curios adds accessory slots (they coexist).
+        # Keep comments in THIS block COMMA-FREE: itzg splits MODRINTH_PROJECTS on commas and parses
+        # each post-comma fragment as a project id -> "Project(s) could not be located" -> crash loop.
         cosmetic-armor-reworked-forked:U6kExSSz
         comforts:3kpPjcTc
         easy-magic:MxbfrOEv
