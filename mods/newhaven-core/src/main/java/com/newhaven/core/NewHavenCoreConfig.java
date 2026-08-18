@@ -39,6 +39,10 @@ public final class NewHavenCoreConfig {
     // thrasher weather gate
     public static final ModConfigSpec.BooleanValue THRASHER_WEATHER_GATE_ENABLED;
 
+    // predator aggro range (tighten how far Naturalist predators notice/target the player)
+    public static final ModConfigSpec.BooleanValue PREDATOR_AGGRO_ENABLED;
+    public static final ModConfigSpec.DoubleValue PREDATOR_AGGRO_FOLLOW_RANGE;
+
     // tree-artifact cleanup
     public static final ModConfigSpec.BooleanValue TREE_CLEANUP_ENABLED;
     public static final ModConfigSpec.IntValue TREE_CLEANUP_VERSION;
@@ -186,6 +190,23 @@ public final class NewHavenCoreConfig {
         THRASHER_WEATHER_GATE_ENABLED = b
                 .comment("When true, wild thrashers only spawn at night or during a thunderstorm.")
                 .define("weather_gate", true);
+        b.pop();
+
+        b.comment("Predator aggro range: Naturalist's bears notice and target the player from their default",
+                "follow range (well past melee), which reads as \"charged from across the clearing\" in a cozy",
+                "pack. On spawn, each matched predator's FOLLOW_RANGE attribute is clamped to 'follow_range'",
+                "blocks so it only reacts once you are close. This changes how far a bear DETECTS a target, not",
+                "whether it is neutral — a provoked bear (hit, or near cubs) still fights back. The matched set",
+                "is a constant in PredatorAggroEvents (ships bears-only); matched by entity id, so this is a",
+                "no-op when Naturalist is absent.");
+        b.push("predator_aggro");
+        PREDATOR_AGGRO_ENABLED = b
+                .comment("Master switch. When off, predators keep Naturalist's stock detection range.")
+                .define("enabled", true);
+        PREDATOR_AGGRO_FOLLOW_RANGE = b
+                .comment("FOLLOW_RANGE (blocks) forced onto each matched predator at spawn. Vanilla land mobs",
+                        "sit near 16; Naturalist bears higher. Lower = they notice you only when closer.")
+                .defineInRange("follow_range", 12.0, 4.0, 64.0);
         b.pop();
 
         b.comment("Wildlife repopulation: the world was pre-generated (Chunky), which skips the one-time",
