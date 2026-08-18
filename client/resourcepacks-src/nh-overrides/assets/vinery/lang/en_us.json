@@ -1,6 +1,0 @@
-{
-  "_comment": "Winemaker set's full-set bonus is removed server-side (see mods-vendored/PATCHES.md); blank its tooltip so the client doesn't advertise a buff that no longer works.",
-  "tooltip.vinery.armor.winemaker_armor0": "",
-  "tooltip.vinery.armor.winemaker_armor1": "",
-  "tooltip.vinery.armor.winemaker_armor2": ""
-}

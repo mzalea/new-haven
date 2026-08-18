@@ -31,6 +31,7 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(ThrasherSpawnEvents.class);
         NeoForge.EVENT_BUS.register(NaturalDeathEvents.class);
         NeoForge.EVENT_BUS.register(BuffSuppressionEvents.class);
+        NeoForge.EVENT_BUS.register(WinemakerTooltipCleanup.class);
         NeoForge.EVENT_BUS.register(TreeLogMigration.class);
         NeoForge.EVENT_BUS.register(TreeArtifactCleanup.class);
         NeoForge.EVENT_BUS.register(WildlifeRepopulation.class);
