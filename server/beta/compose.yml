@@ -246,6 +246,12 @@ services:
         carry-on:PV8oLZ1q
         # azmine
         elytra-slot:RX6A02W1
+        # Cosmetic Armor Reworked (forked) — a second, display-only armor set: wear stat armor for
+        # function, show a different set (e.g. the buff-neutralised Winemaker armour / Acorn Hat) for
+        # looks. Both-sided (client needs it too); renders via the vanilla armour layer, so armour-shaped
+        # cosmetics look right with no per-item renderer. Distinct from Curios (accessory slots): CAR
+        # overrides the 4 armour slots' appearance, Curios adds extra accessory slots — they coexist.
+        cosmetic-armor-reworked-forked:U6kExSSz
         comforts:3kpPjcTc
         easy-magic:MxbfrOEv
         lootr:rxFmYTxd
