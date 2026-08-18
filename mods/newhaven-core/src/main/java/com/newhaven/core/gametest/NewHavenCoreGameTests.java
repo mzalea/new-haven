@@ -106,11 +106,13 @@ public class NewHavenCoreGameTests {
         ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
 
         // Delta-based (robust to anything else already in the chunk): a cod adds nothing, a cow adds one.
+        // Both spawn at `here` so they are guaranteed in `chunk` — spawning the cow at a different
+        // relative position risks a neighbouring chunk when the arena straddles a chunk boundary.
         int base = WildlifeRepopulation.countLandCreatures(level, chunk);
         helper.spawn(EntityType.COD, here); // WATER_CREATURE — self-populating, must be ignored
         helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), base,
                 "a cod (WATER_CREATURE) must not count toward the land-animal density cap");
-        helper.spawn(EntityType.COW, new BlockPos(5, 2, 3)); // CREATURE
+        helper.spawn(EntityType.COW, here); // CREATURE
         helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), base + 1,
                 "a cow (CREATURE) must count exactly once");
         helper.succeed();
