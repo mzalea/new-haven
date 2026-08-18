@@ -66,9 +66,24 @@ jobs:
           printf '%s\n' "${{ secrets.PROD_KNOWN_HOSTS }}" > ~/.ssh/known_hosts_nh
           chmod 600 ~/.ssh/known_hosts_nh
 
+      # Ship the deploy scripts to the VPS. ALWAYS runs (independent of the backup
+      # gate) — the final step runs prod-deploy.sh from the VPS, so it must be
+      # current regardless of whether the backup is taken. --mkpath creates the dir.
+      - name: Ship deploy scripts to the VPS
+        run: |
+          set -euo pipefail
+          rsync -az --mkpath \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            scripts/deploy/backup-prod.sh scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
+
       # BACKUP GATE — runs FIRST on the VPS; if it fails the job stops here and
       # nothing is deployed. Restic/B2 creds are passed as env for this step only.
+      # TOGGLE: skipped when the repo variable NH_PREDEPLOY_BACKUP == 'off' (set
+      # during a rapid deploy wave to cut the ~minutes-long snapshot). Flip it back
+      # with: gh variable set NH_PREDEPLOY_BACKUP --repo mzalea/new-haven --body on
       - name: Pre-deploy backup gate (fail closed)
+        if: ${{ vars.NH_PREDEPLOY_BACKUP != 'off' }}
         env:
           RESTIC_REPOSITORY: ${{ secrets.RESTIC_REPOSITORY }}
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
@@ -76,13 +91,6 @@ jobs:
           B2_ACCOUNT_KEY: ${{ secrets.B2_ACCOUNT_KEY }}
         run: |
           set -euo pipefail
-          # Ship ALL THREE deploy scripts to the VPS (the final step runs
-          # prod-deploy.sh from here, so it must be current too). --mkpath creates
-          # the scripts/deploy dir if absent.
-          rsync -az --mkpath \
-            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            scripts/deploy/backup-prod.sh scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh \
-            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
           # World lives at server/data/world on this VPS (compose is in server/),
           # NOT the script default $NH_PROD_ROOT/data/world — pass the real paths.
           ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
