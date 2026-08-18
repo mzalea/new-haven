@@ -68,8 +68,8 @@ public final class RestEvents {
 
     private static void grantWellRested(Player player) {
         int duration = NewHavenCoreConfig.REST_BUFF_SECONDS.get() * 20;
-        // Minor regen + a saturation top-off = "slower hunger drain" while resting. Non-combat, cozy.
+        // Minor regen only — rest heals, it does not FEED. No saturation top-off, so a bed can't
+        // stand in for food; you still have to eat. Non-combat, cozy.
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, duration, 0, true, true));
-        player.addEffect(new MobEffectInstance(MobEffects.SATURATION, duration, 0, true, false));
     }
 }

@@ -14,9 +14,13 @@
 	# sword/pick/axe (the actual balance problem); armor ON keeps the thematic water
 	# set (water breathing / dolphin's grace) as the rare fishing prize.
 	"Enable recipes for Neptunium items?" = false
-	"Enable recipes for Neptunium armor?" = true
+	# New Haven: neptunium removed entirely. Armor recipes OFF too (was on), and Neptune's Bounty
+	# no longer added as fishing loot. Recipes-off + bounty-off still leaves the fishing table
+	# dropping raw neptunium_nugget, so zz_newhaven_loot_cleanup empties that loot table as well —
+	# together neptunium has no craft path and no loot path.
+	"Enable recipes for Neptunium armor?" = false
 	#Should Neptune's bounty be added as fishing loot? Very rare.
-	"Add Neptune's Bounty as loot?" = true
+	"Add Neptune's Bounty as loot?" = false
 	# Default: 1
 	# Range: 1 ~ 100
 	"Neptunium loot table weight - For reference; Fish loot table weight: 85, Junk loot table weight: 10" = 1

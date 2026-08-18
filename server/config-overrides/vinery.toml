@@ -64,9 +64,11 @@
 
 	[Items.Banner]
 		#Set to false to disable the banner's effect.
-		giveEffect = true
+		# New Haven: Completionist Banner gave a Regeneration II aura (8-block radius). Buff removed;
+		# the banner stays as a pure cosmetic reward block.
+		giveEffect = false
 		#Set to false to hide the banner's tooltip. If giveEffect is false, showTooltip is automatically false.
-		showTooltip = true
+		showTooltip = false
 
 	[Items.WanderingTrader]
 		#Chance for the custom trader to spawn. Range: 0.0 to 1.0

@@ -101,7 +101,8 @@ public final class NewHavenCoreConfig {
                 .comment("Master switch for lie-down-anytime + the Well Rested buff.")
                 .define("enabled", true);
         REST_BUFF_SECONDS = b
-                .comment("Duration of the Well Rested buff (Regeneration + Saturation), in seconds.")
+                .comment("Duration of the Well Rested buff (Regeneration only — rest heals but does not feed),",
+                        "in seconds.")
                 .defineInRange("well_rested_seconds", 30, 1, 6000);
         b.pop();
 
