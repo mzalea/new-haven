@@ -80,17 +80,15 @@ min    = 1
 max    = 1
 
 #crittersandcompanions:otter
-# was: minecraft:river (absent under SL)
+# was: minecraft:river (absent under SL). New Haven's rivers are wide + very long, so
+# a lot of water surface — packs of 3-5 in BOTH rivers and swamps read as otter rafts
+# everywhere you travel. Thinned to river-only, pack 1-2, so rivers get the occasional
+# pair instead of rafts.
 [[otter]]
 biome  = "#minecraft:is_river"
 weight = 1
-min    = 3
-max    = 5
-[[otter]]
-biome  = "#c:is_swamp"
-weight = 1
-min    = 3
-max    = 5
+min    = 1
+max    = 2
 
 #crittersandcompanions:koi_fish
 # was: minecraft:river (absent under SL)
