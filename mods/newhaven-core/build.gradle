@@ -61,6 +61,9 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // The tree-cleanup unit test drives the flood-fills with fastutil long collections and BlockPos
+    // keys — the same fastutil Minecraft 1.21.1 bundles, so the test speaks production's types exactly.
+    testImplementation 'it.unimi.dsi:fastutil:8.5.12'
 }
 
 tasks.named('test', Test) {
