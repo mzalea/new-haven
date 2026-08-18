@@ -11,6 +11,12 @@ description = "Server-side world behavior for the New Haven pack: chunk-load gro
 [[mixins]]
 config = "newhaven_core.mixins.json"
 
+# Buff-suppression mixins target OTHER mods' classes (Beachparty, Critters & Companions).
+# Kept in a separate required:false config so a signature/name mismatch or an absent mod
+# degrades to a harmless no-op instead of crashing the server.
+[[mixins]]
+config = "newhaven_core.suppress.mixins.json"
+
 [[dependencies.newhaven_core]]
 modId = "neoforge"
 type = "required"

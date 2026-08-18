@@ -61,6 +61,12 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue CHUNKY_AUTOPAUSE_ENABLED;
     public static final ModConfigSpec.IntValue CHUNKY_AUTOPAUSE_RESUME_DELAY;
 
+    // buff suppression (neutralize other mods' hardcoded buffs, items stay intact)
+    public static final ModConfigSpec.BooleanValue BUFF_SUPPRESSION_ENABLED;
+    public static final ModConfigSpec.BooleanValue SUPPRESS_BEACHPARTY;
+    public static final ModConfigSpec.BooleanValue SUPPRESS_CRITTERSANDCOMPANIONS;
+    public static final ModConfigSpec.BooleanValue SUPPRESS_VINERY_BONEMEAL;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -252,6 +258,32 @@ public final class NewHavenCoreConfig {
         CHUNKY_AUTOPAUSE_RESUME_DELAY = b
                 .comment("Seconds the server must stay empty before pregen resumes (anti rejoin-spam debounce).")
                 .defineInRange("resume_delay_seconds", 300, 0, 86400);
+        b.pop();
+
+        b.comment("Buff suppression: neutralize hardcoded, non-configurable buffs baked into other mods'",
+                "items while leaving those items fully intact (still craftable, wearable, rendered). New",
+                "Haven's balance treats these curios/hats as cosmetic. Suppressed here (items keep working,",
+                "only the effect is removed): Beachparty's Completionist Banner (Water Breathing aura), Crocs",
+                "(walk-on-water), Beach Hat + Sunglasses (fire-damage reduction), Swim Wings (fall-damage +",
+                "double-jump), Rubber Rings (swim-speed + float), Trunks/Bikini (swim-speed); and Critters &",
+                "Companions' Acorn Hat (+4 max health -- the base 1 armor point is kept). No-op if a mod is",
+                "absent. Mixin-based suppressions degrade to a harmless no-op on any signature mismatch.");
+        b.push("buff_suppression");
+        BUFF_SUPPRESSION_ENABLED = b
+                .comment("Master switch for all buff suppression below.")
+                .define("enabled", true);
+        SUPPRESS_BEACHPARTY = b
+                .comment("Suppress Beachparty's hardcoded curio/banner buffs (items stay intact).")
+                .define("suppress_beachparty", true);
+        SUPPRESS_CRITTERSANDCOMPANIONS = b
+                .comment("Strip the Acorn Hat's +4 max-health modifier (keeps its 1 base armor point).")
+                .define("suppress_crittersandcompanions", true);
+        SUPPRESS_VINERY_BONEMEAL = b
+                .comment("Close Vinery's Winemaker-set bonemeal exploit: while wearing the full set, Vinery",
+                        "refunds every consumed bonemeal (infinite bonemeal). When true, bonemeal is consumed",
+                        "normally for full-set wearers, without affecting non-wearers and without wrongly",
+                        "consuming on a failed use (no valid target).")
+                .define("suppress_vinery_bonemeal", true);
         b.pop();
 
         SPEC = b.build();
