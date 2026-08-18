@@ -12,8 +12,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.level.ChunkPos;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -106,11 +110,13 @@ public class NewHavenCoreGameTests {
         ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
 
         // Delta-based (robust to anything else already in the chunk): a cod adds nothing, a cow adds one.
+        // Both spawn at `here` so they are guaranteed in `chunk` — spawning the cow at a different
+        // relative position risks a neighbouring chunk when the arena straddles a chunk boundary.
         int base = WildlifeRepopulation.countLandCreatures(level, chunk);
         helper.spawn(EntityType.COD, here); // WATER_CREATURE — self-populating, must be ignored
         helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), base,
                 "a cod (WATER_CREATURE) must not count toward the land-animal density cap");
-        helper.spawn(EntityType.COW, new BlockPos(5, 2, 3)); // CREATURE
+        helper.spawn(EntityType.COW, here); // CREATURE
         helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), base + 1,
                 "a cow (CREATURE) must count exactly once");
         helper.succeed();
@@ -190,6 +196,45 @@ public class NewHavenCoreGameTests {
             helper.assertFalse(cow.isRemoved(), "a settled herd must be left untouched");
         }
         helper.succeed();
+    }
+
+    /**
+     * Passive-category thinning trims a self-populating category's WILD members down to the cap while
+     * sparing owned ones — the mirror of the land clean-and-replace, for the water/ambient over-
+     * population (otter rafts, fish shoals). Six wild cod plus one named cod share a chunk; thinning
+     * that category to a cap of 2 must discard exactly four wild fish, leave two wild survivors, and
+     * never touch the named (owned) one.
+     */
+    @GameTest(template = "arena")
+    public void thinWildToCapTrimsExcessSparesOwned(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+        MobCategory category = EntityType.COD.getCategory();
+
+        List<Cod> wild = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            wild.add(addPlainCod(helper, here));
+        }
+        Cod named = addPlainCod(helper, here);
+        named.setCustomName(Component.literal("Nemo")); // owned — excluded from the wild set entirely
+
+        int removed = WildlifeRepopulation.thinWildToCap(level, chunk, category, 2);
+        helper.assertValueEqual(removed, 4, "six wild cod thinned to a cap of 2 must discard exactly four");
+        helper.assertFalse(named.isRemoved(), "a named fish is owned and must be spared by thinning");
+        long survivingWild = wild.stream().filter(cod -> !cod.isRemoved()).count();
+        helper.assertValueEqual((int) survivingWild, 2, "exactly cap-many wild fish may survive");
+        helper.succeed();
+    }
+
+    /** A cod added without GameTestHelper.spawn's persistence flag — i.e. genuinely wild. */
+    private static Cod addPlainCod(GameTestHelper helper, BlockPos rel) {
+        ServerLevel level = helper.getLevel();
+        Cod cod = EntityType.COD.create(level);
+        BlockPos abs = helper.absolutePos(rel);
+        cod.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0F, 0.0F);
+        level.addFreshEntity(cod);
+        return cod;
     }
 
     /** A cow added without GameTestHelper.spawn's persistence flag — i.e. genuinely wild. */
