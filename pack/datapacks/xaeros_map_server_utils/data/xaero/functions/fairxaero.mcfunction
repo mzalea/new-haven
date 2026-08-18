@@ -1,0 +1,1 @@
+tellraw @a "[fairxaero] causes the minimap to disable cave mode (including world map) and entity radar (fair-play mode) §f§a§i§r§x§a§e§r§o"
