@@ -1,6 +1,9 @@
 # Spec — Discord word-of-mouth onboarding
 
-Date: 2026-08-17. Status: **LOCKED — ready to build.** Nothing built yet.
+Date: 2026-08-17. Status: **BUILT** (2026-08-18) at `server/discord-bot/` —
+P0–P2 implemented, 40 unit tests, tsc-strict clean. Not yet deployed: needs the
+Discord app/token + guild IDs (README §Setup) and the prod-compose merge
+(`compose.snippet.yml`, captain green-light). See that dir's README.
 
 ## Goal
 
