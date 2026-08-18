@@ -57,6 +57,17 @@ public final class NewHavenCoreAttachments {
                     .serialize(Codec.LONG)
                     .build());
 
+    /**
+     * On a {@code LevelChunk}: the tree-artifact-cleanup ruleset version last applied. A chunk is swept
+     * once when its stored version is behind the config, then stamps it — bump the config version to
+     * re-sweep the world.
+     */
+    public static final Supplier<AttachmentType<Integer>> CHUNK_TREE_CLEANUP_VERSION =
+            ATTACHMENTS.register("chunk_tree_cleanup_version", () -> AttachmentType
+                    .builder(() -> 0)
+                    .serialize(Codec.INT)
+                    .build());
+
     /** Last in-game day (dayTime/24000) a player claimed their Well Rested buff. -1 = never. */
     public static final Supplier<AttachmentType<Integer>> PLAYER_LAST_RESTED =
             ATTACHMENTS.register("player_last_rested", () -> AttachmentType

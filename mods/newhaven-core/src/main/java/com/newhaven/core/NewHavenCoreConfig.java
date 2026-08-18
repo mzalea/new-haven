@@ -39,6 +39,11 @@ public final class NewHavenCoreConfig {
     // thrasher weather gate
     public static final ModConfigSpec.BooleanValue THRASHER_WEATHER_GATE_ENABLED;
 
+    // tree-artifact cleanup
+    public static final ModConfigSpec.BooleanValue TREE_CLEANUP_ENABLED;
+    public static final ModConfigSpec.IntValue TREE_CLEANUP_VERSION;
+    public static final ModConfigSpec.IntValue TREE_CLEANUP_SUPPORT_RADIUS;
+
     // wildlife repopulation
     public static final ModConfigSpec.BooleanValue REPOP_ENABLED;
     public static final ModConfigSpec.IntValue REPOP_VERSION;
@@ -122,6 +127,29 @@ public final class NewHavenCoreConfig {
         TREE_MIGRATION_ENABLED = b
                 .comment("Master switch for the on-chunk-load tree-log migration.")
                 .define("enabled", true);
+        b.pop();
+
+        b.comment("Tree-artifact cleanup: on a chunk's first visit, delete floating tree debris left by",
+                "worldgen — Dynamic Trees branch fragments with no trunk under them (the bare 'sticks in",
+                "the sky', mostly baobab) and leaf clusters that are neither sitting on the ground nor",
+                "within reach of a real trunk. A branch is removed only when its connected wood is not",
+                "anchored to the ground; a leaf cluster only when it is neither grounded (so bushes are",
+                "safe) nor within 'support_radius' of a log or a grounded branch (so canopies and their",
+                "gappy fringes are safe). Only leaf/branch blocks are ever touched — never terrain,",
+                "structures, or player builds — and components that reach an unloaded neighbour chunk are",
+                "kept, so a tree straddling a chunk border is never half-deleted. One-time per chunk.");
+        b.push("tree_cleanup");
+        TREE_CLEANUP_ENABLED = b
+                .comment("Master switch for the on-chunk-load floating-tree-artifact cleanup.")
+                .define("enabled", true);
+        TREE_CLEANUP_VERSION = b
+                .comment("Cleanup ruleset version. A chunk sweeps when its stored version is lower than this,",
+                        "then stamps it. 0 = inert (nothing is ever removed). Bump to re-sweep the whole world.")
+                .defineInRange("ruleset_version", 1, 0, 1_000_000);
+        TREE_CLEANUP_SUPPORT_RADIUS = b
+                .comment("How far (blocks, Chebyshev) a leaf may be from a trunk (log or grounded branch) and",
+                        "still count as supported. Matches vanilla leaf-decay reach; larger keeps more fringe.")
+                .defineInRange("support_radius", 6, 1, 16);
         b.pop();
 
         b.comment("Thrasher boat hunt: a thrasher (Upgrade Aquatic) also detects a PLAYER-OCCUPIED vanilla",
