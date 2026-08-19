@@ -30,6 +30,7 @@ const profile = (name: string, hex: string): MojangProfile => ({
 
 const ALICE = profile('Alice', '069a79f444e94726a5befca90e38aaf5');
 const ALICE2 = profile('Alice2', '11111111111111111111111111111111');
+const ALICE3 = profile('Alice3', '22222222222222222222222222222222');
 
 describe('LinkService.link', () => {
   it('rejects an invalid name before any Mojang call', async () => {
@@ -74,6 +75,38 @@ describe('LinkService.link', () => {
     expect(pipe.removes).toEqual(['Alice']);
     expect(pipe.adds).toEqual(['Alice', 'Alice2']);
     expect(db.allLinks()).toHaveLength(1);
+    db.close();
+  });
+
+  // Security invariant: a Discord user must never hold more than one whitelist
+  // slot. Stacking a second account would put an unattributed player on the
+  // server without spending an invite — the exact bypass the referral gate
+  // exists to prevent. Every account a user ever links except their current one
+  // must be removed from the whitelist, no matter how many times they re-link.
+  it('never lets one Discord user hold two whitelist slots (invite-bypass guard)', async () => {
+    const db = new BotDb(':memory:');
+    const pipe = fakePipe();
+    let p = ALICE;
+    const svc = new LinkService(cfg, db, pipe, {
+      resolve: async () => p,
+      confirm: async () => true,
+    });
+
+    await svc.link('d1', 'Alice');
+    p = ALICE2;
+    await svc.link('d1', 'Alice2');
+    p = ALICE3;
+    await svc.link('d1', 'Alice3');
+
+    // Every prior account was removed; only the newest add is not matched by a
+    // remove — so at most one slot is ever held. removes === adds minus the last.
+    expect(pipe.removes).toEqual(['Alice', 'Alice2']);
+    expect(pipe.adds).toEqual(['Alice', 'Alice2', 'Alice3']);
+    expect(pipe.adds.length - pipe.removes.length).toBe(1);
+
+    // Exactly one durable link, and it is the current account (unique on UUID).
+    expect(db.allLinks()).toHaveLength(1);
+    expect(db.getLinkByDiscord('d1')?.uuid).toBe(ALICE3.dashedUuid);
     db.close();
   });
 

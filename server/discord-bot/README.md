@@ -110,7 +110,7 @@ The `discord-bot` sidecar and the `minecraft` service's console-pipe env
 
 ```sh
 npm install
-npm test          # 49 unit tests (vitest)
+npm test          # 50 unit tests (vitest)
 npm run typecheck # tsc --noEmit
 npm run dev       # runs against a real .env (needs a Discord app + guild)
 ```
