@@ -3,6 +3,7 @@ package com.newhaven.backpack;
 import java.util.AbstractList;
 import java.util.List;
 
+import com.mrcrayfish.backpacked.item.BackpackItem;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -46,13 +47,19 @@ public final class BackSlotStacks {
      * for indices past the single back slot. Out-of-range reads return EMPTY and writes no-op,
      * making the repoint correct regardless of how {@code maxEquipable} is configured.
      */
-    public static NonNullList<ItemStack> view(IDynamicStackHandler handler) {
+    public static NonNullList<ItemStack> view(Player player, IDynamicStackHandler handler) {
         List<ItemStack> backing = new AbstractList<>() {
             @Override
             public ItemStack get(int index) {
-                return index >= 0 && index < handler.getSlots()
+                ItemStack stack = index >= 0 && index < handler.getSlots()
                         ? handler.getStackInSlot(index)
                         : ItemStack.EMPTY;
+                // The Curios "back" slot also accepts other back-worn curios (an elytra, say).
+                // Backpacked casts every non-empty stack this list yields straight to BackpackItem
+                // (streamNonNullBackpackInventories -> GetBackpackInventory, every tick), so a
+                // non-backpack here crashes the player tick. Expose only real backpacks to Backpacked;
+                // anything else reads as EMPTY so Backpacked skips it while Curios keeps handling it.
+                return stack.getItem() instanceof BackpackItem ? stack : ItemStack.EMPTY;
             }
 
             @Override
@@ -61,6 +68,21 @@ public final class BackSlotStacks {
                     return ItemStack.EMPTY;
                 }
                 ItemStack previous = handler.getStackInSlot(index);
+                // Shared-slot guard. The "back" slot also holds an elytra (or any non-backpack curio).
+                // Backpacked equips by writing its stack here and discarding set()'s return value
+                // (setBackpackStack pops it); worse, get() hides the elytra from it, so it believes the
+                // slot was empty. A backpack equipped over an elytra would therefore silently destroy the
+                // elytra. Hand the evicted non-backpack back to the player instead, so equipping a
+                // backpack *swaps* the elytra off rather than eating it. Server-side only — the client's
+                // view is re-synced by Curios, and mutating the client inventory here would desync.
+                if (!value.isEmpty() && !previous.isEmpty()
+                        && !(previous.getItem() instanceof BackpackItem)
+                        && !player.level().isClientSide) {
+                    ItemStack evicted = previous.copy();
+                    if (!player.getInventory().add(evicted)) {
+                        player.drop(evicted, false);
+                    }
+                }
                 handler.setStackInSlot(index, value);
                 return previous;
             }

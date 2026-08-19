@@ -30,7 +30,7 @@ public class BackpackHelperMixin {
         if (handler != null) {
             // Curios inventory resolved — serve the back slot. If it isn't (very early ticks),
             // fall through to Backpacked's original storage so nothing NPEs.
-            cir.setReturnValue(BackSlotStacks.view(handler));
+            cir.setReturnValue(BackSlotStacks.view(player, handler));
         }
     }
 }

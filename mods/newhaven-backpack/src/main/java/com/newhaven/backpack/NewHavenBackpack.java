@@ -6,6 +6,8 @@ import com.mrcrayfish.backpacked.item.BackpackItem;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -13,6 +15,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.slf4j.Logger;
 import top.theillusivec4.curios.api.CuriosCapability;
@@ -36,6 +39,31 @@ public final class NewHavenBackpack {
     public NewHavenBackpack(IEventBus modBus, ModContainer container) {
         modBus.addListener(this::registerCapabilities);
         NeoForge.EVENT_BUS.addListener(this::migrateOnLogin);
+        NeoForge.EVENT_BUS.addListener(this::keepElytraOffChest);
+    }
+
+    /**
+     * Server-authoritative backstop for the "elytra is worn in the back slot, not the chestplate slot"
+     * rule. The {@code ArmorSlot}/{@code ElytraItem#use} mixins refuse to <em>place</em> an elytra in the
+     * chest slot, but those checks also run client-side — a player on an out-of-date client could still
+     * drop one in, and only the server can undo it. Whenever an elytra lands in a player's chest slot we
+     * pop it straight back into their inventory (dropping at their feet if full), so it can never be worn
+     * — or flown from — the armour slot regardless of client version. Setting the slot empty re-fires this
+     * event with an empty {@code getTo()}, which the elytra guard below ignores, so there is no recursion.
+     */
+    private void keepElytraOffChest(LivingEquipmentChangeEvent event) {
+        if (event.getSlot() != EquipmentSlot.CHEST || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        ItemStack chest = event.getTo();
+        if (!(chest.getItem() instanceof ElytraItem)) {
+            return;
+        }
+        ItemStack evicted = chest.copy();
+        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        if (!player.getInventory().add(evicted)) {
+            player.drop(evicted, false);
+        }
     }
 
     /**
