@@ -87,9 +87,10 @@ The `discord-bot` sidecar and the `minecraft` service's console-pipe env
 (`CREATE_CONSOLE_IN_PIPE` + `CONSOLE_IN_NAMED_PIPE=/data/.console.in`) are
 **already in `server/compose.yml`**. To bring it up on the VPS:
 
-1. Place `.env` at `/opt/new-haven/discord-bot/.env` with every value filled.
-   **Never commit `.env`.** (Use a hidden-prompt write for the token; see repo history.)
-2. `mkdir -p /opt/new-haven/discord-bot/state` (holds the bot's SQLite DB).
+1. Place `.env` at `/opt/new-haven/server/discord-bot/.env` with every value
+   filled. **Never commit `.env`.** (Use a hidden-prompt write for the token.)
+2. `mkdir -p /opt/new-haven/server/discord-bot/state && chown 1000:1000 $_`
+   (holds the bot's SQLite DB; owned by uid 1000 so the container can write it).
 3. **Recreate the `minecraft` service once** so `CONSOLE_IN_NAMED_PIPE` takes
    effect and the FIFO lands on `/data` — this is the only server restart the
    whole feature needs. (Verify the FIFO: `ls -l data/.console.in` → a `p` file.)
