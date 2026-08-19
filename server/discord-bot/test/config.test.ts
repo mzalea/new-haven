@@ -28,4 +28,14 @@ describe('loadConfig', () => {
   it('throws on a non-numeric tunable', () => {
     expect(() => loadConfig({ ...base, INVITE_CAP: 'lots' })).toThrow(/INVITE_CAP/);
   });
+
+  it('defaults syncNickname on and parses booleans', () => {
+    expect(loadConfig(base).syncNickname).toBe(true);
+    expect(loadConfig({ ...base, SYNC_NICKNAME: 'off' }).syncNickname).toBe(false);
+    expect(loadConfig({ ...base, SYNC_NICKNAME: 'true' }).syncNickname).toBe(true);
+  });
+
+  it('throws on a non-boolean flag', () => {
+    expect(() => loadConfig({ ...base, SYNC_NICKNAME: 'maybe' })).toThrow(/SYNC_NICKNAME/);
+  });
 });

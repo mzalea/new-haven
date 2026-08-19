@@ -21,3 +21,19 @@ export async function revokeMemberRole(member: GuildMember, memberRoleId: string
 export function isInviter(member: GuildMember, inviterRoleId: string): boolean {
   return member.roles.cache.has(inviterRoleId);
 }
+
+/**
+ * Set a member's nickname to their Minecraft name (or clear it with null).
+ * Best-effort: Discord forbids renaming the guild owner or anyone whose top role
+ * is above the bot's, so failure is expected and swallowed — never break a link.
+ * Returns true if the nickname was changed.
+ */
+export async function syncNickname(member: GuildMember, nick: string | null): Promise<boolean> {
+  if ((member.nickname ?? null) === nick) return false;
+  try {
+    await member.setNickname(nick, nick ? 'Match Minecraft name' : 'Unlinked');
+    return true;
+  } catch {
+    return false;
+  }
+}

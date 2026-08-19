@@ -21,7 +21,7 @@ import { routeInteraction } from './discord/interactions.js';
 import { attributeJoin, refreshInviteCache } from './discord/referral-service.js';
 import { revokeMemberRole } from './discord/roles.js';
 import type { AppContext } from './discord/context.js';
-import { LINK_PROMPT_TITLE } from './messages.js';
+import { LINK_PROMPT_TITLE, linkPromptBody } from './messages.js';
 import { linkButtonRow, linkPromptEmbed } from './discord/ui.js';
 import { reconcile } from './reconcile.js';
 import { readWhitelist } from './whitelist.js';
@@ -128,10 +128,21 @@ async function ensureLinkPrompt(startChannelId: string, client: Client): Promise
   const channel = ch as TextChannel;
   const recent = await channel.messages.fetch({ limit: 25 }).catch(() => null);
   const already = recent?.some(
-    (m) => m.author.id === client.user?.id && m.embeds[0]?.title === LINK_PROMPT_TITLE,
+    (m) =>
+      m.author.id === client.user?.id &&
+      (m.embeds[0]?.title === LINK_PROMPT_TITLE || m.content.includes(LINK_PROMPT_TITLE)),
   );
   if (already) return;
-  await channel.send({ embeds: [linkPromptEmbed()], components: [linkButtonRow()] });
+  try {
+    await channel.send({ embeds: [linkPromptEmbed()], components: [linkButtonRow()] });
+  } catch {
+    // Missing the Embed Links permission? Fall back to a plain-text prompt so
+    // onboarding still works — the button itself needs no special permission.
+    await channel.send({
+      content: `**${LINK_PROMPT_TITLE}**\n\n${linkPromptBody()}`,
+      components: [linkButtonRow()],
+    });
+  }
 }
 
 async function startupReconcile(ctx: AppContext, log: (m: string) => void): Promise<void> {

@@ -18,6 +18,7 @@ export interface Config {
   relinkRatePerHour: number;
   confirmTimeoutMs: number;
   maxAccountsPerUser: number;
+  syncNickname: boolean;
 }
 
 function req(env: NodeJS.ProcessEnv, key: string): string {
@@ -36,6 +37,14 @@ function num(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
     throw new Error(`Environment variable ${key} must be a number, got: ${raw}`);
   }
   return n;
+}
+
+function bool(env: NodeJS.ProcessEnv, key: string, fallback: boolean): boolean {
+  const raw = env[key]?.trim().toLowerCase();
+  if (raw === undefined || raw === '') return fallback;
+  if (['1', 'true', 'yes', 'on'].includes(raw)) return true;
+  if (['0', 'false', 'no', 'off'].includes(raw)) return false;
+  throw new Error(`Environment variable ${key} must be a boolean, got: ${raw}`);
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -61,5 +70,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     relinkRatePerHour: num(env, 'RELINK_RATE_PER_HOUR', 5),
     confirmTimeoutMs: num(env, 'CONFIRM_TIMEOUT_MS', 10_000),
     maxAccountsPerUser: num(env, 'MAX_ACCOUNTS_PER_USER', 1),
+    syncNickname: bool(env, 'SYNC_NICKNAME', true),
   };
 }

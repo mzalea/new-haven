@@ -12,7 +12,7 @@ import {
 } from 'discord.js';
 import type { AppContext } from './context.js';
 import { CUSTOM_ID, linkModal } from './ui.js';
-import { grantMemberRole, isInviter, revokeMemberRole } from './roles.js';
+import { grantMemberRole, isInviter, revokeMemberRole, syncNickname } from './roles.js';
 import { mintInvite } from './referral-service.js';
 import { installSteps, welcomeAnnouncement } from '../messages.js';
 import { reconcile } from '../reconcile.js';
@@ -74,6 +74,7 @@ async function handleLinkModal(ctx: AppContext, i: ModalSubmitInteraction): Prom
       const member = await fetchMember(ctx, i.user.id);
       const firstLink = !outcome.previous;
       const revealed = await grantMemberRole(member, ctx.cfg.roles.member);
+      if (ctx.cfg.syncNickname) await syncNickname(member, outcome.profile.name);
 
       if (firstLink && revealed) await announceWelcome(ctx, i.user.id, outcome.profile.name);
 
@@ -133,7 +134,16 @@ async function handleInvite(ctx: AppContext, i: ChatInputCommandInteraction): Pr
     await i.editReply('⚠️ Cannot mint an invite right now (start channel misconfigured).');
     return;
   }
-  const result = await mintInvite(ctx, startCh as TextChannel, member);
+  let result;
+  try {
+    result = await mintInvite(ctx, startCh as TextChannel, member);
+  } catch (err) {
+    ctx.log(`/invite mint failed: ${(err as Error).message}`);
+    await i.editReply(
+      '⚠️ I could not create an invite — I need the **Create Invite** permission in the start channel. Ask an admin to grant it there.',
+    );
+    return;
+  }
   if (result.kind === 'at_cap') {
     await i.editReply(`You have used all **${result.cap}** of your invites.`);
     return;
@@ -160,6 +170,7 @@ async function adminLink(ctx: AppContext, i: ChatInputCommandInteraction): Promi
   }
   const member = await fetchMember(ctx, target.id);
   await grantMemberRole(member, ctx.cfg.roles.member);
+  if (ctx.cfg.syncNickname) await syncNickname(member, outcome.profile.name);
   await i.editReply(`Linked <@${target.id}> as **${outcome.profile.name}** and granted Settler.`);
 }
 
@@ -174,6 +185,7 @@ async function adminUnlink(ctx: AppContext, i: ChatInputCommandInteraction): Pro
   try {
     const member = await fetchMember(ctx, target.id);
     await revokeMemberRole(member, ctx.cfg.roles.member);
+    if (ctx.cfg.syncNickname) await syncNickname(member, null);
   } catch {
     // Member may have already left the guild; whitelist removal already happened.
   }

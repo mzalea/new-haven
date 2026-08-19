@@ -31,7 +31,7 @@ export function linkButtonRow(): ActionRowBuilder<ButtonBuilder> {
       .setCustomId(CUSTOM_ID.linkButton)
       .setLabel('Link my Minecraft account')
       .setStyle(ButtonStyle.Primary)
-      .setEmoji('🎣'),
+      .setEmoji('🔗'),
   );
 }
 

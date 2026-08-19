@@ -16,6 +16,10 @@ Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
   grants `Settler` (which reveals channels + posts the welcome), and DMs the
   install steps. Re-click the button to switch accounts (removes old, adds new).
 - **One Minecraft account per Discord user.** Re-linking updates the single link.
+- **Nickname sync** (`SYNC_NICKNAME`, default on): sets the member's Discord
+  nickname to their Minecraft name on link, clears it on unlink. Best-effort —
+  needs **Manage Nicknames**, and Discord won't let the bot rename the server
+  owner or anyone whose top role is above the bot's.
 - **Leaving the Discord auto-unlinks** (removes from the whitelist).
 - **Referral loop:** hand-grant `Local` to unlock `/invite` — single-use,
   non-expiring, capped (default 3). Join attribution is tracked (who brought
