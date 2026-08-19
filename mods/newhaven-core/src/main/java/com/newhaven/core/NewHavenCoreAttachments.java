@@ -76,5 +76,17 @@ public final class NewHavenCoreAttachments {
                     .copyOnDeath()
                     .build());
 
+    /**
+     * On a player: the overworld {@code dayTime} when they were last seen (logout, or their most recent
+     * login). Read on the next login to report how much in-game time passed while away. {@link #UNSTAMPED}
+     * = never seen, so a first-ever join shows no away line.
+     */
+    public static final Supplier<AttachmentType<Long>> PLAYER_LAST_SEEN_TICKS =
+            ATTACHMENTS.register("player_last_seen_ticks", () -> AttachmentType
+                    .builder(() -> UNSTAMPED)
+                    .serialize(Codec.LONG)
+                    .copyOnDeath()
+                    .build());
+
     private NewHavenCoreAttachments() {}
 }
