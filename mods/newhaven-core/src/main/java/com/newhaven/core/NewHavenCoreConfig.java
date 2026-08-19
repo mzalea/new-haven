@@ -78,6 +78,12 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue BONEMEAL_PARTIAL_ENABLED;
     public static final ModConfigSpec.IntValue BONEMEAL_CROP_STAGES_PER_USE;
 
+    // in-world calendar surfaces (year / day / season)
+    public static final ModConfigSpec.BooleanValue CALENDAR_ENABLED;
+    public static final ModConfigSpec.BooleanValue CALENDAR_JOIN_MESSAGE;
+    public static final ModConfigSpec.BooleanValue CALENDAR_DAILY_ACTIONBAR;
+    public static final ModConfigSpec.BooleanValue CALENDAR_SEASON_ANNOUNCE;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -341,6 +347,28 @@ public final class NewHavenCoreConfig {
                         "7+ to effectively restore vanilla. 0 = bonemeal does nothing on crops but is still",
                         "consumed.")
                 .defineInRange("crop_stages_per_use", 1, 0, 7);
+        b.pop();
+
+        b.comment("In-world calendar: shows players New Haven's Year / Day / season without a HUD mod.",
+                "Day and Year are derived from the world clock (192-day years: 4 seasons x 3 sub-seasons x",
+                "16 days); the season name is read live from Serene Seasons. Three quiet surfaces, each",
+                "independently toggleable. All are read-only readouts -- none of them change the season,",
+                "the time, or gameplay.");
+        b.push("calendar");
+        CALENDAR_ENABLED = b
+                .comment("Master switch for every calendar surface below.")
+                .define("enabled", true);
+        CALENDAR_JOIN_MESSAGE = b
+                .comment("On join, send the player a chat two-liner: today's date, then how much in-game",
+                        "time passed while they were away (skipped for a first join or an instant relog).")
+                .define("join_message", true);
+        CALENDAR_DAILY_ACTIONBAR = b
+                .comment("At each in-game dawn, show every online player the date on the action bar (the",
+                        "fading text above the hotbar) -- a glance, not chat clutter.")
+                .define("daily_actionbar", true);
+        CALENDAR_SEASON_ANNOUNCE = b
+                .comment("Broadcast a chat line the moment the sub-season changes (~every 16 in-game days).")
+                .define("season_announce", true);
         b.pop();
 
         SPEC = b.build();
