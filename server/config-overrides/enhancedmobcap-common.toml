@@ -1,7 +1,10 @@
 #Multiplier for monster spawn cap (default: 1.0 = vanilla)
 # Default: 1.0
 # Range: 0.1 ~ 50.0
-monsterCapMultiplier = 0.65
+# Was 0.65 — still read as a night swarm on Hard (65% of the Hard-diff cap is a lot for a cozy
+# pack). Pulled to 0.40: markedly thinner nighttime hostiles, threat intact. Difficulty (hard)
+# and phantoms (doInsomnia) left as-is per the 2026-08-18 tuning call.
+monsterCapMultiplier = 0.40
 #Multiplier for creature spawn cap (default: 1.0 = vanilla)
 # Default: 1.0
 # Range: 0.1 ~ 50.0
