@@ -122,18 +122,23 @@ jobs:
 
       # Config-overrides + datapacks: the jar pipeline alone never carried these, so
       # config/datapack changes (nutrition, tiger, weather, loot) couldn't reach prod.
-      # main was reconciled to prod's live settings on 2026-08-17 (every previously-
-      # "drifted" file — VIEW_DISTANCE, config tweaks — already matches main), so a
-      # straight sync is safe and reverts nothing. NO --delete (never remove a VPS-only
-      # file). compose.yml is deliberately NOT synced: its env (view/sim distance) needs
-      # a container recreate, not the save-safe restart. On the restart itzg COPY_CONFIG
+      # These two dirs are FULLY repo-managed — the repo is the source of truth; env that
+      # legitimately differs on prod lives in compose.yml, which is NOT synced. So we mirror
+      # with --delete: a file REMOVED in the repo (a deleted datapack function, a dropped
+      # config-override) is also removed on prod. Without it, such files lingered as stale
+      # cruft that still LOADED — e.g. the xaero rebroadcast.mcfunction (empty-chat spam) and
+      # worn_path.json5 both survived their mod's removal on prod. Verified safe via a
+      # `rsync -n --delete` dry-run (only stale/removed files affected). Trade-off: out-of-band
+      # edits to these two dirs on the VPS are intentionally reverted to the repo state — the
+      # repo is authoritative here. (compose.yml stays un-synced: its env needs a container
+      # recreate, and it carries hand-managed prod-only bits.) On the restart itzg COPY_CONFIG
       # stages the /config-mounted .tomls into /data/config and re-copies /datapacks-src
       # into the world, so everything applies in the same bounce.
       - name: Rsync config-overrides + datapacks into prod
         run: |
           set -euo pipefail
           for tree in server/config-overrides pack/datapacks; do
-            rsync -az --mkpath \
+            rsync -az --delete --mkpath \
               -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
               "$tree/" \
               "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/$tree/"
