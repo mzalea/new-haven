@@ -66,8 +66,10 @@ touches them.
 ### 3. Configure and deploy
 1. `cp .env.example .env` and fill every value. **Never commit `.env`.**
 2. Merge `compose.snippet.yml` into `server/compose.yml` (see that file's header —
-   it adds `CREATE_CONSOLE_IN_PIPE: "true"` to the `mc` service and a
-   `discord-bot` sidecar).
+   it adds `CREATE_CONSOLE_IN_PIPE: "true"` **and** `CONSOLE_IN_NAMED_PIPE:
+   /data/.console.in` to the `mc` service, plus a `discord-bot` sidecar). The
+   named-pipe path is required — the itzg default lives in the mc container's
+   private `/tmp` and the sidecar can't reach it.
 3. `mkdir -p server/discord-bot/state` (holds the bot's SQLite DB).
 4. `docker compose up -d --build discord-bot`.
 5. On first boot the bot registers its commands, posts the link prompt in

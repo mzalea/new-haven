@@ -2,14 +2,20 @@
 # PROPOSAL — merge into server/compose.yml (captain applies; agents don't touch
 # the prod compose). Two changes:
 #
-#   1. On the existing `mc` service, add the console-in pipe env so the bot can
-#      write `whitelist add/remove` without RCON (mirrors beta):
+#   1. On the existing `mc` service, add BOTH of these so the bot can write
+#      `whitelist add/remove` without RCON:
 #
 #        services:
 #          mc:
 #            environment:
 #              CREATE_CONSOLE_IN_PIPE: "true"
+#              CONSOLE_IN_NAMED_PIPE: /data/.console.in
 #
+#      CONSOLE_IN_NAMED_PIPE is REQUIRED: itzg defaults the pipe to
+#      /tmp/minecraft-console-in, which is the mc container's PRIVATE fs and
+#      unreachable by the sidecar. Relocating it under the bind-mounted /data is
+#      what lets the sidecar (which shares ./data) write to it. A FIFO on a shared
+#      bind mount works cross-container (same host inode; mc reads, bot writes).
 #      (Prod's real RCON can stay enabled or be turned off — the bot never uses it.)
 #
 #   2. Add the sidecar service below. It shares the host ./data dir so it can

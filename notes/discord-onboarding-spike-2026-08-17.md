@@ -25,10 +25,17 @@ Discord ──interactions──▶  bot (VPS sidecar)  ──write──▶  co
 
 - **Stack:** discord.js + TypeScript (repo TS-strict rule), `better-sqlite3`.
 - **The bot's two server capabilities:** (1) **write** to itzg's console-in pipe
-  (`CREATE_CONSOLE_IN_PIPE`, already used on beta) to run `whitelist add/remove`;
-  (2) **read** `/data/whitelist.json` via a read-only bind mount, to confirm
-  writes landed and to reconcile. No RCON, no open port, no shared secret, no
-  docker socket. Zero inbound network — Discord and Mojang are both outbound.
+  to run `whitelist add/remove`; (2) **read** `/data/whitelist.json` via a bind
+  mount, to confirm writes landed and to reconcile. No RCON, no open port, no
+  shared secret, no docker socket. Zero inbound network — Discord and Mojang are
+  both outbound.
+  - ⚠️ **Pipe location:** `CREATE_CONSOLE_IN_PIPE=true` alone puts the FIFO at
+    `/tmp/minecraft-console-in` **inside** the mc container — unreachable by a
+    sidecar. The mc service MUST also set `CONSOLE_IN_NAMED_PIPE=/data/.console.in`
+    so the FIFO lands on the shared `/data` bind mount. FIFO-over-bind-mount works
+    cross-container (same host inode: mc reads, bot writes).
+  - **The bot never runs `whitelist on/off`** — only `whitelist add/remove`. It
+    cannot toggle enforcement, so it can't lock anyone out on its own.
 - **Secrets:** bot token + any config in a git-ignored env file the human applies.
 - **Discord app config:** enable the `GUILD_MEMBERS` and `GUILD_INVITES` intents
   (member joins + invite-use tracking). Message content is **not** needed.
