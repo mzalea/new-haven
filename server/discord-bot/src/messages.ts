@@ -26,8 +26,6 @@ export function installSteps(cfg: Config): string {
     '',
     'If not, connect manually with:',
     `\`${cfg.mcServerAddress}\``,
-    '',
-    'See you on the water. ⚓',
   ].join('\n');
 }
 
