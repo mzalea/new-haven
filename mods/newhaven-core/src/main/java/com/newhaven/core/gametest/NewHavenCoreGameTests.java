@@ -2,6 +2,7 @@ package com.newhaven.core.gametest;
 
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
+import com.newhaven.core.NewHavenCoreConfig;
 import com.newhaven.core.NewHavenCoreMod;
 import com.newhaven.core.RepopCalibrationCommands;
 import com.newhaven.core.WildlifeRepopulation;
@@ -47,6 +48,34 @@ public class NewHavenCoreGameTests {
         BlockState grown = helper.getBlockState(crop);
         int age = grown.getValue(CropBlock.AGE);
         helper.assertTrue(age >= 1, "wheat should have grown from replayed random ticks, age " + age);
+        helper.succeed();
+    }
+
+    /**
+     * Partial bonemeal: one bonemeal on age-0 wheat advances it by no more than the configured cap
+     * (default 1). Vanilla's increase is always a random 2-5, so a delta at or below the cap proves the
+     * {@link com.newhaven.core.mixin.CropBonemealMixin} clamp engaged — bonemeal is a nudge, not a skip.
+     */
+    @GameTest(template = "arena")
+    public void bonemealAdvancesCropByCappedStages(GameTestHelper helper) {
+        BlockPos farmland = new BlockPos(2, 1, 2);
+        BlockPos crop = new BlockPos(2, 2, 2);
+        helper.setBlock(farmland, Blocks.FARMLAND);
+        helper.setBlock(crop, Blocks.WHEAT);                // age 0
+
+        ServerLevel level = helper.getLevel();
+        BlockPos abs = helper.absolutePos(crop);
+        BlockState state = level.getBlockState(abs);
+        CropBlock wheat = (CropBlock) state.getBlock();
+        int before = state.getValue(CropBlock.AGE);
+        wheat.performBonemeal(level, level.getRandom(), abs, state);
+
+        int cap = NewHavenCoreConfig.BONEMEAL_CROP_STAGES_PER_USE.get();
+        int delta = helper.getBlockState(crop).getValue(CropBlock.AGE) - before;
+        helper.assertTrue(delta <= cap,
+                "bonemeal must not advance a crop past the cap of " + cap + " stages, got " + delta);
+        helper.assertTrue(delta >= 1 || cap == 0,
+                "bonemeal should still advance at least one stage when the cap is >= 1, got " + delta);
         helper.succeed();
     }
 
