@@ -51,22 +51,30 @@ public final class Calendar {
         }
     }
 
-    /** The shared calendar core: {@code Late Spring · Day 36 · Year 1}. */
+    /** The shared calendar core: {@code ❀ Late Spring · 36th Day of Year 1}. */
     static MutableComponent calendarCore(String subSeasonKey, int dayOfYear, int year) {
         ChatFormatting dot = ChatFormatting.DARK_GRAY;
-        return Component.literal(CalendarMath.displaySubSeason(subSeasonKey)).withStyle(ChatFormatting.GOLD)
+        return Component.literal(CalendarMath.seasonSymbol(subSeasonKey) + " ").withStyle(seasonColor(subSeasonKey))
+                .append(Component.literal(CalendarMath.displaySubSeason(subSeasonKey)).withStyle(ChatFormatting.GOLD))
                 .append(Component.literal(" · ").withStyle(dot))
-                .append(Component.literal("Day ").withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(Integer.toString(dayOfYear)).withStyle(ChatFormatting.YELLOW))
-                .append(Component.literal(" · ").withStyle(dot))
-                .append(Component.literal("Year ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(CalendarMath.ordinal(dayOfYear)).withStyle(ChatFormatting.YELLOW))
+                .append(Component.literal(" Day of Year ").withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(Integer.toString(year)).withStyle(ChatFormatting.YELLOW));
     }
 
-    /** The dawn action bar: a soft sun before the calendar core. */
+    /** The season's sigil colour: green spring · yellow summer · gold autumn · aqua winter. */
+    private static ChatFormatting seasonColor(String subSeasonKey) {
+        return switch (CalendarMath.seasonOf(subSeasonKey)) {
+            case "SUMMER" -> ChatFormatting.YELLOW;
+            case "AUTUMN" -> ChatFormatting.GOLD;
+            case "WINTER" -> ChatFormatting.AQUA;
+            default -> ChatFormatting.GREEN; // spring
+        };
+    }
+
+    /** The dawn action bar: the calendar core (its season sigil already leads the line). */
     static MutableComponent dawnActionBar(String subSeasonKey, int dayOfYear, int year) {
-        return Component.literal("☀ ").withStyle(ChatFormatting.YELLOW)
-                .append(calendarCore(subSeasonKey, dayOfYear, year));
+        return calendarCore(subSeasonKey, dayOfYear, year);
     }
 
     /** The away-time line for the on-join two-liner, or {@code null} to omit it (see CalendarMath). */

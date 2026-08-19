@@ -49,6 +49,9 @@ public final class CalendarEvents {
         String key = Calendar.subSeasonKey(player.level(), totalDays);
 
         if (NewHavenCoreConfig.CALENDAR_JOIN_MESSAGE.get()) {
+            // A blank line above the readout, framing it against the (blank) Xaero fair-play line that
+            // lands just after — the date reads as a small card rather than loose chat.
+            player.sendSystemMessage(Component.literal(" "));
             player.sendSystemMessage(Calendar.calendarCore(
                     key, CalendarMath.dayOfYear(totalDays), CalendarMath.yearOf(totalDays)));
 

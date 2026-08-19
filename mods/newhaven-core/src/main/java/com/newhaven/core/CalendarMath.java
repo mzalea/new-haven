@@ -79,6 +79,50 @@ final class CalendarMath {
         return out.toString();
     }
 
+    /** Ordinal form of a day number: 1 -> "1st", 2 -> "2nd", 3 -> "3rd", 11 -> "11th", 36 -> "36th". */
+    static String ordinal(int n) {
+        int mod100 = Math.abs(n) % 100;
+        String suffix;
+        if (mod100 >= 11 && mod100 <= 13) {
+            suffix = "th";
+        } else {
+            switch (Math.abs(n) % 10) {
+                case 1 -> suffix = "st";
+                case 2 -> suffix = "nd";
+                case 3 -> suffix = "rd";
+                default -> suffix = "th";
+            }
+        }
+        return n + suffix;
+    }
+
+    /** The base season of a sub-season key: "SPRING" / "SUMMER" / "AUTUMN" / "WINTER" (Spring if unknown). */
+    static String seasonOf(@Nullable String subSeasonKey) {
+        if (subSeasonKey != null) {
+            String u = subSeasonKey.toUpperCase();
+            if (u.contains("SUMMER")) {
+                return "SUMMER";
+            }
+            if (u.contains("AUTUMN") || u.contains("FALL")) {
+                return "AUTUMN";
+            }
+            if (u.contains("WINTER")) {
+                return "WINTER";
+            }
+        }
+        return "SPRING";
+    }
+
+    /** The per-season sigil shown before the season name: flower / sun / leaf / snowflake. */
+    static String seasonSymbol(@Nullable String subSeasonKey) {
+        return switch (seasonOf(subSeasonKey)) {
+            case "SUMMER" -> "☀"; // sun
+            case "AUTUMN" -> "❧"; // rotated floral heart (leaf)
+            case "WINTER" -> "❄"; // snowflake
+            default -> "❀";       // florette (spring flower)
+        };
+    }
+
     /**
      * The "how long you were away" sentence, grounded in New Haven's calendar so it reads as in-game
      * time. Whole in-game days once a day has passed, otherwise in-game hours, and {@code null} under an
