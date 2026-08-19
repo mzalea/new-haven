@@ -158,6 +158,28 @@ for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do
   fi
 done
 
+# --- guard: the client-side update-nag suppression must survive every regen ---
+# Some mods print "new version available" to the player (chat/toast/screen) from a
+# CLIENT-side check the server can't disable. We silence them per-mod:
+#   * apply-once (DefaultOptions extra/, never overwrites a player's config) for
+#     Plasmo Voice + both Xaero maps;
+#   * the packwiz-managed base file (packwiz wins the sync race) for DH + Iris.
+# These live under the pack's config/ (untouched by the mods-only clean above), so a
+# stray delete/reset would silently bring the nags back — fail closed if any go missing.
+echo "== verify update-nag suppression defaults present =="
+NAG_EXTRA=(
+  "config/defaultoptions/extra/config/plasmovoice/client/config.toml"
+  "config/defaultoptions/extra/config/xaero/minimap/client.cfg"
+  "config/defaultoptions/extra/config/xaero/world-map/client.cfg"
+)
+for f in "${NAG_EXTRA[@]}"; do
+  [[ -f "$f" ]] || { echo "ERROR: missing update-nag default: $PACK/$f" >&2; exit 1; }
+done
+grep -q 'disableUpdateMessage=true' config/iris.properties \
+  || { echo "ERROR: config/iris.properties missing disableUpdateMessage=true" >&2; exit 1; }
+grep -q 'enableAutoUpdater = false' config/DistantHorizons.toml \
+  || { echo "ERROR: config/DistantHorizons.toml missing enableAutoUpdater = false" >&2; exit 1; }
+
 echo "== refresh index =="
 $PACKWIZ refresh
 echo "== done: $($PACKWIZ list | wc -l) metafile mods + $(ls mods/*.jar 2>/dev/null | wc -l) raw jars =="
