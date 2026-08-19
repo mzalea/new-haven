@@ -49,6 +49,10 @@ export class BotDb {
         used_at            INTEGER
       );
       CREATE INDEX IF NOT EXISTS idx_invite_inviter ON invite (inviter_discord_id);
+      CREATE TABLE IF NOT EXISTS member_override (
+        discord_id    TEXT PRIMARY KEY,
+        bonus_invites INTEGER NOT NULL DEFAULT 0
+      );
     `);
   }
 
@@ -114,6 +118,23 @@ export class BotDb {
     this.db
       .prepare('UPDATE invite SET used_by = ?, used_at = ? WHERE code = ? AND used_by IS NULL')
       .run(usedBy, usedAt, code);
+  }
+
+  getBonusInvites(discordId: string): number {
+    const r = this.db
+      .prepare('SELECT bonus_invites FROM member_override WHERE discord_id = ?')
+      .get(discordId) as { bonus_invites: number } | undefined;
+    return r?.bonus_invites ?? 0;
+  }
+
+  addBonusInvites(discordId: string, amount: number): void {
+    this.db
+      .prepare(
+        `INSERT INTO member_override (discord_id, bonus_invites)
+         VALUES (?, ?)
+         ON CONFLICT(discord_id) DO UPDATE SET bonus_invites = bonus_invites + excluded.bonus_invites`,
+      )
+      .run(discordId, amount);
   }
 
   close(): void {

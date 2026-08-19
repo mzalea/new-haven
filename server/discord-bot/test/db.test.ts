@@ -52,3 +52,23 @@ describe('invite table', () => {
     expect(db.getInvite('c1')?.used_by).toBe('newbie');
   });
 });
+
+describe('member_override table', () => {
+  it('returns 0 for unknown members', () => {
+    expect(db.getBonusInvites('nobody')).toBe(0);
+  });
+
+  it('accumulates bonus invites additively', () => {
+    db.addBonusInvites('d1', 3);
+    expect(db.getBonusInvites('d1')).toBe(3);
+    db.addBonusInvites('d1', 2);
+    expect(db.getBonusInvites('d1')).toBe(5);
+  });
+
+  it('tracks members independently', () => {
+    db.addBonusInvites('d1', 2);
+    db.addBonusInvites('d2', 1);
+    expect(db.getBonusInvites('d1')).toBe(2);
+    expect(db.getBonusInvites('d2')).toBe(1);
+  });
+});

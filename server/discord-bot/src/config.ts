@@ -14,7 +14,7 @@ export interface Config {
   sqlitePath: string;
   mcServerAddress: string;
   packUrl: string;
-  inviteCap: number;
+  settlerInviteCap: number;
   relinkRatePerHour: number;
   confirmTimeoutMs: number;
   maxAccountsPerUser: number;
@@ -66,7 +66,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sqlitePath: env.SQLITE_PATH?.trim() || '/state/bot.sqlite',
     mcServerAddress: env.MC_SERVER_ADDRESS?.trim() || 'mc.mzalea.com:25565',
     packUrl: env.PACK_URL?.trim() || 'https://pack.mzalea.com/pack.toml',
-    inviteCap: num(env, 'INVITE_CAP', 3),
+    settlerInviteCap: num(env, 'SETTLER_INVITE_CAP', 2),
     relinkRatePerHour: num(env, 'RELINK_RATE_PER_HOUR', 5),
     confirmTimeoutMs: num(env, 'CONFIRM_TIMEOUT_MS', 10_000),
     maxAccountsPerUser: num(env, 'MAX_ACCOUNTS_PER_USER', 1),

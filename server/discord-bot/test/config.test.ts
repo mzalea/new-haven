@@ -15,7 +15,7 @@ const base: NodeJS.ProcessEnv = {
 describe('loadConfig', () => {
   it('loads with defaults for tunables', () => {
     const cfg = loadConfig(base);
-    expect(cfg.inviteCap).toBe(3);
+    expect(cfg.settlerInviteCap).toBe(2);
     expect(cfg.maxAccountsPerUser).toBe(1);
     expect(cfg.consolePipe).toBe('/mcdata/.console.in');
   });
@@ -26,7 +26,7 @@ describe('loadConfig', () => {
   });
 
   it('throws on a non-numeric tunable', () => {
-    expect(() => loadConfig({ ...base, INVITE_CAP: 'lots' })).toThrow(/INVITE_CAP/);
+    expect(() => loadConfig({ ...base, SETTLER_INVITE_CAP: 'lots' })).toThrow(/SETTLER_INVITE_CAP/);
   });
 
   it('defaults syncNickname on and parses booleans', () => {
