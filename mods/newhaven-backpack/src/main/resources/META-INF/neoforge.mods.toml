@@ -1,0 +1,47 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "newhaven_backpack"
+version = "0.1.0"
+displayName = "New Haven Backpack (Curios back slot)"
+description = "Moves MrCrayfish's Backpacked backpack out of its own 'Equipped Backpacks' menu and into the Curios back slot. Repoints Backpacked's single equipped-stack accessor at the Curios slot so open, render, and persistence follow for free, tags the backpack as a back-slot curio, and migrates any pre-existing equipped backpack into the slot on login."
+
+# Repoints BackpackHelper.getBackpacks(Player) at the Curios back slot. Fails LOUD if the target
+# method is missing (defaultRequire 1): a silent no-op here would make equipped backpacks vanish
+# (Curios slot empty, old menu gone), which is worse than a crash. Backpacked is a hard dependency
+# below and is pinned at 3.0.5, so the target is always present.
+[[mixins]]
+config = "newhaven_backpack.mixins.json"
+
+[[dependencies.newhaven_backpack]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.newhaven_backpack]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+# Backpacked is the whole point of this mod — its classes are the mixin target and the migration
+# source. Load AFTER it so its registries/config exist when we register the curio capability.
+[[dependencies.newhaven_backpack]]
+modId = "backpacked"
+type = "required"
+versionRange = "[3.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Curios provides the back slot we move into. Load AFTER it so its slot registry is initialized.
+[[dependencies.newhaven_backpack]]
+modId = "curios"
+type = "required"
+versionRange = "[9.5,)"
+ordering = "AFTER"
+side = "BOTH"

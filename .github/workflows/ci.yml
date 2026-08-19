@@ -74,9 +74,9 @@ jobs:
 
           mods=()
           if [ "$shared" = true ]; then
-            mods=(newhaven-core tempo gooddog hearthfolk)
+            mods=(newhaven-core tempo gooddog hearthfolk newhaven-backpack)
           else
-            for m in newhaven-core tempo gooddog hearthfolk; do
+            for m in newhaven-core tempo gooddog hearthfolk newhaven-backpack; do
               match "^mods/$m/" && mods+=("$m")
             done
           fi
