@@ -32,7 +32,7 @@ export function linkPromptBody(): string {
   ].join('\n');
 }
 
-export function welcomeAnnouncement(discordId: string, mcName: string, inviterDiscordId?: string): string {
+export function welcomeAnnouncement(discordId: string, inviterDiscordId?: string): string {
   const inviterSuffix = inviterDiscordId ? `, invited by <@${inviterDiscordId}>` : '';
-  return `🌊 <@${discordId}> joined as **${mcName}**${inviterSuffix}. Welcome to New Haven!`;
+  return `🌊 <@${discordId}> joined New Haven${inviterSuffix}. Welcome!`;
 }

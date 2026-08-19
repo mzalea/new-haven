@@ -76,7 +76,7 @@ async function handleLinkModal(ctx: AppContext, i: ModalSubmitInteraction): Prom
       const revealed = await grantMemberRole(member, ctx.cfg.roles.member);
       if (ctx.cfg.syncNickname) await syncNickname(member, outcome.profile.name);
 
-      if (firstLink && revealed) await announceWelcome(ctx, i.user.id, outcome.profile.name);
+      if (firstLink && revealed) await announceWelcome(ctx, i.user.id);
 
       const confirmLine = outcome.confirmed
         ? '✅ You are whitelisted.'
@@ -87,11 +87,11 @@ async function handleLinkModal(ctx: AppContext, i: ModalSubmitInteraction): Prom
   }
 }
 
-async function announceWelcome(ctx: AppContext, discordId: string, mcName: string): Promise<void> {
+async function announceWelcome(ctx: AppContext, discordId: string): Promise<void> {
   const ch = await ctx.client.channels.fetch(ctx.cfg.channels.welcome);
   if (ch?.isTextBased() && 'send' in ch) {
     const inviterId = ctx.db.getInviterFor(discordId);
-    await (ch as TextChannel).send(welcomeAnnouncement(discordId, mcName, inviterId));
+    await (ch as TextChannel).send(welcomeAnnouncement(discordId, inviterId));
   }
 }
 
