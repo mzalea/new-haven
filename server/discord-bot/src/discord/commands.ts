@@ -53,6 +53,15 @@ export function commandDefinitions(): RESTPostAPIApplicationCommandsJSONBody[] {
             .setDescription('Number of extra invites to grant (default 1)')
             .setMinValue(1),
         ),
+    )
+    .addSubcommand((sc) =>
+      sc
+        .setName('set-inviter')
+        .setDescription('Manually set or override who invited a member.')
+        .addUserOption((o) => o.setName('member').setDescription('The new member').setRequired(true))
+        .addUserOption((o) =>
+          o.setName('inviter').setDescription('Who invited them').setRequired(true),
+        ),
     );
 
   return [status.toJSON(), invite.toJSON(), admin.toJSON()];

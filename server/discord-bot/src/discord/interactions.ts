@@ -90,7 +90,8 @@ async function handleLinkModal(ctx: AppContext, i: ModalSubmitInteraction): Prom
 async function announceWelcome(ctx: AppContext, discordId: string, mcName: string): Promise<void> {
   const ch = await ctx.client.channels.fetch(ctx.cfg.channels.welcome);
   if (ch?.isTextBased() && 'send' in ch) {
-    await (ch as TextChannel).send(welcomeAnnouncement(discordId, mcName));
+    const inviterId = ctx.db.getInviterFor(discordId);
+    await (ch as TextChannel).send(welcomeAnnouncement(discordId, mcName, inviterId));
   }
 }
 
@@ -165,6 +166,7 @@ async function handleAdmin(ctx: AppContext, i: ChatInputCommandInteraction): Pro
   if (sub === 'unlink') return adminUnlink(ctx, i);
   if (sub === 'audit') return adminAudit(ctx, i);
   if (sub === 'grant-invites') return adminGrantInvites(ctx, i);
+  if (sub === 'set-inviter') return adminSetInviter(ctx, i);
   await i.reply({ content: 'Unknown subcommand.', flags: EPHEMERAL });
 }
 
@@ -212,6 +214,14 @@ async function adminAudit(ctx: AppContext, i: ChatInputCommandInteraction): Prom
     ...report.linkedNotWhitelisted.map((l) => `  • ${l.name} <@${l.discord_id}>`),
   ];
   await i.editReply(lines.join('\n').slice(0, 1900));
+}
+
+async function adminSetInviter(ctx: AppContext, i: ChatInputCommandInteraction): Promise<void> {
+  await i.deferReply({ flags: EPHEMERAL });
+  const member = i.options.getUser('member', true);
+  const inviter = i.options.getUser('inviter', true);
+  ctx.db.setManualInviter(member.id, inviter.id);
+  await i.editReply(`Set inviter for <@${member.id}> to <@${inviter.id}>.`);
 }
 
 async function adminGrantInvites(ctx: AppContext, i: ChatInputCommandInteraction): Promise<void> {

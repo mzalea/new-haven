@@ -53,6 +53,10 @@ export class BotDb {
         discord_id    TEXT PRIMARY KEY,
         bonus_invites INTEGER NOT NULL DEFAULT 0
       );
+      CREATE TABLE IF NOT EXISTS manual_attribution (
+        discord_id         TEXT PRIMARY KEY,
+        inviter_discord_id TEXT NOT NULL
+      );
     `);
   }
 
@@ -125,6 +129,28 @@ export class BotDb {
       .prepare('SELECT bonus_invites FROM member_override WHERE discord_id = ?')
       .get(discordId) as { bonus_invites: number } | undefined;
     return r?.bonus_invites ?? 0;
+  }
+
+  /** Returns the Discord ID of whoever invited this member, manual override first. */
+  getInviterFor(discordId: string): string | undefined {
+    const manual = this.db
+      .prepare('SELECT inviter_discord_id FROM manual_attribution WHERE discord_id = ?')
+      .get(discordId) as { inviter_discord_id: string } | undefined;
+    if (manual) return manual.inviter_discord_id;
+    const auto = this.db
+      .prepare('SELECT inviter_discord_id FROM invite WHERE used_by = ? LIMIT 1')
+      .get(discordId) as { inviter_discord_id: string } | undefined;
+    return auto?.inviter_discord_id;
+  }
+
+  setManualInviter(discordId: string, inviterDiscordId: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO manual_attribution (discord_id, inviter_discord_id)
+         VALUES (?, ?)
+         ON CONFLICT(discord_id) DO UPDATE SET inviter_discord_id = excluded.inviter_discord_id`,
+      )
+      .run(discordId, inviterDiscordId);
   }
 
   addBonusInvites(discordId: string, amount: number): void {
