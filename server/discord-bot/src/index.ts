@@ -60,15 +60,30 @@ async function main(): Promise<void> {
     if (ch?.isTextBased() && 'send' in ch) await (ch as TextChannel).send(msg.slice(0, 1900));
   }
 
+  // Isolate each boot step: a failure in one (e.g. missing invite-read perms for
+  // referral tracking) must not crash the bot or block the core link flow.
+  const step = async (label: string, fn: () => Promise<void>): Promise<void> => {
+    try {
+      await fn();
+    } catch (err) {
+      log(`startup step "${label}" failed (continuing): ${(err as Error).message}`);
+    }
+  };
+
   client.once(Events.ClientReady, async (c) => {
     console.log(`Logged in as ${c.user.tag}`);
-    await registerCommands(cfg.token, cfg.clientId, cfg.guildId);
-    const guild = await client.guilds.fetch(cfg.guildId);
-    await refreshInviteCache(ctx, guild);
-    await ensureLinkPrompt(cfg.channels.start, client);
-    await startupReconcile(ctx, log);
+    await step('register-commands', () => registerCommands(cfg.token, cfg.clientId, cfg.guildId));
+    await step('invite-cache', async () => {
+      const guild = await client.guilds.fetch(cfg.guildId);
+      await refreshInviteCache(ctx, guild);
+    });
+    await step('link-prompt', () => ensureLinkPrompt(cfg.channels.start, client));
+    await step('reconcile', () => startupReconcile(ctx, log));
     log('Bot ready.');
   });
+
+  // Gateway/client errors must never take the process down.
+  client.on(Events.Error, (err) => log(`client error: ${err.message}`));
 
   client.on(Events.InteractionCreate, (i) => void routeInteraction(ctx, i));
 

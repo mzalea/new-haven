@@ -1,8 +1,12 @@
 # Spec — Discord word-of-mouth onboarding
 
-Date: 2026-08-17. Status: **BUILT** (2026-08-18) at `server/discord-bot/` —
-P0–P2 implemented, 40 unit tests, tsc-strict clean. Not yet deployed: needs the
-Discord app/token + guild IDs (README §Setup) and the prod-compose merge
+Date: 2026-08-17. Status: **BUILT + BETA-VERIFIED** (2026-08-18) at
+`server/discord-bot/` — P0–P2 implemented, 40 unit tests, tsc-strict clean.
+P0 core verified live against beta on 2026-08-18: real Discord app (New Haven#7787),
+button→modal→Mojang→pipe→`whitelist add`→confirm-poll→Settler grant→welcome all
+worked; beta `whitelist.json` + bot DB agree on UUID for SirZalea. Remaining:
+(a) referral attribution needs the bot to hold **Manage Server** (reading guild
+invites is 403 without it — degrades gracefully); (b) prod-compose merge
 (`compose.snippet.yml`, captain green-light). See that dir's README.
 
 ## Goal
