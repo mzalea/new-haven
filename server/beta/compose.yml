@@ -29,18 +29,27 @@ services:
       TYPE: NEOFORGE
       VERSION: "1.21.1"
       NEOFORGE_VERSION: "21.1.235"
-      # Prune auto-downloaded mods no longer in the download set (delisted from
-      # MODRINTH_PROJECTS) — e.g. Worn Path, or stock Vinery once we swapped to the
-      # patched jar. Takes effect on a container recreate, not a save-safe restart.
+      # Mod cleanup is left to itzg's manifest reconcilers, NOT the blunt
+      # REMOVE_OLD_MODS wipe. Why: REMOVE_OLD_MODS="true" force-deletes every
+      # non-excluded jar on EVERY boot, so all ~99 Modrinth mods re-download from
+      # scratch each restart (~50s, network-bound) — the bulk of deploy downtime.
       #
-      # REMOVE_OLD_MODS_EXCLUDE is REQUIRED: itzg's pruner does a blanket `find -delete`
-      # over every *.jar in /data/mods, with NO exemption for bind-mounts. Our custom +
-      # vendored jars are bind-mounted there read-only, so the pruner tries to delete them
-      # and dies with "Device or resource busy" → crash loop. Listing every bind-mounted
-      # basename here makes the pruner skip them while still removing real delisted
-      # downloads. Keep this in sync with the jars bind-mounted into /data/mods below.
-      REMOVE_OLD_MODS: "true"
-      REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,enhancedmobcap.jar,gooddog.jar,hearthfolk.jar"
+      # With it off, itzg diff-syncs from the manifests it already keeps:
+      #   - Modrinth mods (MODRINTH_PROJECTS)  -> /data/.modrinth-manifest.json
+      #   - URL/CF mods    (MODS / MODS_FILE)  -> /data/mods/.var-list-manifest.json
+      # On each boot it compares the list to the manifest and adds new / swaps
+      # changed-version / deletes delisted jars (incl. auto-pulled deps), leaving
+      # unchanged jars untouched (no re-download). Bind-mounted custom + vendored
+      # jars are never in a manifest and never written into /data — removing their
+      # `volumes:` line un-mounts them cleanly, so they can't linger either.
+      #
+      # THE ONE GAP: a jar dropped into data/mods/ by hand (tracked by nothing)
+      # is not auto-removed. Sweep those with a one-time recreate using the two
+      # commented lines below (EXCLUDE shields the read-only bind-mounts from the
+      # "Device or resource busy" crash), then set REMOVE_OLD_MODS back to "false".
+      REMOVE_OLD_MODS: "false"
+      # REMOVE_OLD_MODS: "true"   # one-time orphan sweep only; revert to "false" after
+      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,enhancedmobcap.jar,gooddog.jar,hearthfolk.jar"
 
       # Memory — 8 GB sweet spot; raise on Orchard if headroom allows
       MEMORY: "8G"
