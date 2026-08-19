@@ -47,8 +47,14 @@ Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
 4. **Bot** tab → **Privileged Gateway Intents** → enable **Server Members
    Intent**. (Message Content is *not* needed.)
 5. **OAuth2 → URL Generator**: scopes `bot` + `applications.commands`; bot
-   permissions **Manage Roles**, **Create Invite**, **Send Messages**,
-   **Read Message History**. Open the generated URL and add the bot to the guild.
+   permissions — **all** of these (missing any one breaks a feature):
+   **Manage Roles** (grant Settler), **Manage Server** (read invites for referral
+   attribution), **Manage Nicknames** (nickname sync), **Create Invite**,
+   **View Channels**, **Send Messages**, **Embed Links** (the link prompt is an
+   embed), **Read Message History**. This is permissions integer **402738209** —
+   the direct invite URL is:
+   `https://discord.com/oauth2/authorize?client_id=<APP_ID>&permissions=402738209&scope=bot%20applications.commands`
+   Open it and add the bot to the guild.
 6. Put the bot's role **above** `Settler` and `Local` in the role list so it
    can assign them.
 
