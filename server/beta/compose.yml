@@ -83,6 +83,7 @@ services:
         /datapacks-src/zz_newhaven_diet
         /datapacks-src/zz_newhaven_recipe_fixes
         /datapacks-src/zz_newhaven_loot_cleanup
+        /datapacks-src/zz_newhaven_crop_yield
         /datapacks-src/zz_newhaven_warm_coasts
         /datapacks-src/newhaven-seasons-v1
         /datapacks-src/newhaven-crops-v1
