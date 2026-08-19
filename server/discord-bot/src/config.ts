@@ -59,13 +59,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     roles: {
       member: req(env, 'ROLE_MEMBER'), // Discord display: "Settler" — auto on link
-      inviter: req(env, 'ROLE_INVITER'), // Discord display: "Local" — unlocks /invite
+      inviter: req(env, 'ROLE_INVITER'), // Discord display: "Local" — uncapped /invite
     },
     consolePipe: env.CONSOLE_PIPE?.trim() || '/mcdata/.console.in',
     whitelistJson: env.WHITELIST_JSON?.trim() || '/mcdata/whitelist.json',
     sqlitePath: env.SQLITE_PATH?.trim() || '/state/bot.sqlite',
     mcServerAddress: env.MC_SERVER_ADDRESS?.trim() || 'mc.mzalea.com:25565',
-    packUrl: env.PACK_URL?.trim() || 'https://pack.mzalea.com/pack.toml',
+    packUrl: env.PACK_URL?.trim() || 'https://pack.mzalea.com/New-Haven.zip',
     settlerInviteCap: num(env, 'SETTLER_INVITE_CAP', 2),
     relinkRatePerHour: num(env, 'RELINK_RATE_PER_HOUR', 5),
     confirmTimeoutMs: num(env, 'CONFIRM_TIMEOUT_MS', 10_000),

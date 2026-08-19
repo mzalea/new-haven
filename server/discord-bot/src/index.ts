@@ -127,22 +127,25 @@ async function ensureLinkPrompt(startChannelId: string, client: Client): Promise
   if (!ch?.isTextBased() || !('send' in ch)) return;
   const channel = ch as TextChannel;
   const recent = await channel.messages.fetch({ limit: 25 }).catch(() => null);
-  const already = recent?.some(
+  const existing = recent?.find(
     (m) =>
       m.author.id === client.user?.id &&
       (m.embeds[0]?.title === LINK_PROMPT_TITLE || m.content.includes(LINK_PROMPT_TITLE)),
   );
-  if (already) return;
-  try {
-    await channel.send({ embeds: [linkPromptEmbed()], components: [linkButtonRow()] });
-  } catch {
-    // Missing the Embed Links permission? Fall back to a plain-text prompt so
-    // onboarding still works — the button itself needs no special permission.
-    await channel.send({
-      content: `**${LINK_PROMPT_TITLE}**\n\n${linkPromptBody()}`,
-      components: [linkButtonRow()],
-    });
+  const embedPayload = { content: '', embeds: [linkPromptEmbed()], components: [linkButtonRow()] };
+  // Plain-text fallback if the bot lacks the Embed Links permission (button needs none).
+  const textPayload = {
+    content: `**${LINK_PROMPT_TITLE}**\n\n${linkPromptBody()}`,
+    embeds: [],
+    components: [linkButtonRow()],
+  };
+  if (existing) {
+    // Refresh the existing prompt IN PLACE so copy changes apply on restart without a
+    // manual delete/repost (avoids leaving a stale prompt in the channel).
+    await existing.edit(embedPayload).catch(() => existing.edit(textPayload).catch(() => undefined));
+    return;
   }
+  await channel.send(embedPayload).catch(() => channel.send(textPayload).catch(() => undefined));
 }
 
 async function startupReconcile(ctx: AppContext, log: (m: string) => void): Promise<void> {

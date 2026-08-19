@@ -434,6 +434,9 @@ services:
       - "./config-overrides/vinery.toml:/config/vinery.toml:ro"
       # Camerapture: external image upload op-only (permission 4); in-game camera photos stay open (take_picture 0).
       - "./config-overrides/camerapture.server.json:/config/camerapture.server.json:ro"
+      # Plasmo Voice: silence the on-join "New version ... available: Download" chat nag (server-side
+      # ServerVersionUtil check). check_for_updates=false; server_id stripped so prod keeps its own.
+      - "./config-overrides/plasmovoice/server/config.toml:/config/plasmovoice/server/config.toml:ro"
       # comforts: usable for the lie-down aesthetic (No Night Skip owns time), autoUse off.
       - "./config-overrides/comforts-server.toml:/config/comforts-server.toml:ro"
       # Time/seasons/growth config (2026-08-15): the tuned values for the landed

@@ -5,11 +5,13 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ServerLevelHibernationMixin",
-    "ServerLevelSnowMixin"
+    "ServerLevelSnowMixin",
+    "ZombieReinforcementMixin"
   ],
   "server": [
     "ServerLevelHibernationMixin",
-    "ServerLevelSnowMixin"
+    "ServerLevelSnowMixin",
+    "ZombieReinforcementMixin"
   ],
   "injectors": {
     "defaultRequire": 1
