@@ -9,7 +9,7 @@ export function installSteps(cfg: Config): string {
     '**Welcome to New Haven!** You are whitelisted. Here is how to get in:',
     '',
     '1. Install **Prism Launcher** — https://prismlauncher.org',
-    '2. Add Instance → **Import from URL** → paste:',
+    '2. Add Instance → **Import** → *Local file or link* → paste this ready-made instance `.zip`:',
     `   \`${cfg.packUrl}\``,
     '   (If your instance folder has a space in the name, rename it without one — a known Prism bootstrap quirk.)',
     '3. Set your Microsoft/Mojang account in Prism, then **Launch**.',

@@ -65,7 +65,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     whitelistJson: env.WHITELIST_JSON?.trim() || '/mcdata/whitelist.json',
     sqlitePath: env.SQLITE_PATH?.trim() || '/state/bot.sqlite',
     mcServerAddress: env.MC_SERVER_ADDRESS?.trim() || 'mc.mzalea.com:25565',
-    packUrl: env.PACK_URL?.trim() || 'https://pack.mzalea.com/pack.toml',
+    packUrl: env.PACK_URL?.trim() || 'https://pack.mzalea.com/New-Haven.zip',
     inviteCap: num(env, 'INVITE_CAP', 3),
     relinkRatePerHour: num(env, 'RELINK_RATE_PER_HOUR', 5),
     confirmTimeoutMs: num(env, 'CONFIRM_TIMEOUT_MS', 10_000),
