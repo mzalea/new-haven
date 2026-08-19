@@ -26,8 +26,6 @@ export function installSteps(cfg: Config): string {
     `Double-click **New Haven** to launch, then **Multiplayer → New Haven** → Join.  (\`${cfg.mcServerAddress}\`)`,
     '',
     '⏳ _First launch downloads the mods (a few hundred MB) and takes a bit. After that it auto-updates every launch._',
-    '',
-    'See you on the water. 🎣',
   ].join('\n');
 }
 
