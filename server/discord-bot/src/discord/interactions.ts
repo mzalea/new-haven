@@ -49,7 +49,10 @@ async function handleLinkModal(ctx: AppContext, i: ModalSubmitInteraction): Prom
   await i.deferReply({ flags: EPHEMERAL });
   const rawName = i.fields.getTextInputValue(CUSTOM_ID.nameField);
 
-  if (!ctx.relinkLimiter.tryAcquire(i.user.id)) {
+  // Rate-limit *successful* account changes only — those churn the whitelist. Peek here (no consume)
+  // so a fumbled username (invalid, misspelled, or already taken) never burns the budget: those paths
+  // touch nothing, and locking a new player out mid-typo is exactly the wrong moment to be strict.
+  if (!ctx.relinkLimiter.hasCapacity(i.user.id)) {
     await i.editReply('⏳ You are changing accounts too often. Try again in a little while.');
     return;
   }
@@ -66,11 +69,13 @@ async function handleLinkModal(ctx: AppContext, i: ModalSubmitInteraction): Prom
       await i.editReply('❌ That Minecraft account is already linked to another member.');
       return;
     case 'server_down':
+      ctx.relinkLimiter.record(i.user.id); // linked & whitelist write attempted — a real change
       await i.editReply(
         `⏳ You are linked as **${outcome.profile.name}** — the server is restarting, and your whitelist will land when it is back.`,
       );
       return;
     case 'ok': {
+      ctx.relinkLimiter.record(i.user.id); // real account change — count it against the limit
       const member = await fetchMember(ctx, i.user.id);
       const firstLink = !outcome.previous;
       const revealed = await grantMemberRole(member, ctx.cfg.roles.member);
