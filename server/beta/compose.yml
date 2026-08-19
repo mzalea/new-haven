@@ -465,6 +465,7 @@ services:
       # count (was up to 5 per chest -> 1-2). Lootr instances this per player, so easy
       # shipwrecks stay rewarding without handing everyone diamond stacks.
       - "../../pack/datapacks/zz_newhaven_loot_cleanup:/datapacks-src/zz_newhaven_loot_cleanup:ro"
+      - "../../pack/datapacks/zz_newhaven_crop_yield:/datapacks-src/zz_newhaven_crop_yield:ro"
       - "../../pack/datapacks/zz_newhaven_warm_coasts:/datapacks-src/zz_newhaven_warm_coasts:ro"
       - "../../pack/datapacks/newhaven-seasons-v1:/datapacks-src/newhaven-seasons-v1:ro"
       - "../../pack/datapacks/newhaven-crops-v1:/datapacks-src/newhaven-crops-v1:ro"
