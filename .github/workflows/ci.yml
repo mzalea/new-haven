@@ -143,11 +143,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
+      # NB: no actions/setup-python — its prebuilt binaries are Ubuntu-only and 404 on
+      # this Fedora self-hosted runner. The box ships python3 (3.14); the scripts below
+      # are stdlib-only JSON validation, so the system interpreter is fine.
       - name: newhaven-trees structural gate
         working-directory: mods/newhaven-trees
         run: python3 verify.py
