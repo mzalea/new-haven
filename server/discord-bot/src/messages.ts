@@ -34,5 +34,5 @@ export function linkPromptBody(): string {
 
 export function welcomeAnnouncement(discordId: string, inviterDiscordId?: string): string {
   const inviterSuffix = inviterDiscordId ? `, invited by <@${inviterDiscordId}>` : '';
-  return `🌊 <@${discordId}> joined New Haven${inviterSuffix}. Welcome!`;
+  return `🏡 <@${discordId}> joined New Haven${inviterSuffix}. Welcome home!`;
 }
