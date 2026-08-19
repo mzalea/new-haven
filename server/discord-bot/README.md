@@ -73,24 +73,37 @@ touches them.
 - Turn on Developer Mode (User Settings → Advanced) and right-click to **Copy
   ID** for each channel and role.
 
+**Lock down invites and nicknames** so the referral model is enforced (Server
+Settings → Roles → `@everyone` → Permissions):
+- Remove **Create Invite** — otherwise anyone can make a Discord invite and
+  bypass the capped, Local-gated, attributed `/invite`.
+- Remove **Change Nickname** — so nicknames stay pinned to the Minecraft name the
+  bot sets on link (needs the bot's Manage Nicknames).
+(The server owner and any Administrator role bypass both — Discord can't restrict
+them. Revoke any pre-existing invites for a clean slate.)
+
 ### 3. Configure and deploy
-1. `cp .env.example .env` and fill every value. **Never commit `.env`.**
-2. Merge `compose.snippet.yml` into `server/compose.yml` (see that file's header —
-   it adds `CREATE_CONSOLE_IN_PIPE: "true"` **and** `CONSOLE_IN_NAMED_PIPE:
-   /data/.console.in` to the `mc` service, plus a `discord-bot` sidecar). The
-   named-pipe path is required — the itzg default lives in the mc container's
-   private `/tmp` and the sidecar can't reach it.
-3. `mkdir -p server/discord-bot/state` (holds the bot's SQLite DB).
+The `discord-bot` sidecar and the `minecraft` service's console-pipe env
+(`CREATE_CONSOLE_IN_PIPE` + `CONSOLE_IN_NAMED_PIPE=/data/.console.in`) are
+**already in `server/compose.yml`**. To bring it up on the VPS:
+
+1. Place `.env` at `/opt/new-haven/discord-bot/.env` with every value filled.
+   **Never commit `.env`.** (Use a hidden-prompt write for the token; see repo history.)
+2. `mkdir -p /opt/new-haven/discord-bot/state` (holds the bot's SQLite DB).
+3. **Recreate the `minecraft` service once** so `CONSOLE_IN_NAMED_PIPE` takes
+   effect and the FIFO lands on `/data` — this is the only server restart the
+   whole feature needs. (Verify the FIFO: `ls -l data/.console.in` → a `p` file.)
 4. `docker compose up -d --build discord-bot`.
 5. On first boot the bot registers its commands, posts the link prompt in
    `#start`, and logs a reconcile report to the admin channel. Backfill the
-   pre-bot whitelisted players with `/admin link`.
+   pre-bot whitelisted players with `/admin link`. Enforcement (`whitelist on`)
+   stays **off** until every active player is backfilled — the bot never toggles it.
 
 ## Develop / test locally
 
 ```sh
 npm install
-npm test          # 40 unit tests (vitest)
+npm test          # 42 unit tests (vitest)
 npm run typecheck # tsc --noEmit
 npm run dev       # runs against a real .env (needs a Discord app + guild)
 ```

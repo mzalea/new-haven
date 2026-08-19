@@ -1,13 +1,17 @@
 # Spec — Discord word-of-mouth onboarding
 
-Date: 2026-08-17. Status: **BUILT + BETA-VERIFIED** (2026-08-18) at
-`server/discord-bot/` — P0–P2 implemented, 40 unit tests, tsc-strict clean.
-P0 core verified live against beta on 2026-08-18: real Discord app (New Haven#7787),
-button→modal→Mojang→pipe→`whitelist add`→confirm-poll→Settler grant→welcome all
-worked; beta `whitelist.json` + bot DB agree on UUID for SirZalea. Remaining:
-(a) referral attribution needs the bot to hold **Manage Server** (reading guild
-invites is 403 without it — degrades gracefully); (b) prod-compose merge
-(`compose.snippet.yml`, captain green-light). See that dir's README.
+Date: 2026-08-17. Status: **BUILT + BETA-VERIFIED, PR OPEN** (2026-08-18) at
+`server/discord-bot/` — P0–P2 implemented, 42 unit tests, tsc-strict clean.
+Verified live against beta 2026-08-18 (real app New Haven#7787): full
+button→modal→Mojang→pipe→`whitelist add`→confirm-poll→Settler grant→welcome, plus
+`/invite`, and — critically — the **containerized sidecar's cross-container FIFO
+write** to the mc container (the exact prod mechanism). Guild lockdowns applied:
+`@everyone` stripped of Create Invite + Change Nickname, so invites/nicknames are
+bot-controlled. Prod sidecar + `CONSOLE_IN_NAMED_PIPE=/data/.console.in` merged
+into `server/compose.yml` (compose validated). Everything prod-ready EXCEPT the
+captain-gated steps: place `.env` on the VPS, **one mc recreate** to activate the
+pipe, `compose up -d discord-bot`, backfill pre-bot players, then flip enforcement.
+See `server/discord-bot/README.md`.
 
 ## Goal
 
