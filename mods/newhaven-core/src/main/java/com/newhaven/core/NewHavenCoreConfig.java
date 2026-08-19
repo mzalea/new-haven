@@ -70,6 +70,10 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue SUPPRESS_BEACHPARTY;
     public static final ModConfigSpec.BooleanValue SUPPRESS_CRITTERSANDCOMPANIONS;
 
+    // zombie reinforcement nerf
+    public static final ModConfigSpec.BooleanValue ZOMBIE_REINFORCEMENT_NERF_ENABLED;
+    public static final ModConfigSpec.DoubleValue ZOMBIE_REINFORCEMENT_CHANCE_MULT;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -299,6 +303,21 @@ public final class NewHavenCoreConfig {
         SUPPRESS_CRITTERSANDCOMPANIONS = b
                 .comment("Strip the Acorn Hat's +4 max-health modifier (keeps its 1 base armor point).")
                 .define("suppress_crittersandcompanions", true);
+        b.pop();
+
+        b.comment("Zombie reinforcement nerf: on HARD difficulty a hurt zombie rolls once per hit to summon",
+                "another zombie (vanilla SPAWN_REINFORCEMENTS_CHANCE — base 0..0.1, but the rare 'leader'",
+                "zombie carries +0.5..0.75, pushing it near-certain), which snowballs a single fight into the",
+                "night swarm. This scales the per-hit chance so reinforcements still happen, far less often.",
+                "Only HARD reinforces at all (Normal/Easy never do), so this leaves Normal/Easy untouched.");
+        b.push("zombie_reinforcement");
+        ZOMBIE_REINFORCEMENT_NERF_ENABLED = b
+                .comment("Master switch. When off, vanilla reinforcement behavior is unchanged.")
+                .define("enabled", true);
+        ZOMBIE_REINFORCEMENT_CHANCE_MULT = b
+                .comment("Multiplier applied to the per-hit reinforcement chance. 1.0 = vanilla, 0.5 = half,",
+                        "0.0 = never reinforce. Pack default 0.25 (a quarter of vanilla — 'way nerfed').")
+                .defineInRange("chance_multiplier", 0.25, 0.0, 1.0);
         b.pop();
 
         SPEC = b.build();
