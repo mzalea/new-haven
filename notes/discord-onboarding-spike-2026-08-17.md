@@ -151,16 +151,18 @@ Sourced from a repo file so the bot and docs can't drift:
 
 ## Referral loop
 
-- You **hand-grant** the `Local` role to members you trust. Only `Local`s can
-  invite. (Optional cosmetic: Discord's built-in "member for X days" auto-role for
-  a baseline — inviting still requires the manual `Local` grant.)
+- Every linked `Settler` can `/invite`, capped at `SETTLER_INVITE_CAP` (default 2).
+  You **hand-grant** the `Local` role to members you trust for **uncapped** minting,
+  and can bump an individual Settler with `/admin grant-invites`.
 - **`/invite`** mints a **single-use, non-expiring** Discord invite
-  (`max_uses=1, max_age=0`) and DMs it. **Cap: 3 per member.** The bot counts
-  `invite` rows per inviter and refuses past the cap.
+  (`max_uses=1, max_age=0`) and DMs it. The bot counts `invite` rows per inviter
+  and refuses past the member's effective cap (Locals have none).
 - On `guild_member_add`, the bot diffs the guild's invite-use counts (standard
   Discord technique) to learn which code was used and records `invite.used_by` —
-  yielding a full referral tree (who brought whom). **Attribution only — no reward
-  to the inviter.** We track who referred whom; we don't pay for it.
+  yielding a full referral tree (who brought whom), correctable via
+  `/admin set-inviter`. The welcome announcement names the inviter when known.
+  **Attribution only, no reward to the inviter.** We track who referred whom;
+  we don't pay for it.
 - New member lands in `#start` → the link prompt. Loop closes.
 
 ## Security & anti-abuse
@@ -171,7 +173,7 @@ Sourced from a repo file so the bot and docs can't drift:
 - **One link per Discord account** — re-linking *updates* the single link, never
   adds a second → nobody whitelists armies of alts.
 - **Rate-limit** re-links per user (e.g. 5/hour).
-- Entry is invite-gated; invites are single-use + capped at 3.
+- Entry is invite-gated; invites are single-use + capped (Settlers 2, Locals uncapped).
 - Bot is outbound-only: no inbound port, no RCON, no shared secret, no docker
   socket. Its sole server power is the whitelist add/remove it writes to the pipe.
 
@@ -184,16 +186,19 @@ from the server log. Not needed for v1.
 ```
 link(discord_id PK, uuid, name, linked_at)
 invite(code PK, inviter_discord_id, created_at, used_by, used_at)
+member_override(discord_id PK, bonus_invites)         -- per-member cap bumps
+manual_attribution(discord_id PK, inviter_discord_id) -- override of who invited whom
 ```
 
 ## Config values (starting points, all tunable)
 
-| Setting                 | Value          |
-|-------------------------|----------------|
-| Invites per `Local`   | 3              |
-| Re-link rate limit      | 5 / hour       |
-| `Local` promotion     | manual, by you |
-| Baseline auto-role      | off (optional) |
+| Setting                 | Value                    |
+|-------------------------|--------------------------|
+| Invites per `Settler` | 2 (`SETTLER_INVITE_CAP`) |
+| Invites per `Local`   | uncapped                 |
+| Re-link rate limit      | 5 / hour                 |
+| `Local` promotion     | manual, by you           |
+| Baseline auto-role      | off (optional)           |
 
 ## Build order
 
@@ -206,8 +211,8 @@ invite(code PK, inviter_discord_id, created_at, used_by, used_at)
   startup reconcile audit.
 - **P1 — onboarding polish.** `/howto` / install steps sourced from a repo file ·
   welcome announcement on link.
-- **P2 — referral loop.** `/invite` single-use + 3/cap + `Local` gate + join
-  attribution.
+- **P2 — referral loop.** `/invite` single-use + Settler cap (Local uncapped) +
+  join attribution + welcome shout-out + `/admin grant-invites|set-inviter`.
 - **Later (optional).** Playtime-based auto-promote (read `world/stats/<uuid>.json`,
   still no RCON) · referral-tree view · leaderboard.
 
@@ -215,14 +220,15 @@ invite(code PK, inviter_discord_id, created_at, used_by, used_at)
 
 - Host: compose sidecar in `/opt/new-haven` (shares the console-in pipe).
 - Interaction: guided welcome prompt on join (button → modal) for members; slash
-  commands are `/status`, `/invite` (Local), `/admin link|unlink|audit` (you).
+  commands are `/status`, `/invite` (Settler capped / Local uncapped),
+  `/admin link|unlink|audit|grant-invites|set-inviter` (you).
 - Gate: server whitelist (link = add, unlink = remove).
 - **Leaving the Discord auto-unlinks (whitelist remove).** Membership = access.
 - **One Minecraft account per Discord user** (re-link updates, never adds a second).
 - Verification: online-mode; no in-game code in v1 — linking's payoff is the gate +
   onboarding + attribution, none of which need a code, so nothing is left on the table.
 - **Referral: attribution tree only, no inviter reward.**
-- Roles: `Settler` (auto on link), `Local` (hand-granted, unlocks invites).
+- Roles: `Settler` (auto on link, capped invites), `Local` (hand-granted, uncapped invites).
 
 ## Still open (needs captain green-light before building)
 
