@@ -4,7 +4,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.neoforged.fml.ModList;
 import org.slf4j.LoggerFactory;
 
@@ -39,7 +38,7 @@ public final class Calendar {
         }
         try {
             Class<?> helper = Class.forName("sereneseasons.api.season.SeasonHelper");
-            Object state = helper.getMethod("getSeasonState", LevelReader.class).invoke(null, level);
+            Object state = helper.getMethod("getSeasonState", Level.class).invoke(null, level);
             Object subSeason = state.getClass().getMethod("getSubSeason").invoke(state);
             return ((Enum<?>) subSeason).name();
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
