@@ -67,6 +67,10 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue SUPPRESS_CRITTERSANDCOMPANIONS;
     public static final ModConfigSpec.BooleanValue SUPPRESS_VINERY_BONEMEAL;
 
+    // partial bonemeal on crops (nudge, not a skip)
+    public static final ModConfigSpec.BooleanValue BONEMEAL_PARTIAL_ENABLED;
+    public static final ModConfigSpec.IntValue BONEMEAL_CROP_STAGES_PER_USE;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -285,6 +289,25 @@ public final class NewHavenCoreConfig {
                         "normally for full-set wearers, without affecting non-wearers and without wrongly",
                         "consuming on a failed use (no valid target).")
                 .define("suppress_vinery_bonemeal", true);
+        b.pop();
+
+        b.comment("Partial bonemeal on crops: vanilla bonemeal jumps a crop forward a random 2-5 growth",
+                "stages, which skips the pack's slow-growth time-gate outright (a stack of bones = instant",
+                "fields). This caps how many stages a single bonemeal advances a crop. Every tilled crop --",
+                "vanilla wheat/carrots/potatoes/beetroots and Farmer's Delight cabbage/onion/tomato/",
+                "rice-panicles all extend CropBlock -- is covered by one hook. Bonemeal still works and is",
+                "still consumed; it is a nudge, not a skip. Fruit/berry bushes and other non-CropBlock",
+                "growables are unaffected (they do not compound, so they need no cap).");
+        b.push("bonemeal");
+        BONEMEAL_PARTIAL_ENABLED = b
+                .comment("Master switch for capping bonemeal growth on crops.")
+                .define("partial_growth_enabled", true);
+        BONEMEAL_CROP_STAGES_PER_USE = b
+                .comment("Max growth stages a single bonemeal advances a crop (vanilla is a random 2-5).",
+                        "1 = one stage per bonemeal (default; a gentle nudge). Raise for a softer nerf; set",
+                        "7+ to effectively restore vanilla. 0 = bonemeal does nothing on crops but is still",
+                        "consumed.")
+                .defineInRange("crop_stages_per_use", 1, 0, 7);
         b.pop();
 
         SPEC = b.build();

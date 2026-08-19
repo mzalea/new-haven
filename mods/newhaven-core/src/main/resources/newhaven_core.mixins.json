@@ -4,10 +4,12 @@
   "package": "com.newhaven.core.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "CropBonemealMixin",
     "ServerLevelHibernationMixin",
     "ServerLevelSnowMixin"
   ],
   "server": [
+    "CropBonemealMixin",
     "ServerLevelHibernationMixin",
     "ServerLevelSnowMixin"
   ],
