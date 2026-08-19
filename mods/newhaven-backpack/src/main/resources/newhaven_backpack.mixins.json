@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.newhaven.backpack.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BackpackHelperMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,7 @@
+build/
+.gradle/
+run/
+runs/
+# Local-only jars staged for javap/decompile spelunking; the build pulls its
+# compile deps from mods-vendored/ and the Modrinth maven, not from here.
+libs/

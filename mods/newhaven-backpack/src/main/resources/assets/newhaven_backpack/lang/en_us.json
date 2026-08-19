@@ -1,0 +1,6 @@
+{
+  "tooltip.newhaven_backpack.open": "Open backpack",
+  "tooltip.newhaven_backpack.storage": "Storage: %s/%s slots",
+  "tooltip.newhaven_backpack.augments": "Augments:",
+  "tooltip.newhaven_backpack.no_augments": "No augments installed"
+}
