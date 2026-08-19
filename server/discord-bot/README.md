@@ -1,0 +1,133 @@
+# New Haven — Discord onboarding bot
+
+Word-of-mouth onboarding for the New Haven server. A person joins the Discord,
+links their Minecraft account (which whitelists them and hands over install
+steps), and trusted members can mint a few single-use invites of their own.
+
+Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
+
+## What it does
+
+- **Gate = the server whitelist.** Linking runs `whitelist add`; unlinking runs
+  `whitelist remove`. Written to itzg's console-in FIFO — **no RCON, no open
+  port, no docker socket.** Mojang and Discord are outbound-only.
+- **Guided link**, not a slash command: a button in `#start` opens a modal for
+  the Minecraft name. On submit the bot resolves it via Mojang, whitelists it,
+  grants `Settler` (which reveals channels + posts the welcome), and DMs the
+  install steps. Re-click the button to switch accounts (removes old, adds new).
+- **One Minecraft account per Discord user.** Re-linking updates the single link.
+- **Nickname sync** (`SYNC_NICKNAME`, default on): sets the member's Discord
+  nickname to their Minecraft name on link, clears it on unlink. Best-effort —
+  needs **Manage Nicknames**, and Discord won't let the bot rename the server
+  owner or anyone whose top role is above the bot's.
+- **Leaving the Discord auto-unlinks** (removes from the whitelist).
+- **Referral loop:** hand-grant `Local` to unlock `/invite` — single-use,
+  non-expiring, capped (default 3). Join attribution is tracked (who brought
+  whom); **no reward** to the inviter.
+- **Reconciliation:** on boot and via `/admin audit`, the bot diffs its database
+  against `whitelist.json` and reports/repairs drift.
+
+## Commands
+
+| Command | Who | Effect |
+|---|---|---|
+| Link button (in `#start`) | anyone | link / re-link a Minecraft account |
+| `/status` | anyone | your linked name + invites remaining |
+| `/invite` | `Local` | mint a single-use invite (up to the cap) |
+| `/admin link <member> <name>` | Manage Server | link someone (backfills pre-bot players) |
+| `/admin unlink <member>` | Manage Server | unlink + remove from whitelist |
+| `/admin audit` | Manage Server | reconcile report |
+
+## Setup (human steps)
+
+### 1. Create the Discord application
+1. https://discord.com/developers/applications → **New Application**.
+2. **Bot** tab → copy the **token** (this is `DISCORD_TOKEN`).
+3. **General Information** → copy the **Application ID** (`DISCORD_CLIENT_ID`).
+4. **Bot** tab → **Privileged Gateway Intents** → enable **Server Members
+   Intent**. (Message Content is *not* needed.)
+5. **OAuth2 → URL Generator**: scopes `bot` + `applications.commands`; bot
+   permissions — **all** of these (missing any one breaks a feature):
+   **Manage Roles** (grant Settler), **Manage Server** (read invites for referral
+   attribution), **Manage Nicknames** (nickname sync), **Create Invite**,
+   **View Channels**, **Send Messages**, **Embed Links** (the link prompt is an
+   embed), **Read Message History**. This is permissions integer **402738209** —
+   the direct invite URL is:
+   `https://discord.com/oauth2/authorize?client_id=<APP_ID>&permissions=402738209&scope=bot%20applications.commands`
+   Open it and add the bot to the guild.
+6. Put the bot's role **above** `Settler` and `Local` in the role list so it
+   can assign them.
+
+### 2. Set up the guild
+Role ladder: **Drifter → Settler → Local → Pioneer**. Only two are bot-driven:
+`Settler` (`ROLE_MEMBER`, auto on link) and `Local` (`ROLE_INVITER`, unlocks
+`/invite`). `Drifter` (newcomer) and `Pioneer` (OG) are cosmetic — the bot never
+touches them.
+
+- Channels: `#start` (visible to everyone), a member-only community area, and a
+  private admin-log channel.
+- Roles: create all four; the bot only needs the `Settler` and `Local` IDs.
+  Configure channel permissions so that **without `Settler`, a member sees only
+  `#start`** (and isn't shown in the member list / gets no join announcement).
+  Granting `Settler` is what reveals them.
+- Turn on Developer Mode (User Settings → Advanced) and right-click to **Copy
+  ID** for each channel and role.
+
+**Lock down invites and nicknames** so the referral model is enforced (Server
+Settings → Roles → `@everyone` → Permissions):
+- Remove **Create Invite** — otherwise anyone can make a Discord invite and
+  bypass the capped, Local-gated, attributed `/invite`.
+- Remove **Change Nickname** — so nicknames stay pinned to the Minecraft name the
+  bot sets on link (needs the bot's Manage Nicknames).
+(The server owner and any Administrator role bypass both — Discord can't restrict
+them. Revoke any pre-existing invites for a clean slate.)
+
+### 3. Configure and deploy
+The `discord-bot` sidecar and the `minecraft` service's console-pipe env
+(`CREATE_CONSOLE_IN_PIPE` + `CONSOLE_IN_NAMED_PIPE=/data/.console.in`) are
+**already in `server/compose.yml`**. To bring it up on the VPS:
+
+1. Place `.env` at `/opt/new-haven/server/discord-bot/.env` with every value
+   filled. **Never commit `.env`.** (Use a hidden-prompt write for the token.)
+2. `mkdir -p /opt/new-haven/server/discord-bot/state && chown 1000:1000 $_`
+   (holds the bot's SQLite DB; owned by uid 1000 so the container can write it).
+3. **Recreate the `minecraft` service once** so `CONSOLE_IN_NAMED_PIPE` takes
+   effect and the FIFO lands on `/data` — this is the only server restart the
+   whole feature needs. (Verify the FIFO: `ls -l data/.console.in` → a `p` file.)
+4. `docker compose up -d --build discord-bot`.
+5. On first boot the bot registers its commands, posts the link prompt in
+   `#start`, and logs a reconcile report to the admin channel. Backfill the
+   pre-bot whitelisted players with `/admin link`. Enforcement (`whitelist on`)
+   stays **off** until every active player is backfilled — the bot never toggles it.
+
+## Develop / test locally
+
+```sh
+npm install
+npm test          # 42 unit tests (vitest)
+npm run typecheck # tsc --noEmit
+npm run dev       # runs against a real .env (needs a Discord app + guild)
+```
+
+The high/critical `npm audit` findings are in the **dev-only** test toolchain
+(vitest/vite/esbuild dev servers) and are pruned from the production image
+(`npm ci --omit=dev`); they never ship.
+
+## Layout
+
+```
+src/
+  config.ts          env parsing (fails fast on missing vars)
+  mojang.ts          name → UUID resolution (outbound HTTPS)
+  console-pipe.ts    the only server power: write to the console FIFO
+  whitelist.ts       read-only whitelist.json parse + confirm-poll
+  db.ts              SQLite: link + invite tables
+  link-service.ts    link/relink/unlink pipeline (Discord-agnostic, tested)
+  referral.ts        invite-diff attribution (pure)
+  rate-limit.ts      sliding-window re-link limiter
+  reconcile.ts       link-table vs whitelist.json diff (pure)
+  messages.ts        player-facing copy + install steps
+  discord/           discord.js layer: ui, commands, interactions, roles,
+                     referral-service, context
+  index.ts           entrypoint + event wiring
+```

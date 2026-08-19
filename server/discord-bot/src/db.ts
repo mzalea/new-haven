@@ -1,0 +1,122 @@
+/**
+ * SQLite persistence. Two durable tables:
+ *   link   — the Discord<->Minecraft identity (one MC account per Discord user)
+ *   invite — minted referral invites and who each brought in (attribution only)
+ *
+ * The link is keyed on discord_id and unique on uuid, enforcing "one account per
+ * user" and "one user per account" at the storage layer.
+ */
+import Database from 'better-sqlite3';
+
+export interface LinkRow {
+  discord_id: string;
+  uuid: string; // dashed, lowercase
+  name: string;
+  linked_at: number;
+}
+
+export interface InviteRow {
+  code: string;
+  inviter_discord_id: string;
+  created_at: number;
+  used_by: string | null;
+  used_at: number | null;
+}
+
+export class BotDb {
+  private readonly db: Database.Database;
+
+  constructor(path: string) {
+    this.db = new Database(path);
+    this.db.pragma('journal_mode = WAL');
+    this.db.pragma('foreign_keys = ON');
+    this.migrate();
+  }
+
+  private migrate(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS link (
+        discord_id TEXT PRIMARY KEY,
+        uuid       TEXT NOT NULL UNIQUE,
+        name       TEXT NOT NULL,
+        linked_at  INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS invite (
+        code               TEXT PRIMARY KEY,
+        inviter_discord_id TEXT NOT NULL,
+        created_at         INTEGER NOT NULL,
+        used_by            TEXT,
+        used_at            INTEGER
+      );
+      CREATE INDEX IF NOT EXISTS idx_invite_inviter ON invite (inviter_discord_id);
+    `);
+  }
+
+  getLinkByDiscord(discordId: string): LinkRow | undefined {
+    return this.db.prepare('SELECT * FROM link WHERE discord_id = ?').get(discordId) as
+      | LinkRow
+      | undefined;
+  }
+
+  getLinkByUuid(uuid: string): LinkRow | undefined {
+    return this.db.prepare('SELECT * FROM link WHERE uuid = ?').get(uuid.toLowerCase()) as
+      | LinkRow
+      | undefined;
+  }
+
+  /** Insert or replace the caller's single link. Returns the previous row, if any. */
+  upsertLink(row: LinkRow): LinkRow | undefined {
+    const prev = this.getLinkByDiscord(row.discord_id);
+    this.db
+      .prepare(
+        `INSERT INTO link (discord_id, uuid, name, linked_at)
+         VALUES (@discord_id, @uuid, @name, @linked_at)
+         ON CONFLICT(discord_id) DO UPDATE SET
+           uuid = excluded.uuid, name = excluded.name, linked_at = excluded.linked_at`,
+      )
+      .run({ ...row, uuid: row.uuid.toLowerCase() });
+    return prev;
+  }
+
+  deleteLink(discordId: string): LinkRow | undefined {
+    const prev = this.getLinkByDiscord(discordId);
+    this.db.prepare('DELETE FROM link WHERE discord_id = ?').run(discordId);
+    return prev;
+  }
+
+  allLinks(): LinkRow[] {
+    return this.db.prepare('SELECT * FROM link ORDER BY linked_at').all() as LinkRow[];
+  }
+
+  countInvitesByInviter(inviterDiscordId: string): number {
+    const r = this.db
+      .prepare('SELECT COUNT(*) AS n FROM invite WHERE inviter_discord_id = ?')
+      .get(inviterDiscordId) as { n: number };
+    return r.n;
+  }
+
+  insertInvite(row: Pick<InviteRow, 'code' | 'inviter_discord_id' | 'created_at'>): void {
+    this.db
+      .prepare(
+        `INSERT INTO invite (code, inviter_discord_id, created_at, used_by, used_at)
+         VALUES (@code, @inviter_discord_id, @created_at, NULL, NULL)`,
+      )
+      .run(row);
+  }
+
+  getInvite(code: string): InviteRow | undefined {
+    return this.db.prepare('SELECT * FROM invite WHERE code = ?').get(code) as
+      | InviteRow
+      | undefined;
+  }
+
+  markInviteUsed(code: string, usedBy: string, usedAt: number): void {
+    this.db
+      .prepare('UPDATE invite SET used_by = ?, used_at = ? WHERE code = ? AND used_by IS NULL')
+      .run(usedBy, usedAt, code);
+  }
+
+  close(): void {
+    this.db.close();
+  }
+}
