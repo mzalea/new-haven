@@ -79,7 +79,7 @@ async function handleLinkModal(ctx: AppContext, i: ModalSubmitInteraction): Prom
       if (firstLink && revealed) await announceWelcome(ctx, i.user.id, outcome.profile.name);
 
       const confirmLine = outcome.confirmed
-        ? '✅ You are whitelisted.'
+        ? "✅ **You're whitelisted!**"
         : '✅ Linked — your whitelist entry should land momentarily.';
       await i.editReply(`${confirmLine}\n\n${installSteps(ctx.cfg)}`);
       return;

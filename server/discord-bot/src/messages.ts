@@ -6,26 +6,28 @@ import type { Config } from './config.js';
 
 export function installSteps(cfg: Config): string {
   return [
-    '## 🎣 How to Join New Haven',
-    "You're whitelisted! Here's how to get in-game:",
+    "**Welcome to New Haven!** Here's how to get in:",
     '',
     '**1. Install Prism Launcher**',
-    '<https://prismlauncher.org/download>',
+    '<https://prismlauncher.org/>',
     '',
-    '**2. Sign in**',
-    'In Prism: **Accounts → Manage Accounts → Add Microsoft**, then log in.',
+    '**2. Add the New Haven instance**',
+    'In Prism, go to **Add Instance → Import from URL** and paste:',
     '',
-    '**3. Download the modpack**',
-    `<${cfg.packUrl}>`,
+    `\`${cfg.packUrl}\``,
     '',
-    '**4. Import it into Prism**',
-    '**Add Instance → Import → Browse**, select the `New-Haven.zip` you just downloaded, then click **OK**.',
-    '_If the instance folder name has a space, rename it without one — a known Prism quirk._',
+    "_If Prism has trouble importing it, make sure your instance folder name doesn't contain spaces._",
     '',
-    '**5. Play** 🌊',
-    `Double-click **New Haven** to launch, then **Multiplayer → New Haven** → Join.  (\`${cfg.mcServerAddress}\`)`,
+    '**3. Sign into Minecraft**',
+    'Add your Microsoft/Mojang account in Prism, then **Launch**.',
     '',
-    '⏳ _First launch downloads the mods (a few hundred MB) and takes a bit. After that it auto-updates every launch._',
+    '**4. Join New Haven**',
+    'The server should already be in your **Multiplayer** list.',
+    '',
+    'If not, connect manually with:',
+    `\`${cfg.mcServerAddress}\``,
+    '',
+    'See you on the water. ⚓',
   ].join('\n');
 }
 
@@ -33,12 +35,11 @@ export const LINK_PROMPT_TITLE = 'Link your Minecraft account';
 
 export function linkPromptBody(): string {
   return [
-    "Welcome aboard! To join the server, link your Minecraft account.",
+    'Welcome aboard! To join the server, link your Minecraft account.',
     '',
-    'Click **Link my Minecraft account** below and enter your Minecraft (Java) username.',
-    'That whitelists you and unlocks the rest of the community here.',
+    'Click **Link my Minecraft account** below and enter your Minecraft Java username. This will whitelist you and unlock the rest of the community here.',
     '',
-    'Typed it wrong or switching accounts? Just click the button again.',
+    'Need to change it later? Just link again.',
   ].join('\n');
 }
 
