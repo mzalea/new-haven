@@ -76,7 +76,7 @@ async function handleLinkModal(ctx: AppContext, i: ModalSubmitInteraction): Prom
       const revealed = await grantMemberRole(member, ctx.cfg.roles.member);
       if (ctx.cfg.syncNickname) await syncNickname(member, outcome.profile.name);
 
-      if (firstLink && revealed) await announceWelcome(ctx, i.user.id, outcome.profile.name);
+      if (firstLink && revealed) await announceWelcome(ctx, i.user.id);
 
       const confirmLine = outcome.confirmed
         ? "✅ **You're whitelisted!**"
@@ -87,10 +87,11 @@ async function handleLinkModal(ctx: AppContext, i: ModalSubmitInteraction): Prom
   }
 }
 
-async function announceWelcome(ctx: AppContext, discordId: string, mcName: string): Promise<void> {
+async function announceWelcome(ctx: AppContext, discordId: string): Promise<void> {
   const ch = await ctx.client.channels.fetch(ctx.cfg.channels.welcome);
   if (ch?.isTextBased() && 'send' in ch) {
-    await (ch as TextChannel).send(welcomeAnnouncement(discordId, mcName));
+    const inviterId = ctx.db.getInviterFor(discordId);
+    await (ch as TextChannel).send(welcomeAnnouncement(discordId, inviterId));
   }
 }
 
@@ -115,17 +116,22 @@ async function handleStatus(ctx: AppContext, i: ChatInputCommandInteraction): Pr
   }
   const used = ctx.db.countInvitesByInviter(i.user.id);
   const member = await fetchMember(ctx, i.user.id);
-  const canInvite = isInviter(member, ctx.cfg.roles.inviter);
-  const inviteLine = canInvite
-    ? `Invites remaining: **${Math.max(0, ctx.cfg.inviteCap - used)}** of ${ctx.cfg.inviteCap}.`
-    : 'Inviting unlocks once you are made a Local.';
+  let inviteLine: string;
+  if (isInviter(member, ctx.cfg.roles.inviter)) {
+    inviteLine = `Invites minted: **${used}** (unlimited as Local).`;
+  } else {
+    const cap = ctx.cfg.settlerInviteCap + ctx.db.getBonusInvites(i.user.id);
+    inviteLine = `Invites remaining: **${Math.max(0, cap - used)}** of ${cap}.`;
+  }
   await i.reply({ content: `Linked as **${link.name}**.\n${inviteLine}`, flags: EPHEMERAL });
 }
 
 async function handleInvite(ctx: AppContext, i: ChatInputCommandInteraction): Promise<void> {
   const member = await fetchMember(ctx, i.user.id);
-  if (!isInviter(member, ctx.cfg.roles.inviter)) {
-    await i.reply({ content: 'Only Locals can mint invites.', flags: EPHEMERAL });
+  const local = isInviter(member, ctx.cfg.roles.inviter);
+  const settler = member.roles.cache.has(ctx.cfg.roles.member);
+  if (!local && !settler) {
+    await i.reply({ content: 'Link your Minecraft account first to mint invites.', flags: EPHEMERAL });
     return;
   }
   await i.deferReply({ flags: EPHEMERAL });
@@ -134,9 +140,12 @@ async function handleInvite(ctx: AppContext, i: ChatInputCommandInteraction): Pr
     await i.editReply('⚠️ Cannot mint an invite right now (start channel misconfigured).');
     return;
   }
+  const effectiveCap = local
+    ? null
+    : ctx.cfg.settlerInviteCap + ctx.db.getBonusInvites(i.user.id);
   let result;
   try {
-    result = await mintInvite(ctx, startCh as TextChannel, member);
+    result = await mintInvite(ctx, startCh as TextChannel, member, effectiveCap);
   } catch (err) {
     ctx.log(`/invite mint failed: ${(err as Error).message}`);
     await i.editReply(
@@ -156,6 +165,8 @@ async function handleAdmin(ctx: AppContext, i: ChatInputCommandInteraction): Pro
   if (sub === 'link') return adminLink(ctx, i);
   if (sub === 'unlink') return adminUnlink(ctx, i);
   if (sub === 'audit') return adminAudit(ctx, i);
+  if (sub === 'grant-invites') return adminGrantInvites(ctx, i);
+  if (sub === 'set-inviter') return adminSetInviter(ctx, i);
   await i.reply({ content: 'Unknown subcommand.', flags: EPHEMERAL });
 }
 
@@ -203,6 +214,26 @@ async function adminAudit(ctx: AppContext, i: ChatInputCommandInteraction): Prom
     ...report.linkedNotWhitelisted.map((l) => `  • ${l.name} <@${l.discord_id}>`),
   ];
   await i.editReply(lines.join('\n').slice(0, 1900));
+}
+
+async function adminSetInviter(ctx: AppContext, i: ChatInputCommandInteraction): Promise<void> {
+  await i.deferReply({ flags: EPHEMERAL });
+  const member = i.options.getUser('member', true);
+  const inviter = i.options.getUser('inviter', true);
+  ctx.db.setManualInviter(member.id, inviter.id);
+  await i.editReply(`Set inviter for <@${member.id}> to <@${inviter.id}>.`);
+}
+
+async function adminGrantInvites(ctx: AppContext, i: ChatInputCommandInteraction): Promise<void> {
+  await i.deferReply({ flags: EPHEMERAL });
+  const target = i.options.getUser('member', true);
+  const amount = i.options.getInteger('amount') ?? 1;
+  ctx.db.addBonusInvites(target.id, amount);
+  const bonus = ctx.db.getBonusInvites(target.id);
+  const cap = ctx.cfg.settlerInviteCap + bonus;
+  await i.editReply(
+    `Granted **${amount}** bonus invite${amount === 1 ? '' : 's'} to <@${target.id}>. Their Settler cap is now **${cap}** (${ctx.cfg.settlerInviteCap} base + ${bonus} bonus). Locals remain unlimited.`,
+  );
 }
 
 async function safeReply(i: Interaction, content: string): Promise<void> {

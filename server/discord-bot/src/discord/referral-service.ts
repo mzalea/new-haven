@@ -18,16 +18,17 @@ export type MintResult =
 
 /**
  * Mint a single-use, non-expiring invite for `inviter`, enforcing the per-member
- * cap by counting rows in the invite table.
+ * cap. Pass null for effectiveCap to allow unlimited minting (Local role).
  */
 export async function mintInvite(
   ctx: AppContext,
   startChannel: TextChannel,
   inviter: GuildMember,
+  effectiveCap: number | null,
 ): Promise<MintResult> {
   const used = ctx.db.countInvitesByInviter(inviter.id);
-  if (used >= ctx.cfg.inviteCap) {
-    return { kind: 'at_cap', cap: ctx.cfg.inviteCap, used };
+  if (effectiveCap !== null && used >= effectiveCap) {
+    return { kind: 'at_cap', cap: effectiveCap, used };
   }
 
   const invite = await startChannel.createInvite({

@@ -2,7 +2,8 @@
 
 Word-of-mouth onboarding for the New Haven server. A person joins the Discord,
 links their Minecraft account (which whitelists them and hands over install
-steps), and trusted members can mint a few single-use invites of their own.
+steps), and every linked member can mint a couple of single-use invites of their
+own (trusted `Local`s mint without limit).
 
 Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
 
@@ -13,17 +14,20 @@ Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
   port, no docker socket.** Mojang and Discord are outbound-only.
 - **Guided link**, not a slash command: a button in `#start` opens a modal for
   the Minecraft name. On submit the bot resolves it via Mojang, whitelists it,
-  grants `Settler` (which reveals channels + posts the welcome), and DMs the
-  install steps. Re-click the button to switch accounts (removes old, adds new).
+  grants `Settler` (which reveals channels + posts the welcome announcement to
+  the welcome channel, naming who invited them when known), and DMs the install
+  steps. Re-click the button to switch accounts (removes old, adds new).
 - **One Minecraft account per Discord user.** Re-linking updates the single link.
 - **Nickname sync** (`SYNC_NICKNAME`, default on): sets the member's Discord
   nickname to their Minecraft name on link, clears it on unlink. Best-effort —
   needs **Manage Nicknames**, and Discord won't let the bot rename the server
   owner or anyone whose top role is above the bot's.
 - **Leaving the Discord auto-unlinks** (removes from the whitelist).
-- **Referral loop:** hand-grant `Local` to unlock `/invite` — single-use,
-  non-expiring, capped (default 3). Join attribution is tracked (who brought
-  whom); **no reward** to the inviter.
+- **Referral loop:** any linked `Settler` may `/invite` — single-use, non-expiring,
+  capped (`SETTLER_INVITE_CAP`, default 2). Hand-grant `Local` for uncapped
+  minting. Bump an individual with `/admin grant-invites`. Join attribution is
+  tracked (who brought whom, correctable via `/admin set-inviter`); **no reward**
+  to the inviter beyond the welcome shout-out.
 - **Reconciliation:** on boot and via `/admin audit`, the bot diffs its database
   against `whitelist.json` and reports/repairs drift.
 
@@ -33,9 +37,11 @@ Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
 |---|---|---|
 | Link button (in `#start`) | anyone | link / re-link a Minecraft account |
 | `/status` | anyone | your linked name + invites remaining |
-| `/invite` | `Local` | mint a single-use invite (up to the cap) |
+| `/invite` | `Settler` (capped), `Local` (uncapped) | mint a single-use invite |
 | `/admin link <member> <name>` | Manage Server | link someone (backfills pre-bot players) |
 | `/admin unlink <member>` | Manage Server | unlink + remove from whitelist |
+| `/admin grant-invites <member> [amount]` | Manage Server | give a member bonus invites above the Settler cap |
+| `/admin set-inviter <member> <inviter>` | Manage Server | set or correct who invited a member |
 | `/admin audit` | Manage Server | reconcile report |
 
 ## Setup (human steps)
@@ -60,9 +66,9 @@ Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
 
 ### 2. Set up the guild
 Role ladder: **Drifter → Settler → Local → Pioneer**. Only two are bot-driven:
-`Settler` (`ROLE_MEMBER`, auto on link) and `Local` (`ROLE_INVITER`, unlocks
-`/invite`). `Drifter` (newcomer) and `Pioneer` (OG) are cosmetic — the bot never
-touches them.
+`Settler` (`ROLE_MEMBER`, auto on link — can mint up to `SETTLER_INVITE_CAP`
+invites) and `Local` (`ROLE_INVITER`, hand-granted — uncapped `/invite`).
+`Drifter` (newcomer) and `Pioneer` (OG) are cosmetic — the bot never touches them.
 
 - Channels: `#start` (visible to everyone), a member-only community area, and a
   private admin-log channel.
@@ -76,7 +82,7 @@ touches them.
 **Lock down invites and nicknames** so the referral model is enforced (Server
 Settings → Roles → `@everyone` → Permissions):
 - Remove **Create Invite** — otherwise anyone can make a Discord invite and
-  bypass the capped, Local-gated, attributed `/invite`.
+  bypass the capped, attributed `/invite`.
 - Remove **Change Nickname** — so nicknames stay pinned to the Minecraft name the
   bot sets on link (needs the bot's Manage Nicknames).
 (The server owner and any Administrator role bypass both — Discord can't restrict
@@ -104,7 +110,7 @@ The `discord-bot` sidecar and the `minecraft` service's console-pipe env
 
 ```sh
 npm install
-npm test          # 42 unit tests (vitest)
+npm test          # 50 unit tests (vitest)
 npm run typecheck # tsc --noEmit
 npm run dev       # runs against a real .env (needs a Discord app + guild)
 ```
@@ -121,7 +127,7 @@ src/
   mojang.ts          name → UUID resolution (outbound HTTPS)
   console-pipe.ts    the only server power: write to the console FIFO
   whitelist.ts       read-only whitelist.json parse + confirm-poll
-  db.ts              SQLite: link + invite tables
+  db.ts              SQLite: link, invite, member_override, manual_attribution
   link-service.ts    link/relink/unlink pipeline (Discord-agnostic, tested)
   referral.ts        invite-diff attribution (pure)
   rate-limit.ts      sliding-window re-link limiter

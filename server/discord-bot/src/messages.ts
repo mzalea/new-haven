@@ -26,8 +26,6 @@ export function installSteps(cfg: Config): string {
     '',
     'If not, connect manually with:',
     `\`${cfg.mcServerAddress}\``,
-    '',
-    'See you on the water. ⚓',
   ].join('\n');
 }
 
@@ -43,6 +41,7 @@ export function linkPromptBody(): string {
   ].join('\n');
 }
 
-export function welcomeAnnouncement(discordId: string, mcName: string): string {
-  return `🌊 <@${discordId}> just linked in as **${mcName}** — welcome to New Haven!`;
+export function welcomeAnnouncement(discordId: string, inviterDiscordId?: string): string {
+  const inviterSuffix = inviterDiscordId ? `, invited by <@${inviterDiscordId}>` : '';
+  return `🏡 <@${discordId}> joined New Haven${inviterSuffix}. Welcome home!`;
 }

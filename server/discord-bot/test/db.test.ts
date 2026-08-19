@@ -52,3 +52,48 @@ describe('invite table', () => {
     expect(db.getInvite('c1')?.used_by).toBe('newbie');
   });
 });
+
+describe('attribution', () => {
+  it('returns undefined for unknown member', () => {
+    expect(db.getInviterFor('nobody')).toBeUndefined();
+  });
+
+  it('reads inviter from the invite table via used_by', () => {
+    db.insertInvite({ code: 'c1', inviter_discord_id: 'inviter1', created_at: 1 });
+    db.markInviteUsed('c1', 'newbie1', 10);
+    expect(db.getInviterFor('newbie1')).toBe('inviter1');
+  });
+
+  it('manual override takes precedence over the invite table', () => {
+    db.insertInvite({ code: 'c2', inviter_discord_id: 'auto-inviter', created_at: 1 });
+    db.markInviteUsed('c2', 'newbie2', 10);
+    db.setManualInviter('newbie2', 'manual-inviter');
+    expect(db.getInviterFor('newbie2')).toBe('manual-inviter');
+  });
+
+  it('setManualInviter upserts on repeat calls', () => {
+    db.setManualInviter('newbie3', 'first');
+    db.setManualInviter('newbie3', 'second');
+    expect(db.getInviterFor('newbie3')).toBe('second');
+  });
+});
+
+describe('member_override table', () => {
+  it('returns 0 for unknown members', () => {
+    expect(db.getBonusInvites('nobody')).toBe(0);
+  });
+
+  it('accumulates bonus invites additively', () => {
+    db.addBonusInvites('d1', 3);
+    expect(db.getBonusInvites('d1')).toBe(3);
+    db.addBonusInvites('d1', 2);
+    expect(db.getBonusInvites('d1')).toBe(5);
+  });
+
+  it('tracks members independently', () => {
+    db.addBonusInvites('d1', 2);
+    db.addBonusInvites('d2', 1);
+    expect(db.getBonusInvites('d1')).toBe(2);
+    expect(db.getBonusInvites('d2')).toBe(1);
+  });
+});

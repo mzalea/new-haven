@@ -17,7 +17,7 @@ export function commandDefinitions(): RESTPostAPIApplicationCommandsJSONBody[] {
 
   const invite = new SlashCommandBuilder()
     .setName('invite')
-    .setDescription('Mint a single-use invite to New Haven (Locals only).');
+    .setDescription('Mint a single-use invite to New Haven (Settlers: up to 2; Locals: unlimited).');
 
   const admin = new SlashCommandBuilder()
     .setName('admin')
@@ -41,6 +41,27 @@ export function commandDefinitions(): RESTPostAPIApplicationCommandsJSONBody[] {
     )
     .addSubcommand((sc) =>
       sc.setName('audit').setDescription('Diff the link table against whitelist.json.'),
+    )
+    .addSubcommand((sc) =>
+      sc
+        .setName('grant-invites')
+        .setDescription('Grant a member bonus invites above the Settler default.')
+        .addUserOption((o) => o.setName('member').setDescription('Discord member').setRequired(true))
+        .addIntegerOption((o) =>
+          o
+            .setName('amount')
+            .setDescription('Number of extra invites to grant (default 1)')
+            .setMinValue(1),
+        ),
+    )
+    .addSubcommand((sc) =>
+      sc
+        .setName('set-inviter')
+        .setDescription('Manually set or override who invited a member.')
+        .addUserOption((o) => o.setName('member').setDescription('The new member').setRequired(true))
+        .addUserOption((o) =>
+          o.setName('inviter').setDescription('Who invited them').setRequired(true),
+        ),
     );
 
   return [status.toJSON(), invite.toJSON(), admin.toJSON()];
