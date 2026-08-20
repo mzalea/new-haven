@@ -38,4 +38,27 @@ describe('loadConfig', () => {
   it('throws on a non-boolean flag', () => {
     expect(() => loadConfig({ ...base, SYNC_NICKNAME: 'maybe' })).toThrow(/SYNC_NICKNAME/);
   });
+
+  it('leaves feedback disabled with defaults when no GITHUB_TOKEN is set', () => {
+    const fb = loadConfig(base).feedback;
+    expect(fb.enabled).toBe(false);
+    expect(fb.github.repo).toBe('mzalea/new-haven');
+    expect(fb.outboxPath).toBe('/mcdata/feedback-outbox.jsonl');
+    expect(fb.perHour).toBe(5);
+    expect(fb.labels).toEqual(['feedback', 'in-game']);
+  });
+
+  it('enables feedback and parses labels once GITHUB_TOKEN is present', () => {
+    const fb = loadConfig({
+      ...base,
+      GITHUB_TOKEN: 'ghp_x',
+      GITHUB_REPO: 'me/repo',
+      FEEDBACK_LABELS: 'a, b ,,c',
+      FEEDBACK_PER_HOUR: '3',
+    }).feedback;
+    expect(fb.enabled).toBe(true);
+    expect(fb.github).toEqual({ token: 'ghp_x', repo: 'me/repo' });
+    expect(fb.labels).toEqual(['a', 'b', 'c']);
+    expect(fb.perHour).toBe(3);
+  });
 });
