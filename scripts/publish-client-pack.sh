@@ -112,6 +112,14 @@ refresh_prod_import_zip() {
     exit 1
   fi
 
+  # instance.cfg is a QSettings INI (PrismLauncher/PrismLauncher#1134). A value with
+  # spaces AND quotes must be wrapped in OUTER quotes with the inner quotes backslash-
+  # escaped (\"), or QSettings strips the quotes and COLLAPSES the adjacent spaces —
+  # yielding `.../java-jar` / `bootstrap.jarhttps://...` and an execve failure on macOS
+  # (where $INST_JAVA / $INST_MC_DIR contain "Library/Application Support/"). The
+  # PreLaunchCommand below is written in that canonical form; QSettings parses it back to
+  #   "$INST_JAVA" -jar "$INST_MC_DIR/packwiz-installer-bootstrap.jar" https://pack.mzalea.com/pack.toml
+  # (verified against Qt 6.11.1 QSettings). Do NOT drop the outer quotes or the backslashes.
   cat > "$root/instance.cfg" <<'CFG'
 [General]
 ConfigVersion=1.2
@@ -119,7 +127,7 @@ InstanceType=OneSix
 name=New Haven
 iconKey=newhaven
 OverrideCommands=true
-PreLaunchCommand="$INST_JAVA" -jar "$INST_MC_DIR/packwiz-installer-bootstrap.jar" https://pack.mzalea.com/pack.toml
+PreLaunchCommand="\"$INST_JAVA\" -jar \"$INST_MC_DIR/packwiz-installer-bootstrap.jar\" https://pack.mzalea.com/pack.toml"
 OverrideMemory=true
 MinMemAlloc=2048
 MaxMemAlloc=8192
