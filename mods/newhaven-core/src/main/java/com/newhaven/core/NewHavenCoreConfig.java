@@ -78,6 +78,16 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue BONEMEAL_PARTIAL_ENABLED;
     public static final ModConfigSpec.IntValue BONEMEAL_CROP_STAGES_PER_USE;
 
+    // funnel tree propagation to Dynamic Trees seeds ("nuts") -- strip sapling drops
+    public static final ModConfigSpec.BooleanValue SAPLING_DROPS_DISABLED;
+
+    // Vinery grapevine-stem rebalance (the trellis posts, not the bushes)
+    public static final ModConfigSpec.BooleanValue VINERY_STEM_TWEAKS_ENABLED;
+    public static final ModConfigSpec.BooleanValue VINERY_STEM_SINGLE_PLACE;
+    public static final ModConfigSpec.IntValue VINERY_STEM_GROW_PERCENT_PER_TICK;
+    public static final ModConfigSpec.IntValue VINERY_STEM_YIELD_DIVISOR;
+    public static final ModConfigSpec.DoubleValue VINERY_STEM_LEAF_SPREAD_CHANCE;
+
     // in-world calendar surfaces (year / day / season)
     public static final ModConfigSpec.BooleanValue CALENDAR_ENABLED;
     public static final ModConfigSpec.BooleanValue CALENDAR_JOIN_MESSAGE;
@@ -347,6 +357,57 @@ public final class NewHavenCoreConfig {
                         "7+ to effectively restore vanilla. 0 = bonemeal does nothing on crops but is still",
                         "consumed.")
                 .defineInRange("crop_stages_per_use", 1, 0, 7);
+        b.pop();
+
+        b.comment("Sapling drops: the pack propagates trees through Dynamic Trees seeds (the \"nuts\" --",
+                "Oak Acorn, Beechnut, Cedar Cone, etc.), which DT's own leaves drop. This strips the",
+                "competing vanilla-style SAPLING item from every block drop (leaves broken or decayed, and",
+                "anything else), so a felled tree returns its nut and never a sapling. The rule is \"in the",
+                "#minecraft:saplings tag AND NOT in #dynamictrees:seeds\" -- DT registers its seeds into",
+                "#minecraft:saplings, so that exclusion is what keeps the nuts while removing vanilla, Vinery",
+                "(apple/cherry), Ecologics (walnut/coconut), Meadow, Beachparty, and Upgrade Aquatic saplings.",
+                "Pairs with Dynamic Trees' replaceVanillaSaplings=true, which makes any stray vanilla sapling",
+                "that is still somehow planted grow as its dynamic tree (an oak sapling becomes the Oak Acorn",
+                "tree). No-op if the tags are absent.");
+        b.push("sapling_drops");
+        SAPLING_DROPS_DISABLED = b
+                .comment("When true, sapling items are removed from block drops (DT seeds/nuts are kept).")
+                .define("disable_sapling_drops", true);
+        b.pop();
+
+        b.comment("Vinery grapevine-stem rebalance: Vinery's Grapevine Stems (the trellis posts) are a",
+                "second, far stronger grape source than the bushes -- a mature stem drops ~3-4 grapes per",
+                "harvest (a bush drops 0-1), it grows on a hardcoded ~98%-per-random-tick path that ignores",
+                "Vinery's own grapeGrowthChance config, one placement drops a 2-tall post (costing 2 items),",
+                "and a planted red/white stem scatters persistent grapevine_leaves blocks across the ground",
+                "around it. Left stock, stems flood the wine chain and litter the landscape. These dials tame",
+                "the stem WITHOUT touching the bush (bushes are handled by vinery.toml's grapeGrowthChance).",
+                "Server-side mixin on Vinery's PaleStemBlock/StemBlock; a clean no-op if Vinery is absent.");
+        b.push("vinery_grapevine_stem");
+        VINERY_STEM_TWEAKS_ENABLED = b
+                .comment("Master switch for every grapevine-stem tweak below. Off = stock Vinery stems.")
+                .define("enabled", true);
+        VINERY_STEM_SINGLE_PLACE = b
+                .comment("When true, placing a Grapevine Stem places ONE block for ONE item (stock Vinery",
+                        "auto-stacks a second stem above and eats a second item). You still stack stems by",
+                        "hand to build a taller trellis.")
+                .define("single_block_placement", true);
+        VINERY_STEM_GROW_PERCENT_PER_TICK = b
+                .comment("Chance (percent) a mature-eligible stem advances a growth stage on each random tick.",
+                        "Stock Vinery is 98 (near-instant). Pack default 5 -- slower than a nerfed bush, since a",
+                        "stem out-yields a bush per harvest. 0 = stems never grow on their own (bonemeal still",
+                        "works); 100 = stock-fast.")
+                .defineInRange("grow_percent_per_random_tick", 5, 0, 100);
+        VINERY_STEM_YIELD_DIVISOR = b
+                .comment("Divide a stem's per-harvest grape drop by this (rounded, min 1). 1 = stock (~3-4 on",
+                        "a mature stem); 2 = pack default (~2); higher = leaner. Bushes are unaffected.")
+                .defineInRange("yield_divisor", 2, 1, 10);
+        VINERY_STEM_LEAF_SPREAD_CHANCE = b
+                .comment("Per-tile chance a planted red/white stem scatters a decorative grapevine_leaves block",
+                        "on the ground around it. Stock Vinery is 0.4 (a persistent leaf carpet). Pack default",
+                        "0.0 = stems stay clean posts (no litter, nothing orphaned when the stem is broken).",
+                        "Raise toward 0.4 for a sparse-to-stock carpet.")
+                .defineInRange("leaf_spread_chance", 0.0, 0.0, 1.0);
         b.pop();
 
         b.comment("In-world calendar: shows players New Haven's Year / Day / season without a HUD mod.",

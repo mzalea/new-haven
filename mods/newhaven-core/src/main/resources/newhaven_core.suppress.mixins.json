@@ -9,7 +9,9 @@
     "CompletionistBannerEntityMixin",
     "RubberRingCurioMixin",
     "SwimSuitCurioMixin",
-    "SwimWingsCurioMixin"
+    "SwimWingsCurioMixin",
+    "VineryGrapevineStemMixin",
+    "VineryGrapevineYieldMixin"
   ],
   "injectors": {
     "defaultRequire": 0
