@@ -74,9 +74,9 @@ jobs:
 
           mods=()
           if [ "$shared" = true ]; then
-            mods=(newhaven-core tempo gooddog hearthfolk newhaven-backpack)
+            mods=(newhaven-core tempo gooddog hearthfolk newhaven-backpack newhaven-villagers)
           else
-            for m in newhaven-core tempo gooddog hearthfolk newhaven-backpack; do
+            for m in newhaven-core tempo gooddog hearthfolk newhaven-backpack newhaven-villagers; do
               match "^mods/$m/" && mods+=("$m")
             done
           fi
@@ -128,7 +128,7 @@ jobs:
           set -euo pipefail
           ./gradlew --no-daemon build
           case "${{ matrix.mod }}" in
-            newhaven-core|tempo|hearthfolk)
+            newhaven-core|tempo|hearthfolk|newhaven-villagers)
               ./gradlew --no-daemon runGameTestServer ;;
             *)
               echo "no GameTests for ${{ matrix.mod }} — build only" ;;
