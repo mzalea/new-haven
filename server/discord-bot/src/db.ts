@@ -57,7 +57,28 @@ export class BotDb {
         discord_id         TEXT PRIMARY KEY,
         inviter_discord_id TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS kv (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
     `);
+  }
+
+  /** Small durable key/value store (e.g. the feedback outbox read cursor). */
+  getKv(key: string): string | undefined {
+    const r = this.db.prepare('SELECT value FROM kv WHERE key = ?').get(key) as
+      | { value: string }
+      | undefined;
+    return r?.value;
+  }
+
+  setKv(key: string, value: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO kv (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      )
+      .run(key, value);
   }
 
   getLinkByDiscord(discordId: string): LinkRow | undefined {

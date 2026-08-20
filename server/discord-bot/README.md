@@ -30,6 +30,13 @@ Design spec: `notes/discord-onboarding-spike-2026-08-17.md`.
   to the inviter beyond the welcome shout-out.
 - **Reconciliation:** on boot and via `/admin audit`, the bot diffs its database
   against `whitelist.json` and reports/repairs drift.
+- **In-game feedback → GitHub issues** (optional; on when `GITHUB_TOKEN` is set):
+  a player runs `/feedback <message>` in-game (newhaven-core), which appends the
+  note to `feedback-outbox.jsonl` under the shared `./data` mount. The bot tails
+  that file and opens one GitHub issue per note (attributed to the player, rate-
+  limited per player), then acks them in-game with the issue number. Outbound-only
+  to GitHub; a persisted read cursor means a restart never re-files or drops a note,
+  and a GitHub outage is retried rather than lost.
 
 ## Commands
 
@@ -106,11 +113,23 @@ The `discord-bot` sidecar and the `minecraft` service's console-pipe env
    pre-bot whitelisted players with `/admin link`. Enforcement (`whitelist on`)
    stays **off** until every active player is backfilled — the bot never toggles it.
 
+### 4. (Optional) In-game feedback → GitHub issues
+Players run `/feedback <message>` in-game and it becomes a GitHub issue.
+
+1. Create a **fine-grained** Personal Access Token (GitHub → Settings → Developer
+   settings → Fine-grained tokens) scoped to **only the `mzalea/new-haven` repo**,
+   with **Issues: Read and write** (least privilege — nothing else).
+2. Put it in `.env` as `GITHUB_TOKEN` (see `.env.example` for the block). Leave it
+   empty to keep the feature off — the bot runs onboarding regardless.
+3. `docker compose up -d --build discord-bot`. No Minecraft restart is needed;
+   newhaven-core writes the outbox file on the shared `./data` mount, which the bot
+   already sees at `/mcdata`.
+
 ## Develop / test locally
 
 ```sh
 npm install
-npm test          # 50 unit tests (vitest)
+npm test          # unit tests (vitest)
 npm run typecheck # tsc --noEmit
 npm run dev       # runs against a real .env (needs a Discord app + guild)
 ```
@@ -130,8 +149,11 @@ src/
   db.ts              SQLite: link, invite, member_override, manual_attribution
   link-service.ts    link/relink/unlink pipeline (Discord-agnostic, tested)
   referral.ts        invite-diff attribution (pure)
-  rate-limit.ts      sliding-window re-link limiter
+  rate-limit.ts      sliding-window re-link + feedback limiter
   reconcile.ts       link-table vs whitelist.json diff (pure)
+  github.ts          GitHub Issues client (outbound HTTPS; retryable-error flag)
+  outbox-tail.ts     follow feedback-outbox.jsonl (cursor-persisted, retry-safe)
+  feedback.ts        outbox line → GitHub issue + in-game ack (pure + tested)
   messages.ts        player-facing copy + install steps
   discord/           discord.js layer: ui, commands, interactions, roles,
                      referral-service, context

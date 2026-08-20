@@ -84,6 +84,10 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue CALENDAR_DAILY_ACTIONBAR;
     public static final ModConfigSpec.BooleanValue CALENDAR_SEASON_ANNOUNCE;
 
+    // in-game /feedback -> outbox file (sidecar files each as a GitHub issue)
+    public static final ModConfigSpec.BooleanValue FEEDBACK_ENABLED;
+    public static final ModConfigSpec.IntValue FEEDBACK_MAX_LENGTH;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -369,6 +373,22 @@ public final class NewHavenCoreConfig {
         CALENDAR_SEASON_ANNOUNCE = b
                 .comment("Broadcast a chat line the moment the sub-season changes (~every 16 in-game days).")
                 .define("season_announce", true);
+        b.pop();
+
+        b.comment("Player feedback: the in-game '/feedback <message>' command appends each message as one",
+                "JSON line to feedback-outbox.jsonl in the server directory. The Discord sidecar",
+                "(server/discord-bot) tails that file and opens a GitHub issue per line — so a note becomes",
+                "a tracked issue without leaving the game. This mod holds no token and makes no network call;",
+                "it only writes the file. When disabled, the command still registers but tells the player",
+                "feedback is closed (so it never looks broken).");
+        b.push("feedback");
+        FEEDBACK_ENABLED = b
+                .comment("Master switch for the /feedback command writing to the outbox.")
+                .define("enabled", true);
+        FEEDBACK_MAX_LENGTH = b
+                .comment("Max characters kept from one /feedback message (longer is truncated). Keeps a stray",
+                        "paste from bloating an issue.")
+                .defineInRange("max_length", 500, 16, 2000);
         b.pop();
 
         SPEC = b.build();

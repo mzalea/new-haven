@@ -25,6 +25,8 @@ import { LINK_PROMPT_TITLE, linkPromptBody } from './messages.js';
 import { linkButtonRow, linkPromptEmbed } from './discord/ui.js';
 import { reconcile } from './reconcile.js';
 import { readWhitelist } from './whitelist.js';
+import { OutboxTail } from './outbox-tail.js';
+import { makeFeedbackHandler } from './feedback.js';
 
 async function main(): Promise<void> {
   const cfg = loadConfig();
@@ -32,6 +34,7 @@ async function main(): Promise<void> {
   const pipe = createConsolePipe(cfg.consolePipe);
   const linkService = new LinkService(cfg, db, pipe);
   const relinkLimiter = new SlidingWindow(cfg.relinkRatePerHour, 60 * 60 * 1000);
+  let feedbackTail: OutboxTail | null = null;
 
   const client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildInvites],
@@ -79,6 +82,9 @@ async function main(): Promise<void> {
     });
     await step('link-prompt', () => ensureLinkPrompt(cfg.channels.start, client));
     await step('reconcile', () => startupReconcile(ctx, log));
+    await step('feedback-tail', async () => {
+      feedbackTail = startFeedbackTail(ctx);
+    });
     log('Bot ready.');
   });
 
@@ -115,8 +121,14 @@ async function main(): Promise<void> {
     }
   });
 
-  process.on('SIGTERM', () => shutdown(db, client));
-  process.on('SIGINT', () => shutdown(db, client));
+  process.on('SIGTERM', () => {
+    feedbackTail?.stop();
+    void shutdown(db, client);
+  });
+  process.on('SIGINT', () => {
+    feedbackTail?.stop();
+    void shutdown(db, client);
+  });
 
   await client.login(cfg.token);
 }
@@ -146,6 +158,39 @@ async function ensureLinkPrompt(startChannelId: string, client: Client): Promise
     return;
   }
   await channel.send(embedPayload).catch(() => channel.send(textPayload).catch(() => undefined));
+}
+
+/**
+ * Start tailing newhaven-core's feedback outbox and filing each line as a GitHub issue. Returns null
+ * (feature off) when no GITHUB_TOKEN is configured, so the rest of the bot runs unaffected.
+ */
+function startFeedbackTail(ctx: AppContext): OutboxTail | null {
+  const fb = ctx.cfg.feedback;
+  if (!fb.enabled) {
+    console.log('feedback: disabled (no GITHUB_TOKEN set)');
+    return null;
+  }
+  const limiter = new SlidingWindow(fb.perHour, 60 * 60 * 1000);
+  const handler = makeFeedbackHandler({
+    github: fb.github,
+    labels: fb.labels,
+    pipe: ctx.pipe,
+    log: ctx.log,
+    limiter,
+  });
+  const CURSOR_KEY = 'feedback_outbox_offset';
+  const tail = new OutboxTail({
+    path: fb.outboxPath,
+    cursor: {
+      load: () => Number(ctx.db.getKv(CURSOR_KEY) ?? '0') || 0,
+      save: (offset) => ctx.db.setKv(CURSOR_KEY, String(offset)),
+    },
+    onLine: handler,
+    onError: (err) => console.error(`feedback tail: ${(err as Error).message}`),
+  });
+  tail.start();
+  ctx.log(`feedback: watching ${fb.outboxPath} → GitHub ${fb.github.repo}`);
+  return tail;
 }
 
 async function startupReconcile(ctx: AppContext, log: (m: string) => void): Promise<void> {
