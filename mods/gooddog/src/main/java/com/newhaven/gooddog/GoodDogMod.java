@@ -3,7 +3,6 @@ package com.newhaven.gooddog;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
@@ -25,9 +24,7 @@ public final class GoodDogMod {
 
     private static void addCreativeTabItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
-            event.accept(ModItems.RETRAINING_BISCUIT.get());
             event.accept(ModItems.KEEPSAKE_COLLAR.get());
-            event.accept(ModItems.RESCUE_WHISTLE.get());
         }
     }
 

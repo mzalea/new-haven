@@ -6,7 +6,7 @@ license = "MIT"
 modId = "gooddog"
 version = "0.1.0"
 displayName = "Good Dog"
-description = "Tamed wolves earn XP, level up, and learn skills. New Haven's trainable companions."
+description = "Name your dogs. When one falls it leaves a keepsake collar — carry it to their home to bring them back, frail, to feed up. New Haven's companions."
 
 [[dependencies.gooddog]]
 modId = "neoforge"
