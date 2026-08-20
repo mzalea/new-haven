@@ -43,6 +43,9 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue PREDATOR_AGGRO_ENABLED;
     public static final ModConfigSpec.DoubleValue PREDATOR_AGGRO_FOLLOW_RANGE;
 
+    // fish predator peace
+    public static final ModConfigSpec.BooleanValue FISH_PREDATOR_PEACE_ENABLED;
+
     // tree-artifact cleanup
     public static final ModConfigSpec.BooleanValue TREE_CLEANUP_ENABLED;
     public static final ModConfigSpec.IntValue TREE_CLEANUP_VERSION;
@@ -221,6 +224,18 @@ public final class NewHavenCoreConfig {
                 .comment("FOLLOW_RANGE (blocks) forced onto each matched predator at spawn. Vanilla land mobs",
                         "sit near 16; Naturalist bears higher. Lower = they notice you only when closer.")
                 .defineInRange("follow_range", 12.0, 4.0, 64.0);
+        b.pop();
+
+        b.comment("Fish predator peace: keep predatory mobs (Upgrade Aquatic pike, Naturalist anglerfish,",
+                "and the like) in the world but stop them killing the passive fish population, so rivers and",
+                "oceans don't fill with dying fish. On spawn, a non-otter mob's water-animal target goals are",
+                "stripped (it no longer hunts fish), and as a backstop any remaining mob damage to a fish is",
+                "cancelled. Otters (the one intended fish-eater) and players can always catch fish; goals that",
+                "hunt land mobs or players are untouched, and environmental death is unaffected.");
+        b.push("fish_predator_peace");
+        FISH_PREDATOR_PEACE_ENABLED = b
+                .comment("Master switch. When off, predatory mobs hunt and kill fish as their own mods intend.")
+                .define("enabled", true);
         b.pop();
 
         b.comment("Wildlife repopulation: the world was pre-generated (Chunky), which skips the one-time",
