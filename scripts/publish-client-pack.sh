@@ -11,10 +11,14 @@
 #      must exist and hold the current pack.  It is gitignored, so on a fresh CI
 #      checkout it is ABSENT — this seed step is what makes CI work from clean.
 #   1. Regenerates the channel's modpack tree from the matching server compose.yml.
-#   2. rsyncs that tree into the new-haven-pack repo (root for prod, beta/ for beta),
-#      preserving dest-only files (.git, CNAME, its own .gitignore) and dropping
-#      *.mrpack (one-shot import, not the auto-updating path).
-#   3. Commits + pushes. Pages redeploys in ~1 min.
+#   2. applies pack/version.toml to pack.toml so the published client advertises
+#      the repo-tracked pack version.
+#   3. rsyncs that tree into the new-haven-pack repo (root for prod, beta/ for beta),
+#      preserving dest-only files (.git, CNAME, its own .gitignore, New-Haven.zip)
+#      and dropping *.mrpack (one-shot import, not the auto-updating path).
+#   4. refreshes the prod New-Haven.zip import shell in-place with a Mac-safe
+#      quoted packwiz pre-launch command, only replacing it if the bytes changed.
+#   5. Commits + pushes only if the pack repo has a diff. Pages redeploys in ~1 min.
 #
 # PACK_REPO (new-haven-pack) is the AUTHORITATIVE pack source; client/modpack* are
 # pure intermediates seeded from it and gitignored in this repo.
@@ -34,6 +38,114 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 PACK_REPO="${PACK_REPO:-$REPO/../new-haven-pack}"
+PACK_VERSION_FILE="$REPO/pack/version.toml"
+
+read_pack_version() {
+  if [[ ! -f "$PACK_VERSION_FILE" ]]; then
+    echo "ERROR: pack version tracker missing: $PACK_VERSION_FILE" >&2
+    exit 1
+  fi
+
+  local version
+  version=$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' "$PACK_VERSION_FILE")
+  if [[ -z "$version" ]]; then
+    echo "ERROR: no version = \"...\" entry in $PACK_VERSION_FILE" >&2
+    exit 1
+  fi
+  printf '%s\n' "$version"
+}
+
+apply_pack_version() {
+  local pack_dir="$1" version="$2" pack_toml tmp
+  pack_toml="$pack_dir/pack.toml"
+  tmp="$pack_toml.tmp"
+
+  if [[ ! -f "$pack_toml" ]]; then
+    echo "ERROR: pack.toml missing from generated pack: $pack_toml" >&2
+    exit 1
+  fi
+
+  awk -v version="$version" '
+    /^[[:space:]]*version[[:space:]]*=/ && !done {
+      print "version = \"" version "\""
+      done = 1
+      next
+    }
+    { print }
+    END { if (!done) exit 42 }
+  ' "$pack_toml" > "$tmp" || {
+    rm -f "$tmp"
+    echo "ERROR: could not update version in $pack_toml" >&2
+    exit 1
+  }
+  mv "$tmp" "$pack_toml"
+}
+
+refresh_prod_import_zip() {
+  local dest="$1" zip_path tmp root next
+  zip_path="$dest/New-Haven.zip"
+
+  if [[ ! -f "$zip_path" ]]; then
+    echo "ERROR: prod import zip missing: $zip_path" >&2
+    echo "  New-Haven.zip is destination-only, but prod publishing expects it to exist so the Mac-safe pre-launch command can be enforced." >&2
+    exit 1
+  fi
+
+  tmp=$(mktemp -d)
+  root="$tmp/New-Haven"
+  next="$tmp/New-Haven.zip"
+  unzip -q "$zip_path" -d "$tmp"
+
+  if [[ ! -f "$root/.minecraft/packwiz-installer-bootstrap.jar" ]]; then
+    echo "ERROR: $zip_path is missing New-Haven/.minecraft/packwiz-installer-bootstrap.jar" >&2
+    rm -rf "$tmp"
+    exit 1
+  fi
+  if [[ ! -f "$root/mmc-pack.json" ]]; then
+    echo "ERROR: $zip_path is missing New-Haven/mmc-pack.json" >&2
+    rm -rf "$tmp"
+    exit 1
+  fi
+  if [[ ! -f "$root/newhaven.png" ]]; then
+    echo "ERROR: $zip_path is missing New-Haven/newhaven.png" >&2
+    rm -rf "$tmp"
+    exit 1
+  fi
+
+  cat > "$root/instance.cfg" <<'CFG'
+[General]
+ConfigVersion=1.2
+InstanceType=OneSix
+name=New Haven
+iconKey=newhaven
+OverrideCommands=true
+PreLaunchCommand="$INST_JAVA" -jar "$INST_MC_DIR/packwiz-installer-bootstrap.jar" https://pack.mzalea.com/pack.toml
+OverrideMemory=true
+MinMemAlloc=2048
+MaxMemAlloc=8192
+CFG
+
+  chmod -R u+rwX,go+rX "$root"
+  find "$root" -exec touch -h -t 202001010000 {} +
+  (
+    cd "$tmp"
+    zip -X -q "$next" \
+      New-Haven/ \
+      New-Haven/instance.cfg \
+      New-Haven/newhaven.png \
+      New-Haven/mmc-pack.json \
+      New-Haven/.minecraft/ \
+      New-Haven/.minecraft/packwiz-installer-bootstrap.jar
+  )
+
+  if cmp -s "$next" "$zip_path"; then
+    echo "  New-Haven.zip already Mac-safe"
+  else
+    cp "$next" "$zip_path"
+    echo "  refreshed New-Haven.zip with quoted Mac-safe pre-launch command"
+  fi
+  rm -rf "$tmp"
+}
 
 CHANNEL="prod"
 NO_GEN=""
@@ -62,6 +174,8 @@ case "$CHANNEL" in
 esac
 
 echo "== channel: $CHANNEL | src: $SRC | dest: $DEST =="
+PACK_VERSION="$(read_pack_version)"
+echo "== pack version: $PACK_VERSION =="
 
 if [[ ! -d "$PACK_REPO/.git" ]]; then
   echo "ERROR: $PACK_REPO is not a git checkout of new-haven-pack." >&2
@@ -103,6 +217,9 @@ if [[ ! -d "$DEST" ]]; then
   exit 1
 fi
 
+echo "== apply tracked pack version =="
+apply_pack_version "$SRC" "$PACK_VERSION"
+
 echo "== sync tree -> $DEST =="
 # --delete so removed mods disappear from the pack. Excludes protect dest-only
 # files from deletion and keep the source's mods/*.jar-ignoring .gitignore from
@@ -118,6 +235,11 @@ rsync -a --delete \
   --exclude='New-Haven.zip' \
   --exclude='migrate-map.*' \
   "$SRC/" "$DEST/"
+
+if [[ "$CHANNEL" == "prod" ]]; then
+  echo "== refresh prod import zip =="
+  refresh_prod_import_zip "$DEST"
+fi
 
 echo "== commit + push =="
 git -C "$PACK_REPO" add -A
