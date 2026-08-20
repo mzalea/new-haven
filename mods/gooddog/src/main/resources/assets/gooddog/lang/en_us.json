@@ -1,9 +1,9 @@
 {
-  "item.gooddog.keepsake_collar": "Keepsake Collar",
-  "item.gooddog.keepsake_collar.tooltip": "%s — carry it to their home to bring them back.",
-  "item.gooddog.keepsake_collar.revived": "%s came home.",
-  "item.gooddog.keepsake_collar.too_far": "%s's home is too far — bring the collar closer.",
-
-  "gooddog.registered": "%s is now a Good Dog — home set here.",
-  "gooddog.home_set": "%s's home moved here."
+  "gooddog.joined": "%s joined your pack (%s/%s).",
+  "gooddog.pack_full": "Your pack is full (%s) — dismiss a dog with shears to make room.",
+  "gooddog.ran_away": "%s ran off — they'll find their way home by morning.",
+  "gooddog.came_home": "%s found their way home — hungry. Feed them up.",
+  "gooddog.home_set": "%s's home is here now.",
+  "gooddog.dismiss_confirm": "Shear %s again to send them back to the wild.",
+  "gooddog.dismissed": "%s returns to the wild."
 }

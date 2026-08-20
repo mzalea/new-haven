@@ -1,0 +1,117 @@
+package com.newhaven.gooddog;
+
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Wolf;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * Brings away dogs home. On a throttled server tick (and on login) each online
+ * owner's roster is reconciled: offline-death runaways are folded in from
+ * {@link PackPending}, then any AWAY dog whose morning has come and whose home
+ * chunk is loaded is re-spawned there — frail, at one heart, to be fed back up.
+ * If home isn't loaded yet, it simply waits and is retried next tick.
+ */
+@EventBusSubscriber(modid = GoodDogMod.MOD_ID)
+public final class Homecoming {
+
+    /** ~5 s between homecoming sweeps (hearthfolk driver throttle idiom). */
+    private static final int CHECK_INTERVAL = 100;
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            reconcile(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        if (server.getTickCount() % CHECK_INTERVAL != 0) {
+            return;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            reconcile(player);
+        }
+    }
+
+    /** Fold in offline-death pendings, then spawn any due away dogs at home. */
+    public static void reconcile(ServerPlayer owner) {
+        drainPending(owner);
+        DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
+        for (DogSlot slot : roster.slots()) {
+            if (slot.isAway() && slot.home().isPresent()) {
+                ServerLevel level = owner.server.getLevel(slot.home().get().dimension());
+                if (level != null && PackRules.returnDue(level.getDayTime() / 24000L, slot.returnDay())) {
+                    tryBringHome(owner, slot, level);
+                }
+            }
+        }
+    }
+
+    /** Force all away dogs home now, ignoring the morning wait (admin/RCON). */
+    public static int forceHome(ServerPlayer owner) {
+        drainPending(owner);
+        int brought = 0;
+        for (DogSlot slot : owner.getData(ModAttachments.DOG_ROSTER).slots()) {
+            if (slot.isAway() && slot.home().isPresent()) {
+                ServerLevel level = owner.server.getLevel(slot.home().get().dimension());
+                if (level != null && tryBringHome(owner, slot, level)) {
+                    brought++;
+                }
+            }
+        }
+        return brought;
+    }
+
+    private static void drainPending(ServerPlayer owner) {
+        var pending = PackPending.get(owner.server).drain(owner.getUUID());
+        if (pending.isEmpty()) {
+            return;
+        }
+        DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
+        for (PackPending.Entry e : pending) {
+            Optional<DogSlot> slot = roster.byId(e.dogId());
+            if (slot.isPresent() && slot.get().isHome()) {
+                roster = roster.withSlot(slot.get().awayUntil(e.returnDay()));
+            }
+        }
+        owner.setData(ModAttachments.DOG_ROSTER, roster);
+    }
+
+    private static boolean tryBringHome(ServerPlayer owner, DogSlot slot, ServerLevel level) {
+        BlockPos pos = slot.home().map(GlobalPos::pos).orElseThrow();
+        if (!level.isLoaded(pos)) {
+            return false; // home area not loaded yet — wait and retry
+        }
+        Wolf dog = EntityType.WOLF.create(level);
+        if (dog == null) {
+            return false;
+        }
+        dog.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
+        dog.setTame(true, true);
+        dog.setOwnerUUID(owner.getUUID());
+        if (!slot.name().isEmpty()) {
+            dog.setCustomName(Component.literal(slot.name()));
+        }
+        dog.setData(ModAttachments.DOG_ID, Optional.of(slot.dogId()));
+        level.addFreshEntity(dog);
+        dog.setHealth(ReviveRules.clampReviveHealth(
+                GoodDogConfig.REVIVE_HEALTH.get(), dog.getMaxHealth()));
+        PackRoster.markHome(owner, slot.dogId(), dog.getUUID());
+        owner.displayClientMessage(Component.translatable("gooddog.came_home", dog.getName()), false);
+        return true;
+    }
+
+    private Homecoming() {}
+}

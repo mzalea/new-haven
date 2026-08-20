@@ -3,32 +3,31 @@ package com.newhaven.gooddog;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.animal.Wolf;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * Op-only admin/debug commands: /gooddog register|forget|home|info|list|revive.
- * In normal play, players register dogs and set homes by sneak-right-clicking
- * them ({@link GoodDogInteractions}); these commands drive the same paths for
- * admins and headless/RCON testing.
+ * Op-only admin/debug commands that drive the same {@link PackRoster}/{@link
+ * Homecoming} paths players hit through taming and interaction — for admins and
+ * headless/RCON testing. {@code list} reads the roster directly (no entity
+ * scan), which is the correctness proof for the cap.
  */
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class GoodDogCommands {
 
     private static final SimpleCommandExceptionType NOT_A_DOG =
             new SimpleCommandExceptionType(Component.literal("Target is not a tamed wolf"));
-    private static final SimpleCommandExceptionType NOT_A_COLLAR =
-            new SimpleCommandExceptionType(Component.literal("Target is not a keepsake collar item"));
+    private static final SimpleCommandExceptionType NO_OWNER =
+            new SimpleCommandExceptionType(Component.literal("That dog has no online owner"));
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
@@ -37,19 +36,27 @@ public final class GoodDogCommands {
                 .then(Commands.literal("register")
                         .then(Commands.argument("dog", EntityArgument.entity())
                                 .executes(GoodDogCommands::register)))
-                .then(Commands.literal("forget")
+                .then(Commands.literal("release")
                         .then(Commands.argument("dog", EntityArgument.entity())
-                                .executes(GoodDogCommands::forget)))
+                                .executes(GoodDogCommands::release)))
                 .then(Commands.literal("home")
                         .then(Commands.argument("dog", EntityArgument.entity())
                                 .executes(GoodDogCommands::home)))
                 .then(Commands.literal("info")
                         .then(Commands.argument("dog", EntityArgument.entity())
                                 .executes(GoodDogCommands::info)))
-                .then(Commands.literal("list").executes(GoodDogCommands::list))
-                .then(Commands.literal("revive")
-                        .then(Commands.argument("collar", EntityArgument.entity())
-                                .executes(GoodDogCommands::revive))));
+                .then(Commands.literal("list")
+                        .executes(ctx -> list(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> list(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("bringhome")
+                        .executes(ctx -> bringHome(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> bringHome(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("reconcile")
+                        .executes(ctx -> reconcile(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> reconcile(ctx, EntityArgument.getPlayer(ctx, "player"))))));
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -59,92 +66,92 @@ public final class GoodDogCommands {
         throw NOT_A_DOG.create();
     }
 
-    static String infoLine(Wolf dog) {
-        DogState s = dog.getData(ModAttachments.DOG_STATE);
-        String home = s.home().map(p -> p.getX() + "," + p.getY() + "," + p.getZ()).orElse("none");
-        return String.format("%s — registered=%b home=%s health=%.0f/%.0f",
-                dog.getName().getString(), s.registered(), home,
-                dog.getHealth(), dog.getMaxHealth());
+    private static ServerPlayer ownerOf(Wolf dog) throws CommandSyntaxException {
+        if (dog.getOwner() instanceof ServerPlayer owner) {
+            return owner;
+        }
+        throw NO_OWNER.create();
+    }
+
+    static String slotLine(DogSlot s) {
+        String home = s.home()
+                .map(g -> g.pos().getX() + "," + g.pos().getY() + "," + g.pos().getZ())
+                .orElse("none");
+        return String.format("%s [%s] %s home=%s%s",
+                s.name().isEmpty() ? "(unnamed)" : s.name(),
+                s.status().getSerializedName(),
+                s.dogId().toString().substring(0, 8), home,
+                s.isAway() ? " returnDay=" + s.returnDay() : "");
     }
 
     private static int register(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         Wolf dog = getDog(ctx);
-        PackRoster.Result r = PackRoster.register(dog);
-        switch (r) {
-            case REGISTERED_OK -> ctx.getSource().sendSuccess(() -> Component.literal(
-                    "Registered " + dog.getName().getString() + " — home set here"), true);
-            case ALREADY_REGISTERED -> ctx.getSource().sendFailure(
-                    Component.literal("Dog is already registered"));
-            default -> { }
-        }
-        return r == PackRoster.Result.REGISTERED_OK ? 1 : 0;
+        ServerPlayer owner = ownerOf(dog);
+        PackRoster.Register r = PackRoster.registerOnTame(owner, dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(switch (r) {
+            case REGISTERED -> "Registered " + dog.getName().getString();
+            case PACK_FULL -> owner.getName().getString() + "'s pack is full ("
+                    + GoodDogConfig.MAX_DOGS.get() + ")";
+            case ALREADY -> dog.getName().getString() + " is already a Good Dog";
+        }), true);
+        return r == PackRoster.Register.REGISTERED ? 1 : 0;
     }
 
-    private static int forget(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private static int release(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         Wolf dog = getDog(ctx);
-        PackRoster.Result r = PackRoster.forget(dog);
-        switch (r) {
-            case FORGOTTEN_OK -> ctx.getSource().sendSuccess(() -> Component.literal(
-                    "Forgot " + dog.getName().getString()), true);
-            case NOT_REGISTERED -> ctx.getSource().sendFailure(
-                    Component.literal("Dog is not registered"));
-            default -> { }
-        }
-        return r == PackRoster.Result.FORGOTTEN_OK ? 1 : 0;
+        ServerPlayer owner = ownerOf(dog);
+        PackRoster.dismissToWild(owner, dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "Released " + dog.getName().getString() + " to the wild"), true);
+        return 1;
     }
 
     private static int home(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         Wolf dog = getDog(ctx);
-        if (PackRoster.setHome(dog)) {
-            BlockPos p = dog.blockPosition();
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    dog.getName().getString() + "'s home set to "
-                            + p.getX() + "," + p.getY() + "," + p.getZ()), true);
-            return 1;
-        }
-        ctx.getSource().sendFailure(Component.literal("Dog is not registered — register it first"));
-        return 0;
+        ServerPlayer owner = ownerOf(dog);
+        PackRoster.setHome(owner, dog);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                dog.getName().getString() + "'s home set here"), true);
+        return 1;
     }
 
     private static int info(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         Wolf dog = getDog(ctx);
-        ctx.getSource().sendSuccess(() -> Component.literal(infoLine(dog)), false);
-        return 1;
+        Optional<UUID> dogId = dog.getData(ModAttachments.DOG_ID);
+        if (dogId.isEmpty() || !(dog.getOwner() instanceof ServerPlayer owner)) {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                    dog.getName().getString() + " — plain wolf (not a Good Dog)"), false);
+            return 0;
+        }
+        DogSlot slot = owner.getData(ModAttachments.DOG_ROSTER).byId(dogId.get()).orElse(null);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                slot == null ? "roster desync (no slot)" : slotLine(slot)), false);
+        return slot == null ? 0 : 1;
     }
 
-    private static int list(CommandContext<CommandSourceStack> ctx) {
-        CommandSourceStack src = ctx.getSource();
-        if (!(src.getLevel() instanceof ServerLevel level) || src.getEntity() == null) {
-            src.sendFailure(Component.literal("Run as a player"));
-            return 0;
+    private static int list(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        DogRoster roster = player.getData(ModAttachments.DOG_ROSTER);
+        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+                "%s: %d/%d dog(s) — %d home, %d away", player.getName().getString(),
+                roster.count(), GoodDogConfig.MAX_DOGS.get(),
+                roster.homeCount(), roster.awayCount())), false);
+        for (DogSlot s : roster.slots()) {
+            ctx.getSource().sendSuccess(() -> Component.literal("  " + slotLine(s)), false);
         }
-        List<? extends Wolf> dogs = PackRoster.dogsOf(level, src.getEntity().getUUID());
-        if (dogs.isEmpty()) {
-            src.sendSuccess(() -> Component.literal("No registered dogs loaded nearby"), false);
-            return 0;
-        }
-        src.sendSuccess(() -> Component.literal(dogs.size() + " registered dog(s):"), false);
-        for (Wolf dog : dogs) {
-            src.sendSuccess(() -> Component.literal("  " + infoLine(dog)), false);
-        }
-        return dogs.size();
+        return roster.count();
     }
 
-    private static int revive(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        if (!(EntityArgument.getEntity(ctx, "collar") instanceof ItemEntity item)
-                || !item.getItem().has(ModComponents.KEEPSAKE.get())) {
-            throw NOT_A_COLLAR.create();
-        }
-        if (!(ctx.getSource().getLevel() instanceof ServerLevel level)) {
-            return 0;
-        }
-        var revived = Revival.revive(level, item.getItem(), item.position());
-        if (revived.isEmpty()) {
-            throw NOT_A_COLLAR.create();
-        }
-        Wolf dog = revived.get();
-        item.discard();
-        ctx.getSource().sendSuccess(() -> Component.literal("Revived " + infoLine(dog)), true);
+    private static int bringHome(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        int n = Homecoming.forceHome(player);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "Brought " + n + " dog(s) home for " + player.getName().getString()), true);
+        return n;
+    }
+
+    private static int reconcile(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        Homecoming.reconcile(player);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "Reconciled " + player.getName().getString() + "'s pack"), true);
         return 1;
     }
 
