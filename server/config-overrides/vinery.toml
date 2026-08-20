@@ -30,7 +30,10 @@
 	#Chance for grapes to grow
 	# Default: 0.5
 	# Range: 0.0 ~ 1.0
-	grapeGrowthChance = 0.5
+	# New Haven: cut 0.5 -> 0.1 (parity with apple/cherry) so grape BUSHES no longer
+	# outpace every other crop and flood the wine chain. NB: only bushes read this value;
+	# grapevine STEMS grow on a hardcoded ~98%/tick path (slowed via newhaven-core mixin).
+	grapeGrowthChance = 0.1
 	#Multiplier for grape growth speed
 	# Default: 1.0
 	# Range: 0.0 ~ 10.0

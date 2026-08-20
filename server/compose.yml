@@ -460,6 +460,7 @@ services:
       - "./config-overrides/betterdays-common.toml:/config/betterdays-common.toml:ro"
       - "./config-overrides/tempo-common.toml:/config/tempo-common.toml:ro"
       - "./config-overrides/dynamictrees-server.toml:/config/dynamictrees-server.toml:ro"
+      - "./config-overrides/dynamictrees-common.toml:/config/dynamictrees-common.toml:ro"
       - "./config-overrides/sereneseasons/seasons.toml:/config/sereneseasons/seasons.toml:ro"
       - "./config-overrides/sereneseasons/fertility.toml:/config/sereneseasons/fertility.toml:ro"
       # Backpacked: one backpack only (maxEquipable 5->1), cozier size (rows 5->3 = 27 slots),
