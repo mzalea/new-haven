@@ -1,0 +1,106 @@
+package com.newhaven.gooddog.gametest;
+
+import com.newhaven.gooddog.DogRoster;
+import com.newhaven.gooddog.DogSlot;
+import com.newhaven.gooddog.GoodDogConfig;
+import com.newhaven.gooddog.Homecoming;
+import com.newhaven.gooddog.ModAttachments;
+import com.newhaven.gooddog.PackRoster;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Wolf;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+
+/**
+ * In-process integration tests for the runaway/homecoming pack, driving the real
+ * {@link PackRoster}/{@link Homecoming} code against a live server level and a
+ * mock owner. Run headless via {@code ./gradlew runGameTestServer}.
+ */
+@GameTestHolder("gooddog")
+public class GooddogGameTests {
+
+    private static Wolf tamed(GameTestHelper helper, ServerPlayer owner, int x, int z) {
+        Wolf wolf = helper.spawn(EntityType.WOLF, new BlockPos(x, 1, z));
+        wolf.setTame(true, true);
+        wolf.setOwnerUUID(owner.getUUID());
+        return wolf;
+    }
+
+    /** Taming registers dogs up to the cap; an over-cap tame is refused. */
+    @GameTest(template = "arena")
+    public void capBlocksOverTheLimit(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        int cap = GoodDogConfig.MAX_DOGS.get();
+        for (int i = 0; i < cap; i++) {
+            Wolf dog = tamed(helper, owner, 2 + i, 2);
+            helper.assertTrue(PackRoster.registerOnTame(owner, dog) == PackRoster.Register.REGISTERED,
+                    "dog " + i + " should register");
+        }
+        Wolf overflow = tamed(helper, owner, 2 + cap, 2);
+        helper.assertTrue(PackRoster.registerOnTame(owner, overflow) == PackRoster.Register.PACK_FULL,
+                "the over-cap dog must be refused");
+        helper.assertValueEqual(owner.getData(ModAttachments.DOG_ROSTER).count(), cap,
+                "roster count equals the cap");
+        helper.succeed();
+    }
+
+    /** A downed dog goes AWAY (not gone) and keeps occupying its slot. */
+    @GameTest(template = "arena")
+    public void runawayKeepsTheSlot(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        Wolf dog = tamed(helper, owner, 3, 3);
+        PackRoster.registerOnTame(owner, dog);
+        UUID dogId = dog.getData(ModAttachments.DOG_ID).orElseThrow();
+
+        PackRoster.markAway(owner, dog, 1L);
+
+        DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
+        helper.assertValueEqual(roster.count(), 1, "away dog still occupies its slot");
+        helper.assertValueEqual((int) roster.awayCount(), 1, "one dog away");
+        helper.assertTrue(roster.byId(dogId).orElseThrow().isAway(), "slot must be AWAY");
+        helper.succeed();
+    }
+
+    /** An away dog whose morning has come re-spawns at its home at one heart. */
+    @GameTest(template = "arena")
+    public void comesHomeFrail(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        Wolf dog = tamed(helper, owner, 4, 4);
+        PackRoster.registerOnTame(owner, dog);
+        UUID dogId = dog.getData(ModAttachments.DOG_ID).orElseThrow();
+        PackRoster.setHome(owner, dog);      // home = here (inside the arena)
+        PackRoster.markAway(owner, dog, 0L); // due immediately
+        dog.discard();                        // the original entity is gone
+
+        int brought = Homecoming.forceHome(owner);
+        helper.assertValueEqual(brought, 1, "one dog brought home");
+
+        DogSlot slot = owner.getData(ModAttachments.DOG_ROSTER).byId(dogId).orElseThrow();
+        helper.assertTrue(slot.isHome(), "slot is HOME again");
+        Wolf revived = (Wolf) helper.getLevel().getEntity(slot.lastEntityUuid().orElseThrow());
+        helper.assertTrue(revived != null, "a wolf spawned at home");
+        helper.assertTrue(revived != null && Math.abs(revived.getHealth() - 2.0f) < 0.01f,
+                "comes home at one heart (2 HP)");
+        helper.succeed();
+    }
+
+    /** Shears-dismiss frees the slot and untames the wolf. */
+    @GameTest(template = "arena")
+    public void dismissFreesSlotAndUntames(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        Wolf dog = tamed(helper, owner, 5, 5);
+        PackRoster.registerOnTame(owner, dog);
+        helper.assertValueEqual(owner.getData(ModAttachments.DOG_ROSTER).count(), 1, "one registered");
+
+        PackRoster.dismissToWild(owner, dog);
+
+        helper.assertTrue(!dog.isTame(), "dismissed dog is wild again");
+        helper.assertTrue(dog.getData(ModAttachments.DOG_ID).isEmpty(), "DOG_ID cleared");
+        helper.assertValueEqual(owner.getData(ModAttachments.DOG_ROSTER).count(), 0, "slot freed");
+        helper.succeed();
+    }
+}

@@ -15,7 +15,7 @@ public final class GoodDogConfig {
         MAX_DOGS = b.comment(
                 "How many dogs a player can keep. Taming beyond this is refused.",
                 "Dogs that have run away still count until they come home.")
-                .defineInRange("maxDogs", 4, 1, 64);
+                .defineInRange("maxDogs", 3, 1, 64);
         REVIVE_HEALTH = b.comment(
                 "Health (HP; 2 = one heart) a dog comes home with after running away.",
                 "Feed it any meat to heal it back up.")
