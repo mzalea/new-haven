@@ -1,14 +1,15 @@
 /**
- * The feedback "plugin": turns one outbox line from newhaven-core's /feedback command into a GitHub
- * issue, then acks the player in-game. Wired to {@link OutboxTail} in index.ts.
+ * The feedback handler: turns a "feedback" event (from newhaven-core's /feedback command) into a GitHub
+ * issue, then acks the player in-game. Registered under type "feedback" in the dispatcher (dispatch.ts).
  *
  * Failure policy mirrors the tailer's retry contract:
- *  - unparseable line  → log + return (consume; a malformed line never fixes itself)
+ *  - no usable text    → log + return (consume; a malformed event never fixes itself)
  *  - rate-limited      → tell the player + return (consume; they're spamming)
  *  - GitHub, retryable → throw (tailer keeps the line and retries when GitHub is back)
  *  - GitHub, permanent → alert admin + tell the player + return (consume; don't wedge the queue)
  */
 import type { ConsolePipe } from './console-pipe.js';
+import type { PackEvent } from './dispatch.js';
 import { createIssue, GithubError, type GithubConfig } from './github.js';
 import { isPlausibleName } from './mojang.js';
 import type { SlidingWindow } from './rate-limit.js';
@@ -21,26 +22,11 @@ export interface FeedbackRecord {
   text: string;
 }
 
-/** Parse one outbox line. Returns null (skip) for anything malformed or empty. */
-export function parseRecord(line: string): FeedbackRecord | null {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(line);
-  } catch {
-    return null;
-  }
-  if (typeof raw !== 'object' || raw === null) return null;
-  const r = raw as Record<string, unknown>;
-  if (typeof r.text !== 'string' || typeof r.name !== 'string' || typeof r.uuid !== 'string') return null;
-  const text = r.text.trim();
+/** Pull the feedback fields out of an event envelope. Returns null if there's no usable text. */
+export function feedbackFromEvent(ev: PackEvent): FeedbackRecord | null {
+  const text = typeof ev.payload.text === 'string' ? ev.payload.text.trim() : '';
   if (!text) return null;
-  return {
-    id: typeof r.id === 'string' ? r.id : '',
-    ts: typeof r.ts === 'number' ? r.ts : 0,
-    uuid: r.uuid,
-    name: r.name,
-    text,
-  };
+  return { id: ev.id, ts: ev.ts, uuid: ev.uuid, name: ev.name, text };
 }
 
 export function issueTitle(rec: FeedbackRecord): string {
@@ -80,11 +66,11 @@ export interface FeedbackDeps {
   fetchImpl?: typeof fetch;
 }
 
-export function makeFeedbackHandler(deps: FeedbackDeps): (line: string) => Promise<void> {
-  return async (line: string): Promise<void> => {
-    const rec = parseRecord(line);
+export function makeFeedbackHandler(deps: FeedbackDeps): (ev: PackEvent) => Promise<void> {
+  return async (ev: PackEvent): Promise<void> => {
+    const rec = feedbackFromEvent(ev);
     if (!rec) {
-      deps.log('feedback: skipped an unparseable outbox line');
+      deps.log('feedback: skipped an event with no text');
       return;
     }
 

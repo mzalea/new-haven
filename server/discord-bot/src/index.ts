@@ -26,7 +26,9 @@ import { linkButtonRow, linkPromptEmbed } from './discord/ui.js';
 import { reconcile } from './reconcile.js';
 import { readWhitelist } from './whitelist.js';
 import { OutboxTail } from './outbox-tail.js';
+import { makeDispatcher, type HandlerRegistry } from './dispatch.js';
 import { makeFeedbackHandler } from './feedback.js';
+import { makePingHandler } from './ping.js';
 
 async function main(): Promise<void> {
   const cfg = loadConfig();
@@ -34,7 +36,7 @@ async function main(): Promise<void> {
   const pipe = createConsolePipe(cfg.consolePipe);
   const linkService = new LinkService(cfg, db, pipe);
   const relinkLimiter = new SlidingWindow(cfg.relinkRatePerHour, 60 * 60 * 1000);
-  let feedbackTail: OutboxTail | null = null;
+  let eventTail: OutboxTail | null = null;
 
   const client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildInvites],
@@ -82,8 +84,8 @@ async function main(): Promise<void> {
     });
     await step('link-prompt', () => ensureLinkPrompt(cfg.channels.start, client));
     await step('reconcile', () => startupReconcile(ctx, log));
-    await step('feedback-tail', async () => {
-      feedbackTail = startFeedbackTail(ctx);
+    await step('event-tail', async () => {
+      eventTail = startEventTail(ctx);
     });
     log('Bot ready.');
   });
@@ -122,11 +124,11 @@ async function main(): Promise<void> {
   });
 
   process.on('SIGTERM', () => {
-    feedbackTail?.stop();
+    eventTail?.stop();
     void shutdown(db, client);
   });
   process.on('SIGINT', () => {
-    feedbackTail?.stop();
+    eventTail?.stop();
     void shutdown(db, client);
   });
 
@@ -161,35 +163,53 @@ async function ensureLinkPrompt(startChannelId: string, client: Client): Promise
 }
 
 /**
- * Start tailing newhaven-core's feedback outbox and filing each line as a GitHub issue. Returns null
- * (feature off) when no GITHUB_TOKEN is configured, so the rest of the bot runs unaffected.
+ * Start tailing newhaven-core's event outbox (events.jsonl) and dispatch each line to the handler for
+ * its `type`. Each handler is registered only when its feature is enabled; if none are, the tail isn't
+ * started at all (so the rest of the bot runs unaffected).
  */
-function startFeedbackTail(ctx: AppContext): OutboxTail | null {
+function startEventTail(ctx: AppContext): OutboxTail | null {
+  const registry: HandlerRegistry = {};
+
   const fb = ctx.cfg.feedback;
-  if (!fb.enabled) {
-    console.log('feedback: disabled (no GITHUB_TOKEN set)');
+  if (fb.enabled) {
+    registry.feedback = makeFeedbackHandler({
+      github: fb.github,
+      labels: fb.labels,
+      pipe: ctx.pipe,
+      log: ctx.log,
+      limiter: new SlidingWindow(fb.perHour, 60 * 60 * 1000),
+    });
+    ctx.log(`events: feedback → GitHub ${fb.github.repo}`);
+  } else {
+    console.log('events: feedback disabled (no GITHUB_TOKEN set)');
+  }
+
+  if (ctx.cfg.ping.enabled) {
+    registry.ping = makePingHandler({
+      pipe: ctx.pipe,
+      log: ctx.log,
+      limiter: new SlidingWindow(ctx.cfg.ping.perHour, 60 * 60 * 1000),
+    });
+    ctx.log('events: ping → api.github.com/zen');
+  }
+
+  if (Object.keys(registry).length === 0) {
+    console.log('events: no handlers enabled — tail not started');
     return null;
   }
-  const limiter = new SlidingWindow(fb.perHour, 60 * 60 * 1000);
-  const handler = makeFeedbackHandler({
-    github: fb.github,
-    labels: fb.labels,
-    pipe: ctx.pipe,
-    log: ctx.log,
-    limiter,
-  });
-  const CURSOR_KEY = 'feedback_outbox_offset';
+
+  const CURSOR_KEY = 'events_outbox_offset';
   const tail = new OutboxTail({
-    path: fb.outboxPath,
+    path: ctx.cfg.events.outboxPath,
     cursor: {
       load: () => Number(ctx.db.getKv(CURSOR_KEY) ?? '0') || 0,
       save: (offset) => ctx.db.setKv(CURSOR_KEY, String(offset)),
     },
-    onLine: handler,
-    onError: (err) => console.error(`feedback tail: ${(err as Error).message}`),
+    onLine: makeDispatcher(registry, ctx.log),
+    onError: (err) => console.error(`event tail: ${(err as Error).message}`),
   });
   tail.start();
-  ctx.log(`feedback: watching ${fb.outboxPath} → GitHub ${fb.github.repo}`);
+  ctx.log(`events: watching ${ctx.cfg.events.outboxPath}`);
   return tail;
 }
 

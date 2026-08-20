@@ -19,20 +19,35 @@ export interface Config {
   confirmTimeoutMs: number;
   maxAccountsPerUser: number;
   syncNickname: boolean;
+  events: EventsConfig;
   feedback: FeedbackConfig;
+  ping: PingConfig;
+}
+
+/**
+ * The pack event channel: newhaven-core writes one JSON line per in-game command to a single outbox
+ * file; the sidecar tails it and dispatches by `type`. Shared by every handler below.
+ */
+export interface EventsConfig {
+  /** The outbox file newhaven-core writes, as seen inside the sidecar (shared ./data mount). */
+  outboxPath: string;
 }
 
 /**
  * In-game /feedback -> GitHub issues. `enabled` is derived purely from GITHUB_TOKEN being present, so
- * a deployment without a token simply runs the bot without this feature (no crash, no required var).
+ * a deployment without a token simply runs the bot without this handler (no crash, no required var).
  */
 export interface FeedbackConfig {
   enabled: boolean;
   github: { token: string; repo: string };
-  /** The outbox file newhaven-core writes, as seen inside the sidecar (shared ./data mount). */
-  outboxPath: string;
   perHour: number;
   labels: string[];
+}
+
+/** In-game /ping -> basic public API call, acked in-game. The worked example of the channel. */
+export interface PingConfig {
+  enabled: boolean;
+  perHour: number;
 }
 
 function req(env: NodeJS.ProcessEnv, key: string): string {
@@ -85,7 +100,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     confirmTimeoutMs: num(env, 'CONFIRM_TIMEOUT_MS', 10_000),
     maxAccountsPerUser: num(env, 'MAX_ACCOUNTS_PER_USER', 1),
     syncNickname: bool(env, 'SYNC_NICKNAME', true),
+    events: loadEvents(env),
     feedback: loadFeedback(env),
+    ping: loadPing(env),
+  };
+}
+
+function loadEvents(env: NodeJS.ProcessEnv): EventsConfig {
+  return {
+    outboxPath: env.EVENTS_OUTBOX?.trim() || '/mcdata/events.jsonl',
   };
 }
 
@@ -98,8 +121,14 @@ function loadFeedback(env: NodeJS.ProcessEnv): FeedbackConfig {
   return {
     enabled: token.length > 0,
     github: { token, repo: env.GITHUB_REPO?.trim() || 'mzalea/new-haven' },
-    outboxPath: env.FEEDBACK_OUTBOX?.trim() || '/mcdata/feedback-outbox.jsonl',
     perHour: num(env, 'FEEDBACK_PER_HOUR', 5),
     labels,
+  };
+}
+
+function loadPing(env: NodeJS.ProcessEnv): PingConfig {
+  return {
+    enabled: bool(env, 'PING_ENABLED', true),
+    perHour: num(env, 'PING_PER_HOUR', 10),
   };
 }

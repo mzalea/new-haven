@@ -39,11 +39,23 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...base, SYNC_NICKNAME: 'maybe' })).toThrow(/SYNC_NICKNAME/);
   });
 
+  it('defaults the event outbox path', () => {
+    expect(loadConfig(base).events.outboxPath).toBe('/mcdata/events.jsonl');
+    expect(loadConfig({ ...base, EVENTS_OUTBOX: '/x/e.jsonl' }).events.outboxPath).toBe('/x/e.jsonl');
+  });
+
+  it('defaults ping on and parses its rate', () => {
+    expect(loadConfig(base).ping).toEqual({ enabled: true, perHour: 10 });
+    expect(loadConfig({ ...base, PING_ENABLED: 'off', PING_PER_HOUR: '3' }).ping).toEqual({
+      enabled: false,
+      perHour: 3,
+    });
+  });
+
   it('leaves feedback disabled with defaults when no GITHUB_TOKEN is set', () => {
     const fb = loadConfig(base).feedback;
     expect(fb.enabled).toBe(false);
     expect(fb.github.repo).toBe('mzalea/new-haven');
-    expect(fb.outboxPath).toBe('/mcdata/feedback-outbox.jsonl');
     expect(fb.perHour).toBe(5);
     expect(fb.labels).toEqual(['feedback', 'in-game']);
   });

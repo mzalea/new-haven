@@ -1,32 +1,34 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  feedbackFromEvent,
   issueBody,
   issueTitle,
   makeFeedbackHandler,
-  parseRecord,
   type FeedbackDeps,
 } from '../src/feedback.js';
+import type { PackEvent } from '../src/dispatch.js';
 import { SlidingWindow } from '../src/rate-limit.js';
 import type { ConsolePipe } from '../src/console-pipe.js';
 
-const REC_LINE = JSON.stringify({
-  id: 'abc',
-  ts: 1_700_000_000_000,
-  uuid: '069a79f4-44e9-4726-a5be-fca90e38aaf5',
-  name: 'SirZalea',
-  text: 'the boat is too slow',
-});
+function ev(over: Partial<PackEvent> = {}): PackEvent {
+  return {
+    id: 'abc',
+    ts: 1_700_000_000_000,
+    type: 'feedback',
+    uuid: '069a79f4-44e9-4726-a5be-fca90e38aaf5',
+    name: 'SirZalea',
+    payload: { text: 'the boat is too slow' },
+    ...over,
+  };
+}
 
-describe('parseRecord', () => {
-  it('parses a well-formed line', () => {
-    expect(parseRecord(REC_LINE)).toMatchObject({ name: 'SirZalea', text: 'the boat is too slow' });
+describe('feedbackFromEvent', () => {
+  it('pulls a well-formed record from the payload', () => {
+    expect(feedbackFromEvent(ev())).toMatchObject({ name: 'SirZalea', text: 'the boat is too slow' });
   });
-  it('returns null for non-JSON', () => {
-    expect(parseRecord('not json')).toBeNull();
-  });
-  it('returns null when required fields are missing or empty', () => {
-    expect(parseRecord(JSON.stringify({ name: 'x', uuid: 'y' }))).toBeNull(); // no text
-    expect(parseRecord(JSON.stringify({ name: 'x', uuid: 'y', text: '   ' }))).toBeNull();
+  it('returns null when text is missing or empty', () => {
+    expect(feedbackFromEvent(ev({ payload: {} }))).toBeNull();
+    expect(feedbackFromEvent(ev({ payload: { text: '   ' } }))).toBeNull();
   });
 });
 
@@ -39,7 +41,7 @@ describe('issueTitle / issueBody', () => {
     expect(title.endsWith('…')).toBe(true);
   });
   it('body carries the attribution footer', () => {
-    const body = issueBody(parseRecord(REC_LINE)!);
+    const body = issueBody(feedbackFromEvent(ev())!);
     expect(body).toContain('the boat is too slow');
     expect(body).toContain('SirZalea');
     expect(body).toContain('069a79f4-44e9-4726-a5be-fca90e38aaf5');
@@ -76,16 +78,16 @@ describe('makeFeedbackHandler', () => {
       async () => new Response(JSON.stringify({ number: 7, html_url: 'https://x/7' }), { status: 201 }),
     ) as unknown as typeof fetch;
     const d = deps({ fetchImpl });
-    await makeFeedbackHandler(d)(REC_LINE);
+    await makeFeedbackHandler(d)(ev());
     expect((fetchImpl as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledOnce();
     expect(d.pipe.lines.some((l) => l.startsWith('tellraw SirZalea ') && l.includes('#7'))).toBe(true);
     expect(d.logs.some((l) => l.includes('filed #7'))).toBe(true);
   });
 
-  it('skips an unparseable line without calling GitHub', async () => {
+  it('skips an event with no text without calling GitHub', async () => {
     const fetchImpl = vi.fn() as unknown as typeof fetch;
     const d = deps({ fetchImpl });
-    await makeFeedbackHandler(d)('garbage');
+    await makeFeedbackHandler(d)(ev({ payload: {} }));
     expect((fetchImpl as unknown as ReturnType<typeof vi.fn>)).not.toHaveBeenCalled();
   });
 
@@ -95,8 +97,8 @@ describe('makeFeedbackHandler', () => {
     ) as unknown as typeof fetch;
     const d = deps({ fetchImpl, limiter: new SlidingWindow(1, 60 * 60 * 1000) });
     const handler = makeFeedbackHandler(d);
-    await handler(REC_LINE); // 1st: filed
-    await handler(REC_LINE); // 2nd: over limit
+    await handler(ev()); // 1st: filed
+    await handler(ev()); // 2nd: over limit
     expect((fetchImpl as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledOnce();
     expect(d.pipe.lines.some((l) => l.includes('a lot of feedback'))).toBe(true);
   });
@@ -104,13 +106,13 @@ describe('makeFeedbackHandler', () => {
   it('rethrows on a retryable GitHub failure so the tailer retries', async () => {
     const fetchImpl = (async () => new Response('boom', { status: 503 })) as unknown as typeof fetch;
     const d = deps({ fetchImpl });
-    await expect(makeFeedbackHandler(d)(REC_LINE)).rejects.toThrow();
+    await expect(makeFeedbackHandler(d)(ev())).rejects.toThrow();
   });
 
   it('consumes (does not throw) on a permanent GitHub failure and alerts admin', async () => {
     const fetchImpl = (async () => new Response('bad token', { status: 401 })) as unknown as typeof fetch;
     const d = deps({ fetchImpl });
-    await expect(makeFeedbackHandler(d)(REC_LINE)).resolves.toBeUndefined();
+    await expect(makeFeedbackHandler(d)(ev())).resolves.toBeUndefined();
     expect(d.logs.some((l) => l.includes('PERMANENT'))).toBe(true);
   });
 
@@ -118,8 +120,7 @@ describe('makeFeedbackHandler', () => {
     const fetchImpl = (async () =>
       new Response(JSON.stringify({ number: 9, html_url: 'u' }), { status: 201 })) as unknown as typeof fetch;
     const d = deps({ fetchImpl });
-    const line = JSON.stringify({ id: 'i', ts: 1, uuid: 'u', name: 'bad name;stop', text: 'hi' });
-    await makeFeedbackHandler(d)(line);
+    await makeFeedbackHandler(d)(ev({ name: 'bad name;stop', payload: { text: 'hi' } }));
     expect(d.pipe.lines.length).toBe(0);
   });
 });
