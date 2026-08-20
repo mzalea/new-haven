@@ -180,6 +180,18 @@ grep -q 'disableUpdateMessage=true' config/iris.properties \
 grep -q 'enableAutoUpdater = false' config/DistantHorizons.toml \
   || { echo "ERROR: config/DistantHorizons.toml missing enableAutoUpdater = false" >&2; exit 1; }
 
+echo "== client config seeds =="
+# PlasmoVoice: the client runs its OWN Modrinth update check (su.plo.voice.client.BaseVoiceClient),
+# gated solely by this client-side flag (default true) — the server config check_for_updates=false
+# does NOT reach it. Seed it false so the version-locked pack stops nagging every player, op or not.
+# Only this one key is seeded; PlasmoVoice fills the rest (audio/keybinds) with its defaults.
+mkdir -p config/plasmovoice
+cat > config/plasmovoice/client.toml <<'TOML'
+# Managed by scripts/gen-client-pack.sh — do not hand-edit; regenerate to change.
+check_for_updates = false
+TOML
+echo "  seed config/plasmovoice/client.toml (check_for_updates=false)"
+
 echo "== refresh index =="
 $PACKWIZ refresh
 echo "== done: $($PACKWIZ list | wc -l) metafile mods + $(ls mods/*.jar 2>/dev/null | wc -l) raw jars =="
