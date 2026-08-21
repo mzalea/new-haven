@@ -3,7 +3,7 @@
 # backpacks will simply be removed. Use advanced tooltips (F3 + H) to discover the IDs
 # of augments.
 # Example: disabledAugments = ["backpacked:recall", "backpacked:lootbound"]
-disabledAugments = ["backpacked:recall", "backpacked:reforge"]
+disabledAugments = ["backpacked:recall", "backpacked:reforge", "backpacked:lootbound"]
 
 # Funnelling related properties
 [funnelling]

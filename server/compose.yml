@@ -103,6 +103,7 @@ services:
         /datapacks-src/zz_newhaven_loot_cleanup
         /datapacks-src/zz_newhaven_fish_no_bonemeal
         /datapacks-src/zz_newhaven_warm_coasts
+        /datapacks-src/zz_newhaven_enchants
         /datapacks-src/newhaven-seasons-v1
         /datapacks-src/newhaven-crops-v1
         /datapacks-src/xaeros_map_server_utils
@@ -513,6 +514,8 @@ services:
       - "../pack/datapacks/zz_newhaven_loot_cleanup:/datapacks-src/zz_newhaven_loot_cleanup:ro"
       - "../pack/datapacks/zz_newhaven_fish_no_bonemeal:/datapacks-src/zz_newhaven_fish_no_bonemeal:ro"
       - "../pack/datapacks/zz_newhaven_warm_coasts:/datapacks-src/zz_newhaven_warm_coasts:ro"
+      # Enchant nerfs: strip Fortune, Looting, Mending from every obtainable source.
+      - "../pack/datapacks/zz_newhaven_enchants:/datapacks-src/zz_newhaven_enchants:ro"
       - "../pack/datapacks/newhaven-seasons-v1:/datapacks-src/newhaven-seasons-v1:ro"
       - "../pack/datapacks/newhaven-crops-v1:/datapacks-src/newhaven-crops-v1:ro"
       # Xaero's Map Server Utils — fair-play datapack. Arms silent fairxaero on join
