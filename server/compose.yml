@@ -122,7 +122,9 @@ services:
 
       # Performance — simulation low, view generous for DH LOD clients
       SIMULATION_DISTANCE: "10"
-      VIEW_DISTANCE: "16"
+      # View distance is prod's live value (10). server/compose.yml is now the source
+      # of truth deploy-prod syncs to the VPS, so this must match what prod should run.
+      VIEW_DISTANCE: "10"
       MAX_TICK_TIME: "60000"
 
       # RCON — set RCON_PASSWORD in .env

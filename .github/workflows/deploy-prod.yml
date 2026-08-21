@@ -130,10 +130,12 @@ jobs:
       # worn_path.json5 both survived their mod's removal on prod. Verified safe via a
       # `rsync -n --delete` dry-run (only stale/removed files affected). Trade-off: out-of-band
       # edits to these two dirs on the VPS are intentionally reverted to the repo state — the
-      # repo is authoritative here. (compose.yml stays un-synced: its env needs a container
-      # recreate, and it carries hand-managed prod-only bits.) On the restart itzg COPY_CONFIG
-      # stages the /config-mounted .tomls into /data/config and re-copies /datapacks-src
-      # into the world, so everything applies in the same bounce.
+      # repo is authoritative here. compose.yml is ALSO synced now (step below) so new mod
+      # mounts + DATAPACKS entries actually reach prod; the one prod-only env value
+      # (VIEW_DISTANCE) lives in the repo compose as prod's real value, and RCON stays in
+      # .env. On the restart itzg COPY_CONFIG stages the /config-mounted .tomls into
+      # /data/config and re-copies /datapacks-src into the world, so everything applies in
+      # the same bounce.
       - name: Rsync config-overrides + datapacks into prod
         run: |
           set -euo pipefail
@@ -143,6 +145,24 @@ jobs:
               "$tree/" \
               "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/$tree/"
           done
+
+      # Sync the prod compose itself — the source of truth for mounts, DATAPACKS, and env.
+      # Without this, new custom-mod mounts + datapack entries never reach the VPS's copy,
+      # so a build+rsync of a new mod jar leaves it un-mounted. prod-deploy.sh's graceful
+      # stop -> `up -d` then recreates the container so the new compose (mounts/env) applies
+      # in the same save-safe bounce. .env (RCON_PASSWORD etc.) is never touched.
+      - name: Rsync prod compose to the VPS (validate before the restart)
+        run: |
+          set -euo pipefail
+          rsync -az \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            server/compose.yml \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/server/compose.yml"
+          # Fail closed: if the synced compose is invalid, stop here so the next step
+          # never takes the live server down for a recreate it can't complete.
+          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" \
+            "cd '${PROD_ROOT}/server' && docker compose config >/dev/null"
 
       # Save-safe restart of the LIVE world, driven on the VPS.
       - name: Save-safe prod deploy (remote)
