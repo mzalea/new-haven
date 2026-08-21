@@ -1,0 +1,508 @@
+# ===== BETA — prod-mirror for local testing =====
+# This file is a faithful mirror of ../compose.yml (prod). It carries ALL of the
+# same curation (slim gen-set + Naturalist/Ecologics + all datapacks + naturalist
+# config + the DATAPACKS world-lock fix). Only BETA-LOCAL settings differ:
+#   - container_name: new-haven-beta
+#   - ports: 25566 (game) / 25576 (rcon) / 8101 (bluemap)
+#   - host-side volume sources are offset one dir deeper (beta lives in server/beta/):
+#       ../pack   -> ../../pack     ../mods -> ../../mods
+#       ./config-overrides -> ../config-overrides     ./data -> ./data (beta's own)
+#   - RCON_PASSWORD comes from server/beta/.env (local-only, not a real secret)
+# Container-internal paths (/datapacks-src/..., /data/...) are unchanged.
+# KEEP IN SYNC with ../compose.yml — this must mirror prod except the above.
+services:
+  minecraft:
+    image: itzg/minecraft-server:latest
+    container_name: new-haven-beta
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    ports:
+      - "25566:25565"
+      # Plasmo Voice UDP — shares the game port (Plasmo server config port=0 binds
+      # the MC port for voice); publishing it exposes voice through the firewall.
+      - "25566:25565/udp"
+      - "25576:25575"
+      - "8101:8100"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.235"
+      # Mod cleanup is left to itzg's manifest reconcilers, NOT the blunt
+      # REMOVE_OLD_MODS wipe. Why: REMOVE_OLD_MODS="true" force-deletes every
+      # non-excluded jar on EVERY boot, so all ~99 Modrinth mods re-download from
+      # scratch each restart (~50s, network-bound) — the bulk of deploy downtime.
+      #
+      # With it off, itzg diff-syncs from the manifests it already keeps:
+      #   - Modrinth mods (MODRINTH_PROJECTS)  -> /data/.modrinth-manifest.json
+      #   - URL/CF mods    (MODS / MODS_FILE)  -> /data/mods/.var-list-manifest.json
+      # On each boot it compares the list to the manifest and adds new / swaps
+      # changed-version / deletes delisted jars (incl. auto-pulled deps), leaving
+      # unchanged jars untouched (no re-download). Bind-mounted custom + vendored
+      # jars are never in a manifest and never written into /data — removing their
+      # `volumes:` line un-mounts them cleanly, so they can't linger either.
+      #
+      # THE ONE GAP: a jar dropped into data/mods/ by hand (tracked by nothing)
+      # is not auto-removed. Sweep those with a one-time recreate using the two
+      # commented lines below (EXCLUDE shields the read-only bind-mounts from the
+      # "Device or resource busy" crash), then set REMOVE_OLD_MODS back to "false".
+      REMOVE_OLD_MODS: "false"
+      # REMOVE_OLD_MODS: "true"   # one-time orphan sweep only; revert to "false" after
+      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,enhancedmobcap.jar,gooddog.jar,hearthfolk.jar"
+
+      # Memory — 8 GB sweet spot; raise on Orchard if headroom allows
+      MEMORY: "8G"
+      JVM_XX_OPTS: >-
+        -XX:+UnlockExperimentalVMOptions
+        -XX:+UseG1GC
+        -XX:G1HeapRegionSize=8M
+        -XX:MaxGCPauseMillis=200
+        -XX:G1NewSizePercent=20
+        -XX:G1ReservePercent=20
+        -XX:InitiatingHeapOccupancyPercent=15
+
+      # Still Life's sparse_tropical_rainforest foliage feature recurses deeply
+      # during placement and overflows the default ~1M worldgen thread stack
+      # (StackOverflowError in "Feature placement", hit on the launch-world bake
+      # 2026-07-16). Give worldgen threads a larger stack.
+      JVM_OPTS: "-Xss16m"
+
+      # World — seed locked to the 40k×40k BlueMap bake (champion iter-1707 overlay
+      # in pack/datapacks/zz_new_haven_still_life_tuning). A fresh gen reproduces the
+      # locked terrain from {this seed + Still Life 0.1.1 + Lithosphere 1.7 + overlay}.
+      SEED: "424015194276"
+
+      # Worldgen datapacks — delivered via itzg's native DATAPACKS copy from a read-only
+      # staging mount (/datapacks-src, see volumes), NOT bind-mounted straight into
+      # /data/world/datapacks. This lets itzg create /data/world as uid 1000 before the
+      # server locks it, fixing the root-owned-world crash-loop (see volumes comment).
+      # Newline-separated; each source keeps its basename so alphabetical load order
+      # (still_life/lithosphere first, zz_* last) is preserved. NOTE: itzg word-splits
+      # DATAPACKS on whitespace, so the two version-locked zips are staged under
+      # SPACE-FREE names (still_life-0.1.1.zip / lithosphere-1.7.zip) — content byte-
+      # identical, and both still sort before every zz_* overlay.
+      DATAPACKS: |
+        /datapacks-src/still_life-0.1.1.zip
+        /datapacks-src/lithosphere-1.7.zip
+        /datapacks-src/revamped_shipwrecks
+        /datapacks-src/zz_new_haven_still_life_tuning
+        /datapacks-src/zz_newhaven_beach_surface
+        /datapacks-src/zz_newhaven_freeze_tuning
+        /datapacks-src/zz_newhaven_dt_trees
+        /datapacks-src/newhaven-worldgen-finish
+        /datapacks-src/zz_newhaven_mob_biomes
+        /datapacks-src/zz_newhaven_structures
+        /datapacks-src/zz_newhaven_vanilla_off
+        /datapacks-src/zz_newhaven_supp_tuning
+        /datapacks-src/zz_newhaven_cdp_tweaks
+        /datapacks-src/zz_newhaven_create_tweaks
+        /datapacks-src/zz_newhaven_diet
+        /datapacks-src/zz_newhaven_recipe_fixes
+        /datapacks-src/zz_newhaven_loot_cleanup
+        /datapacks-src/zz_newhaven_crop_yield
+        /datapacks-src/zz_newhaven_fish_no_bonemeal
+        /datapacks-src/zz_newhaven_warm_coasts
+        /datapacks-src/newhaven-seasons-v1
+        /datapacks-src/newhaven-crops-v1
+        /datapacks-src/xaeros_map_server_utils
+
+      # Copy the Naturalist config-override (mounted at /config, read-only) into
+      # /data/config as a real writable file so FML can atomically rewrite it.
+      # (The cristellib/T&T configs stay direct :ro bind-mounts under volumes.)
+      COPY_CONFIG_DEST: /data/config
+
+      DIFFICULTY: hard
+      GAMEMODE: survival
+      SPAWN_PROTECTION: "16"
+      MAX_PLAYERS: "20"
+      MOTD: "New Haven"
+      ONLINE_MODE: "true"
+
+      # Performance — simulation low, view generous for DH LOD clients
+      SIMULATION_DISTANCE: "6"
+      VIEW_DISTANCE: "12"
+      MAX_TICK_TIME: "60000"
+
+      # RCON — set RCON_PASSWORD in .env
+      ENABLE_RCON: "true"
+      RCON_PORT: "25575"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      # Drive the server console without RCON (beta/.env has no RCON_PASSWORD, so
+      # in-game RCON stays disabled). Enables `docker exec ... mc-send-to-console`.
+      CREATE_CONSOLE_IN_PIPE: "true"
+
+      # Allow beta releases — several mods (DH, Open Parties, Steam 'n' Rails) ship beta-only
+      MODRINTH_ALLOWED_VERSION_TYPE: beta
+
+      # ===== DEFERRED: re-add AFTER launch-world generation (no regen needed) =====
+      # FTB mods — CurseForge-only, pulled via direct CDN URL. Quests/Library/Teams
+      # are gameplay (no worldgen); parked for post-gen re-add. Uncomment to restore.
+      # MODS: |
+      #   https://mediafilez.forgecdn.net/files/8253/474/ftb-quests-neoforge-2101.1.27.jar
+      #   https://mediafilez.forgecdn.net/files/8226/923/ftb-library-neoforge-2101.1.32.jar
+      #   https://mediafilez.forgecdn.net/files/7878/281/ftb-teams-neoforge-2101.1.10.jar
+
+      # Mods — auto-downloaded from Modrinth on startup
+      # itzg picks the correct NeoForge 1.21.1 build for each slug.
+      # Client-only mods (Sodium, Iris, animations, audio, minimap, JEI, etc.) are excluded.
+      # FTB Quests + FTB Teams: CurseForge-only — drop JARs manually into data/mods/.
+      # Worldgen is Still Life + Lithosphere, but NOT as `datapack:` entries here:
+      # itzg re-resolves those to the latest version every boot, and on 2026-07-16
+      # it drifted Lithosphere 1.7 -> 1.8 (incompatible with Still Life 0.1.1) and
+      # split a world along a hard seam. The version-locked zips are vendored under
+      # pack/worldgen/ and bind-mounted into the world below. The retired
+      # Tectonic/Terralith/Terratonic stack — tectonic, terralith, dynamic-trees-
+      # terralith, terrablender, biolith, climate-rivers, lithostitched — was removed
+      # 2026-07-16. Launch seed is locked to 424015194276; the climate overlay
+      # that finalized worldgen was baked with the archived apply-final-worldgen tool.
+      # FULL SET — the worldgen gen-set (26 mods + libs + noisium) PLUS the complete
+      # gameplay layer, all active as of the 2026-08-15 launch cutover. Worldgen-set
+      # classification: ops/GEN-SET-CLASSIFICATION.md; gameplay re-add: DEFER-SET-READD.md.
+      # The gameplay slugs carry no worldgen assets, so activating them needed no regen.
+      MODRINTH_PROJECTS: |
+        # --- libraries required by GEN mods ---
+        architectury-api:1IiqEQGl
+        moonlight:Gh4IJiwq
+        geckolib:tPkJmim6
+        balm:KgypwTqX
+        collective:4XRlrKGN
+        glitchcore:S2TfWrZR
+        cristel-lib:Sduz0AWP
+        cobweb:c10AZba0
+        resourceful-lib:x99nCLTm
+        yungs-api:ZB22DE9q
+        blueprint:LMGtMapI
+        # curios: hard runtime dep of lets-do-beachparty (ICurioItem) — pulled back
+        # into GEN for dependency completeness (boot-smoke 2026-08-11). Without it
+        # beachparty fails to construct and the server crash-loops before worldgen.
+        curios:yohfFbgD
+        # --- worldgen perf (KEEP for the bake; content-neutral) ---
+        noisium:nJBE6tif
+        # --- features / ores / vegetation (write into chunks at gen) ---
+        create:UjX6dr61
+        farmers-delight:GbNuOZ4S
+        lets-do-beachparty:oKpAot1a
+        lets-do-meadow:GwAjZwzx
+        # lets-do-vinery:ZywXpLC6 -> replaced by the vendored patched jar (bind-mounted below)
+        # (BoneMealItemMixin removed = no full-Winemaker-set infinite-bonemeal). See mods-vendored/PATCHES.md.
+        lets-do-hearth-timber:TW85kEGf
+        dusty-decorations:vAhGaZOr
+        upgrade-aquatic:3ZycbXog
+        supplementaries:ZHJvgW8G
+        # Wilder Flowers 1.1.0 (no deps) — new flower BLOCK art (wildflowers by mood +
+        # clovers). Its worldgen is inert under SL by default; newhaven-worldgen-finish
+        # folds its blocks into the native per-biome palette by overriding its biome tags.
+        wilder-flowers:1.1.0+1.21.1-neoforge
+        critters-and-companions:1.21.1-2.4.1
+        # --- mob spawns baked at gen ---
+        aquaculture:5pbz0ETj
+        citadel:ZkgKf4xj
+        friends-and-foes-forge:zeGwtTNo
+        # Naturalist + Ecologics animal roster. Creature spawns bake at gen so both
+        # are GEN-set. GeckoLib above is their shared dep. Naturalist's six duplicates
+        # are disabled via config-overrides/naturalist; Ecologics camel via datapack.
+        naturalist:5VOUtmLM
+        ecologics:ihEiqSv4
+        # --- structures ---
+        yungs-better-dungeons:D6aZn0Em
+        yungs-better-mineshafts:Go3nbneL
+        yungs-better-strongholds:8U0dIfSM
+        yungs-better-witch-huts:AvedwcIe
+        yungs-better-jungle-temples:P00i2hJn
+        yungs-better-desert-temples:GQ9iNWkI
+        yungs-better-nether-fortresses:iopJiJQp
+        yungs-better-ocean-monuments:yFjEcj2g
+        tidal-towns:xWUN0cml
+        # pinned to 1.13.9 — 1.13.10 (2026-08-15) ships a NeoForge jar missing the modLoader header (boot-fatal)
+        towns-and-towers:5PS5OhIh
+        villages-and-pillages:3BGfKjMb
+        ribbits:XrUKaWrw
+        # --- dynamic trees (DT worldgen; pairs with newhaven-trees jar + DT datapack) ---
+        dynamictrees:G4uJ0UA0
+        dynamictreesplus:LX5fWOvU
+        # --- launch-ops infra: re-added for pregen + map (read the existing world) ---
+        bluemap:8iJcPOHJ
+        chunky:LuFhm4eU
+        # ===== Gameplay layer — LANDED to prod at the 2026-08-15 launch cutover =====
+        # No worldgen assets so activating these needed no regen (see DEFER-SET-READD.md).
+        caelus:KsfI4QsR
+        dragonlib:x376YU9w
+        supermartijn642s-core-lib:81s25oaA
+        supermartijn642s-config-lib:qKL9jM75
+        extralib:XiN8YQh7
+        create-dragons-plus:zQDQbNih
+        oceans-delight:ja5Qg1xw
+        small-ships:6poGZvvr
+        cooking-for-blockheads:MQCIy6VF
+        puzzles-lib:5A6wiMVf
+        distanthorizons:ZpKb4kZp
+        serene-seasons:SPj5bJoM
+        realistic-bees:KTWiwQK4
+        betterdays:Ho93yCC3
+        no-night-skip:tsCEcZsP
+        servercore:6N9hXiRa
+        ferrite-core:x7kQWVju
+        modernfix:VsJnrw8k
+        # clumps removed per the 2026-08-14 worksheet SKIP (keep individual xp orbs)
+        kotlin-for-forge:uhJhCT7X
+        slice-and-dice:N67LJgrN
+        create-steam-n-rails-1.21.1:czVeSmZo
+        # copycats removed per the 2026-08-14 worksheet SKIP (decorative Create addon)
+        create-deco:qrcMVoBD
+        create-central-kitchen:1mQSm4Yb
+        create-railways-navigator:hjpv7klQ
+        create-connected:klOWKza5
+        create-power-loader:3Y4r0ItR
+        interiors:gBrfZy6S
+        open-parties-and-claims:h4aUy171
+        spuds-shops:e6t9dR2G
+        aileron:XDz1C9KI
+        harvest-with-ease:cjDrwP2Q
+        universal-bone-meal:5g9aZDW0
+        jump-over-fences:g065XzyS
+        universal-sawmill:RIxcwgDb
+        storagedrawers:px0CCB06
+        carry-on:PV8oLZ1q
+        # azmine
+        elytra-slot:RX6A02W1
+        # cosmetic-armor-reworked (forked): display-only second armor set (real armor keeps working).
+        # Both-sided. Renders through the vanilla armour layer so armour-shaped cosmetics look correct.
+        # Distinct from Curios: CAR skins the 4 armor slots and Curios adds accessory slots (they coexist).
+        # Keep comments in THIS block COMMA-FREE: itzg splits MODRINTH_PROJECTS on commas and parses
+        # each post-comma fragment as a project id -> "Project(s) could not be located" -> crash loop.
+        cosmetic-armor-reworked-forked:U6kExSSz
+        comforts:3kpPjcTc
+        easy-magic:MxbfrOEv
+        lootr:rxFmYTxd
+        # GraveStone (henkelmax) — death-recovery graves (Lane 11) — anyone-can-break no-expiry — Both-side so clients need it too
+        gravestone-mod:3a6KIbgL
+        plasmo-voice:SCojmeXV
+        sooty-chimneys:prx2oU0O
+        diagonal-walls:2k3GCxEt
+        diagonal-windows:IwUmOLxe
+        macaws-paintings:W9QHKmDh
+        macaws-lights-and-lamps:5U2kQZIL
+        labels:oQH8Om8c
+        trash-cans:lSKYKJdm
+        camerapture:bCB7PwmA
+        modelfix:X2U8ceG9
+        # defer-set-decisions
+        reliable-gliders:HFLhMfNC
+        brewin-and-chewin:MbcR48Ou
+        # food-variety-layer
+        diet-appleseed-edition:dLBjP0a3
+
+    volumes:
+      - ./data:/data
+      # Server-list icon (64x64 PNG). Read-only bind over /data so a fresh boot always
+      # shows the New Haven logo; the server reads it at startup (restart to update).
+      - "../server-icon.png:/data/server-icon.png:ro"
+      # Custom mods — the pack's four+one locally-built jars (no Modrinth slug).
+      # Bind-mounted read-only into the itzg-managed mods dir so the whole pack
+      # is described here. Build them first: run `./gradlew jar` in each
+      # mods/<mod> dir. Jar names are <mod>-0.1.0.jar; bump the path here when a
+      # mod's version changes.
+      # gooddog + hearthfolk stay PARKED (still in dev); tempo + newhaven-core are ACTIVE below.
+      # - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
+      - ../../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
+      # tempo + newhaven-core = the time/seasons/growth system (ACTIVE — pairs with
+      # the SS/Better Days/No Night Skip defer layer + newhaven-crops datapack).
+      - ../../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
+      - ../../mods/newhaven-core/build/libs/newhaven-core-0.1.0.jar:/data/mods/newhaven-core.jar:ro
+      # newhaven-trees = DT worldgen (GEN); stays.
+      - ../../mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar:/data/mods/newhaven-trees.jar:ro
+      # Backpacked (MrCrayfish) + its Framework dep — vendored jars (not on Modrinth,
+      # CurseForge-only), so bind-mounted read-only like the custom mods. The backpack
+      # decision (replaces Sophisticated). Drop-on-death set via config-override.
+      - ../../mods-vendored/framework-neoforge-1.21.1-0.13.11.jar:/data/mods/framework.jar:ro
+      - ../../mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar:/data/mods/backpacked.jar:ro
+      # Enhanced Mob Cap — per-MobCategory spawn-cap multipliers (CurseForge-only, server-side,
+      # no deps). Cozy tuning: fewer monsters, more sea life. Config set via config-override.
+      - ../../mods-vendored/enhancedmobcap-1.0.0.jar:/data/mods/enhancedmobcap.jar:ro
+      # Vinery, patched server-side: BoneMealItemMixin removed (no full-Winemaker-set infinite
+      # bonemeal). Delisted from MODRINTH_PROJECTS above so only this loads. See mods-vendored/PATCHES.md.
+      - ../../mods-vendored/letsdo-vinery-neoforge-1.5.3-nh1.jar:/data/mods/vinery.jar:ro
+      # Version-locked worldgen datapacks. Bind-mounted into a read-only STAGING dir
+      # (/datapacks-src, NOT under /data/world) — itzg's start-setupDatapack copies each
+      # listed source into <world>/datapacks at boot via the DATAPACKS env above.
+      #
+      # WHY staging instead of mounting straight into /data/world/datapacks: a bind-mount
+      # target under /data/world makes Docker auto-create /data/world owned by ROOT before
+      # the uid-1000 server runs. itzg's entrypoint only `chown -R`s /data when /data's own
+      # owner != UID, and the host ./data is already uid 1000, so the chown is skipped and
+      # the root-owned world dir survives → DirectoryLock.create fails on world/session.lock
+      # → crash-loop, world never generates. Staging + DATAPACKS lets itzg mkdir the world
+      # as uid 1000, then copy the packs in, so a FRESH world generates cleanly on its own.
+      #
+      # DATAPACKS preserves each source basename, so alphabetical load order is unchanged
+      # (still_life/lithosphere first, zz_* overrides last) — content is byte-identical to
+      # the old direct mounts; only the delivery mechanism changed. itzg re-auto-update is
+      # still prevented: these are local paths, not `datapack:`/URL entries.
+      - "../../pack/worldgen/still_life 0.1.1 25.07.2025.zip:/datapacks-src/still_life-0.1.1.zip:ro"
+      - "../../pack/worldgen/lithosphere 1.7 15.08.2025.zip:/datapacks-src/lithosphere-1.7.zip:ro"
+      # Champion climate overlay (iter-1707) — the terrain-noise authority. Sorts after
+      # the Still Life / Lithosphere zips alphabetically (zz_...) so it wins the same-path
+      # temperature / continentalness / volcanic_islands overrides, exactly as the 40k×40k
+      # BlueMap render rig relied on. Values: temperature firstOctave -13, continentalness
+      # firstOctave -11, volcanic_islands ×2.2. This vendored copy replaces the archived
+      # apply-final-worldgen.py generator as the source of truth.
+      - "../../pack/datapacks/zz_new_haven_still_life_tuning:/datapacks-src/zz_new_haven_still_life_tuning:ro"
+      # Cold-beach sand surface — re-emits SL noise_settings with only the sand-beach list
+      # extended to taiga/tundra/cold_tundra_beach (terrain byte-identical). Loads after
+      # still_life + champion overlay so this same-path override wins.
+      - "../../pack/datapacks/zz_newhaven_beach_surface:/datapacks-src/zz_newhaven_beach_surface:ro"
+      # Freeze tuning — cold LAND freezes, cold OCEAN/RIVER/shore stays liquid (re-emit of
+      # SL cold-biome JSONs, temperature + frozen mod + ice-body features only). After still_life.
+      - "../../pack/datapacks/zz_newhaven_freeze_tuning:/datapacks-src/zz_newhaven_freeze_tuning:ro"
+      # DT tree-strip override — loads after still_life so Dynamic Trees owns all
+      # trees (see mods/newhaven-trees). Pairs with the newhaven-trees jar above.
+      - "../../pack/datapacks/zz_newhaven_dt_trees:/datapacks-src/zz_newhaven_dt_trees:ro"
+      # Mob-to-biome curation + bee nests. Bridges modded animals' #c: convention biome
+      # tags (Aquaculture turtles/fish, Friends&Foes moobloom, etc.) onto the #minecraft:
+      # biome families Still Life populates, so creature spawns bake into the right SL
+      # biomes; and adds a rare bee-nest tree (minecraft:oak_bees_005) to fitting SL
+      # forests at vegetal_decoration, since Dynamic Trees stripped the vanilla bee trees.
+      - "../../pack/datapacks/zz_newhaven_mob_biomes:/datapacks-src/zz_newhaven_mob_biomes:ro"
+      # Worldgen-finish immersion pass (ops/WORLDGEN-FINISH-TODO.md §1-4). Caps
+      # exposed-stone ore placed_features (granite/diorite/andesite _upper,
+      # ore_dirt/ore_gravel <=Y62; Create striated_ores <=Y50), resurrects inert
+      # modded flora into realistic Still Life biomes, retargets mis-placed
+      # vegetation, and applies the three §4 taste calls. Same-id feature/tag
+      # overrides win over the mods' jar defaults; regen with build_worldgen_finish.py.
+      - "../../pack/datapacks/newhaven-worldgen-finish:/datapacks-src/newhaven-worldgen-finish:ro"
+      # Worldgen structure curation (2026-08-10 review, notes-structure-review-
+      # 2026-08-10.md; earlier rationale in ops/WORLDGEN-STRUCTURE-BALLOT). These are
+      # the mods' own CristelLib / T&T enable-toggle configs with structures curated
+      # to the cozy-mediterranean vibe; bind-mounted read-only so a fresh boot can't
+      # regenerate them at defaults. Rebuild with config-overrides/build_structure_curation.py.
+      - "../config-overrides/towns_and_towers/structure_enable_or_disable_new.json5:/data/config/towns_and_towers/structure_enable_or_disable_new.json5:ro"
+      - "../config-overrides/cristellib/meadow/structure_toggle_config.json5:/data/config/cristellib/meadow/structure_toggle_config.json5:ro"
+      - "../config-overrides/cristellib/villagesandpillages/structure_toggle_config.json5:/data/config/cristellib/villagesandpillages/structure_toggle_config.json5:ro"
+      # Config-overrides copied (not bind-mounted) into /data/config. FML's ConfigTracker
+      # atomically REPLACE-renames a ModConfigSpec TOML on load (to normalize + backfill
+      # defaults), which fails on a single-file bind-mount (can't atomic-rename over a
+      # mount point) and crash-loops boot. So each override file is mounted read-only into
+      # the staging /config dir and itzg COPY_CONFIG-copies it to /data/config as a normal
+      # writable file FML can rewrite. Merges into /data/config, leaving cristellib/T&T
+      # configs untouched. Our values are the source of truth; FML only reformats around them.
+      #  * naturalist-server.toml — disables the 6 mobs New Haven owns via other mods.
+      #  * crittersandcompanions-spawns.toml — mod default spawn table with 5 entries
+      #    retargeted off dead vanilla biome ids onto SL-reaching #tags (dragonfly/koi/
+      #    otter -> rivers+swamps; dumbo_octopus/sea_bunny -> #c:is_ocean).
+      - "../config-overrides/naturalist/naturalist-server.toml:/config/naturalist-server.toml:ro"
+      - "../config-overrides/crittersandcompanions/crittersandcompanions-spawns.toml:/config/crittersandcompanions-spawns.toml:ro"
+      #  * supplementaries-common.toml — worldgen tune baked at gen: road_signs OFF
+      #    (structure injection + 200-chunk search lag), random_adventurer_maps OFF
+      #    (cartographer /locate lag spikes), mineshaft_elevator 0.035 -> 0.008 (rare
+      #    treat, was ~2/3 of big mineshafts). Barnacles / wild_flax / cave_urns stay
+      #    ON; urn density + flax biomes are tuned by zz_newhaven_supp_tuning below.
+      - "../config-overrides/supplementaries-common.toml:/config/supplementaries-common.toml:ro"
+      # Defer-set config tune (2026-08-14): Reliable Gliders descent-only (updraft 0);
+      # OPAC claims no longer forceload chunks (maxPlayerClaimForceloads 0). Backpacked
+      # drop-on-death + Drawers 512-base are already the mod defaults (no override needed).
+      - "../config-overrides/reliable_gliders.json:/config/reliable_gliders.json:ro"
+      - "../config-overrides/openpartiesandclaims-server.toml:/config/openpartiesandclaims-server.toml:ro"
+      - "../config-overrides/harvest_with_ease-common.toml:/config/harvest_with_ease-common.toml:ro"
+      - "../config-overrides/smallships-common.toml:/config/smallships-common.toml:ro"
+      - "../config-overrides/enhancedmobcap-common.toml:/config/enhancedmobcap-common.toml:ro"
+      - "../config-overrides/aileron.json:/config/aileron.json:ro"
+      - "../config-overrides/create_dragons_plus-common.toml:/config/create_dragons_plus-common.toml:ro"
+      - "../config-overrides/appleseed-common.toml:/config/appleseed-common.toml:ro"
+      # Config-worksheet apply (2026-08-15): the numeric picks from the 2026-08-14 config
+      # worksheet that never landed. Full-file copies of the mod defaults with only the
+      # worksheet's target keys changed. GEN-set mods here (create, farmersdelight,
+      # aquaculture, realisticbees, distanthorizons, sliceanddice, meadow, beachparty)
+      # carry to prod at cutover too — see DEFER-SET-READD.md.
+      - "../config-overrides/create-server.toml:/config/create-server.toml:ro"
+      - "../config-overrides/create_connected-server.toml:/config/create_connected-server.toml:ro"
+      - "../config-overrides/createrailwaysnavigator-common.toml:/config/createrailwaysnavigator-common.toml:ro"
+      - "../config-overrides/cookingforblockheads-common.toml:/config/cookingforblockheads-common.toml:ro"
+      - "../config-overrides/carryon-common.toml:/config/carryon-common.toml:ro"
+      - "../config-overrides/realisticbees.json5:/config/realisticbees.json5:ro"
+      - "../config-overrides/DistantHorizons.toml:/config/DistantHorizons.toml:ro"
+      - "../config-overrides/lootr-common.toml:/config/lootr-common.toml:ro"
+      - "../config-overrides/easymagic-server.toml:/config/easymagic-server.toml:ro"
+      - "../config-overrides/aquaculture-common.toml:/config/aquaculture-common.toml:ro"
+      - "../config-overrides/farmersdelight-common.toml:/config/farmersdelight-common.toml:ro"
+      - "../config-overrides/crittersandcompanions-common.toml:/config/crittersandcompanions-common.toml:ro"
+      - "../config-overrides/beachparty-common.toml:/config/beachparty-common.toml:ro"
+      - "../config-overrides/meadow-common.toml:/config/meadow-common.toml:ro"
+      - "../config-overrides/sawmill-common.toml:/config/sawmill-common.toml:ro"
+      - "../config-overrides/sliceanddice-common.toml:/config/sliceanddice-common.toml:ro"
+      # GraveStone (2026-08-15): anyone breaks; break+sneak pickup both on; no obituary (Xaero minimap death markers instead); no ghost; non-strict placement; no expiry.
+      - "../config-overrides/gravestone-server.toml:/config/gravestone-server.toml:ro"
+      # Steam'n'Rails: realisticTrains=true (momentum physics trial 2026-08-15).
+      - "../config-overrides/railways-server.toml:/config/railways-server.toml:ro"
+      # Upgrade Aquatic: Thrasher daytime spawn 0.0 (night ONLY; 2026-08-15); squid/turtle/sand kept.
+      - "../config-overrides/upgrade_aquatic-common.toml:/config/upgrade_aquatic-common.toml:ro"
+      # Vinery: wine aging reachable (daysPerYear 24->8, yearsPerEffectLevel 6->2); fermentation untouched.
+      - "../config-overrides/vinery.toml:/config/vinery.toml:ro"
+      # Camerapture: external image upload op-only (permission 4); in-game camera photos stay open (take_picture 0).
+      - "../config-overrides/camerapture.server.json:/config/camerapture.server.json:ro"
+      # Plasmo Voice: silence the on-join "New version ... available: Download" chat nag (server-side
+      # ServerVersionUtil check). check_for_updates=false; server_id stripped so prod keeps its own.
+      - "../config-overrides/plasmovoice/server/config.toml:/config/plasmovoice/server/config.toml:ro"
+      # comforts: usable for the lie-down aesthetic (No Night Skip owns time), autoUse off.
+      - "../config-overrides/comforts-server.toml:/config/comforts-server.toml:ro"
+      # Time/seasons/growth config (2026-08-15): the tuned values for the landed
+      # time/seasons/growth system were hand-edited into beta's /data/config and never
+      # wired as overrides, so the launch cutover shipped the MODS to prod but not their
+      # tuning — prod ran defaults (Better Days RATIO 10/10 not MINUTES 25/5; tempo crops
+      # 1.0 not 0.3; DT 0.5 not 0.7; SS season 8 not 16). These full-file overrides fix
+      # delivery + reproducibility. newhaven-core defaults are already correct (no override).
+      - "../config-overrides/betterdays-common.toml:/config/betterdays-common.toml:ro"
+      - "../config-overrides/tempo-common.toml:/config/tempo-common.toml:ro"
+      - "../config-overrides/dynamictrees-server.toml:/config/dynamictrees-server.toml:ro"
+      - "../config-overrides/dynamictrees-common.toml:/config/dynamictrees-common.toml:ro"
+      - "../config-overrides/sereneseasons/seasons.toml:/config/sereneseasons/seasons.toml:ro"
+      - "../config-overrides/sereneseasons/fertility.toml:/config/sereneseasons/fertility.toml:ro"
+      # Backpacked: one backpack only (maxEquipable 5->1), cozier size (rows 5->3 = 27 slots),
+      # and Recall + Reforge augments disabled. Slot count / equip menu are server-created
+      # container menus, so these bind server-side (augment popup may still list them on an
+      # un-updated client, but they can't be used).
+      - "../config-overrides/backpacked.backpack.toml:/config/backpacked.backpack.toml:ro"
+      - "../config-overrides/backpacked.augments.toml:/config/backpacked.augments.toml:ro"
+      # Revamped Shipwrecks (Modrinth revamped-shipwrecks 1.1.0, datapack form — no mod
+      # jar). Redesigns the shipwreck jigsaw into 100s of variations; empties vanilla
+      # minecraft:shipwrecks and places via its own revamped_shipwrecks:shipwreck set.
+      # Sorts alphabetically before zz_newhaven_structures, which overrides that set to
+      # thin density to ~1/4. Vanilla minecraft:shipwreck structure stays enabled.
+      - "../../pack/datapacks/revamped_shipwrecks:/datapacks-src/revamped_shipwrecks:ro"
+      # Wires T&T rustic + tudor structures into Still Life biomes (Still Life ships
+      # compat tags for the other themed variants but not these two). Loads after still_life.
+      # Also thins Revamped's revamped_shipwrecks:shipwreck set to spacing 48 / sep 8.
+      - "../../pack/datapacks/zz_newhaven_structures:/datapacks-src/zz_newhaven_structures:ro"
+      # Disables vanilla structures the ballot marked REPLACED/CUT: empties the
+      # minecraft:villages + minecraft:pillager_outposts structure sets (superseded by
+      # T&T biome villages/outposts) and minecraft:ruined_portals (all 7 cut). YUNG's
+      # mods replace their own vanilla counterparts (mineshaft/stronghold/witch hut/
+      # jungle+desert temple/fortress) at mod default, so they are not listed here.
+      - "../../pack/datapacks/zz_newhaven_vanilla_off:/datapacks-src/zz_newhaven_vanilla_off:ro"
+      # Supplementaries worldgen tune (loads last, alphabetically after all zz_newhaven_*).
+      # Overrides supplementaries:cave_urns placed_feature (count 6/chunk -> rarity 1/4)
+      # and the supplementaries:wild_flax neoforge:add_features biome_modifier, replacing
+      # its "#supplementaries:has_wild_flax" tag ref with an explicit temperate grassy +
+      # river biome list. (The tag is Moonlight-populated in code = un-overridable by
+      # datapack; overriding the biome_modifier itself is the working approach — verified
+      # via `/neoforge dump registry neoforge:biome_modifier` on a fresh gen.)
+      - "../../pack/datapacks/zz_newhaven_supp_tuning:/datapacks-src/zz_newhaven_supp_tuning:ro"
+      - "../../pack/datapacks/zz_newhaven_cdp_tweaks:/datapacks-src/zz_newhaven_cdp_tweaks:ro"
+      - "../../pack/datapacks/zz_newhaven_create_tweaks:/datapacks-src/zz_newhaven_create_tweaks:ro"
+      - "../../pack/datapacks/zz_newhaven_diet:/datapacks-src/zz_newhaven_diet:ro"
+      # Disables 4 broken upstream recipes (create netherite_backtank ×2, createdeco:placard,
+      # wilderflowers pink-dye milling) that spam RecipeManager parse errors at boot.
+      - "../../pack/datapacks/zz_newhaven_recipe_fixes:/datapacks-src/zz_newhaven_recipe_fixes:ro"
+      # Shipwreck-treasure loot cleanup: keep the vanilla table, just cap the diamond
+      # count (was up to 5 per chest -> 1-2). Lootr instances this per player, so easy
+      # shipwrecks stay rewarding without handing everyone diamond stacks.
+      - "../../pack/datapacks/zz_newhaven_loot_cleanup:/datapacks-src/zz_newhaven_loot_cleanup:ro"
+      - "../../pack/datapacks/zz_newhaven_crop_yield:/datapacks-src/zz_newhaven_crop_yield:ro"
+      - "../../pack/datapacks/zz_newhaven_fish_no_bonemeal:/datapacks-src/zz_newhaven_fish_no_bonemeal:ro"
+      - "../../pack/datapacks/zz_newhaven_warm_coasts:/datapacks-src/zz_newhaven_warm_coasts:ro"
+      - "../../pack/datapacks/newhaven-seasons-v1:/datapacks-src/newhaven-seasons-v1:ro"
+      - "../../pack/datapacks/newhaven-crops-v1:/datapacks-src/newhaven-crops-v1:ro"
+      # Xaero's Map Server Utils — fair-play datapack. Arms silent fairxaero on join
+      # (disables entity radar + cave mode client-side; keeps minimap + waypoints).
+      # RCON one-time after enable: /function xaero:autorun/set/silent/fairxaero
+      - "../../pack/datapacks/xaeros_map_server_utils:/datapacks-src/xaeros_map_server_utils:ro"
