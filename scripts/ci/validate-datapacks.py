@@ -30,9 +30,16 @@ def check_json(path):
     json_count += 1
     try:
         with open(path, encoding="utf-8") as f:
-            json.load(f)
+            data = json.load(f)
     except Exception as e:  # noqa: BLE001 — CI wants the reason, any parse error is fatal
         errors.append(f"{os.path.relpath(path, REPO_ROOT)}: invalid JSON — {e}")
+        return
+
+    if f"{os.sep}tags{os.sep}" in path and isinstance(data, dict):
+        if "remove" in data and "values" not in data:
+            errors.append(
+                f"{os.path.relpath(path, REPO_ROOT)}: tag removal requires a values list"
+            )
 
 
 def check_mcmeta(path):
