@@ -16,7 +16,9 @@
 		#Rate at which baby animals age toward adulthood. <1 = longer childhood.
 		# Default: 1.0
 		# Range: 0.0 ~ 1000.0
-		default_multiplier = 0.3
+		# New Haven: baby -> adult in ~2 in-game weeks. Vanilla is 20 min (24000t);
+		# at 30 min/in-game-day, 14 days = 420 min, so 20/420 = 0.0476.
+		default_multiplier = 0.0476
 		#Per-entity overrides, e.g. "minecraft:cow=0.5" or "#minecraft:cow=0.5".
 		overrides = []
 
@@ -25,7 +27,9 @@
 		#an animal can breed again (vanilla cooldown is 6000 ticks / 5 minutes).
 		# Default: 1.0
 		# Range: 0.0 ~ 1000.0
-		default_multiplier = 0.3
+		# New Haven: ~2 in-game weeks before breeding again. Vanilla is 5 min (6000t);
+		# at 30 min/in-game-day, 14 days = 420 min, so 5/420 = 0.0119.
+		default_multiplier = 0.0119
 		#Per-entity overrides, e.g. "minecraft:chicken=0.5".
 		overrides = []
 
