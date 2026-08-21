@@ -40,6 +40,10 @@ log "compose: $NH_COMPOSE_FILE  container: $NH_CONTAINER"
 log "NOTE: this script assumes backup-prod.sh already succeeded and jars are rsynced"
 
 # 1. Flush + freeze + warn players (prod is whitelisted; warn+save+proceed is fine).
+#    Prod always tells players to relaunch their launcher on the kick: packwiz just
+#    no-ops if the client pack is unchanged, so it's always safe and keeps client +
+#    server in lockstep after a deploy. 60s countdown via the lib default.
+export NH_CLIENT_UPDATE="${NH_CLIENT_UPDATE:-1}"
 nh_pre_stop_save
 
 # 2. Graceful stop (never SIGKILL — a mid-write kill corrupts the live world).

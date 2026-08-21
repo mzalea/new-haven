@@ -60,23 +60,56 @@ nh_is_running() {
   [ "$(docker inspect -f '{{.State.Running}}' "$NH_CONTAINER" 2>/dev/null || echo false)" = "true" ]
 }
 
-# Flush + freeze saves and warn players before we take the server down.
+# Warn players, THEN flush + freeze saves, THEN kick everyone off cleanly, right
+# before the caller takes the server down. Order matters: the countdown runs
+# while the world is still live and writable, and the save-all happens after it,
+# so nothing a player does during the countdown is lost. The kick reason tells
+# them whether they need to update their client.
+#
+# Caller-set knobs:
+#   NH_CLIENT_UPDATE  "1" if a new client pack was pushed (players must restart
+#                     their launcher to re-sync); anything else = server-only, so
+#                     they just reconnect. Default "0".
+#   NH_COUNTDOWN      space-separated countdown seconds. Default "10 5 3 2 1".
 nh_pre_stop_save() {
   if ! nh_is_running; then
     log "container $NH_CONTAINER not running; skipping pre-stop save"
     return 0
   fi
+
+  # 1. Simple heads-up + countdown FIRST — world still live, players can wrap up.
+  #    Announces at each mark and sleeps the real gap between them, so the total
+  #    lead time is the first number (e.g. a true 60s warning), not one tick each.
+  local counts="${NH_COUNTDOWN:-60 30 10 5 3 2 1}"
+  local lead="${counts%% *}"
+  log "announcing update to players (${lead}s countdown)"
+  local prev=""
+  for n in $counts; do
+    [ -n "$prev" ] && sleep $(( prev - n ))
+    if [ -z "$prev" ]; then
+      nh_console "say New Haven restarts for an update in ${n}s. Wrap up and find safe ground." || true
+    else
+      nh_console "say Restart in ${n}s." || true
+    fi
+    prev="$n"
+  done
+  sleep "$prev" # ride out the final mark (e.g. 1s after "Restart in 1s")
+
+  # 2. Save AFTER the countdown, then freeze writes.
   log "save-all flush"
   nh_console "save-all flush" || die "save-all flush failed — refusing to stop"
   log "save-off (freeze writes)"
   nh_console "save-off" || die "save-off failed — refusing to stop"
-  log "announcing deploy to players"
-  nh_console "say Server updating — restarting in 10s. Hold tight." || true
-  # Short countdown; harmless if no players are on.
-  for n in 10 5 3 2 1; do
-    nh_console "say Restart in ${n}s" || true
-    sleep 1
-  done
+
+  # 3. Kick everyone with a clear reason — client-update-aware.
+  local kick_msg
+  if [ "${NH_CLIENT_UPDATE:-0}" = "1" ]; then
+    kick_msg="New Haven updated. Restart your launcher to get the new client, then rejoin."
+  else
+    kick_msg="New Haven is restarting. Rejoin in a moment."
+  fi
+  log "kicking players: ${kick_msg}"
+  nh_console "kick @a ${kick_msg}" || true
 }
 
 # Graceful stop. Respects stop_grace_period via -t; mc-server-runner catches
