@@ -51,7 +51,7 @@ jobs:
       - name: Build mod jars
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo; do
+          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack; do
             echo "== building $mod =="
             (cd "mods/$mod" && ./gradlew --no-daemon build)
           done
@@ -113,7 +113,7 @@ jobs:
       - name: Rsync built jars into the prod bind-mount paths
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo; do
+          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack; do
             rsync -az --mkpath \
               -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
               "mods/$mod/build/libs/" \
