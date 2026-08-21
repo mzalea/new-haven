@@ -57,18 +57,6 @@ public final class PackRoster {
                 owner.setData(ModAttachments.DOG_ROSTER, roster.withSlot(slot.cameHome(newEntity))));
     }
 
-    /** Move an owned dog's home to where it is now. */
-    public static void setHome(ServerPlayer owner, Wolf dog) {
-        Optional<UUID> dogId = dog.getData(ModAttachments.DOG_ID);
-        if (dogId.isEmpty()) {
-            return;
-        }
-        DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
-        roster.byId(dogId.get()).ifPresent(slot ->
-                owner.setData(ModAttachments.DOG_ROSTER,
-                        roster.withSlot(slot.withHome(Optional.of(homeAt(dog))))));
-    }
-
     /** Dismiss a dog back to the wild: free its slot and untame the wolf. */
     public static void dismissToWild(ServerPlayer owner, Wolf dog) {
         dog.getData(ModAttachments.DOG_ID).ifPresent(id ->

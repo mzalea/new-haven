@@ -50,10 +50,6 @@ public record DogSlot(UUID dogId, String name, Optional<GlobalPos> home,
         return new DogSlot(dogId, name, home, DogStatus.HOME, Optional.of(newEntity), -1L);
     }
 
-    public DogSlot withHome(Optional<GlobalPos> value) {
-        return new DogSlot(dogId, name, value, status, lastEntityUuid, returnDay);
-    }
-
     public DogSlot withName(String value) {
         return new DogSlot(dogId, value, home, status, lastEntityUuid, returnDay);
     }

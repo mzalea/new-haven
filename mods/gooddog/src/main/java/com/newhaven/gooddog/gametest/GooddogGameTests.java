@@ -72,7 +72,9 @@ public class GooddogGameTests {
         Wolf dog = tamed(helper, owner, 4, 4);
         PackRoster.registerOnTame(owner, dog);
         UUID dogId = dog.getData(ModAttachments.DOG_ID).orElseThrow();
-        PackRoster.setHome(owner, dog);      // home = here (inside the arena)
+        // Home is the owner's bed: give the mock owner a respawn point in the arena.
+        owner.setRespawnPosition(helper.getLevel().dimension(),
+                helper.absolutePos(new BlockPos(4, 1, 4)), 0.0F, true, false);
         PackRoster.markAway(owner, dog, 0L); // due immediately
         dog.discard();                        // the original entity is gone
 

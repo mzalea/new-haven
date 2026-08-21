@@ -2,6 +2,7 @@ package com.newhaven.gooddog;
 
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -36,10 +37,14 @@ public final class RunawayEvents {
         // It's a Good Dog: it runs off, it doesn't die.
         event.setCanceled(true);
         long returnDay = PackRules.returnDayFor(level.getDayTime());
-        Component name = dog.getName();
+        Component name = DogNames.of(dog);
         if (dog.getOwner() instanceof ServerPlayer owner) {
             PackRoster.markAway(owner, dog, returnDay);
-            owner.displayClientMessage(Component.translatable("gooddog.ran_away", name), true);
+            // Name the bed rule once, here — and nudge them to make one if they have none.
+            String key = owner.getRespawnPosition() != null
+                    ? "gooddog.ran_away" : "gooddog.ran_away_no_bed";
+            owner.displayClientMessage(Component.translatable(key, name)
+                    .withStyle(ChatFormatting.GOLD), false);
         } else {
             PackPending.get(level.getServer()).enqueue(dog.getOwnerUUID(), dogId.get(), returnDay);
         }

@@ -1,9 +1,14 @@
 {
-  "gooddog.joined": "%s joined your pack (%s/%s).",
-  "gooddog.pack_full": "Your pack is full (%s) — dismiss a dog with shears to make room.",
-  "gooddog.ran_away": "%s ran off — they'll find their way home by morning.",
-  "gooddog.came_home": "%s found their way home — hungry. Feed them up.",
-  "gooddog.home_set": "%s's home is here now.",
-  "gooddog.dismiss_confirm": "Shear %s again to send them back to the wild.",
-  "gooddog.dismissed": "%s returns to the wild."
+  "gooddog.your_dog": "your dog",
+  "gooddog.joined": "You've welcomed %s into the pack (%s/%s).",
+  "gooddog.pack_full": "Your pack is full (%s). Shear a dog to make room.",
+  "gooddog.ran_away": "Badly hurt, %s ran home. They'll be by your bed come morning.",
+  "gooddog.ran_away_no_bed": "Badly hurt, %s ran off. Sleep in a bed and they'll come home the next morning.",
+  "gooddog.came_home": "At first light, %s crept home weak and hungry. Feed them up.",
+  "gooddog.dismiss_prompt": "Set %s free to be wild?",
+  "gooddog.dismiss_yes": "[ Set free ]",
+  "gooddog.dismiss_keep": "[ Keep ]",
+  "gooddog.dismissed": "You set %s free to be wild.",
+  "gooddog.kept": "You keep %s by your side.",
+  "gooddog.dismiss_expired": "The moment passed. Shear %s again to ask."
 }

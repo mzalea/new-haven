@@ -19,7 +19,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * Op-only admin/debug commands that drive the same {@link PackRoster}/{@link
  * Homecoming} paths players hit through taming and interaction — for admins and
  * headless/RCON testing. {@code list} reads the roster directly (no entity
- * scan), which is the correctness proof for the cap.
+ * scan), which is the correctness proof for the cap. The one exception is
+ * {@code /gooddog dismiss confirm|keep}: unrestricted, because the shear-dismiss
+ * confirm buttons run them as the clicking player (each resolves only that
+ * player's own armed prompt).
  */
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class GoodDogCommands {
@@ -32,31 +35,40 @@ public final class GoodDogCommands {
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("gooddog")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.literal("register")
+                .then(Commands.literal("register").requires(source -> source.hasPermission(2))
                         .then(Commands.argument("dog", EntityArgument.entity())
                                 .executes(GoodDogCommands::register)))
-                .then(Commands.literal("release")
+                .then(Commands.literal("release").requires(source -> source.hasPermission(2))
                         .then(Commands.argument("dog", EntityArgument.entity())
                                 .executes(GoodDogCommands::release)))
-                .then(Commands.literal("home")
-                        .then(Commands.argument("dog", EntityArgument.entity())
-                                .executes(GoodDogCommands::home)))
-                .then(Commands.literal("info")
+                .then(Commands.literal("info").requires(source -> source.hasPermission(2))
                         .then(Commands.argument("dog", EntityArgument.entity())
                                 .executes(GoodDogCommands::info)))
-                .then(Commands.literal("list")
+                .then(Commands.literal("list").requires(source -> source.hasPermission(2))
                         .executes(ctx -> list(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> list(ctx, EntityArgument.getPlayer(ctx, "player")))))
-                .then(Commands.literal("bringhome")
+                .then(Commands.literal("bringhome").requires(source -> source.hasPermission(2))
                         .executes(ctx -> bringHome(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> bringHome(ctx, EntityArgument.getPlayer(ctx, "player")))))
-                .then(Commands.literal("reconcile")
+                .then(Commands.literal("reconcile").requires(source -> source.hasPermission(2))
                         .executes(ctx -> reconcile(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())
-                                .executes(ctx -> reconcile(ctx, EntityArgument.getPlayer(ctx, "player"))))));
+                                .executes(ctx -> reconcile(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                // Player-facing: the shear-dismiss [Release]/[Keep] buttons run these (no op needed).
+                .then(Commands.literal("dismiss")
+                        .then(Commands.literal("confirm").executes(GoodDogCommands::dismissConfirm))
+                        .then(Commands.literal("keep").executes(GoodDogCommands::dismissKeep))));
+    }
+
+    private static int dismissConfirm(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        return GoodDogInteractions.confirmDismiss(ctx.getSource().getPlayerOrException()) ? 1 : 0;
+    }
+
+    private static int dismissKeep(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        GoodDogInteractions.keepDog(ctx.getSource().getPlayerOrException());
+        return 1;
     }
 
     private static Wolf getDog(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -103,15 +115,6 @@ public final class GoodDogCommands {
         PackRoster.dismissToWild(owner, dog);
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "Released " + dog.getName().getString() + " to the wild"), true);
-        return 1;
-    }
-
-    private static int home(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        Wolf dog = getDog(ctx);
-        ServerPlayer owner = ownerOf(dog);
-        PackRoster.setHome(owner, dog);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                dog.getName().getString() + "'s home set here"), true);
         return 1;
     }
 
