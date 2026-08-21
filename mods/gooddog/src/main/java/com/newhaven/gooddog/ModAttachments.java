@@ -1,8 +1,10 @@
 package com.newhaven.gooddog;
 
-import com.newhaven.gooddog.trail.CourierState;
+import com.mojang.serialization.Codec;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Supplier;
-import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.core.UUIDUtil;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -11,24 +13,31 @@ public final class ModAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, GoodDogMod.MOD_ID);
 
-    public static final Supplier<AttachmentType<DogTraining>> DOG_TRAINING =
-            ATTACHMENTS.register("training", () -> AttachmentType
-                    .builder(() -> DogTraining.DEFAULT)
-                    .serialize(DogTraining.CODEC)
+    /** Serializes an {@code Optional<UUID>} for the wolf's back-pointer. */
+    private static final Codec<Optional<UUID>> OPTIONAL_UUID =
+            UUIDUtil.CODEC.optionalFieldOf("id").codec();
+
+    /**
+     * The owner's authoritative pack roster, on the {@code Player}. {@code
+     * copyOnDeath} carries it through respawn; serialization carries it through
+     * logout and restart (newhaven-core {@code PLAYER_LAST_RESTED} idiom).
+     */
+    public static final Supplier<AttachmentType<DogRoster>> DOG_ROSTER =
+            ATTACHMENTS.register("roster", () -> AttachmentType
+                    .builder(() -> DogRoster.EMPTY)
+                    .serialize(DogRoster.CODEC)
+                    .copyOnDeath()
                     .build());
 
-    /** Courier binding + in-flight travel (§5 C2); survives restart mid-run. */
-    public static final Supplier<AttachmentType<CourierState>> COURIER =
-            ATTACHMENTS.register("courier", () -> AttachmentType
-                    .builder(() -> CourierState.DEFAULT)
-                    .serialize(CourierState.CODEC)
-                    .build());
-
-    /** The 5-slot courier saddlebag (§5 C2); spills on death via KeepsakeEvents. */
-    public static final Supplier<AttachmentType<ItemContainerContents>> SADDLEBAG =
-            ATTACHMENTS.register("saddlebag", () -> AttachmentType
-                    .builder(() -> ItemContainerContents.EMPTY)
-                    .serialize(ItemContainerContents.CODEC)
+    /**
+     * A live Good Dog's stable {@code dogId}, on the Wolf — the entity → slot
+     * back-pointer (hearthfolk's residentId-on-the-villager). Empty = a plain
+     * wolf. Serialized so it survives save/load; not copied (wolves don't respawn).
+     */
+    public static final Supplier<AttachmentType<Optional<UUID>>> DOG_ID =
+            ATTACHMENTS.register("dog_id", () -> AttachmentType
+                    .<Optional<UUID>>builder(Optional::empty)
+                    .serialize(OPTIONAL_UUID)
                     .build());
 
     private ModAttachments() {}

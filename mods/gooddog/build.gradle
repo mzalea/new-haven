@@ -35,6 +35,12 @@ neoForge {
             server()
             programArgument '--nogui'
         }
+        // Headless GameTest server — loads the mod, runs every @GameTest in the
+        // gooddog namespace, exits non-zero on any failure. `./gradlew runGameTestServer`.
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'gooddog'
+        }
     }
 
     mods {
