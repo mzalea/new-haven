@@ -14,7 +14,7 @@ Minecraft 1.21.1 · NeoForge · Java 21 · mod id `hearthfolk` · version 0.1.0 
   trees, brew, forge, sell sea charts).
 - **Conserved emerald economy** — each village keeps a per-item stock ledger.
   Offers rebuild from live stock (items sell out and restock), a daily-capped buy
-  faucet lets players sell crops/goods back, and item/emerald totals are conserved
+  faucet lets players sell crsource notes back, and item/emerald totals are conserved
   by construction.
 - **Seasonal day-clock** — a day-band schedule (via Serene Seasons when present)
   drives work bands and seasonal production multipliers; both are data-driven
