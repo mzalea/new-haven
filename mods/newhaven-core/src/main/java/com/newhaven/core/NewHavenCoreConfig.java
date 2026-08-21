@@ -219,7 +219,9 @@ public final class NewHavenCoreConfig {
                 "thrashers spawn around the clock — turn the chance back to 0.0 if you disable the gate.");
         b.push("thrasher_spawn");
         THRASHER_WEATHER_GATE_ENABLED = b
-                .comment("When true, wild thrashers only spawn at night or during a thunderstorm.")
+                .comment("When true, wild thrashers only spawn at night or during a thunderstorm, and any",
+                        "that linger into clear daytime (idle, not hunting a player) clear out of the water,",
+                        "so open water genuinely calms down by day instead of staying full of last night's spawns.")
                 .define("weather_gate", true);
         b.pop();
 

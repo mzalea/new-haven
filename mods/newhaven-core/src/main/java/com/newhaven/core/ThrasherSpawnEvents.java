@@ -2,11 +2,14 @@ package com.newhaven.core;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Restricts natural thrasher spawns (Upgrade Aquatic thrasher + great_thrasher) to night OR an active
@@ -29,7 +32,44 @@ public final class ThrasherSpawnEvents {
     private static final ResourceLocation GREAT_THRASHER =
             ResourceLocation.fromNamespaceAndPath("upgrade_aquatic", "great_thrasher");
 
+    /** ~10 s between daytime-cull sweeps — cheap, and thrashers only linger a few seconds past dawn. */
+    private static final int CULL_INTERVAL = 200;
+
     private ThrasherSpawnEvents() {}
+
+    /**
+     * Daytime cull — the complement of the spawn gate. The gate stops <em>new</em> daytime thrashers,
+     * but ones spawned overnight just keep swimming into the morning; without this, "no daytime thrashers"
+     * only holds for freshly generated water. Every {@link #CULL_INTERVAL} ticks, in any level that is in
+     * clear daytime, wild thrashers that aren't actively hunting a player are removed (they've moved off to
+     * deeper water), so open water actually calms down by day. A thrasher mid-attack keeps its quarry until
+     * it loses the target, then clears on a later sweep. Gated on the same {@code weather_gate} switch.
+     */
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (!NewHavenCoreConfig.THRASHER_WEATHER_GATE_ENABLED.get()) {
+            return;
+        }
+        MinecraftServer server = event.getServer();
+        if (server.getTickCount() % CULL_INTERVAL != 0) {
+            return;
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.isNight() || level.isThundering()) {
+                continue; // only clear daytime water is meant to be calm
+            }
+            for (Entity entity : level.getAllEntities()) {
+                if (entity instanceof Mob mob && mob.getTarget() == null && isThrasher(mob)) {
+                    mob.discard();
+                }
+            }
+        }
+    }
+
+    private static boolean isThrasher(Mob mob) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        return THRASHER.equals(id) || GREAT_THRASHER.equals(id);
+    }
 
     @SubscribeEvent
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
