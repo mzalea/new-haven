@@ -96,12 +96,13 @@ jobs:
       - name: Build custom mod jars
         run: |
           set -euo pipefail
-          # beta: newhaven-core + tempo + hearthfolk  (mirrors deploy-beta.yml)
-          # prod: newhaven-core + tempo               (mirrors deploy-prod.yml)
+          # Build the client-hosted custom jars (gooddog is server-only, so it is
+          # NOT built/hosted here even though the server runs it).
+          # beta: + hearthfolk (parked showcase); prod: villagers + backpack.
           if [[ "$CHANNEL" == "beta" ]]; then
-            MODS=(newhaven-core tempo hearthfolk)
+            MODS=(newhaven-core tempo newhaven-villagers newhaven-backpack hearthfolk)
           else
-            MODS=(newhaven-core tempo)
+            MODS=(newhaven-core tempo newhaven-villagers newhaven-backpack)
           fi
           for mod in "${MODS[@]}"; do
             echo "== building $mod =="

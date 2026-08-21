@@ -58,13 +58,16 @@ cd "$PACK"
 EXCLUDE_SERVER_ONLY="bluemap chunky servercore spark"
 
 # --- custom jars that are ACTIVE both-sided on the server (host as raw files) ---
-#     Parked mods (gooddog, hearthfolk) and removed mods (sleepatdusk) stay OUT
-#     for client/server parity. Un-park by adding the jar path here once the
-#     server enables them in compose.yml.
+#     Only mods the CLIENT actually needs go here. gooddog is active on the server
+#     but SERVER-ONLY (no client render), so it stays out. hearthfolk (parked) and
+#     removed mods (sleepatdusk) stay out too. villagers + backpack render client-
+#     side, so they're hosted here. Add the jar path when a mod goes both-sided.
 CUSTOM_JARS=(
   "$REPO/mods/tempo/build/libs/tempo-0.1.0.jar"
   "$REPO/mods/newhaven-core/build/libs/newhaven-core-0.1.0.jar"
   "$REPO/mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
+  "$REPO/mods/newhaven-villagers/build/libs/newhaven-villagers-0.1.0.jar"
+  "$REPO/mods/newhaven-backpack/build/libs/newhaven-backpack-0.1.0.jar"
 )
 
 # --- vendored CurseForge jars that are both-sided (host as raw files) ---
