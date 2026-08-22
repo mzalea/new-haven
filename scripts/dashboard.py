@@ -75,6 +75,7 @@ HTML = """<!doctype html>
     .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
     .badge { display: inline-flex; flex: none; align-items: center; min-height: 24px; padding: 3px 9px; border: 1px solid currentColor; border-radius: 999px; font: 700 10px/1 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
     .status-OK { background: rgba(85,212,155,.11); color: var(--ok); }
+    .status-WAITING { background: rgba(120,199,255,.09); color: var(--live); }
     .status-WARN { background: rgba(241,188,99,.12); color: var(--warn); }
     .status-BLOCKED { background: rgba(255,116,116,.12); color: #ff9c72; }
     .status-FAIL { background: rgba(255,116,116,.12); color: var(--fail); }
@@ -188,10 +189,11 @@ HTML = """<!doctype html>
   <script>
     const fmt = (value) => value ?? "-";
     const shortSha = (value) => value ? value.slice(0, 7) : "-";
-    const labels = { OK: 'On target', WARN: 'Attention', BLOCKED: 'Blocked', FAIL: 'Failed', UNKNOWN: 'Not verified', LIVE: 'Running' };
+    const labels = { OK: 'On target', WAITING: 'Waiting', WARN: 'Attention', BLOCKED: 'Blocked', FAIL: 'Failed', UNKNOWN: 'Not verified', LIVE: 'Running' };
     const badge = (status) => `<span class="badge status-${status}">${labels[status] || status}</span>`;
     const stageByName = (data, name) => data.pipeline.stages.find((stage) => stage.name === name) || { name, status: 'UNKNOWN', reason: 'stage unavailable', head_sha: null, url: null };
     function displayStatus(entity) {
+      if (entity.status === 'BLOCKED') return 'BLOCKED';
       return entity.active ? 'LIVE' : entity.status;
     }
     function step(number, title, entity, primary, secondary, href = null, controlId = null) {
@@ -219,12 +221,15 @@ HTML = """<!doctype html>
       const block = (data.controls.blocks || {})[controlId];
       const runners = (data.runners.stages || {})[controlId];
       if (block && block.blocked) {
-        return { ...stage, status: 'BLOCKED', reason: block.reason || 'manually blocked', active: false, blocked: true };
+        return { ...stage, status: 'BLOCKED', reason: block.reason || 'manually blocked', runner_reason: runners ? runners.reason : 'runner state unavailable', active: false, blocked: true };
       }
-      if (!stage.active && runners && runners.status !== 'OK') {
+      if (!stage.active && runners && runners.status === 'FAIL' && !['OK', 'FAIL'].includes(stage.status)) {
         return { ...stage, status: runners.status, reason: runners.reason, runner_reason: runners.reason, blocked: false };
       }
       return { ...stage, runner_reason: runners ? runners.reason : 'runner state unavailable', blocked: false };
+    }
+    function effectiveClient(client, publishStage) {
+      return ['BLOCKED', 'WAITING'].includes(publishStage.status) || publishStage.active ? publishStage : client;
     }
     function renderLane(name, refName, ref, steps) {
       return `
@@ -238,19 +243,24 @@ HTML = """<!doctype html>
         <div class="lane-scroll"><div class="steps">${steps.join('')}</div></div>
       `;
     }
-    function renderAttention(data, controlledStages) {
-      const signals = [
-        ['Beta server', data.servers.beta], ['Beta client', data.clients.beta],
-        ['Prod server', data.servers.prod], ['Prod client', data.clients.prod],
+    function attentionSignals(data, controlledStages, betaClient, prodClient) {
+      return [
+        ['Beta server', data.servers.beta], ['Beta client', betaClient],
+        ['Prod server', data.servers.prod], ['Prod client', prodClient],
         ...controlledStages.map((stage) => [stage.name, stage]),
-      ].filter(([, entity]) => displayStatus(entity) !== 'OK');
+      ].filter(([, entity]) => ['WARN', 'UNKNOWN', 'FAIL'].includes(displayStatus(entity)));
+    }
+    function renderAttention(data, controlledStages, betaClient, prodClient) {
+      const signals = attentionSignals(data, controlledStages, betaClient, prodClient);
       if (!signals.length) {
-        return `<div class="attention-head"><h2 class="attention-title">Everything is aligned</h2>${badge('OK')}</div>`;
+        return `<div class="attention-head"><h2 class="attention-title">No issues detected</h2>${badge('OK')}</div>`;
       }
+      const hasIssue = signals.some(([, entity]) => ['WARN', 'FAIL'].includes(displayStatus(entity)));
+      const heading = hasIssue ? `${signals.length} issue${signals.length === 1 ? '' : 's'} need attention` : `${signals.length} signal${signals.length === 1 ? '' : 's'} not verified`;
       return `
         <div class="attention-head">
-          <h2 class="attention-title">${signals.length} signal${signals.length === 1 ? '' : 's'} need attention</h2>
-          ${badge(data.overall.status)}
+          <h2 class="attention-title">${heading}</h2>
+          ${badge(hasIssue ? 'WARN' : 'UNKNOWN')}
         </div>
         <ul class="attention-list">${signals.map(([name, entity]) => `
           <li class="attention-item">${badge(displayStatus(entity))}<strong>${name}</strong><span>${fmt(entity.reason)}</span></li>
@@ -339,24 +349,26 @@ HTML = """<!doctype html>
       const deployProd = controlledStage(data, 'Deploy Prod', 'deploy-prod');
       const publishProd = controlledStage(data, 'Publish Prod Client', 'publish-prod-client');
       const controlledStages = [ci, deployBeta, publishBeta, deployProd, publishProd];
+      const betaClient = effectiveClient(data.clients.beta, publishBeta);
+      const prodClient = effectiveClient(data.clients.prod, publishProd);
       document.getElementById('summary').innerHTML = `${badge(displayStatus(data.overall))}<span>${data.overall.reason}</span>`;
       document.getElementById('updated').innerHTML = `Live refresh every 3s<br>${fmt(data.generated_at)}`;
       const attention = document.getElementById('attention');
-      attention.innerHTML = renderAttention(data, controlledStages);
-      attention.classList.toggle('all-clear', data.overall.status === 'OK');
+      attention.innerHTML = renderAttention(data, controlledStages, betaClient, prodClient);
+      attention.classList.toggle('all-clear', attentionSignals(data, controlledStages, betaClient, prodClient).length === 0);
       document.getElementById('runners').innerHTML = renderRunners(data);
       document.getElementById('beta-lane').innerHTML = renderLane('Beta', 'automatic from main', data.desired.main, [
         step(1, 'Source', sourceEntity(data.desired.main), `<span class="mono">main · ${shortSha(data.desired.main.sha)}</span>`, fmt(data.desired.main.version)),
         step(2, 'Checks', ci, ci.reason, ci.runner_reason, ci.url, 'ci'),
         step(3, 'Deploy', deployBeta, deployBeta.reason, deployBeta.runner_reason, deployBeta.url, 'deploy-beta'),
         step(4, 'Server', data.servers.beta, fmt(data.servers.beta.runtime.summary), data.servers.beta.reason),
-        step(5, 'Client pack', publishBeta.blocked ? publishBeta : data.clients.beta, publishBeta.blocked ? publishBeta.reason : data.clients.beta.reason, publishBeta.runner_reason, publishBeta.url, 'publish-beta-client'),
+        step(5, 'Client pack', betaClient, betaClient.reason, publishBeta.runner_reason, publishBeta.url, 'publish-beta-client'),
       ]);
       document.getElementById('prod-lane').innerHTML = renderLane('Production', 'promoted to release/prod', data.desired.prod, [
         step(1, 'Source', sourceEntity(data.desired.prod), `<span class="mono">release/prod · ${shortSha(data.desired.prod.sha)}</span>`, fmt(data.desired.prod.version)),
         step(2, 'Deploy', deployProd, deployProd.reason, deployProd.runner_reason, deployProd.url, 'deploy-prod'),
         step(3, 'Server', data.servers.prod, fmt(data.servers.prod.runtime.summary), data.servers.prod.reason),
-        step(4, 'Client pack', publishProd.blocked ? publishProd : data.clients.prod, publishProd.blocked ? publishProd.reason : data.clients.prod.reason, publishProd.runner_reason, publishProd.url, 'publish-prod-client'),
+        step(4, 'Client pack', prodClient, prodClient.reason, publishProd.runner_reason, publishProd.url, 'publish-prod-client'),
         step(5, 'Players', packEntity(data.clients.prod), data.clients.prod.pack_url.ok ? 'Pack host is reachable' : 'Pack host is unreachable', 'pack.mzalea.com', data.clients.prod.pack_url.url),
       ]);
       document.getElementById('diagnostics').innerHTML = renderDiagnostics(data, controlledStages);
@@ -431,7 +443,7 @@ def fetch_url(url: str, timeout: int = HTTP_TIMEOUT) -> tuple[bool, str | None, 
 
 
 def severity_rank(status: str) -> int:
-    return {"OK": 0, "WARN": 1, "UNKNOWN": 2, "BLOCKED": 3, "FAIL": 4}.get(status, 2)
+    return {"OK": 0, "WAITING": 0, "WARN": 1, "UNKNOWN": 2, "BLOCKED": 3, "FAIL": 4}.get(status, 2)
 
 
 def load_pipeline_blocks(path: Path = BLOCKS_PATH) -> dict[str, dict[str, Any]]:
@@ -476,7 +488,7 @@ def evaluate_runner_health(runners: list[dict[str, Any]], required_labels: list[
     elif not online:
         status, reason = "FAIL", "all eligible runners are offline"
     elif not available:
-        status, reason = "WARN", "all eligible runners are busy"
+        status, reason = "WAITING", "all eligible runners are busy"
     else:
         status, reason = "OK", f"{len(available)} of {len(eligible)} eligible runners available"
     return {
@@ -491,7 +503,7 @@ def evaluate_runner_health(runners: list[dict[str, Any]], required_labels: list[
 
 
 def stage_active(run_status: str | None, conclusion: str | None) -> bool:
-    return bool(run_status and run_status != "completed" and conclusion != "success")
+    return run_status == "in_progress" and conclusion != "success"
 
 
 def summarize_runtime(name: str, state: dict[str, Any] | None, error: str | None) -> dict[str, Any]:
@@ -594,6 +606,8 @@ def evaluate_pipeline_stage(
             if conclusion == "success":
                 reason = "latest manual channel run succeeded" if manual_channel_run else "latest desired SHA succeeded"
                 stage.update(status="OK", reason=reason)
+            elif status in {"queued", "waiting", "pending", "requested"}:
+                stage.update(status="WAITING", reason="waiting for eligible runner")
             elif status != "completed":
                 stage.update(status="WARN", reason=f"run is {status}")
             else:
