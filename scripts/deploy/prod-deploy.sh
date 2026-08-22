@@ -33,6 +33,38 @@ export NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
 # shellcheck source=lib-safe-restart.sh
 source "$SCRIPT_DIR/lib-safe-restart.sh"
 
+write_prod_marker() {
+  local marker="$NH_PROD_ROOT/server/data/.newhaven-deploy.json"
+  local workflow_url=""
+  local cmd=(
+    python3 "$SCRIPT_DIR/write-status-marker.py"
+    --kind server_deploy
+    --channel prod
+    --output "$marker"
+    --repo "$NH_PROD_ROOT"
+    --version "${NH_VERSION:-}"
+    --source-sha "${NH_SOURCE_SHA:-}"
+    --source-kind "${NH_SOURCE_KIND:-local}"
+  )
+  if [ -n "${NH_WORKFLOW_RUN_ID:-}" ] && [ -n "${GITHUB_SERVER_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
+    workflow_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${NH_WORKFLOW_RUN_ID}"
+  elif [ -n "${NH_WORKFLOW_URL:-}" ]; then
+    workflow_url="$NH_WORKFLOW_URL"
+  fi
+
+  if [ -n "${NH_SOURCE_DIRTY:-}" ]; then
+    cmd+=(--source-dirty "$NH_SOURCE_DIRTY")
+  fi
+  if [ -n "${NH_WORKFLOW_RUN_ID:-}" ]; then
+    cmd+=(--workflow-run-id "$NH_WORKFLOW_RUN_ID")
+  fi
+  if [ -n "$workflow_url" ]; then
+    cmd+=(--workflow-url "$workflow_url")
+  fi
+
+  "${cmd[@]}"
+}
+
 [ -f "$NH_COMPOSE_FILE" ] || die "prod compose not found under $NH_PROD_ROOT (set NH_PROD_ROOT)"
 
 log "=== New Haven PROD deploy (live world) ==="
@@ -61,5 +93,11 @@ nh_wait_healthy
 
 # 6. Re-enable autosave.
 nh_post_start_save_on
+
+# 7. Record the exact runtime we just verified as healthy. Marker evidence is
+# observability-only: never strand clients behind a healthy server if it fails.
+if ! write_prod_marker; then
+  log "WARNING: prod is healthy, but its deployment marker could not be written"
+fi
 
 log "=== PROD deploy complete ==="

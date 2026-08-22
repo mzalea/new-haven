@@ -26,9 +26,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pipeline-block:
+    name: pipeline block check
+    runs-on: [self-hosted, build]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse manually blocked CI
+        run: python3 scripts/check-pipeline-block.py ci
+
   # --- Detect what changed so we only run the relevant jobs -------------------
   changes:
     name: detect changes
+    needs: pipeline-block
     runs-on: [self-hosted, build]
     outputs:
       mods: ${{ steps.set.outputs.mods }}
@@ -149,11 +159,22 @@ jobs:
       - name: Validate datapack JSON + pack.mcmeta
         run: python3 scripts/ci/validate-datapacks.py
 
+  # --- Dashboard + marker unit tests -----------------------------------------
+  dashboard-tests:
+    name: dashboard tests
+    needs: pipeline-block
+    runs-on: [self-hosted, build]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run dashboard unit tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
   # --- Single success gate (stable required-check target) ---------------------
   # Green when every job that actually ran passed (skipped jobs don't fail it).
   ci-complete:
     name: ci complete
-    needs: [changes, check-mods, datapack-verify]
+    needs: [pipeline-block, changes, check-mods, datapack-verify, dashboard-tests]
     if: always()
     runs-on: [self-hosted, build]
     steps:

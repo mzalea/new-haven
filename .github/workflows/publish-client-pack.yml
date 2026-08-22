@@ -35,10 +35,10 @@
 # Run `gh auth status` on the runner host to verify.  If the token ever expires,
 # re-auth with `gh auth login` on Arcturus — no secrets to rotate in GitHub.
 #
-# GATED BY DESIGN: dormant until the Arcturus runner is registered with the
-# `beta` label. No-op until then.
+# Both channels run on the registered Arcturus runner carrying the `beta` label.
 
 name: Publish Client Pack
+run-name: Publish ${{ inputs.channel == 'beta' && 'Beta' || inputs.channel == 'prod' && 'Prod' || (github.event.workflow_run.name == 'Deploy Beta' && 'Beta' || 'Prod') }} Client Pack
 
 on:
   workflow_run:
@@ -79,6 +79,15 @@ jobs:
       PACK_REPO: ${{ vars.PACK_REPO }}
 
     steps:
+      - uses: actions/checkout@v4
+        with:
+          # Automatic runs publish the exact deployed revision. Manual retries
+          # resolve the selected channel's deployment branch.
+          ref: ${{ github.event.workflow_run.head_sha || (inputs.channel == 'prod' && 'release/prod' || 'main') }}
+
+      - name: Refuse manually blocked client publish
+        run: python3 scripts/check-pipeline-block.py "publish-${CHANNEL}-client"
+
       - name: Validate PACK_REPO variable
         run: |
           set -euo pipefail
@@ -91,12 +100,6 @@ jobs:
             echo "  git clone https://github.com/mzalea/new-haven-pack.git \"${PACK_REPO}\""
             exit 1
           fi
-
-      - uses: actions/checkout@v4
-        with:
-          # Automatic runs publish the exact deployed revision. Manual retries
-          # resolve the selected channel's deployment branch.
-          ref: ${{ github.event.workflow_run.head_sha || (inputs.channel == 'prod' && 'release/prod' || github.sha) }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -140,12 +143,20 @@ jobs:
       - name: Pull latest new-haven-pack
         run: git -C "$PACK_REPO" pull --ff-only
 
+      - name: Recheck client publish block before publication
+        run: python3 scripts/check-pipeline-block.py "publish-${CHANNEL}-client"
+
       - name: Regenerate and publish ${{ env.CHANNEL }} client pack
         env:
           # PACKWIZ_BIN repo variable lets the runner override the binary path.
           # Falls back to ~/go/bin/packwiz (where gen-client-pack.sh also defaults).
           PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
           PACK_REPO: ${{ env.PACK_REPO }}
+          NH_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || '' }}
+          NH_SOURCE_KIND: github
+          NH_SOURCE_DIRTY: "false"
+          NH_WORKFLOW_RUN_ID: ${{ github.run_id }}
+          NH_WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           # Apply the PACKWIZ override if set; otherwise let gen-client-pack.sh
