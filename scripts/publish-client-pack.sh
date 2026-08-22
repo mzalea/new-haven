@@ -228,7 +228,7 @@ fi
 # publishing an already-built tree (--no-gen). gen-client-pack.sh requires the
 # output dir to pre-exist and updates the pack in place; on a fresh CI checkout the
 # gitignored client/modpack* dir is absent, so we recreate it from PACK_REPO here.
-# Mirror the rsync-back excludes so the prod seed never drags in beta/, .git/, CNAME.
+# Mirror the rsync-back excludes so destination-only files never enter packwiz's index.
 if [[ -z "$NO_GEN" ]]; then
   if [[ -d "$DEST" ]]; then
     echo "== seed $SRC from $DEST (authoritative pack) =="
@@ -239,6 +239,7 @@ if [[ -z "$NO_GEN" ]]; then
       --exclude='beta/' \
       --exclude='New-Haven.zip' \
       --exclude='migrate-map.*' \
+      --exclude='status.json' \
       "$DEST/" "$SRC/"
   else
     echo "== no existing pack at $DEST — first-ever $CHANNEL channel; starting empty =="
@@ -275,6 +276,7 @@ rsync -a --delete \
   --exclude='*.mrpack' \
   --exclude='New-Haven.zip' \
   --exclude='migrate-map.*' \
+  --exclude='status.json' \
   "$SRC/" "$DEST/"
 
 if [[ "$CHANNEL" == "prod" ]]; then

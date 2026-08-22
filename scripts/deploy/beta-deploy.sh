@@ -147,7 +147,8 @@ nh_wait_healthy
 # 6. Re-enable autosave.
 nh_post_start_save_on
 
-# 7. Record the exact runtime we just verified as healthy.
+# 7. Record the exact runtime we just verified as healthy. Marker evidence is
+# observability-only: never strand clients behind a healthy server if it fails.
 if ! write_beta_marker; then
   log "WARNING: beta is healthy, but its deployment marker could not be written"
 fi

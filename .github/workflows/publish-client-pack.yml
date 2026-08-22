@@ -35,11 +35,10 @@
 # Run `gh auth status` on the runner host to verify.  If the token ever expires,
 # re-auth with `gh auth login` on Arcturus — no secrets to rotate in GitHub.
 #
-# GATED BY DESIGN: dormant until the Arcturus runner is registered with the
-# `beta` label. No-op until then.
+# Both channels run on the registered Arcturus runner carrying the `beta` label.
 
 name: Publish Client Pack
-run-name: Publish ${{ inputs.channel || (github.event.workflow_run.name == 'Deploy Beta' && 'Beta' || 'Prod') }} Client Pack
+run-name: Publish ${{ inputs.channel == 'beta' && 'Beta' || inputs.channel == 'prod' && 'Prod' || (github.event.workflow_run.name == 'Deploy Beta' && 'Beta' || 'Prod') }} Client Pack
 
 on:
   workflow_run:

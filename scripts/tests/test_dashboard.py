@@ -36,6 +36,10 @@ class DashboardPageTests(unittest.TestCase):
         self.assertNotIn('id="desired"', dashboard.HTML)
         self.assertNotIn('id="pipeline"', dashboard.HTML)
 
+    def test_client_publish_keeps_marker_out_of_packwiz_index(self) -> None:
+        publish_script = (ROOT / "scripts" / "publish-client-pack.sh").read_text(encoding="utf-8")
+        self.assertEqual(publish_script.count("--exclude='status.json'"), 2)
+
 
 class DashboardStatusTests(unittest.TestCase):
     def test_runner_health_reports_available_matching_runners(self) -> None:
@@ -144,6 +148,18 @@ class DashboardStatusTests(unittest.TestCase):
         )
         self.assertEqual(stage["status"], "OK")
         self.assertEqual(stage["name"], "Publish Prod Client")
+
+    def test_pipeline_stage_accepts_manual_channel_run_with_dispatch_ref_sha(self) -> None:
+        stage = dashboard.evaluate_pipeline_stage(
+            "Publish Prod Client",
+            "Publish Client Pack",
+            [{"workflowName": "Publish Client Pack", "displayTitle": "Publish Prod Client Pack", "event": "workflow_dispatch", "headBranch": "main", "headSha": "main-sha", "url": "u", "status": "completed", "conclusion": "success"}],
+            "release/prod",
+            "prod-sha",
+            "Publish Prod Client Pack",
+        )
+        self.assertEqual(stage["status"], "OK")
+        self.assertEqual(stage["reason"], "latest manual channel run succeeded")
 
     def test_pipeline_stage_marks_in_progress_runs_active(self) -> None:
         stage = dashboard.evaluate_pipeline_stage(

@@ -1,13 +1,8 @@
 # Deploy PROD — Phase 2 of the CI/CD spike (§6, §4b data safety).
 #
-# GATED BY DESIGN, three ways, so it stays dormant until promotion is explicit:
-#   1. It triggers only on push to `release/prod`, a branch that does not yet
-#      exist and is reached only through a reviewed promote PR
-#      (main -> release/prod). That review is the prod approval.
-#   2. It targets `runs-on: [self-hosted, arcturus]` — no such runner exists
-#      until the Arcturus self-hosted runner is registered with that label.
-#   3. It references secrets (PROD_DEPLOY_SSH_KEY, PROD_HOST, ...) that do not
-#      exist until deployment credentials are configured.
+# GATED BY DESIGN: it triggers only when a reviewed promote PR advances
+# `release/prod`, and it runs on the registered self-hosted Arcturus runner.
+# The local dashboard block gate adds an independent operator stop.
 #
 # The VPS NEVER builds. Jars are built on the Arcturus runner and rsynced over
 # SSH (port 22, already open + fail2ban'd). The BACKUP GATE runs FIRST and the

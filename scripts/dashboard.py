@@ -580,7 +580,8 @@ def evaluate_pipeline_stage(
         stage["reason"] = "desired SHA unknown"
         return stage
     for run in relevant:
-        if run.get("headSha") == desired_sha:
+        manual_channel_run = bool(run_title and run.get("event") == "workflow_dispatch")
+        if run.get("headSha") == desired_sha or manual_channel_run:
             stage.update(
                 url=run.get("url"),
                 head_sha=run.get("headSha"),
@@ -591,7 +592,8 @@ def evaluate_pipeline_stage(
             status = run.get("status")
             stage["active"] = stage_active(status, conclusion)
             if conclusion == "success":
-                stage.update(status="OK", reason="latest desired SHA succeeded")
+                reason = "latest manual channel run succeeded" if manual_channel_run else "latest desired SHA succeeded"
+                stage.update(status="OK", reason=reason)
             elif status != "completed":
                 stage.update(status="WARN", reason=f"run is {status}")
             else:
@@ -711,7 +713,7 @@ def collect_desired_and_pipeline() -> tuple[dict[str, Any], list[dict[str, Any]]
             "--limit",
             "40",
             "--json",
-            "workflowName,displayTitle,headBranch,headSha,status,conclusion,createdAt,updatedAt,url",
+            "workflowName,displayTitle,headBranch,headSha,event,status,conclusion,createdAt,updatedAt,url",
         ])
     except Exception as exc:  # pragma: no cover - exercised via tests around evaluators
         errors.append(f"GitHub: {exc}")
