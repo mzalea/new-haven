@@ -1,0 +1,208 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def load_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+dashboard = load_module("dashboard_module", ROOT / "scripts" / "dashboard.py")
+marker_writer = load_module("marker_writer_module", ROOT / "scripts" / "deploy" / "write-status-marker.py")
+block_checker = load_module("block_checker_module", ROOT / "scripts" / "check-pipeline-block.py")
+
+
+class DashboardPageTests(unittest.TestCase):
+    def test_page_prioritizes_release_lanes_and_collapses_diagnostics(self) -> None:
+        self.assertIn('id="attention"', dashboard.HTML)
+        self.assertIn('id="beta-lane"', dashboard.HTML)
+        self.assertIn('id="prod-lane"', dashboard.HTML)
+        self.assertIn('<details class="diagnostics">', dashboard.HTML)
+        self.assertNotIn('id="desired"', dashboard.HTML)
+        self.assertNotIn('id="pipeline"', dashboard.HTML)
+
+
+class DashboardStatusTests(unittest.TestCase):
+    def test_runner_health_reports_available_matching_runners(self) -> None:
+        health = dashboard.evaluate_runner_health(
+            [
+                {"name": "one", "status": "online", "busy": False, "labels": ["self-hosted", "build"]},
+                {"name": "two", "status": "online", "busy": True, "labels": ["self-hosted", "build"]},
+            ],
+            ["self-hosted", "build"],
+        )
+        self.assertEqual(health["status"], "OK")
+        self.assertEqual(health["available"], ["one"])
+
+    def test_runner_health_fails_without_matching_runner(self) -> None:
+        health = dashboard.evaluate_runner_health(
+            [{"name": "build", "status": "online", "busy": False, "labels": ["self-hosted", "build"]}],
+            ["self-hosted", "beta"],
+        )
+        self.assertEqual(health["status"], "FAIL")
+
+    def test_server_ok_when_marker_matches_desired(self) -> None:
+        status, reason = dashboard.evaluate_server_status(
+            {"sha": "abc", "version": "1.0.0"},
+            {"version": "1.0.0", "source": {"sha": "abc", "dirty": False}},
+            {"status": "OK", "summary": "running / healthy"},
+        )
+        self.assertEqual((status, reason), ("OK", "runtime and deployed marker match desired state"))
+
+    def test_server_warns_for_dirty_deploy(self) -> None:
+        status, reason = dashboard.evaluate_server_status(
+            {"sha": "abc", "version": "1.0.0"},
+            {"version": "1.0.0", "source": {"sha": "abc", "dirty": True}},
+            {"status": "OK", "summary": "running / healthy"},
+        )
+        self.assertEqual((status, reason), ("WARN", "running a dirty deployment"))
+
+    def test_server_unknown_without_marker(self) -> None:
+        status, reason = dashboard.evaluate_server_status(
+            {"sha": "abc", "version": "1.0.0"},
+            None,
+            {"status": "OK", "summary": "running / healthy"},
+        )
+        self.assertEqual((status, reason), ("UNKNOWN", "healthy runtime, exact deployed SHA unknown"))
+
+    def test_server_fail_when_runtime_unhealthy(self) -> None:
+        status, reason = dashboard.evaluate_server_status(
+            {"sha": "abc", "version": "1.0.0"},
+            {"version": "1.0.0", "source": {"sha": "abc", "dirty": False}},
+            {"status": "FAIL", "summary": "exited / unhealthy"},
+        )
+        self.assertEqual((status, reason), ("FAIL", "runtime unhealthy"))
+
+    def test_client_ok_when_published_matches_desired(self) -> None:
+        status, reason = dashboard.evaluate_client_status(
+            {"sha": "abc", "version": "1.0.0"},
+            {"version": "1.0.0", "source": {"sha": "abc"}},
+            True,
+        )
+        self.assertEqual((status, reason), ("OK", "published pack matches desired state"))
+
+    def test_client_unknown_without_marker(self) -> None:
+        status, reason = dashboard.evaluate_client_status(
+            {"sha": "abc", "version": "1.0.0"},
+            None,
+            True,
+        )
+        self.assertEqual((status, reason), ("UNKNOWN", "pack reachable, exact published SHA unknown"))
+
+    def test_client_missing_marker_is_expected_unknown(self) -> None:
+        status, reason = dashboard.evaluate_client_status(
+            {"sha": "abc", "version": "1.0.0"},
+            None,
+            True,
+            marker_missing=True,
+        )
+        self.assertEqual((status, reason), ("UNKNOWN", "pack reachable, publication marker not written yet"))
+
+    def test_client_warns_when_marker_hash_does_not_match_pack(self) -> None:
+        status, reason = dashboard.evaluate_client_status(
+            {"sha": "abc", "version": "1.0.0"},
+            {"version": "1.0.0", "source": {"sha": "abc"}, "pack_toml_sha256": "old"},
+            True,
+            pack_hash="new",
+        )
+        self.assertEqual((status, reason), ("WARN", "publication marker does not match the reachable pack"))
+
+    def test_pipeline_stage_warns_when_desired_run_missing(self) -> None:
+        stage = dashboard.evaluate_pipeline_stage(
+            "Deploy Beta",
+            "Deploy Beta",
+            [{"workflowName": "Deploy Beta", "headBranch": "main", "headSha": "old", "url": "u", "status": "completed", "conclusion": "success"}],
+            "main",
+            "new",
+        )
+        self.assertEqual(stage["status"], "WARN")
+        self.assertEqual(stage["reason"], "awaiting run for desired SHA")
+
+    def test_pipeline_stage_matches_publish_workflow_by_run_title(self) -> None:
+        stage = dashboard.evaluate_pipeline_stage(
+            "Publish Prod Client",
+            "Publish Client Pack",
+            [{"workflowName": "Publish Client Pack", "displayTitle": "Publish Prod Client Pack", "headBranch": "main", "headSha": "new", "url": "u", "status": "completed", "conclusion": "success"}],
+            "release/prod",
+            "new",
+            "Publish Prod Client Pack",
+        )
+        self.assertEqual(stage["status"], "OK")
+        self.assertEqual(stage["name"], "Publish Prod Client")
+
+    def test_pipeline_stage_marks_in_progress_runs_active(self) -> None:
+        stage = dashboard.evaluate_pipeline_stage(
+            "Deploy Beta",
+            "Deploy Beta",
+            [{"workflowName": "Deploy Beta", "headBranch": "main", "headSha": "new", "url": "u", "status": "in_progress", "conclusion": None}],
+            "main",
+            "new",
+        )
+        self.assertTrue(stage["active"])
+        self.assertEqual(stage["status"], "WARN")
+
+
+class MarkerWriterTests(unittest.TestCase):
+    def test_atomic_write_json_writes_expected_payload(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            target = Path(tempdir) / "marker.json"
+            marker_writer.atomic_write_json(target, {"hello": "world"})
+            self.assertEqual(json.loads(target.read_text(encoding="utf-8")), {"hello": "world"})
+
+    def test_build_payload_hashes_pack_toml_for_client_publish(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            repo = Path(tempdir) / "repo"
+            (repo / "pack").mkdir(parents=True)
+            (repo / "pack" / "version.toml").write_text('version = "1.2.3"\n', encoding="utf-8")
+            pack_toml = repo / "pack.toml"
+            pack_toml.write_text('version = "1.2.3"\n', encoding="utf-8")
+
+            payload = marker_writer.build_payload(
+                type(
+                    "Args",
+                    (),
+                    {
+                        "kind": "client_publish",
+                        "channel": "beta",
+                        "repo": str(repo),
+                        "version": None,
+                        "source_sha": "abc",
+                        "source_kind": "github",
+                        "source_dirty": "false",
+                        "workflow_run_id": "123",
+                        "workflow_url": "https://example.test/run/123",
+                        "pack_toml": str(pack_toml),
+                    },
+                )(),
+            )
+            self.assertEqual(payload["version"], "1.2.3")
+            self.assertEqual(payload["source"]["sha"], "abc")
+            self.assertFalse(payload["source"]["dirty"])
+            self.assertIsNotNone(payload["pack_toml_sha256"])
+
+
+class PipelineBlockTests(unittest.TestCase):
+    def test_dashboard_writes_block_state_consumed_by_workflow_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            path = Path(tempdir) / "blocks.json"
+            dashboard.set_pipeline_block("deploy-prod", True, "hold for review", path)
+            self.assertEqual(block_checker.load_block("deploy-prod", path)["reason"], "hold for review")
+            dashboard.set_pipeline_block("deploy-prod", False, "", path)
+            self.assertFalse(block_checker.load_block("deploy-prod", path)["blocked"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -47,3 +47,27 @@ the vendored zips in `pack/worldgen/` so it can't drift.
 - Seasons guide, they don't gate.
 - Fishing is the year-round food source, bridging to cooking when winter farming sleeps.
 - The ocean has no combat pressure by design.
+
+## Live dashboard
+
+Run the local status dashboard on Arcturus:
+
+```bash
+python3 scripts/dashboard.py
+```
+
+Then open `http://127.0.0.1:8765`.
+
+It shows the current pipeline state, desired `main` and `release/prod` SHAs,
+beta/prod runtime health, and the published beta/prod client pack signals in one
+place. It is loopback-only. Runtime and GitHub observations are read-only;
+pipeline block controls write host-local state that self-hosted workflow gates
+enforce.
+
+For a persistent local instance:
+
+```bash
+systemctl --user link ~/projects/new-haven/systemd/new-haven-dashboard.service
+systemctl --user daemon-reload
+systemctl --user enable --now new-haven-dashboard.service
+```
