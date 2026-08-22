@@ -12,7 +12,9 @@
 # (mods/*/build/libs). This script does NOT build. When NH_BETA_ROOT points at a
 # different tree than this checkout (the normal CI case: the runner builds in its
 # ephemeral workspace, but beta actually runs from a permanent checkout), the
-# freshly built custom-mod jars are synced into NH_BETA_ROOT before the restart.
+# repository-owned runtime inputs and freshly built custom-mod jars are synced
+# into NH_BETA_ROOT before the restart. The persistent server/beta/data tree is
+# never touched.
 #
 # Env (with defaults suitable for the Arcturus checkout layout):
 #   NH_BETA_ROOT      repo/checkout root that holds server/beta/compose.yml AND the
@@ -64,14 +66,31 @@ nh_pre_stop_save
 # 2. Graceful stop (never SIGKILL).
 nh_graceful_stop
 
-# 3. Sync freshly built custom-mod jars into the beta home. Beta's compose
-#    bind-mounts ../../mods/<mod>/build/libs; when we built in a different tree
-#    (CI: the runner's ephemeral checkout) we must copy those jars into
-#    NH_BETA_ROOT so `up -d` re-reads them. If NH_BETA_ROOT *is* this checkout
-#    (local dry-run), this is a no-op. Only the gradle-built mods are synced;
-#    newhaven-trees ships a prebuilt jar (no gradlew) and is left as-is in the
-#    home, and gooddog is parked (not mounted on beta).
+# 3. Sync repository-owned runtime inputs into the permanent beta home. The
+#    compose file bind-mounts these paths from NH_BETA_ROOT, so restarting with
+#    only fresh jars would test stale datapacks/config instead of this revision.
+#    Keep the runtime data/world tree outside this list.
 if [ "$REPO_ROOT_DEFAULT" != "$NH_BETA_ROOT" ]; then
+  for tree in \
+    server/config-overrides \
+    pack/datapacks \
+    pack/worldgen \
+    mods-vendored \
+    mods/newhaven-trees/build/libs; do
+    src="$REPO_ROOT_DEFAULT/$tree"
+    dst="$NH_BETA_ROOT/$tree"
+    [ -d "$src" ] || die "expected runtime source tree at $src"
+    mkdir -p "$dst"
+    rsync -a --delete "$src/" "$dst/"
+    log "synced $tree -> $dst"
+  done
+
+  mkdir -p "$NH_BETA_ROOT/server/beta"
+  cp -f "$REPO_ROOT_DEFAULT/server/beta/compose.yml" "$NH_COMPOSE_FILE"
+  cp -f "$REPO_ROOT_DEFAULT/server/server-icon.png" "$NH_BETA_ROOT/server/server-icon.png"
+  log "synced beta compose + server icon"
+
+  # Beta's compose also bind-mounts the locally built custom jars.
   for mod in newhaven-core tempo hearthfolk; do
     src="$REPO_ROOT_DEFAULT/mods/$mod/build/libs"
     dst="$NH_BETA_ROOT/mods/$mod/build/libs"
@@ -84,7 +103,7 @@ if [ "$REPO_ROOT_DEFAULT" != "$NH_BETA_ROOT" ]; then
     fi
   done
 else
-  log "swap step: NH_BETA_ROOT is this checkout — bind mounts already current (no copy)"
+  log "swap step: NH_BETA_ROOT is this checkout — runtime inputs already current (no copy)"
 fi
 
 # 4. Bring it back up.
