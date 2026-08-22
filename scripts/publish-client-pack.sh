@@ -268,7 +268,11 @@ echo "== sync tree -> $DEST =="
 # clobbering the pack repo's own (which MUST track the raw jars it serves).
 # For beta (DEST=.../beta/), the root-level excludes only matter for prod; they're
 # harmless for beta since beta/ doesn't have CNAME/New-Haven.zip/migrate-map.*.
-rsync -a --delete \
+RSYNC_ARGS=(-a --delete)
+if [[ -n "$DRY_RUN" ]]; then
+  RSYNC_ARGS+=(-n --itemize-changes)
+fi
+rsync "${RSYNC_ARGS[@]}" \
   --exclude='.git/' \
   --exclude='CNAME' \
   --exclude='.gitignore' \
@@ -278,6 +282,11 @@ rsync -a --delete \
   --exclude='migrate-map.*' \
   --exclude='status.json' \
   "$SRC/" "$DEST/"
+
+if [[ -n "$DRY_RUN" ]]; then
+  echo "  DRY-RUN: destination, marker, import zip, and git state left untouched"
+  exit 0
+fi
 
 if [[ "$CHANNEL" == "prod" ]]; then
   echo "== refresh prod import zip =="
@@ -295,13 +304,6 @@ if git -C "$PACK_REPO" diff --cached --quiet; then
 fi
 STAMP="$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo local)"
 COMMIT_MSG="publish: $CHANNEL client pack @ new-haven $STAMP"
-if [[ -n "$DRY_RUN" ]]; then
-  echo "  DRY-RUN: would commit '$COMMIT_MSG'"
-  git -C "$PACK_REPO" diff --cached --stat
-  git -C "$PACK_REPO" restore --staged .
-  echo "  DRY-RUN: staged changes unstaged — no commit, no push"
-  exit 0
-fi
 git -C "$PACK_REPO" commit -m "$COMMIT_MSG"
 git -C "$PACK_REPO" push
 echo "== done: the pack host redeploys; clients auto-sync next launch =="

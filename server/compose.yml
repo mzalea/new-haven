@@ -43,7 +43,7 @@ services:
       # REMOVE_OLD_MODS back to "false".
       REMOVE_OLD_MODS: "false"
       # REMOVE_OLD_MODS: "true"   # one-time orphan sweep only; revert to "false" after
-      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar,hearthfolk.jar"
+      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar,hearthfolk.jar"
 
       # Memory — 8 GB is the target baseline for the dedicated server.
       MEMORY: "8G"
@@ -322,6 +322,9 @@ services:
       # mod: repoints BackpackHelper + grants the slot / tags the item / registers the capability,
       # + on-login migration). Needs backpacked + framework (above) + curios (Modrinth, present).
       - ../mods/newhaven-backpack/build/libs/newhaven-backpack-0.1.0.jar:/data/mods/newhaven-backpack.jar:ro
+      # New Haven Inventory — compact first-party sort/stow/take controls. Both-sided:
+      # the client renders controls and the server validates every container move.
+      - ../mods/newhaven-inventory/build/libs/newhaven-inventory-0.1.0.jar:/data/mods/newhaven-inventory.jar:ro
       # Enhanced Mob Cap — per-MobCategory spawn-cap multipliers (CurseForge-only, server-side,
       # no deps). Cozy tuning: fewer monsters, more sea life. Config set via config-override.
       - ../mods-vendored/enhancedmobcap-1.0.0.jar:/data/mods/enhancedmobcap.jar:ro

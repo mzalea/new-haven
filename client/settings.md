@@ -41,6 +41,8 @@ profile that still supports the loop and onboarding.
 - **Jade** — block and mob info tooltips.
 - **Xaero's Minimap** — minimap with death waypoints.
 - **Xaero's World Map** — full-screen map; pairs with the Minimap.
+- **New Haven Inventory** — five compact storage actions: sort box/bag, stow all,
+  stow matching items, and take matching items out.
 
 **Atmosphere (shipped in the base client install):** AmbientSounds, Sound Physics
 Remastered, Cool Rain, and the Visual & Animation mods (Not Enough Animations,

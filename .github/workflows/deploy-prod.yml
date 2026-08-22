@@ -36,20 +36,26 @@ jobs:
       - name: Refuse manually blocked prod deploy
         run: python3 scripts/check-pipeline-block.py deploy-prod
 
+      - name: Require the pre-deploy backup gate
+        run: |
+          if [[ "${{ vars.NH_PREDEPLOY_BACKUP }}" == "off" ]]; then
+            echo "::error::NH_PREDEPLOY_BACKUP must be on while production drift is adopted."
+            exit 1
+          fi
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
-      # Build the jars on Arcturus. The VPS never builds. Only the mods that prod
-      # actually mounts (server/compose.yml): newhaven-core + tempo. gooddog and
-      # hearthfolk are PARKED (commented out on prod) — never ship them here.
-      # newhaven-trees has no gradlew (prebuilt jar) and already lives on the VPS.
+      # Build the active custom jars on Arcturus. Hearthfolk remains parked; the
+      # smaller villager-scenery mod ships in its place. newhaven-trees has no
+      # gradlew (prebuilt jar) and already lives on the VPS.
       - name: Build mod jars
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack; do
+          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack newhaven-inventory; do
             echo "== building $mod =="
             (cd "mods/$mod" && ./gradlew --no-daemon build)
           done
@@ -63,6 +69,19 @@ jobs:
           chmod 600 ~/.ssh/nh_prod_deploy
           printf '%s\n' "${{ secrets.PROD_KNOWN_HOSTS }}" > ~/.ssh/known_hosts_nh
           chmod 600 ~/.ssh/known_hosts_nh
+
+      # The bot is already live on prod as operational drift. Adopt it without
+      # risking its human-managed secrets or SQLite state. This check runs before
+      # any runtime tree or compose mutation.
+      - name: Preflight preserved prod state
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" \
+            "test -f '${PROD_ROOT}/server/.env' && \
+             test -f '${PROD_ROOT}/server/discord-bot/.env' && \
+             test -f '${PROD_ROOT}/server/discord-bot/state/bot.sqlite' && \
+             test \"\$(docker inspect -f '{{.State.Running}}' new-haven 2>/dev/null)\" = true"
 
       # Ship the deploy scripts to the VPS. ALWAYS runs (independent of the backup
       # gate) — the final step runs prod-deploy.sh from the VPS, so it must be
@@ -106,15 +125,14 @@ jobs:
       # Only reached if the backup gate passed. Rsync the freshly built jars
       # STRAIGHT INTO the bind-mount paths the prod compose reads
       # (../mods/<mod>/build/libs → ${PROD_ROOT}/mods/<mod>/build/libs), so the
-      # save-safe restart actually picks them up. Only the two prod-mounted mods;
-      # NEVER ship gooddog/hearthfolk (parked).
+      # save-safe restart actually picks them up. Hearthfolk stays parked.
       - name: Recheck prod block before syncing runtime files
         run: python3 scripts/check-pipeline-block.py deploy-prod
 
       - name: Rsync built jars into the prod bind-mount paths
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack; do
+          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack newhaven-inventory; do
             rsync -az --mkpath \
               -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
               "mods/$mod/build/libs/" \
@@ -150,6 +168,15 @@ jobs:
               "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/$tree/"
           done
 
+      - name: Sync Discord bot source without secrets or state
+        run: |
+          set -euo pipefail
+          rsync -az --delete --mkpath \
+            --exclude='.env' --exclude='state/' --exclude='node_modules/' \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            server/discord-bot/ \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/server/discord-bot/"
+
       # Sync the prod compose itself — the source of truth for mounts, DATAPACKS, and env.
       # Without this, new custom-mod mounts + datapack entries never reach the VPS's copy,
       # so a build+rsync of a new mod jar leaves it un-mounted. prod-deploy.sh's graceful
@@ -164,12 +191,24 @@ jobs:
           rsync -az \
             -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
             server/compose.yml \
-            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/server/compose.yml"
-          # Fail closed: if the synced compose is invalid, stop here so the next step
-          # never takes the live server down for a recreate it can't complete.
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/server/compose.yml.next"
+          # Validate the staged definition in the live directory so its relative
+          # paths and preserved env files resolve exactly as they will after swap.
           ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
             "${PROD_USER}@${PROD_HOST}" \
-            "cd '${PROD_ROOT}/server' && docker compose config >/dev/null"
+            "cd '${PROD_ROOT}/server' && \
+             docker compose -f compose.yml.next config >/dev/null && \
+             mv compose.yml.next compose.yml"
+
+      - name: Build and adopt the preserved Discord bot
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" \
+            "cd '${PROD_ROOT}/server' && \
+             docker compose build discord-bot && \
+             docker compose up -d --no-build --no-deps discord-bot && \
+             test \"\$(docker inspect -f '{{.State.Running}}' new-haven-discord-bot 2>/dev/null)\" = true"
 
       # Save-safe restart of the LIVE world, driven on the VPS.
       - name: Recheck prod block before live restart

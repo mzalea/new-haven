@@ -38,14 +38,13 @@ jobs:
           java-version: "21"
 
       # Build the custom mod jars locally (never on the VPS — this is Arcturus).
-      # Only the gradle mods that beta actually mounts: newhaven-core, tempo,
-      # hearthfolk. gooddog is parked (not bind-mounted on beta) and newhaven-trees
-      # has no gradlew — it ships a prebuilt jar gated by verify.py in CI — so
-      # neither is built here. beta-deploy.sh syncs these jars into NH_BETA_ROOT.
+      # This matches prod's active custom set plus New Haven Inventory. Hearthfolk
+      # remains parked; its smaller villager-scenery replacement is active instead.
+      # newhaven-trees has no gradlew and ships as a verified prebuilt jar.
       - name: Build mod jars
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo hearthfolk; do
+          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack newhaven-inventory; do
             echo "== building $mod =="
             (cd "mods/$mod" && ./gradlew --no-daemon build)
           done
