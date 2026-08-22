@@ -96,6 +96,10 @@ HTML = """<!doctype html>
     .runner.offline .runner-dot { background: var(--fail); }
     .runner.busy .runner-dot { background: var(--warn); }
     .runner-meta { color: var(--muted); }
+    .control-bar { display: flex; justify-content: space-between; gap: 18px; align-items: center; margin: -6px 0 18px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 12px; }
+    .control-bar strong { margin-right: 8px; color: var(--text); }
+    .refresh-button { padding: 7px 11px; border: 1px solid #405560; border-radius: 7px; background: var(--panel); color: var(--text); cursor: pointer; font: 700 10px/1 ui-monospace, monospace; letter-spacing: .05em; text-transform: uppercase; }
+    .refresh-button:disabled { cursor: wait; opacity: .55; }
     .lanes { display: grid; gap: 16px; }
     .lane { overflow: hidden; border: 1px solid var(--border); border-radius: 18px; background: rgba(13,25,34,.88); box-shadow: 0 18px 50px rgba(0,0,0,.18); }
     .lane-head { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 20px 22px; border-bottom: 1px solid var(--border); }
@@ -146,6 +150,7 @@ HTML = """<!doctype html>
       .page-head, .lane-head { align-items: start; flex-direction: column; }
       .updated, .release { max-width: none; text-align: left; }
       .attention-list, .diagnostics-body { grid-template-columns: 1fr; }
+      .control-bar { align-items: start; flex-direction: column; }
       .attention-item { grid-template-columns: auto 110px 1fr; }
       .lane-scroll { overflow: visible; padding: 14px; }
       .steps { grid-template-columns: 1fr; min-width: 0; }
@@ -168,6 +173,7 @@ HTML = """<!doctype html>
     </header>
     <section id="attention" class="attention"></section>
     <section id="runners" class="runner-bar"></section>
+    <section class="control-bar"><div><strong>Pipeline controls</strong>Stop prevents future runs; it never interrupts a deploy already in progress.</div><button id="refresh" class="refresh-button" onclick="refreshDashboard()">Refresh</button></section>
     <section class="lanes">
       <article id="beta-lane" class="lane"></article>
       <div class="promotion">Captain promotes the approved main commit</div>
@@ -191,7 +197,7 @@ HTML = """<!doctype html>
     function step(number, title, entity, primary, secondary, href = null, controlId = null) {
       const status = displayStatus(entity);
       const titleHtml = href ? `<a class="step-link" href="${href}">${title}</a>` : title;
-      const control = controlId ? `<div class="step-control"><button class="block-button ${entity.blocked ? 'unblock' : ''}" onclick="toggleBlock('${controlId}', ${Boolean(entity.blocked)})">${entity.blocked ? 'Unblock' : 'Block'}</button></div>` : '';
+      const control = controlId ? `<div class="step-control"><button class="block-button ${entity.blocked ? 'unblock' : ''}" onclick="toggleBlock('${controlId}', ${Boolean(entity.blocked)})">${entity.blocked ? 'Start' : 'Stop'}</button></div>` : '';
       return `
         <div class="step ${entity.active ? 'step-live' : ''}">
           <div class="step-top"><span class="step-number">0${number}</span>${badge(status)}</div>
@@ -294,8 +300,13 @@ HTML = """<!doctype html>
       const blocked = !currentlyBlocked;
       let reason = '';
       if (blocked) {
-        reason = window.prompt('Why should this stage be blocked?', 'Paused from the local dashboard');
+        reason = window.prompt('Why should future runs of this stage stop?', 'Stopped from the local dashboard');
         if (reason === null) return;
+      } else if (stage.includes('prod')) {
+        const confirmation = window.prompt(`Starting ${stage} removes the production safety block. Type START PROD to continue.`);
+        if (confirmation !== 'START PROD') return;
+      } else if (!window.confirm(`Start future runs of ${stage}?`)) {
+        return;
       }
       const response = await fetch(`/api/blocks/${stage}`, {
         method: 'POST',
@@ -311,6 +322,14 @@ HTML = """<!doctype html>
         currentData.controls.blocks[stage] = entry;
         renderAll(currentData);
       }
+    }
+    async function refreshDashboard() {
+      const button = document.getElementById('refresh');
+      button.disabled = true;
+      button.textContent = 'Refreshing';
+      await loadInitial();
+      button.disabled = false;
+      button.textContent = 'Refresh';
     }
     function renderAll(data) {
       currentData = data;
