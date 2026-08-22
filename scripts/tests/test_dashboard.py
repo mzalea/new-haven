@@ -33,6 +33,7 @@ class DashboardPageTests(unittest.TestCase):
         self.assertIn('<details class="diagnostics">', dashboard.HTML)
         self.assertIn('Stop prevents future runs', dashboard.HTML)
         self.assertIn('START PROD', dashboard.HTML)
+        self.assertIn('restart in progress', dashboard.HTML)
         self.assertNotIn('id="desired"', dashboard.HTML)
         self.assertNotIn('id="pipeline"', dashboard.HTML)
 

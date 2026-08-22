@@ -232,8 +232,11 @@ HTML = """<!doctype html>
       return ['BLOCKED', 'WAITING'].includes(publishStage.status) || publishStage.active ? publishStage : client;
     }
     function effectiveServer(server, deployStage) {
-      if ((deployStage.active || deployStage.status === 'WAITING') && server.status !== 'FAIL') {
-        return { ...server, status: 'WAITING', reason: deployStage.active ? 'deploy in progress' : deployStage.reason, active: false };
+      if (deployStage.active) {
+        return { ...server, status: 'WAITING', reason: 'restart in progress', active: false };
+      }
+      if (deployStage.status === 'WAITING' && server.status !== 'FAIL') {
+        return { ...server, status: 'WAITING', reason: deployStage.reason, active: false };
       }
       return server;
     }
