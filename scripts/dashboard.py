@@ -231,6 +231,12 @@ HTML = """<!doctype html>
     function effectiveClient(client, publishStage) {
       return ['BLOCKED', 'WAITING'].includes(publishStage.status) || publishStage.active ? publishStage : client;
     }
+    function effectiveServer(server, deployStage) {
+      if ((deployStage.active || deployStage.status === 'WAITING') && server.status !== 'FAIL') {
+        return { ...server, status: 'WAITING', reason: deployStage.active ? 'deploy in progress' : deployStage.reason, active: false };
+      }
+      return server;
+    }
     function renderLane(name, refName, ref, steps) {
       return `
         <header class="lane-head">
@@ -243,15 +249,15 @@ HTML = """<!doctype html>
         <div class="lane-scroll"><div class="steps">${steps.join('')}</div></div>
       `;
     }
-    function attentionSignals(data, controlledStages, betaClient, prodClient) {
+    function attentionSignals(data, controlledStages, betaServer, betaClient, prodClient) {
       return [
-        ['Beta server', data.servers.beta], ['Beta client', betaClient],
+        ['Beta server', betaServer], ['Beta client', betaClient],
         ['Prod server', data.servers.prod], ['Prod client', prodClient],
         ...controlledStages.map((stage) => [stage.name, stage]),
       ].filter(([, entity]) => ['WARN', 'UNKNOWN', 'FAIL'].includes(displayStatus(entity)));
     }
-    function renderAttention(data, controlledStages, betaClient, prodClient) {
-      const signals = attentionSignals(data, controlledStages, betaClient, prodClient);
+    function renderAttention(data, controlledStages, betaServer, betaClient, prodClient) {
+      const signals = attentionSignals(data, controlledStages, betaServer, betaClient, prodClient);
       if (!signals.length) {
         return `<div class="attention-head"><h2 class="attention-title">No issues detected</h2>${badge('OK')}</div>`;
       }
@@ -349,19 +355,20 @@ HTML = """<!doctype html>
       const deployProd = controlledStage(data, 'Deploy Prod', 'deploy-prod');
       const publishProd = controlledStage(data, 'Publish Prod Client', 'publish-prod-client');
       const controlledStages = [ci, deployBeta, publishBeta, deployProd, publishProd];
+      const betaServer = effectiveServer(data.servers.beta, deployBeta);
       const betaClient = effectiveClient(data.clients.beta, publishBeta);
       const prodClient = effectiveClient(data.clients.prod, publishProd);
       document.getElementById('summary').innerHTML = `${badge(displayStatus(data.overall))}<span>${data.overall.reason}</span>`;
       document.getElementById('updated').innerHTML = `Live refresh every 3s<br>${fmt(data.generated_at)}`;
       const attention = document.getElementById('attention');
-      attention.innerHTML = renderAttention(data, controlledStages, betaClient, prodClient);
-      attention.classList.toggle('all-clear', attentionSignals(data, controlledStages, betaClient, prodClient).length === 0);
+      attention.innerHTML = renderAttention(data, controlledStages, betaServer, betaClient, prodClient);
+      attention.classList.toggle('all-clear', attentionSignals(data, controlledStages, betaServer, betaClient, prodClient).length === 0);
       document.getElementById('runners').innerHTML = renderRunners(data);
       document.getElementById('beta-lane').innerHTML = renderLane('Beta', 'automatic from main', data.desired.main, [
         step(1, 'Source', sourceEntity(data.desired.main), `<span class="mono">main · ${shortSha(data.desired.main.sha)}</span>`, fmt(data.desired.main.version)),
         step(2, 'Checks', ci, ci.reason, ci.runner_reason, ci.url, 'ci'),
         step(3, 'Deploy', deployBeta, deployBeta.reason, deployBeta.runner_reason, deployBeta.url, 'deploy-beta'),
-        step(4, 'Server', data.servers.beta, fmt(data.servers.beta.runtime.summary), data.servers.beta.reason),
+        step(4, 'Server', betaServer, fmt(data.servers.beta.runtime.summary), betaServer.reason),
         step(5, 'Client pack', betaClient, betaClient.reason, publishBeta.runner_reason, publishBeta.url, 'publish-beta-client'),
       ]);
       document.getElementById('prod-lane').innerHTML = renderLane('Production', 'promoted to release/prod', data.desired.prod, [
@@ -620,8 +627,8 @@ def evaluate_pipeline_stage(
             head_sha=latest.get("headSha"),
             branch=latest.get("headBranch") or branch,
             commit_title=latest.get("displayTitle"),
-            status="WARN",
-            reason="awaiting run for desired SHA",
+            status="WAITING",
+            reason="waiting for run for desired SHA",
             active=stage_active(latest.get("status"), latest.get("conclusion")),
         )
     else:
