@@ -33,6 +33,7 @@ class DashboardPageTests(unittest.TestCase):
         self.assertIn('<details class="diagnostics">', dashboard.HTML)
         self.assertIn('Stop prevents future runs', dashboard.HTML)
         self.assertIn('START PROD', dashboard.HTML)
+        self.assertIn('restart in progress', dashboard.HTML)
         self.assertNotIn('id="desired"', dashboard.HTML)
         self.assertNotIn('id="pipeline"', dashboard.HTML)
 
@@ -133,7 +134,7 @@ class DashboardStatusTests(unittest.TestCase):
         )
         self.assertEqual((status, reason), ("WARN", "publication marker does not match the reachable pack"))
 
-    def test_pipeline_stage_warns_when_desired_run_missing(self) -> None:
+    def test_pipeline_stage_waits_when_desired_run_has_not_started(self) -> None:
         stage = dashboard.evaluate_pipeline_stage(
             "Deploy Beta",
             "Deploy Beta",
@@ -141,8 +142,8 @@ class DashboardStatusTests(unittest.TestCase):
             "main",
             "new",
         )
-        self.assertEqual(stage["status"], "WARN")
-        self.assertEqual(stage["reason"], "awaiting run for desired SHA")
+        self.assertEqual(stage["status"], "WAITING")
+        self.assertEqual(stage["reason"], "waiting for run for desired SHA")
 
     def test_pipeline_stage_matches_publish_workflow_by_run_title(self) -> None:
         stage = dashboard.evaluate_pipeline_stage(
