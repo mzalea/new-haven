@@ -28,6 +28,7 @@ set -euo pipefail
 
 NH_STOP_GRACE="${NH_STOP_GRACE:-120}"
 NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
+NH_HEALTH_STABILITY_SECONDS="${NH_HEALTH_STABILITY_SECONDS:-30}"
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 die() { echo "[$(date -u +%H:%M:%S)] FATAL: $*" >&2; exit 1; }
@@ -131,8 +132,17 @@ nh_wait_healthy() {
   local deadline=$(( $(date +%s) + NH_HEALTH_TIMEOUT ))
   while [ "$(date +%s)" -lt "$deadline" ]; do
     if nh_is_running && nh_console "list" >/dev/null 2>&1; then
-      log "server is responding to console (healthy)"
-      return 0
+      local started
+      started=$(docker inspect -f '{{.State.StartedAt}}' "$NH_CONTAINER")
+      log "server is responding; observing ${NH_HEALTH_STABILITY_SECONDS}s for restart loops"
+      sleep "$NH_HEALTH_STABILITY_SECONDS"
+      if nh_is_running \
+        && [ "$(docker inspect -f '{{.State.StartedAt}}' "$NH_CONTAINER")" = "$started" ] \
+        && nh_console "list" >/dev/null 2>&1; then
+        log "server remained responsive without restarting (healthy)"
+        return 0
+      fi
+      log "server restarted or stopped responding during the stability window"
     fi
     sleep 5
   done

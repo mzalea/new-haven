@@ -90,7 +90,9 @@ CLIENT_ONLY=(
   # by newhaven-core's WinemakerTooltipCleanup (a tooltip event), so no resource pack is needed.
   lets-do-vinery=ZywXpLC6
   sodium iris immediatelyfast entityculling jei=zHNxmOqp appleskin jade
-  xaeros-minimap xaeros-world-map
+  # Xaero World Map 1.45.0 requires Open Parties and Claims 0.30.0+, while the
+  # server is pinned to OPAC 0.29.3. Keep the last compatible map release.
+  xaeros-minimap xaeros-world-map=55gtOc9Y
   ambientsounds sound-physics-remastered cool-rain-reforged
   not-enough-animations 3dskinlayers subtle-effects travelers-titles particle-rain
   # client settings/keybind profile (Default Options) + its config-screen lib; pinned to
