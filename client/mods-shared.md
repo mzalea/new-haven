@@ -89,6 +89,8 @@
 | Hearthfolk | custom — in development | Multiplayer | Server-driven villager economy and player-run shop stands. Registers synced content and ships a client villager renderer, so it must install on both sides. Code in `mods/hearthfolk/`. |
 | FTB Quests | 2101.1.27 | Quests | Quest framework |
 | ExtraQuests | latest | Quests | Extra task & reward types for FTB Quests |
-| GoodDog |  | Custom Mods | Registers items (collar, whistle, biscuit) and populates creative tab via `BuildCreativeModeTabContentsEvent`; items must exist client-side for rendering. Server config only. Code in `mods/gooddog/`. |
+| GoodDog | 0.1.0 | Custom Mods | Server-only never-die dog rules: capped pack, runaway handling, and homecoming. Registers no client content. Code in `mods/gooddog/`. |
 | Tempo |  | Custom Mods | Registers 1 block + 3 entity types (plus an attachment) — synced registries the client must have or it disconnects on join. Behavior (crop/animal/breed timer scaling via game-bus handlers) is server-side, but the registry entries force client install. Code in `mods/tempo/`. |
 | NewHaven Trees |  | Custom Mods | Resource-only Dynamic Trees treepack: Still Life species with real Dynamic Trees growth, species data, JoCodes, families, and biome mapping. Code in `mods/newhaven-trees/`. |
+| New Haven Villagers | 0.1.0 | Custom Mods | Ambient villager replacement: articulated arms on the client and no vanilla trading on the server. Code in `mods/newhaven-villagers/`. |
+| New Haven Inventory | 0.1.0 | Custom Mods | Both-sided storage controls; the client adds five actions and the server validates container moves. Code in `mods/newhaven-inventory/`. |

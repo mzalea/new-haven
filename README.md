@@ -20,9 +20,10 @@ pressure on the water.
 ## What's in the repo
 
 ```
-mods/     custom mod source — gooddog, hearthfolk, tempo,
-          newhaven-trees, newhaven-core. Each is MIT, has its own README, and builds with
-          ./gradlew jar.
+mods/     custom mod source — gooddog, hearthfolk, tempo, newhaven-trees,
+          newhaven-core, newhaven-backpack, newhaven-villagers, and
+          newhaven-inventory. Each is MIT and builds with ./gradlew jar
+          (newhaven-trees is the verified prebuilt exception).
 pack/     the data-driven pack: datapacks/ (shipping gameplay), config/
           (FTB Quests source), worldgen/ (version-locked Still Life +
           Lithosphere zips).

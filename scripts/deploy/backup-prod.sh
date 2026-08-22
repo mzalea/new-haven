@@ -22,6 +22,7 @@
 #   NH_WORLD_PATH      world dir  (default: $NH_PROD_ROOT/data/world)
 #   NH_MODS_PATH       mods dir   (default: $NH_PROD_ROOT/data/mods)
 #   NH_CONFIG_PATH     config dir (default: $NH_PROD_ROOT/data/config)
+#   NH_BOT_STATE_PATH  Discord bot state dir (default: server/discord-bot/state)
 #   NH_BACKUP_LOCAL_DIR  where local tarballs go (default: $NH_PROD_ROOT/backups)
 #   NH_CONTAINER       mc container name for the pre-snapshot flush (default new-haven)
 #   NH_COMPOSE_FILE    compose file for `save-all flush` (default $NH_PROD_ROOT/server/compose.yml)
@@ -34,8 +35,10 @@ NH_PROD_ROOT="${NH_PROD_ROOT:-/opt/new-haven}"
 NH_WORLD_PATH="${NH_WORLD_PATH:-$NH_PROD_ROOT/data/world}"
 NH_MODS_PATH="${NH_MODS_PATH:-$NH_PROD_ROOT/data/mods}"
 NH_CONFIG_PATH="${NH_CONFIG_PATH:-$NH_PROD_ROOT/data/config}"
+NH_BOT_STATE_PATH="${NH_BOT_STATE_PATH:-$NH_PROD_ROOT/server/discord-bot/state}"
 NH_BACKUP_LOCAL_DIR="${NH_BACKUP_LOCAL_DIR:-$NH_PROD_ROOT/backups}"
 NH_CONTAINER="${NH_CONTAINER:-new-haven}"
+NH_BOT_CONTAINER="${NH_BOT_CONTAINER:-new-haven-discord-bot}"
 NH_COMPOSE_FILE="${NH_COMPOSE_FILE:-$NH_PROD_ROOT/server/compose.yml}"
 # Retention (local backend). Backups are tagged by CLASS so each class prunes
 # independently: deploy-gate snapshots keep few (they're just rollback safety);
@@ -45,6 +48,19 @@ NH_BACKUP_KEEP="${NH_BACKUP_KEEP:-2}"
 
 log() { echo "[$(date -u +%H:%M:%S)] backup: $*"; }
 die() { echo "[$(date -u +%H:%M:%S)] backup FATAL: $*" >&2; exit 1; }
+
+BOT_STATE_SNAPSHOT=""
+BOT_STOPPED_BY_BACKUP=false
+cleanup_bot_snapshot() {
+  if [ "$BOT_STOPPED_BY_BACKUP" = true ]; then
+    docker start "$NH_BOT_CONTAINER" >/dev/null \
+      || log "WARN: could not restart Discord bot during backup cleanup"
+  fi
+  if [ -n "$BOT_STATE_SNAPSHOT" ]; then
+    rm -rf "$(dirname "$BOT_STATE_SNAPSHOT")"
+  fi
+}
+trap cleanup_bot_snapshot EXIT
 
 # Flush the world to disk before snapshotting so the backup is consistent.
 # Best-effort: if the container is down there is nothing to flush, but a stopped
@@ -66,6 +82,38 @@ require_paths() {
   [ -d "$NH_CONFIG_PATH" ] || log "WARN: config path missing: $NH_CONFIG_PATH (continuing)"
 }
 
+# SQLite runs in WAL mode. Briefly stop only the bot, copy all database files,
+# then restart it before the slower world backup begins. This gives both backup
+# backends a consistent bot snapshot without extending Minecraft downtime.
+snapshot_bot_state() {
+  if [ ! -d "$NH_BOT_STATE_PATH" ]; then
+    log "WARN: bot state missing: $NH_BOT_STATE_PATH (continuing)"
+    return 0
+  fi
+
+  local tmp was_running=false
+  tmp="$(mktemp -d)"
+  BOT_STATE_SNAPSHOT="$tmp/discord-bot-state"
+  if [ "$(docker inspect -f '{{.State.Running}}' "$NH_BOT_CONTAINER" 2>/dev/null || echo false)" = "true" ]; then
+    was_running=true
+    log "briefly stopping Discord bot for a consistent SQLite snapshot"
+    docker stop -t 30 "$NH_BOT_CONTAINER" >/dev/null \
+      || die "could not stop Discord bot for backup"
+    BOT_STOPPED_BY_BACKUP=true
+  fi
+
+  if ! cp -a "$NH_BOT_STATE_PATH" "$BOT_STATE_SNAPSHOT"; then
+    [ "$was_running" = true ] && docker start "$NH_BOT_CONTAINER" >/dev/null || true
+    die "could not snapshot Discord bot state"
+  fi
+  if [ "$was_running" = true ]; then
+    docker start "$NH_BOT_CONTAINER" >/dev/null \
+      || die "Discord bot state was copied, but the bot could not restart"
+    BOT_STOPPED_BY_BACKUP=false
+  fi
+  log "Discord bot state snapshot ready"
+}
+
 # --- restic backend --------------------------------------------------------
 restic_backup() {
   command -v restic >/dev/null 2>&1 || die "restic not installed (NH_BACKUP_MODE=restic)"
@@ -75,6 +123,7 @@ restic_backup() {
   local paths=("$NH_WORLD_PATH")
   [ -d "$NH_MODS_PATH" ]   && paths+=("$NH_MODS_PATH")
   [ -d "$NH_CONFIG_PATH" ] && paths+=("$NH_CONFIG_PATH")
+  [ -d "$BOT_STATE_SNAPSHOT" ] && paths+=("$BOT_STATE_SNAPSHOT")
   # Tag the snapshot so restores are findable; fail closed on any restic error.
   restic backup --tag new-haven-prod --tag pre-deploy "${paths[@]}" \
     || die "restic backup failed — deploy MUST abort"
@@ -125,6 +174,7 @@ local_backup() {
   targets+=("-C" "$(dirname "$NH_WORLD_PATH")" "$(basename "$NH_WORLD_PATH")")
   [ -d "$NH_MODS_PATH" ]   && targets+=("-C" "$(dirname "$NH_MODS_PATH")" "$(basename "$NH_MODS_PATH")")
   [ -d "$NH_CONFIG_PATH" ] && targets+=("-C" "$(dirname "$NH_CONFIG_PATH")" "$(basename "$NH_CONFIG_PATH")")
+  [ -d "$BOT_STATE_SNAPSHOT" ] && targets+=("-C" "$(dirname "$BOT_STATE_SNAPSHOT")" "$(basename "$BOT_STATE_SNAPSHOT")")
   # The world is LIVE: the server autosaves region files (and the DistantHorizons LOD
   # cache) while tar reads them, so tar exits 1 ("file changed as we read it"). That is a
   # WARNING, not corruption — the archive is a valid rollback point. Only a real error
@@ -163,6 +213,7 @@ case "$action" in
     log "=== PROD pre-deploy backup (mode=$NH_BACKUP_MODE) ==="
     require_paths
     flush_world
+    snapshot_bot_state
     case "$NH_BACKUP_MODE" in
       restic) restic_backup ;;
       local)  local_backup ;;
