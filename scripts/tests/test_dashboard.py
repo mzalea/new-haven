@@ -60,6 +60,13 @@ class DashboardStatusTests(unittest.TestCase):
         )
         self.assertEqual(health["status"], "FAIL")
 
+    def test_runner_health_treats_busy_runners_as_waiting(self) -> None:
+        health = dashboard.evaluate_runner_health(
+            [{"name": "build", "status": "online", "busy": True, "labels": ["self-hosted", "build"]}],
+            ["self-hosted", "build"],
+        )
+        self.assertEqual(health["status"], "WAITING")
+
     def test_server_ok_when_marker_matches_desired(self) -> None:
         status, reason = dashboard.evaluate_server_status(
             {"sha": "abc", "version": "1.0.0"},
@@ -171,6 +178,19 @@ class DashboardStatusTests(unittest.TestCase):
         )
         self.assertTrue(stage["active"])
         self.assertEqual(stage["status"], "WARN")
+
+    def test_pipeline_stage_marks_queued_run_waiting_not_active(self) -> None:
+        stage = dashboard.evaluate_pipeline_stage(
+            "Publish Beta Client",
+            "Publish Client Pack",
+            [{"workflowName": "Publish Client Pack", "displayTitle": "Publish Beta Client Pack", "headBranch": "main", "headSha": "new", "url": "u", "status": "queued", "conclusion": None}],
+            "main",
+            "new",
+            "Publish Beta Client Pack",
+        )
+        self.assertFalse(stage["active"])
+        self.assertEqual(stage["status"], "WAITING")
+        self.assertEqual(stage["reason"], "waiting for eligible runner")
 
 
 class MarkerWriterTests(unittest.TestCase):
