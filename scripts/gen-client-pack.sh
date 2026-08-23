@@ -205,6 +205,13 @@ for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do
   fi
 done
 
+# Small Ships reads common movement values on both physical sides. Resolve the
+# config from this channel's compose mount and manage an exact copy through
+# packwiz. Unlike player preferences seeded through Default Options, this
+# server-authoritative file must update existing profiles as well as fresh ones.
+echo "== Small Ships channel config =="
+python3 "$REPO/scripts/sync-smallships-client-config.py" --compose "$COMPOSE" --pack "$PACK"
+
 # --- guard: the client-side update-nag suppression must survive every regen ---
 # Some mods print "new version available" to the player (chat/toast/screen) from a
 # CLIENT-side check the server can't disable. We silence them per-mod:
