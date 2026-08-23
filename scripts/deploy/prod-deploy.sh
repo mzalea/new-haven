@@ -18,6 +18,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NH_PROD_ROOT="${NH_PROD_ROOT:-/opt/new-haven}"
+MODE="${1:-}"
+if [[ "$MODE" != "prepare" && "$MODE" != "activate" ]]; then
+  echo "Usage: $0 prepare|activate" >&2
+  exit 1
+fi
 
 export NH_COMPOSE_FILE="$NH_PROD_ROOT/server/compose.yml"
 # The VPS deploy may keep compose.yml at the root of /opt/new-haven; accept both.
@@ -29,6 +34,7 @@ export NH_CONTAINER="new-haven"
 export NH_CONSOLE="rcon"
 export NH_STOP_GRACE="${NH_STOP_GRACE:-120}"
 export NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
+export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 
 # shellcheck source=lib-safe-restart.sh
 source "$SCRIPT_DIR/lib-safe-restart.sh"
@@ -66,20 +72,29 @@ write_prod_marker() {
 }
 
 [ -f "$NH_COMPOSE_FILE" ] || die "prod compose not found under $NH_PROD_ROOT (set NH_PROD_ROOT)"
+FAILURE_MARKER="$NH_PROD_ROOT/server/data/.newhaven-handoff-failure.json"
 
-log "=== New Haven PROD deploy (live world) ==="
+log "=== New Haven PROD deploy ($MODE, live world) ==="
 log "compose: $NH_COMPOSE_FILE  container: $NH_CONTAINER"
 log "NOTE: this script assumes backup-prod.sh already succeeded and jars are rsynced"
 
-# 1. Flush + freeze + warn players (prod is whitelisted; warn+save+proceed is fine).
-#    Prod always tells players to relaunch their launcher on the kick: packwiz just
-#    no-ops if the client pack is unchanged, so it's always safe and keeps client +
-#    server in lockstep after a deploy. 60s countdown via the lib default.
-export NH_CLIENT_UPDATE="${NH_CLIENT_UPDATE:-1}"
-nh_pre_stop_save
+if [[ "$MODE" == "prepare" ]]; then
+  [[ "${NH_CLIENT_STAGED_VERIFIED:-}" == "1" ]] \
+    || die "exact prod client stage was not verified; refusing countdown"
+  export NH_CLIENT_UPDATE="${NH_CLIENT_UPDATE:-1}"
+  nh_arm_live_preservation
+  nh_pre_stop_save
+  nh_arm_quarantine "$FAILURE_MARKER" prod
+  nh_handoff_phase "server-stop"
+  nh_graceful_stop
+  nh_mark_stopped "$FAILURE_MARKER" prod
+  log "=== PROD stopped save-safely; awaiting client activation ==="
+  exit 0
+fi
 
-# 2. Graceful stop (never SIGKILL — a mid-write kill corrupts the live world).
-nh_graceful_stop
+[[ -f "$FAILURE_MARKER" ]] || die "prod has no durable stopped-handoff state; refusing activation"
+nh_arm_quarantine "$FAILURE_MARKER" prod
+nh_handoff_phase "runtime-swap"
 
 # 3. Jars/config/datapacks were rsynced into $NH_PROD_ROOT by the runner before
 #    this ran; compose bind mounts re-read them on up -d.
@@ -101,6 +116,7 @@ log "mirrored zz_newhaven_mob_biomes -> $mob_biomes_dst"
 rm -f "$NH_PROD_ROOT/server/data/mods/hearthfolk.jar"
 
 # 4. Bring it back up.
+nh_handoff_phase "target-startup"
 nh_start
 
 # 5. Wait until the world is loaded and responding.
@@ -109,10 +125,10 @@ nh_wait_healthy
 # 6. Re-enable autosave.
 nh_post_start_save_on
 
-# 7. Record the exact runtime we just verified as healthy. Marker evidence is
-# observability-only: never strand clients behind a healthy server if it fails.
-if ! write_prod_marker; then
-  log "WARNING: prod is healthy, but its deployment marker could not be written"
-fi
+# 7. Record the exact runtime we just verified as healthy. Marker failure keeps
+# the channel quarantined because a successful handoff requires durable evidence.
+nh_handoff_phase "deployment-marker"
+write_prod_marker
+nh_complete_handoff "$FAILURE_MARKER"
 
-log "=== PROD deploy complete ==="
+log "=== PROD activation complete ==="

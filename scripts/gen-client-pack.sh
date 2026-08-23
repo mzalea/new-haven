@@ -205,6 +205,13 @@ for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do
   fi
 done
 
+# Small Ships reads common movement values on both physical sides. Resolve the
+# config from this channel's compose mount and manage an exact copy through
+# packwiz. Unlike player preferences seeded through Default Options, this
+# server-authoritative file must update existing profiles as well as fresh ones.
+echo "== Small Ships channel config =="
+python3 "$REPO/scripts/sync-smallships-client-config.py" --compose "$COMPOSE" --pack "$PACK"
+
 # --- guard: the client-side update-nag suppression must survive every regen ---
 # Some mods print "new version available" to the player (chat/toast/screen) from a
 # CLIENT-side check the server can't disable. We silence them per-mod:
@@ -238,6 +245,21 @@ cat > config/plasmovoice/client.toml <<'TOML'
 check_for_updates = false
 TOML
 echo "  seed config/plasmovoice/client.toml (check_for_updates=false)"
+
+# --- pack-owned resource overrides ---
+# Keep these outside the ignored generated trees, then install and enable them in
+# either channel output. Validation runs before and after the copy so generation
+# fails closed if a corrected reference drifts or the assembled pack omits it.
+echo "== install New Haven client resource fixes =="
+RESOURCE_PACK_NAME="newhaven-client-fixes"
+RESOURCE_PACK_SOURCE="$REPO/client/resourcepacks/$RESOURCE_PACK_NAME"
+DEFAULT_OPTIONS_CONFIG_SOURCE="$REPO/client/config/defaultoptions-common.toml"
+python3 "$REPO/scripts/ci/validate-client-resources.py"
+rm -rf "resourcepacks/$RESOURCE_PACK_NAME"
+mkdir -p resourcepacks
+cp -a "$RESOURCE_PACK_SOURCE" "resourcepacks/$RESOURCE_PACK_NAME"
+cp "$DEFAULT_OPTIONS_CONFIG_SOURCE" config/defaultoptions-common.toml
+python3 "$REPO/scripts/ci/validate-client-resources.py" --pack-dir "$PACK"
 
 echo "== refresh index =="
 $PACKWIZ refresh

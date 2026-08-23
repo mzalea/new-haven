@@ -1,7 +1,6 @@
 # Deploy BETA — Phase 1 of the CI/CD spike (§6).
 #
-# GATED BY DESIGN: this job targets `runs-on: [self-hosted, beta]`. It does not
-# run until the Arcturus self-hosted runner is registered with the `beta` label.
+# GATED BY DESIGN: this job targets the dedicated `nh-beta` runner.
 # That is expected and correct — beta is
 # a LOCAL docker deploy on Arcturus, so it must run on our own box, never on a
 # GitHub-hosted runner.
@@ -24,7 +23,7 @@ concurrency:
 jobs:
   deploy-beta:
     name: deploy beta (Arcturus, local docker)
-    runs-on: [self-hosted, beta]
+    runs-on: [self-hosted, nh-beta]
     steps:
       - uses: actions/checkout@v4
 
@@ -49,16 +48,15 @@ jobs:
             (cd "mods/$mod" && ./gradlew --no-daemon build)
           done
 
-      - name: Recheck beta deploy block before restart
-        run: python3 scripts/check-pipeline-block.py deploy-beta
-
       # Save-safe local restart of new-haven-beta. Set the NH_BETA_ROOT Actions
       # variable to the permanent beta home on Arcturus
       # where beta's world + bind mounts live — otherwise it acts on this
       # ephemeral runner checkout, which has no world. beta-deploy.sh syncs the
       # freshly built jars from this checkout into that home before the restart.
-      - name: Save-safe beta deploy
+      - name: Publish exact client and hand off beta atomically
         env:
+          PACK_REPO: ${{ vars.PACK_REPO }}
+          PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
           NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }} # REQUIRED: the permanent beta home
           NH_SOURCE_SHA: ${{ github.sha }}
           NH_SOURCE_KIND: github
@@ -76,4 +74,8 @@ jobs:
             exit 1
           fi
           export NH_BETA_ROOT
-          bash scripts/deploy/beta-deploy.sh
+          bash scripts/client-server-handoff.sh beta bash -c '
+            bash scripts/deploy/beta-deploy.sh prepare
+            bash scripts/promote-client-pack.sh beta
+            NH_CLIENT_PUBLICATION_VERIFIED=1 bash scripts/deploy/beta-deploy.sh activate
+          '

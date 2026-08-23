@@ -31,9 +31,6 @@ public final class CatchupEvents {
     public static final TagKey<Block> CATCHUP_CROPS = TagKey.create(
             Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(NewHavenCoreMod.MOD_ID, "catchup_crops"));
 
-    /** Refresh the per-animal "last seen" stamp this often (ticks) while loaded. */
-    private static final int STAMP_INTERVAL = 200;
-
     private CatchupEvents() {}
 
     // --- crops (chunk attachment) ----------------------------------------------------------
@@ -123,39 +120,43 @@ public final class CatchupEvents {
 
     @SubscribeEvent
     public static void onEntityTick(EntityTickEvent.Post event) {
-        if (!NewHavenCoreConfig.CATCHUP_ENABLED.get()) {
-            return;
-        }
         if (!(event.getEntity() instanceof AgeableMob mob) || mob.level().isClientSide()) {
             return;
         }
-        if (mob.tickCount % STAMP_INTERVAL == 0) {
-            mob.setData(NewHavenCoreAttachments.ENTITY_LAST_SEEN, mob.level().getDayTime());
-        }
+        // Every tick keeps already-simulated loaded time out of the next unloaded gap. Keep stamping
+        // while disabled so re-enabling catch-up cannot retroactively age animals for disabled time.
+        mob.setData(NewHavenCoreAttachments.ANIMAL_LAST_GAME_TIME, mob.level().getGameTime());
     }
 
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
-        if (!NewHavenCoreConfig.CATCHUP_ENABLED.get()) {
-            return;
-        }
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof AgeableMob mob)) {
             return;
         }
-        long stored = mob.getData(NewHavenCoreAttachments.ENTITY_LAST_SEEN);
-        if (stored == NewHavenCoreAttachments.UNSTAMPED) {
-            return; // freshly spawned — nothing to catch up
+        if (NewHavenCoreConfig.CATCHUP_ENABLED.get()) {
+            catchUpAnimal(mob, level.getGameTime(),
+                    NewHavenCoreConfig.CATCHUP_BABY_GROWTH_MULT.get(),
+                    NewHavenCoreConfig.CATCHUP_BREED_COOLDOWN_MULT.get());
+        } else {
+            mob.setData(NewHavenCoreAttachments.ANIMAL_LAST_GAME_TIME, level.getGameTime());
         }
-        ageForGap(mob, level.getDayTime() - stored, NewHavenCoreConfig.CATCHUP_ANIMAL_MULT.get());
-        mob.setData(NewHavenCoreAttachments.ENTITY_LAST_SEEN, level.getDayTime());
     }
 
-    /** Age a mob toward adult / breed-ready by a {@code delta}-tick gap at the given rate. */
-    public static void ageForGap(AgeableMob mob, long delta, double multiplier) {
+    /** Catch an animal up from its serialized server clock, then stamp it even if the gap is invalid. */
+    public static void catchUpAnimal(AgeableMob mob, long now, double babyMultiplier, double cooldownMultiplier) {
+        long stored = mob.getData(NewHavenCoreAttachments.ANIMAL_LAST_GAME_TIME);
+        mob.setData(NewHavenCoreAttachments.ANIMAL_LAST_GAME_TIME, now);
+        ageForGap(mob, Catchup.elapsedGameTicks(now, stored), babyMultiplier, cooldownMultiplier);
+    }
+
+    /** Age a mob toward adult / breed-ready by a {@code delta}-tick gap at the matching Tempo rate. */
+    public static void ageForGap(AgeableMob mob, long delta, double babyMultiplier, double cooldownMultiplier) {
         if (delta <= 0) {
             return;
         }
+        int age = mob.getAge();
+        double multiplier = age < 0 ? babyMultiplier : cooldownMultiplier;
         int step = Catchup.ageStep(delta, multiplier);
-        mob.setAge(Catchup.ageTowardZero(mob.getAge(), step));
+        mob.setAge(Catchup.ageTowardZero(age, step));
     }
 }

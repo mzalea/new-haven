@@ -6,6 +6,7 @@
   "mixins": [
     "CropBonemealMixin",
     "EatBlockGoalSheepMixin",
+    "EntityTypePassengerRestoreMixin",
     "ServerLevelHibernationMixin",
     "ServerLevelSnowMixin",
     "SheepGrazeMixin",
@@ -14,6 +15,7 @@
   "server": [
     "CropBonemealMixin",
     "EatBlockGoalSheepMixin",
+    "EntityTypePassengerRestoreMixin",
     "ServerLevelHibernationMixin",
     "ServerLevelSnowMixin",
     "SheepGrazeMixin",

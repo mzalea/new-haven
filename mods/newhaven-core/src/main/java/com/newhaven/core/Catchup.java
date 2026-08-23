@@ -10,8 +10,8 @@ package com.newhaven.core;
  * and Serene Seasons' season-pause apply for free. The count is capped because a crop reaches full
  * growth in a few dozen ticks anyway.
  *
- * <p>Animals catch up by moving their {@code age} toward 0 (baby → adult, or breed cooldown → ready)
- * by {@code delta * multiplier}, where the multiplier mirrors Tempo's baby-growth rate.
+ * <p>Animals catch up by moving their {@code age} toward 0. Negative age (baby → adult) mirrors
+ * Tempo's baby-growth rate; positive age (breed cooldown → ready) mirrors Tempo's cooldown rate.
  */
 public final class Catchup {
 
@@ -37,6 +37,17 @@ public final class Catchup {
         }
         long step = Math.round((double) delta * multiplier);
         return (int) Math.min(step, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Elapsed server ticks for a serialized {@code gameTime} stamp. Missing, malformed, or future
+     * stamps produce no catch-up; the caller can then replace them with the current clock.
+     */
+    public static long elapsedGameTicks(long now, long stored) {
+        if (now < 0 || stored < 0 || stored >= now) {
+            return 0;
+        }
+        return now - stored;
     }
 
     /**

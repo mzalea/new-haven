@@ -13,8 +13,10 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  *   <li>{@link #CHUNK_LAST_DAY} — on a {@code LevelChunk}: the {@code dayTime} up to which this
  *       chunk's crops have been simulated. Re-stamped to "now" on unload, so the gap on next load is
  *       exactly the unloaded span.</li>
- *   <li>{@link #ENTITY_LAST_SEEN} — on an {@code AgeableMob}: the {@code dayTime} it was last seen
- *       ticking, refreshed periodically while loaded. On reload the gap ages it up.</li>
+ *   <li>{@link #ENTITY_LAST_SEEN} — legacy animal {@code dayTime} stamp. Retained so existing save
+ *       data remains readable, but no longer used because Better Days changes its tick rate.</li>
+ *   <li>{@link #ANIMAL_LAST_GAME_TIME} — on an {@code AgeableMob}: the server {@code gameTime} it
+ *       last ticked. On reload the gap ages it at the same rate as a loaded animal.</li>
  *   <li>{@link #CHUNK_REPOP_VERSION} — on a {@code LevelChunk}: the wildlife-repopulation ruleset
  *       version last applied. When the config version is higher, the chunk gets an add-only attempt.</li>
  *   <li>{@link #CHUNK_REPOP_SEEN} — on a {@code LevelChunk}, the {@code dayTime} it unloaded or was
@@ -23,8 +25,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  *       long abandonment). Recovery stamps every return before rolling to prevent reload rerolls.</li>
  * </ul>
  *
- * Both default to {@link #UNSTAMPED}, which means "never seen" → no catch-up (avoids a brand-new
- * chunk or a freshly-spawned baby jumping forward from time zero).
+ * Catch-up clocks default to {@link #UNSTAMPED}, which means "never seen" → no catch-up (avoids a
+ * brand-new chunk or a freshly-spawned baby jumping forward from time zero).
  */
 public final class NewHavenCoreAttachments {
 
@@ -41,6 +43,12 @@ public final class NewHavenCoreAttachments {
 
     public static final Supplier<AttachmentType<Long>> ENTITY_LAST_SEEN =
             ATTACHMENTS.register("entity_last_seen", () -> AttachmentType
+                    .builder(() -> UNSTAMPED)
+                    .serialize(Codec.LONG)
+                    .build());
+
+    public static final Supplier<AttachmentType<Long>> ANIMAL_LAST_GAME_TIME =
+            ATTACHMENTS.register("animal_last_game_time", () -> AttachmentType
                     .builder(() -> UNSTAMPED)
                     .serialize(Codec.LONG)
                     .build());

@@ -28,6 +28,29 @@ class CatchupTest {
         assertEquals(70, Catchup.ageStep(100, 0.7));
         assertEquals(0, Catchup.ageStep(100, 0.0));
         assertEquals(0, Catchup.ageStep(0, 0.7));
+        assertEquals(Integer.MAX_VALUE, Catchup.ageStep(Long.MAX_VALUE, 1000.0), "huge gaps saturate safely");
+    }
+
+    @Test
+    void elapsedGameTicks_rejectsMissingRollbackAndMalformedClocks() {
+        assertEquals(0, Catchup.elapsedGameTicks(100, NewHavenCoreAttachments.UNSTAMPED), "old save");
+        assertEquals(0, Catchup.elapsedGameTicks(100, 100), "same tick");
+        assertEquals(0, Catchup.elapsedGameTicks(100, 101), "clock rollback");
+        assertEquals(0, Catchup.elapsedGameTicks(-1, 0), "malformed current clock");
+        assertEquals(100, Catchup.elapsedGameTicks(200, 100), "ordinary gap");
+        assertEquals(Long.MAX_VALUE, Catchup.elapsedGameTicks(Long.MAX_VALUE, 0), "maximum gap");
+    }
+
+    @Test
+    void shippedAnimalRatesReachTheirBoundariesAfterTheSameElapsedTime() {
+        long twoWeekServerTicks = 504_202;
+        int babyStep = Catchup.ageStep(twoWeekServerTicks, 0.0476);
+        int cooldownStep = Catchup.ageStep(twoWeekServerTicks, 0.0119);
+
+        assertEquals(24_000, babyStep);
+        assertEquals(6_000, cooldownStep);
+        assertEquals(0, Catchup.ageTowardZero(-24_000, babyStep), "baby reaches adulthood");
+        assertEquals(0, Catchup.ageTowardZero(6_000, cooldownStep), "parent becomes breed-ready");
     }
 
     @Test

@@ -22,7 +22,7 @@ concurrency:
 jobs:
   deploy-prod:
     name: deploy prod (Arcturus runner -> VPS over ssh)
-    runs-on: [self-hosted, arcturus]
+    runs-on: [self-hosted, nh-prod]
     env:
       # Non-secret prod coordinates come from repo/runner vars; the SSH key and
       # backup repo creds are secrets, referenced only where used below.
@@ -210,17 +210,27 @@ jobs:
              docker compose up -d --no-build --no-deps discord-bot && \
              test \"\$(docker inspect -f '{{.State.Running}}' new-haven-discord-bot 2>/dev/null)\" = true"
 
-      # Save-safe restart of the LIVE world, driven on the VPS.
-      - name: Recheck prod block before live restart
-        run: python3 scripts/check-pipeline-block.py deploy-prod
-
-      - name: Save-safe prod deploy (remote)
+      # The channel lock spans public client verification through target health.
+      # If publication fails, SSH is never entered. If startup fails, the remote
+      # trap stops the server and leaves durable quarantine state.
+      - name: Publish exact client and hand off prod atomically
+        env:
+          PACK_REPO: ${{ vars.PACK_REPO }}
+          PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
+          NH_SOURCE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           PACK_VERSION=$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' pack/version.toml)
-          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
-            "${PROD_USER}@${PROD_HOST}" \
-            "NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_KIND='github' NH_SOURCE_DIRTY='false' NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/prod-deploy.sh'"
+          export PACK_VERSION
+          bash scripts/client-server-handoff.sh prod bash -c '
+            ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+              "${PROD_USER}@${PROD_HOST}" \
+              "NH_CLIENT_STAGED_VERIFIED=1 NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/prod-deploy.sh' prepare"
+            bash scripts/promote-client-pack.sh prod
+            ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+              "${PROD_USER}@${PROD_HOST}" \
+              "NH_CLIENT_PUBLICATION_VERIFIED=1 NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/prod-deploy.sh' activate"
+          '
 
       - name: Clean up SSH key
         if: always()
