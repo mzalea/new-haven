@@ -1,5 +1,7 @@
 package com.newhaven.core.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
@@ -10,6 +12,13 @@ import com.newhaven.core.RepopCalibrationCommands;
 import com.newhaven.core.SafeAnimalVoyageEvents;
 import com.newhaven.core.ThrasherBoatHuntGoal;
 import com.newhaven.core.WildlifeRepopulation;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.neoforged.fml.loading.FMLPaths;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
@@ -541,6 +550,55 @@ public class NewHavenCoreGameTests {
         helper.assertFalse(
                 ThrasherBoatHuntGoal.isHuntableBoat(ship),
                 "Small Ships must be excluded from thrasher ejection");
+        helper.succeed();
+    }
+
+    /**
+     * The event channel end to end from a player's keypress: a mock player runs /feedback through the
+     * REAL command dispatcher, and it writes the expected typed envelope to events.jsonl. This covers
+     * the one hop the pure {@code PackEventsTest} can't — the live command → outbox-file write,
+     * including Brigadier registration, the player-only gate, and per-player attribution.
+     */
+    @GameTest(template = "arena")
+    public void feedbackCommandWritesTypedEnvelopeToOutbox(GameTestHelper helper) {
+        // PackEvents is package-private, so its OUTBOX_FILE constant is duplicated here on purpose.
+        Path outbox = FMLPaths.GAMEDIR.get().resolve("events.jsonl");
+        try {
+            Files.deleteIfExists(outbox); // this test owns the file; start from a clean slate
+        } catch (IOException e) {
+            helper.fail("could not reset the outbox: " + e.getMessage());
+            return;
+        }
+
+        // A FakePlayer is a real ServerPlayer (so /feedback's getPlayerOrException + per-player
+        // attribution work) whose connection discards packets — unlike a mock network player, it never
+        // trips another mod's login payload (e.g. CarryOn's sync_scripts) during setup.
+        ServerPlayer player = fakePlayer(helper, "feedback");
+        CommandSourceStack source = player.createCommandSourceStack();
+        Commands commands = helper.getLevel().getServer().getCommands();
+        commands.performPrefixedCommand(source, "feedback the boat is too slow");
+
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(outbox);
+        } catch (IOException e) {
+            helper.fail("outbox was not written: " + e.getMessage());
+            return;
+        }
+        helper.assertTrue(lines.size() == 1, "one command should write one line, got " + lines.size());
+
+        JsonObject fb = JsonParser.parseString(lines.get(0)).getAsJsonObject();
+        helper.assertTrue("feedback".equals(fb.get("type").getAsString()),
+                "the line must be a feedback event, got " + fb.get("type").getAsString());
+        helper.assertTrue("the boat is too slow".equals(fb.get("payload").getAsJsonObject().get("text").getAsString()),
+                "feedback text must round-trip through the envelope");
+        helper.assertTrue(player.getGameProfile().getName().equals(fb.get("name").getAsString()),
+                "feedback must be attributed to the player's name");
+        helper.assertTrue(player.getUUID().toString().equals(fb.get("uuid").getAsString()),
+                "feedback must carry the player's uuid");
+        helper.assertFalse(fb.get("id").getAsString().isEmpty(),
+                "feedback must carry a non-empty event id for idempotency");
+
         helper.succeed();
     }
 

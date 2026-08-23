@@ -98,7 +98,10 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue CALENDAR_DAILY_ACTIONBAR;
     public static final ModConfigSpec.BooleanValue CALENDAR_SEASON_ANNOUNCE;
 
-    // in-game /feedback -> outbox file (sidecar files each as a GitHub issue)
+    // pack event channel: in-game commands -> events.jsonl -> sidecar handlers (master switch)
+    public static final ModConfigSpec.BooleanValue EVENTS_ENABLED;
+
+    // in-game /feedback -> event channel (sidecar files each as a GitHub issue)
     public static final ModConfigSpec.BooleanValue FEEDBACK_ENABLED;
     public static final ModConfigSpec.IntValue FEEDBACK_MAX_LENGTH;
 
@@ -446,12 +449,22 @@ public final class NewHavenCoreConfig {
                 .define("season_announce", true);
         b.pop();
 
-        b.comment("Player feedback: the in-game '/feedback <message>' command appends each message as one",
-                "JSON line to feedback-outbox.jsonl in the server directory. The issue-forwarding integration",
-                "(issue-forwarding service) tails that file and opens a GitHub issue per line — so a note becomes",
-                "a tracked issue without leaving the game. This mod holds no token and makes no network call;",
-                "it only writes the file. When disabled, the command still registers but tells the player",
-                "feedback is closed (so it never looks broken).");
+        b.comment("Pack event channel: in-game commands (currently /feedback) each append one JSON line to",
+                "events.jsonl in the server directory; the Discord sidecar (server/discord-bot) tails it and",
+                "dispatches each line by its type to a handler. This mod holds no token and makes no network",
+                "call — it only writes the file. This is the master switch for the whole channel; turning it",
+                "off closes every event command at once (each still registers, so nothing looks broken).");
+        b.push("events");
+        EVENTS_ENABLED = b
+                .comment("Master switch for the in-game event channel (every command that writes events.jsonl).")
+                .define("enabled", true);
+        b.pop();
+
+        b.comment("Player feedback: the in-game '/feedback <message>' command emits a 'feedback' event on the",
+                "channel above; the sidecar opens a GitHub issue per note — so a note becomes a tracked issue",
+                "without leaving the game. Requires the event channel (above) to be enabled. This mod holds no",
+                "token and makes no network call; it only writes the file. When this switch is off, the command",
+                "still registers but tells the player feedback is closed (so it never looks broken).");
         b.push("feedback");
         FEEDBACK_ENABLED = b
                 .comment("Master switch for the /feedback command writing to the outbox.")

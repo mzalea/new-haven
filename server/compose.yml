@@ -521,11 +521,12 @@ services:
       CONSOLE_PIPE: /mcdata/.console.in
       WHITELIST_JSON: /mcdata/whitelist.json
       SQLITE_PATH: /state/bot.sqlite
-      # In-game /feedback -> GitHub issues. GITHUB_TOKEN is the secret and comes from .env
-      # (leave it empty there to disable the feature). These two are non-secret wiring; the
-      # outbox is the file newhaven-core writes under the shared ./data mount.
+      # Pack event channel: newhaven-core appends typed events to events.jsonl (shared ./data mount);
+      # the sidecar tails it and dispatches by type. The only handler today is feedback -> GitHub
+      # issues, gated on GITHUB_TOKEN (the secret comes from .env; leave it empty to disable feedback).
+      # These two are non-secret wiring.
       GITHUB_REPO: mzalea/new-haven
-      FEEDBACK_OUTBOX: /mcdata/feedback-outbox.jsonl
+      EVENTS_OUTBOX: /mcdata/events.jsonl
     volumes:
       # Shared with the mc server: write the console FIFO + read whitelist.json.
       # rw is required (writing a FIFO is a write); the bot only touches

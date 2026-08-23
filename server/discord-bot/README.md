@@ -28,13 +28,19 @@ own (trusted `Local`s mint without limit).
   to the inviter beyond the welcome shout-out.
 - **Reconciliation:** on boot and via `/admin audit`, the bot diffs its database
   against `whitelist.json` and reports/repairs drift.
-- **In-game feedback → GitHub issues** (optional; on when `GITHUB_TOKEN` is set):
-  a player runs `/feedback <message>` in-game (newhaven-core), which appends the
-  note to `feedback-outbox.jsonl` under the shared `./data` mount. The bot tails
-  that file and opens one GitHub issue per note (attributed to the player, rate-
-  limited per player), then acks them in-game with the issue number. Outbound-only
-  to GitHub; a persisted read cursor means a restart never re-files or drops a note,
-  and a GitHub outage is retried rather than lost.
+- **Pack event channel → typed handlers:** newhaven-core appends one typed
+  envelope `{id, ts, type, uuid, name, payload}` per in-game command to
+  `events.jsonl` under the shared `./data` mount. The bot tails that file and
+  dispatches each line by its `type` to a registered handler (`dispatch.ts`). New
+  server behavior is a new handler here, deployable without a Minecraft restart;
+  secrets and outbound HTTP live only in the sidecar, never in Minecraft. A
+  persisted read cursor means a restart never re-files or drops a line; an unknown
+  type or malformed line is consumed and logged rather than wedging the queue.
+  - **feedback** (optional; on when `GITHUB_TOKEN` is set): `/feedback <message>`
+    emits a `feedback` event; the handler opens one GitHub issue per note
+    (attributed to the player, rate-limited per player), then acks them in-game
+    with the issue number. Outbound-only to GitHub; a GitHub outage is retried
+    rather than lost.
 
 ## Commands
 
@@ -150,8 +156,9 @@ src/
   rate-limit.ts      sliding-window re-link + feedback limiter
   reconcile.ts       link-table vs whitelist.json diff (pure)
   github.ts          GitHub Issues client (outbound HTTPS; retryable-error flag)
-  outbox-tail.ts     follow feedback-outbox.jsonl (cursor-persisted, retry-safe)
-  feedback.ts        outbox line → GitHub issue + in-game ack (pure + tested)
+  outbox-tail.ts     follow events.jsonl (cursor-persisted, retry-safe)
+  dispatch.ts        parse the typed envelope + route it by type to a handler
+  feedback.ts        feedback event → GitHub issue + in-game ack (pure + tested)
   messages.ts        player-facing copy + install steps
   discord/           discord.js layer: ui, commands, interactions, roles,
                      referral-service, context
