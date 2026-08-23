@@ -2,6 +2,7 @@ package com.newhaven.core.gametest;
 
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
+import com.newhaven.core.NewHavenCoreAttachments;
 import com.newhaven.core.NewHavenCoreConfig;
 import com.newhaven.core.NewHavenCoreMod;
 import com.newhaven.core.RepopCalibrationCommands;
@@ -79,19 +80,18 @@ public class NewHavenCoreGameTests {
         helper.succeed();
     }
 
-    /** A large gap ages a calf up to an adult; a small gap leaves it a (older) baby. */
+    /** Loaded and unloaded pacing share Tempo's shipped two-week completion point. */
     @GameTest(template = "arena")
-    public void babyCatchupAgesTowardAdult(GameTestHelper helper) {
-        Cow bigGap = helper.spawn(EntityType.COW, new BlockPos(3, 2, 3));
-        bigGap.setAge(-1000);
-        CatchupEvents.ageForGap(bigGap, 4000, 0.7); // step 2800 > 1000 → clamps to adult
-        helper.assertFalse(bigGap.isBaby(), "a long gap should grow the calf up, age " + bigGap.getAge());
+    public void animalCatchupMatchesShippedTempoPacing(GameTestHelper helper) {
+        Cow calf = helper.spawn(EntityType.COW, new BlockPos(3, 2, 3));
+        calf.setAge(-24_000);
+        CatchupEvents.ageForGap(calf, 504_202, 0.0476, 0.0119);
+        helper.assertFalse(calf.isBaby(), "two weeks of server ticks should grow the calf up");
 
-        Cow smallGap = helper.spawn(EntityType.COW, new BlockPos(5, 2, 3));
-        smallGap.setAge(-1000);
-        CatchupEvents.ageForGap(smallGap, 500, 0.7); // step 350 → -650, still a baby but older
-        helper.assertTrue(smallGap.isBaby(), "a short gap should still leave a baby");
-        helper.assertTrue(smallGap.getAge() > -1000, "but it should have aged, age " + smallGap.getAge());
+        Cow parent = helper.spawn(EntityType.COW, new BlockPos(5, 2, 3));
+        parent.setAge(6_000);
+        CatchupEvents.ageForGap(parent, 504_202, 0.0476, 0.0119);
+        helper.assertValueEqual(parent.getAge(), 0, "the same gap should clear the breeding cooldown");
         helper.succeed();
     }
 
@@ -100,8 +100,28 @@ public class NewHavenCoreGameTests {
     public void cooldownCatchupClears(GameTestHelper helper) {
         Cow cow = helper.spawn(EntityType.COW, new BlockPos(3, 2, 3));
         cow.setAge(1000); // mid post-breed cooldown
-        CatchupEvents.ageForGap(cow, 4000, 0.7); // step 2800 > 1000 → clears to 0
+        CatchupEvents.ageForGap(cow, 4000, 0.1, 0.7); // cooldown step 2800 > 1000 → clears to 0
         helper.assertValueEqual(cow.getAge(), 0, "cooldown should clear to breed-ready, never negative");
+        helper.succeed();
+    }
+
+    /** A legacy dayTime stamp migrates without being interpreted as a gameTime clock. */
+    @GameTest(template = "arena")
+    public void animalClockMigrationAndRollbackAreSafe(GameTestHelper helper) {
+        Cow oldSave = helper.spawn(EntityType.COW, new BlockPos(3, 2, 3));
+        oldSave.setAge(-1000);
+        oldSave.setData(NewHavenCoreAttachments.ENTITY_LAST_SEEN, 1L);
+        oldSave.setData(NewHavenCoreAttachments.ANIMAL_LAST_GAME_TIME, NewHavenCoreAttachments.UNSTAMPED);
+        CatchupEvents.catchUpAnimal(oldSave, 10_000L, 1.0, 1.0);
+        helper.assertValueEqual(oldSave.getAge(), -1000, "legacy dayTime must not cause phantom catch-up");
+        helper.assertTrue(oldSave.getData(NewHavenCoreAttachments.ANIMAL_LAST_GAME_TIME) == 10_000L,
+                "an old save should receive the new gameTime stamp");
+
+        oldSave.setData(NewHavenCoreAttachments.ANIMAL_LAST_GAME_TIME, 20_000L);
+        CatchupEvents.catchUpAnimal(oldSave, 19_000L, 1.0, 1.0);
+        helper.assertValueEqual(oldSave.getAge(), -1000, "a clock rollback must not age the animal");
+        helper.assertTrue(oldSave.getData(NewHavenCoreAttachments.ANIMAL_LAST_GAME_TIME) == 19_000L,
+                "a rollback should rebase the stamp so future gaps can recover");
         helper.succeed();
     }
 
