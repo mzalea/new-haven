@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -72,6 +73,9 @@ HTML = """<!doctype html>
     .page-head { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 24px; }
     .summary { display: flex; gap: 10px; align-items: center; color: var(--muted); }
     .updated { color: var(--faint); font: 12px/1.5 ui-monospace, monospace; text-align: right; }
+    .staleness { margin: 0 0 20px; padding: 12px 16px; border: 1px solid var(--fail); border-left-width: 4px; border-radius: 8px; background: rgba(255,116,116,.12); color: #ffb4a4; font: 600 13px/1.5 ui-monospace, monospace; }
+    .staleness[hidden] { display: none; }
+    body.stale .updated { color: var(--fail); }
     .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
     .badge { display: inline-flex; flex: none; align-items: center; min-height: 24px; padding: 3px 9px; border: 1px solid currentColor; border-radius: 999px; font: 700 10px/1 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
     .status-OK { background: rgba(85,212,155,.11); color: var(--ok); }
@@ -172,6 +176,7 @@ HTML = """<!doctype html>
       </div>
       <div id="updated" class="updated">Connecting</div>
     </header>
+    <div id="staleness" class="staleness" role="alert" hidden></div>
     <section id="attention" class="attention"></section>
     <section id="runners" class="runner-bar"></section>
     <section class="control-bar"><div><strong>Pipeline controls</strong>Stop prevents future runs; it never interrupts a deploy already in progress.</div><button id="refresh" class="refresh-button" onclick="refreshDashboard()">Refresh</button></section>
@@ -188,6 +193,8 @@ HTML = """<!doctype html>
   </main>
   <script>
     const fmt = (value) => value ?? "-";
+    const REFRESH_SECONDS = __REFRESH_SECONDS__;
+    const STALE_AFTER = Math.max(30, REFRESH_SECONDS * 8);
     const shortSha = (value) => value ? value.slice(0, 7) : "-";
     const labels = { OK: 'On target', WAITING: 'Waiting', WARN: 'Attention', BLOCKED: 'Blocked', FAIL: 'Failed', UNKNOWN: 'Not verified', LIVE: 'Running' };
     const badge = (status) => `<span class="badge status-${status}">${labels[status] || status}</span>`;
@@ -315,6 +322,36 @@ HTML = """<!doctype html>
         + `<section class="detail workflow-list"><h3>Workflow runs</h3>${workflows}</section>`;
     }
     let currentData = null;
+    function ageSeconds() {
+      if (!currentData || !currentData.generated_at) return null;
+      const stamped = Date.parse(currentData.generated_at);
+      if (Number.isNaN(stamped)) return null;
+      return (Date.now() - stamped) / 1000;
+    }
+    // Runs on a 1s ticker independent of the data stream: if updates stop
+    // arriving, the snapshot ages in place and the page must say so rather than
+    // keep claiming it is live. This is the client half of the freshness guard.
+    function renderFreshness() {
+      const updated = document.getElementById('updated');
+      const banner = document.getElementById('staleness');
+      const age = ageSeconds();
+      if (age === null) {
+        updated.textContent = 'Connecting';
+        banner.hidden = true;
+        document.body.classList.remove('stale');
+        return;
+      }
+      const stale = age >= STALE_AFTER;
+      document.body.classList.toggle('stale', stale);
+      const heading = stale ? 'Last update' : `Live · refresh every ${REFRESH_SECONDS}s`;
+      updated.innerHTML = `${heading}<br>${fmt(currentData.generated_at)} · ${Math.round(age)}s ago`;
+      if (stale) {
+        banner.hidden = false;
+        banner.textContent = `Status is ${Math.round(age)}s old (stale after ${STALE_AFTER}s) — the collector may be stalled. Values below are NOT live.`;
+      } else {
+        banner.hidden = true;
+      }
+    }
     async function toggleBlock(stage, currentlyBlocked) {
       const blocked = !currentlyBlocked;
       let reason = '';
@@ -362,7 +399,7 @@ HTML = """<!doctype html>
       const betaClient = effectiveClient(data.clients.beta, publishBeta);
       const prodClient = effectiveClient(data.clients.prod, publishProd);
       document.getElementById('summary').innerHTML = `${badge(displayStatus(data.overall))}<span>${data.overall.reason}</span>`;
-      document.getElementById('updated').innerHTML = `Live refresh every 3s<br>${fmt(data.generated_at)}`;
+      renderFreshness();
       const attention = document.getElementById('attention');
       attention.innerHTML = renderAttention(data, controlledStages, betaServer, betaClient, prodClient);
       attention.classList.toggle('all-clear', attentionSignals(data, controlledStages, betaServer, betaClient, prodClient).length === 0);
@@ -404,6 +441,7 @@ HTML = """<!doctype html>
 
     loadInitial();
     startStream();
+    setInterval(renderFreshness, 1000);
   </script>
 </body>
 </html>
@@ -429,6 +467,53 @@ def iso_timestamp(value: str | None) -> str | None:
     except ValueError:
         return value
     return parsed.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+# A status tool that keeps serving the last snapshot after its collector wedges
+# is worse than one that admits it is blind. These thresholds turn snapshot age
+# into an explicit signal: "stale" warns the viewer and fails healthz; "dead"
+# means the collector has almost certainly stopped, so the process should exit
+# and let systemd restart it.
+#
+# DEAD must sit ABOVE one full worst-case collection cycle, or a slow-but-healthy
+# cycle would restart-loop a working process. collect_snapshot runs many
+# sequential external calls, each bounded by its own timeout: up to ~7 gh calls
+# (GITHUB_TIMEOUT 8s) + docker (CMD_TIMEOUT 8s) + prod ssh (SSH_TIMEOUT 8s) +
+# 4 client fetches (HTTP_TIMEOUT 5s) + runner gh (8s) ≈ 100s worst case. The 180s
+# floor clears that with headroom. If you raise any *_TIMEOUT above, re-check this.
+STALE_FLOOR_SECONDS = 30
+DEAD_FLOOR_SECONDS = 180
+
+
+def freshness_thresholds(refresh_seconds: int) -> tuple[int, int]:
+    stale = max(STALE_FLOOR_SECONDS, refresh_seconds * 8)
+    dead = max(DEAD_FLOOR_SECONDS, refresh_seconds * 25)
+    return stale, dead
+
+
+def classify_freshness(age_seconds: float, refresh_seconds: int) -> str:
+    stale, dead = freshness_thresholds(refresh_seconds)
+    if age_seconds >= dead:
+        return "dead"
+    if age_seconds >= stale:
+        return "stale"
+    return "live"
+
+
+def healthz_payload(age_seconds: float, refresh_seconds: int, generated_at: str) -> tuple[dict[str, Any], int]:
+    """Body + HTTP status for /api/healthz. 503 once the snapshot is no longer live
+    so an external monitor sees a stalled collector instead of a false OK."""
+    stale_after, _dead = freshness_thresholds(refresh_seconds)
+    state = classify_freshness(age_seconds, refresh_seconds)
+    ok = state == "live"
+    payload = {
+        "ok": ok,
+        "freshness": state,
+        "generated_at": generated_at,
+        "age_seconds": round(age_seconds, 1),
+        "stale_after_seconds": stale_after,
+    }
+    return payload, (200 if ok else 503)
 
 
 def run_command(args: list[str], timeout: int = CMD_TIMEOUT) -> CommandResult:
@@ -898,6 +983,7 @@ class SnapshotStore:
         self._lock = threading.Lock()
         self._condition = threading.Condition(self._lock)
         self._version = 0
+        self._updated_monotonic = time.monotonic()
         self._snapshot = {
             "schema_version": 1,
             "generated_at": now_utc(),
@@ -918,6 +1004,13 @@ class SnapshotStore:
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
             return json.loads(json.dumps(self._snapshot))
+
+    def seconds_since_update(self) -> float:
+        # Monotonic on purpose: server-side age (healthz + watchdog) must be immune
+        # to NTP steps. The browser measures its own age from generated_at vs
+        # Date.now() instead, so a slept-then-woken tab still shows stale correctly.
+        with self._lock:
+            return time.monotonic() - self._updated_monotonic
 
     def wait_for_update(self, last_version: int, timeout: float = 15.0) -> tuple[int, dict[str, Any]]:
         with self._condition:
@@ -944,6 +1037,7 @@ class SnapshotStore:
             with self._condition:
                 self._snapshot = snapshot
                 self._version += 1
+                self._updated_monotonic = time.monotonic()
                 self._condition.notify_all()
             time.sleep(self.refresh_seconds)
 
@@ -952,7 +1046,7 @@ def make_handler(store: SnapshotStore) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
             if self.path == "/":
-                self._send_html(HTML)
+                self._send_html(HTML.replace("__REFRESH_SECONDS__", str(store.refresh_seconds)))
                 return
             if self.path == "/api/status":
                 self._send_json(store.snapshot())
@@ -961,7 +1055,12 @@ def make_handler(store: SnapshotStore) -> type[BaseHTTPRequestHandler]:
                 self._send_stream()
                 return
             if self.path == "/api/healthz":
-                self._send_json({"ok": True, "generated_at": store.snapshot()["generated_at"]})
+                payload, status = healthz_payload(
+                    store.seconds_since_update(),
+                    store.refresh_seconds,
+                    store.snapshot()["generated_at"],
+                )
+                self._send_json(payload, status=status)
                 return
             self.send_error(404)
 
@@ -1000,8 +1099,8 @@ def make_handler(store: SnapshotStore) -> type[BaseHTTPRequestHandler]:
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A003
             return
 
-        def _headers(self, content_type: str) -> None:
-            self.send_response(200)
+        def _headers(self, content_type: str, status: int = 200) -> None:
+            self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline' 'self'; script-src 'unsafe-inline' 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'")
@@ -1011,8 +1110,8 @@ def make_handler(store: SnapshotStore) -> type[BaseHTTPRequestHandler]:
             self._headers("text/html; charset=utf-8")
             self.wfile.write(body.encode("utf-8"))
 
-        def _send_json(self, payload: dict[str, Any]) -> None:
-            self._headers("application/json; charset=utf-8")
+        def _send_json(self, payload: dict[str, Any], status: int = 200) -> None:
+            self._headers("application/json; charset=utf-8", status)
             self.wfile.write(json.dumps(payload).encode("utf-8"))
 
         def _send_stream(self) -> None:
@@ -1049,8 +1148,27 @@ def main() -> int:
     store.start()
     handler = make_handler(store)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
-    server.serve_forever()
-    return 0
+    server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    server_thread.start()
+
+    # Watchdog: if the collector stops publishing snapshots the HTTP server would
+    # otherwise keep serving stale data forever. Exit non-zero instead so the
+    # supervisor (systemd Restart=on-failure) brings up a fresh process. "dead" is
+    # gated well above one worst-case cycle (see DEAD_FLOOR_SECONDS) so a slow but
+    # healthy collection does not trigger a restart loop.
+    poll = max(1, min(5, store.refresh_seconds))
+    try:
+        while True:
+            time.sleep(poll)
+            age = store.seconds_since_update()
+            if classify_freshness(age, store.refresh_seconds) == "dead":
+                print(
+                    f"collector stalled: no snapshot in {age:.0f}s; exiting for restart",
+                    file=sys.stderr,
+                )
+                return 1
+    except KeyboardInterrupt:
+        return 0
 
 
 if __name__ == "__main__":

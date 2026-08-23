@@ -4,6 +4,7 @@ import importlib.util
 import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -192,6 +193,58 @@ class DashboardStatusTests(unittest.TestCase):
         self.assertFalse(stage["active"])
         self.assertEqual(stage["status"], "WAITING")
         self.assertEqual(stage["reason"], "waiting for eligible runner")
+
+
+class FreshnessTests(unittest.TestCase):
+    def test_thresholds_respect_floors_for_fast_refresh(self) -> None:
+        self.assertEqual(dashboard.freshness_thresholds(3), (30, 180))
+
+    def test_dead_floor_clears_worst_case_collection_cycle(self) -> None:
+        # DEAD must exceed one full worst-case collection cycle (~100s of
+        # sequential external timeouts) or a slow-but-healthy cycle restart-loops.
+        _stale, dead = dashboard.freshness_thresholds(3)
+        self.assertGreater(dead, 100)
+
+    def test_thresholds_scale_with_slow_refresh(self) -> None:
+        self.assertEqual(dashboard.freshness_thresholds(10), (80, 250))
+
+    def test_classify_freshness_bands(self) -> None:
+        self.assertEqual(dashboard.classify_freshness(5, 3), "live")
+        self.assertEqual(dashboard.classify_freshness(45, 3), "stale")
+        self.assertEqual(dashboard.classify_freshness(200, 3), "dead")
+
+    def test_healthz_ok_while_live(self) -> None:
+        payload, status = dashboard.healthz_payload(5, 3, "2026-08-23T00:00:00Z")
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["freshness"], "live")
+        self.assertEqual(payload["stale_after_seconds"], 30)
+
+    def test_healthz_503_when_stale(self) -> None:
+        payload, status = dashboard.healthz_payload(45, 3, "2026-08-23T00:00:00Z")
+        self.assertEqual(status, 503)
+        self.assertFalse(payload["ok"])
+        self.assertEqual(payload["freshness"], "stale")
+
+    def test_healthz_503_when_dead(self) -> None:
+        payload, status = dashboard.healthz_payload(200, 3, "2026-08-23T00:00:00Z")
+        self.assertEqual(status, 503)
+        self.assertEqual(payload["freshness"], "dead")
+
+    def test_store_reports_age_since_last_update(self) -> None:
+        store = dashboard.SnapshotStore(ROOT, 3)
+        store._updated_monotonic = time.monotonic() - 200
+        self.assertGreaterEqual(store.seconds_since_update(), 199)
+        self.assertEqual(
+            dashboard.classify_freshness(store.seconds_since_update(), store.refresh_seconds),
+            "dead",
+        )
+
+    def test_page_shows_freshness_controls_without_hardcoded_interval(self) -> None:
+        self.assertIn('id="staleness"', dashboard.HTML)
+        self.assertIn("__REFRESH_SECONDS__", dashboard.HTML)
+        self.assertIn("renderFreshness", dashboard.HTML)
+        self.assertNotIn("Live refresh every 3s", dashboard.HTML)
 
 
 class MarkerWriterTests(unittest.TestCase):
