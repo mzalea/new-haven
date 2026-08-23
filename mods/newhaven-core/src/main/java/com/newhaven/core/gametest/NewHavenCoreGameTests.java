@@ -1,21 +1,32 @@
 package com.newhaven.core.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
 import com.newhaven.core.NewHavenCoreConfig;
 import com.newhaven.core.NewHavenCoreMod;
 import com.newhaven.core.RepopCalibrationCommands;
+import com.newhaven.core.SafeAnimalVoyageEvents;
+import com.newhaven.core.ThrasherBoatHuntGoal;
 import com.newhaven.core.WildlifeRepopulation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +35,11 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import tschipp.carryon.common.carry.CarryOnData;
+import tschipp.carryon.common.carry.CarryOnDataManager;
+import java.util.UUID;
 
 /**
  * Integration gate for the catch-up mechanics — the two behaviors the pure {@code CatchupTest} can't
@@ -256,6 +272,128 @@ public class NewHavenCoreGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "arena")
+    public void rejectsUnsolicitedAndHostileBoatMounts(GameTestHelper helper) {
+        Boat boat = helper.spawn(EntityType.BOAT, new BlockPos(3, 2, 3));
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(3, 2, 4));
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 2, 5));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+
+        helper.assertFalse(cow.startRiding(boat), "an unled passive mob must not auto-board");
+        zombie.setLeashedTo(player, false);
+        helper.assertFalse(zombie.startRiding(boat), "a hostile mob must not board even when player-led");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void permitsPlayerLedPassiveBoatMount(GameTestHelper helper) {
+        Boat boat = helper.spawn(EntityType.BOAT, new BlockPos(3, 2, 3));
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(3, 2, 4));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+
+        cow.setLeashedTo(player, false);
+        helper.assertTrue(cow.startRiding(boat), "a passive mob led by a player may board");
+        helper.assertValueEqual(cow.getVehicle(), boat, "the led cow should occupy the boat");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void carryOnPlacementSeatsOnlyTheAnimal(GameTestHelper helper) {
+        Boat boat = helper.spawn(EntityType.BOAT, new BlockPos(3, 2, 3));
+        ServerPlayer player = fakePlayer(helper, "carry-success");
+        Cow carried = EntityType.COW.create(helper.getLevel());
+        CarryOnData carry = CarryOnDataManager.getCarryData(player);
+        carry.setEntity(carried);
+        CarryOnDataManager.setCarryData(player, carry);
+
+        helper.assertTrue(
+                SafeAnimalVoyageEvents.placeCarriedPassenger(player, boat),
+                "Carry On placement should fill an available boat seat");
+        helper.assertFalse(player.isPassenger(), "placing an animal must never seat the player");
+        helper.assertValueEqual(boat.getPassengers().size(), 1, "only the carried animal should be seated");
+        helper.assertFalse(
+                CarryOnDataManager.getCarryData(player).isCarrying(),
+                "successful placement should clear Carry On state");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void carryOnPlacementSupportsPinnedSmallShips(GameTestHelper helper) {
+        Boat ship = addSmallShip(helper, new BlockPos(3, 2, 3));
+        ServerPlayer player = fakePlayer(helper, "carry-small-ship");
+        Cow carried = EntityType.COW.create(helper.getLevel());
+        CarryOnData carry = CarryOnDataManager.getCarryData(player);
+        carry.setEntity(carried);
+        CarryOnDataManager.setCarryData(player, carry);
+
+        helper.assertTrue(
+                SafeAnimalVoyageEvents.placeCarriedPassenger(player, ship),
+                "Carry On placement should use a Small Ship's available passenger seat");
+        helper.assertFalse(player.isPassenger(), "Small Ship placement must not seat the player");
+        helper.assertValueEqual(ship.getPassengers().size(), 1, "the cog should contain the carried animal");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void fullBoatFailureKeepsCarryStateAtomic(GameTestHelper helper) {
+        Boat boat = helper.spawn(EntityType.BOAT, new BlockPos(3, 2, 3));
+        Player firstPassenger = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player secondPassenger = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.assertTrue(firstPassenger.startRiding(boat), "first vanilla boat seat should be available");
+        helper.assertTrue(secondPassenger.startRiding(boat), "second vanilla boat seat should be available");
+
+        ServerPlayer carrier = fakePlayer(helper, "carry-full");
+        Cow carried = EntityType.COW.create(helper.getLevel());
+        CarryOnData carry = CarryOnDataManager.getCarryData(carrier);
+        carry.setEntity(carried);
+        CarryOnDataManager.setCarryData(carrier, carry);
+
+        helper.assertFalse(
+                SafeAnimalVoyageEvents.placeCarriedPassenger(carrier, boat),
+                "a full boat must reject Carry On placement");
+        helper.assertValueEqual(boat.getPassengers().size(), 2, "capacity failure must not disturb passengers");
+        helper.assertTrue(
+                CarryOnDataManager.getCarryData(carrier).isCarrying(CarryOnData.CarryType.ENTITY),
+                "capacity failure must preserve the carried animal");
+        helper.assertFalse(carrier.isPassenger(), "capacity failure must not seat the carrier");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void passengerRemovalRequiresCrouching(GameTestHelper helper) {
+        Boat boat = helper.spawn(EntityType.BOAT, new BlockPos(3, 2, 3));
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(3, 2, 4));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        cow.setLeashedTo(player, false);
+        helper.assertTrue(cow.startRiding(boat), "test passenger should board while led");
+        cow.dropLeash(true, false);
+
+        PlayerInteractEvent.EntityInteract ordinary =
+                new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, cow);
+        SafeAnimalVoyageEvents.onEntityInteract(ordinary);
+        helper.assertTrue(ordinary.isCanceled(), "ordinary passenger interaction should be consumed");
+        helper.assertTrue(cow.isPassenger(), "ordinary right-click must not eject a passenger");
+
+        player.setShiftKeyDown(true);
+        PlayerInteractEvent.EntityInteract deliberate =
+                new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, cow);
+        SafeAnimalVoyageEvents.onEntityInteract(deliberate);
+        helper.assertFalse(cow.isPassenger(), "crouch + right-click should remove the passenger");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void thrasherHuntExcludesPinnedSmallShips(GameTestHelper helper) {
+        Boat vanillaBoat = helper.spawn(EntityType.BOAT, new BlockPos(3, 2, 3));
+        Boat ship = addSmallShip(helper, new BlockPos(3, 2, 5));
+
+        helper.assertTrue(ThrasherBoatHuntGoal.isHuntableBoat(vanillaBoat), "vanilla boats remain huntable");
+        helper.assertFalse(
+                ThrasherBoatHuntGoal.isHuntableBoat(ship),
+                "Small Ships must be excluded from thrasher ejection");
+        helper.succeed();
+    }
+
     /** A cod added without GameTestHelper.spawn's persistence flag — i.e. genuinely wild. */
     private static Cod addPlainCod(GameTestHelper helper, BlockPos rel) {
         ServerLevel level = helper.getLevel();
@@ -264,6 +402,23 @@ public class NewHavenCoreGameTests {
         cod.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0F, 0.0F);
         level.addFreshEntity(cod);
         return cod;
+    }
+
+    private static ServerPlayer fakePlayer(GameTestHelper helper, String name) {
+        return FakePlayerFactory.get(
+                helper.getLevel(), new GameProfile(UUID.randomUUID(), "[nh-" + name + "]"));
+    }
+
+    private static Boat addSmallShip(GameTestHelper helper, BlockPos rel) {
+        Entity entity = BuiltInRegistries.ENTITY_TYPE
+                .get(ResourceLocation.fromNamespaceAndPath("smallships", "cog"))
+                .create(helper.getLevel());
+        helper.assertTrue(entity instanceof Boat, "pinned Small Ships cog should extend vanilla Boat");
+        Boat ship = (Boat) entity;
+        BlockPos abs = helper.absolutePos(rel);
+        ship.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0F, 0.0F);
+        helper.getLevel().addFreshEntity(ship);
+        return ship;
     }
 
     /** A cow added without GameTestHelper.spawn's persistence flag — i.e. genuinely wild. */
