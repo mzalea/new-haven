@@ -239,6 +239,57 @@ check_for_updates = false
 TOML
 echo "  seed config/plasmovoice/client.toml (check_for_updates=false)"
 
+# --- pack-owned resource overrides ---
+# Keep these outside the ignored generated trees, then install and enable them in
+# either channel output. Validation runs before and after the copy so generation
+# fails closed if a corrected reference drifts or the assembled pack omits it.
+echo "== install New Haven client resource fixes =="
+RESOURCE_PACK_NAME="newhaven-client-fixes"
+RESOURCE_PACK_SOURCE="$REPO/client/resourcepacks/$RESOURCE_PACK_NAME"
+python3 "$REPO/scripts/ci/validate-client-resources.py"
+rm -rf "resourcepacks/$RESOURCE_PACK_NAME"
+mkdir -p resourcepacks
+cp -a "$RESOURCE_PACK_SOURCE" "resourcepacks/$RESOURCE_PACK_NAME"
+
+mkdir -p config/defaultoptions
+if [[ ! -f config/defaultoptions/options.txt ]]; then
+  cp options.txt config/defaultoptions/options.txt
+fi
+python3 - "$RESOURCE_PACK_NAME" "$PACK/options.txt" "$PACK/config/defaultoptions/options.txt" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+pack_id = f"file/{sys.argv[1]}"
+for argument in sys.argv[2:]:
+    options_path = Path(argument)
+    lines = options_path.read_text(encoding="utf-8").splitlines()
+    matches = [i for i, line in enumerate(lines) if line.startswith("resourcePacks:")]
+    if len(matches) > 1:
+        raise SystemExit(f"ERROR: duplicate resourcePacks settings in {options_path}")
+    if matches:
+        index = matches[0]
+        try:
+            enabled = json.loads(lines[index].removeprefix("resourcePacks:"))
+        except json.JSONDecodeError as exc:
+            raise SystemExit(
+                f"ERROR: malformed resourcePacks setting in {options_path}: {exc}"
+            )
+        if not isinstance(enabled, list) or not all(
+            isinstance(value, str) for value in enabled
+        ):
+            raise SystemExit(
+                f"ERROR: resourcePacks setting in {options_path} is not a string list"
+            )
+        if pack_id not in enabled:
+            enabled.append(pack_id)
+        lines[index] = f"resourcePacks:{json.dumps(enabled, separators=(',', ':'))}"
+    else:
+        lines.append(f'resourcePacks:["{pack_id}"]')
+    options_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
+python3 "$REPO/scripts/ci/validate-client-resources.py" --pack-dir "$PACK"
+
 echo "== refresh index =="
 $PACKWIZ refresh
 echo "== done: $($PACKWIZ list | wc -l) metafile mods + $(ls mods/*.jar 2>/dev/null | wc -l) raw jars =="
