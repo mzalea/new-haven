@@ -12,7 +12,8 @@ public final class NewHavenCoreConfig {
 
     // catch-up
     public static final ModConfigSpec.BooleanValue CATCHUP_ENABLED;
-    public static final ModConfigSpec.DoubleValue CATCHUP_ANIMAL_MULT;
+    public static final ModConfigSpec.DoubleValue CATCHUP_BABY_GROWTH_MULT;
+    public static final ModConfigSpec.DoubleValue CATCHUP_BREED_COOLDOWN_MULT;
     public static final ModConfigSpec.IntValue CATCHUP_MAX_TICKS;
 
     // hibernation
@@ -110,10 +111,16 @@ public final class NewHavenCoreConfig {
         CATCHUP_ENABLED = b
                 .comment("Master switch for chunk-load catch-up.")
                 .define("enabled", true);
-        CATCHUP_ANIMAL_MULT = b
-                .comment("Multiplier applied to baby aging / breed-cooldown catch-up. Mirror Tempo's",
-                        "animals.baby_growth so catch-up matches live growth (pack default 0.3).")
-                .defineInRange("animal_growth_multiplier", 0.3, 0.0, 1000.0);
+        CATCHUP_BABY_GROWTH_MULT = b
+                .comment("Multiplier applied to baby-aging catch-up. Mirror Tempo's",
+                        "animals.baby_growth so unloaded babies mature at the same rate as loaded ones.",
+                        "Pack default 0.0476 = baby -> adult in about 2 in-game weeks.")
+                .defineInRange("baby_growth_multiplier", 0.0476, 0.0, 1000.0);
+        CATCHUP_BREED_COOLDOWN_MULT = b
+                .comment("Multiplier applied to breed-cooldown catch-up. Mirror Tempo's",
+                        "animals.breed_cooldown so unloaded parents become breed-ready at the same rate as loaded ones.",
+                        "Pack default 0.0119 = breed again in about 2 in-game weeks.")
+                .defineInRange("breed_cooldown_multiplier", 0.0119, 0.0, 1000.0);
         CATCHUP_MAX_TICKS = b
                 .comment("Cap on simulated random-ticks per crop on reload (keeps a huge time gap cheap;",
                         "a crop only needs a few dozen ticks to reach full growth anyway).")
