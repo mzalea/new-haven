@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -22,6 +23,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.GameType;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 
 /**
@@ -244,6 +248,76 @@ public class NewHavenCoreGameTests {
         int creaturesAfter = WildlifeRepopulation.countLandCreatures(level, chunk);
         helper.assertTrue(creaturesAfter <= creaturesBefore + 1,
                 "one recovery attempt may add at most one CREATURE");
+        helper.succeed();
+    }
+
+    /** The singleton uses registered terrain rules and both NeoForge spawn-position hooks. */
+    @GameTest(template = "arena")
+    public void singletonHonorsRegisteredPlacementRules(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos relative = new BlockPos(3, 2, 3);
+        BlockPos absolute = helper.absolutePos(relative);
+        ChunkPos chunk = new ChunkPos(absolute);
+        int before = WildlifeRepopulation.countLandCreatures(level, chunk);
+        BlockPos candidate = SpawnPlacements.getPlacementType(EntityType.COW).adjustSpawnPosition(
+                level,
+                new BlockPos(
+                        absolute.getX(),
+                        level.getHeight(SpawnPlacements.getHeightmapType(EntityType.COW),
+                                absolute.getX(), absolute.getZ()),
+                        absolute.getZ()));
+        BlockPos ground = candidate.below();
+
+        level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(candidate, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(candidate.above(), Blocks.AIR.defaultBlockState());
+        helper.assertFalse(WildlifeRepopulation.trySpawnAt(
+                        level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
+                "a cow must fail its registered ANIMALS_SPAWNABLE_ON terrain predicate on stone");
+
+        level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+        helper.assertTrue(level.getRawBrightness(candidate, 0) > 8,
+                "the valid control position must satisfy the registered animal light rule");
+        boolean[] placementVetoEnabled = {true};
+        boolean[] positionVetoEnabled = {false};
+        Object veto = new Object() {
+            @SubscribeEvent
+            public void vetoCow(MobSpawnEvent.SpawnPlacementCheck event) {
+                if (placementVetoEnabled[0]
+                        && event.getEntityType() == EntityType.COW
+                        && event.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) {
+                    event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
+                }
+            }
+
+            @SubscribeEvent
+            public void vetoCow(MobSpawnEvent.PositionCheck event) {
+                if (positionVetoEnabled[0]
+                        && event.getEntity().getType() == EntityType.COW
+                        && event.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) {
+                    event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+                }
+            }
+        };
+        NeoForge.EVENT_BUS.register(veto);
+        try {
+            helper.assertFalse(WildlifeRepopulation.trySpawnAt(
+                            level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
+                    "a NeoForge spawn-placement veto must block singleton recovery");
+            placementVetoEnabled[0] = false;
+            positionVetoEnabled[0] = true;
+            helper.assertFalse(WildlifeRepopulation.trySpawnAt(
+                            level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
+                    "a NeoForge position veto must block singleton recovery");
+            positionVetoEnabled[0] = false;
+            helper.assertTrue(WildlifeRepopulation.trySpawnAt(
+                            level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
+                    "valid bright grass must permit one cow through the complete chunk-generation checks");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(veto);
+        }
+        helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), before + 1,
+                "the successful singleton attempt must add exactly one creature");
         helper.succeed();
     }
 

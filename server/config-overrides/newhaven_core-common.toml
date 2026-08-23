@@ -1,4 +1,45 @@
-# New Haven Core wildlife recovery settings. Other sections use mod defaults.
+# Full New Haven Core source of truth. COPY_CONFIG replaces the runtime file; keep every section explicit.
+[catchup]
+	enabled = true
+	animal_growth_multiplier = 0.3
+	max_random_ticks_per_crop = 512
+
+[hibernation]
+	enabled = true
+
+[rest]
+	enabled = true
+	well_rested_seconds = 30
+
+[snow]
+	restrict_to_snow_biomes = true
+
+[drops]
+	require_killer = true
+
+[tree_log_migration]
+	enabled = true
+
+[tree_cleanup]
+	enabled = true
+	ruleset_version = 1
+	support_radius = 6
+
+[thrasher_boat_hunt]
+	enabled = true
+	detection_range = 40.0
+	charge_speed = 1.5
+
+[thrasher_spawn]
+	weather_gate = true
+
+[predator_aggro]
+	enabled = true
+	follow_range = 12.0
+
+[fish_predator_peace]
+	enabled = true
+
 [repopulation]
 	enabled = true
 	ruleset_version = 1
@@ -9,3 +50,40 @@
 	cap_water_creature_per_chunk = 4
 	cap_water_ambient_per_chunk = 8
 	cap_ambient_per_chunk = 6
+
+[chunky_autopause]
+	enabled = true
+	resume_delay_seconds = 300
+
+[buff_suppression]
+	enabled = true
+	suppress_beachparty = true
+	suppress_crittersandcompanions = true
+
+[zombie_reinforcement]
+	enabled = true
+	chance_multiplier = 0.25
+
+[bonemeal]
+	partial_growth_enabled = true
+	crop_stages_per_use = 1
+
+[sapling_drops]
+	disable_sapling_drops = true
+
+[vinery_grapevine_stem]
+	enabled = true
+	single_block_placement = true
+	grow_percent_per_random_tick = 5
+	yield_divisor = 2
+	leaf_spread_chance = 0.0
+
+[calendar]
+	enabled = true
+	join_message = true
+	daily_actionbar = true
+	season_announce = true
+
+[feedback]
+	enabled = true
+	max_length = 500

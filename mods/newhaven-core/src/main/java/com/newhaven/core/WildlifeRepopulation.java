@@ -1,11 +1,16 @@
 package com.newhaven.core;
 
+import com.mojang.logging.LogUtils;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
@@ -18,7 +23,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.level.ChunkEvent;
+import org.slf4j.Logger;
 
 /**
  * Lazy wildlife repopulation for a pre-generated world. Chunky pregen skips the one-time worldgen
@@ -43,6 +50,8 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
  * unconditionally safe. Overworld only; server-side; config-gated.
  */
 public final class WildlifeRepopulation {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private WildlifeRepopulation() {}
 
@@ -164,25 +173,64 @@ public final class WildlifeRepopulation {
         for (int attempt = 0; attempt < 4; attempt++) {
             int x = cpos.getMinBlockX() + random.nextInt(16);
             int z = cpos.getMinBlockZ() + random.nextInt(16);
-            BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    new BlockPos(x, 0, z));
-            if (!spawn.type.canSummon()
-                    || !SpawnPlacements.isSpawnPositionOk(spawn.type, level, pos)) {
-                continue;
+            if (trySpawnAt(level, cpos, spawn.type, x, z)) {
+                break;
             }
-            var entity = spawn.type.create(level);
-            if (!(entity instanceof Mob mob)) {
-                continue;
-            }
-            mob.moveTo(x + 0.5, pos.getY(), z + 0.5, random.nextFloat() * 360.0F, 0.0F);
-            if (!mob.checkSpawnRules(level, MobSpawnType.CHUNK_GENERATION) || !mob.checkSpawnObstruction(level)) {
-                continue;
-            }
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.CHUNK_GENERATION, null);
-            level.addFreshEntity(mob);
-            break;
         }
         return true;
+    }
+
+    /** Chunk-generation placement flow for one entity, exposed for the integration GameTest. */
+    public static boolean trySpawnAt(ServerLevel level, ChunkPos cpos, EntityType<?> type, int x, int z) {
+        RandomSource random = level.getRandom();
+        BlockPos pos = getTopNonCollidingPos(level, type, x, z);
+        if (!type.canSummon() || !SpawnPlacements.isSpawnPositionOk(type, level, pos)) {
+            return false;
+        }
+
+        float width = type.getWidth();
+        double spawnX = Mth.clamp(x, cpos.getMinBlockX() + width, cpos.getMinBlockX() + 16.0 - width);
+        double spawnZ = Mth.clamp(z, cpos.getMinBlockZ() + width, cpos.getMinBlockZ() + 16.0 - width);
+        BlockPos spawnPos = BlockPos.containing(spawnX, pos.getY(), spawnZ);
+        if (!level.noCollision(type.getSpawnAABB(spawnX, pos.getY(), spawnZ))
+                || !SpawnPlacements.checkSpawnRules(
+                        type, level, MobSpawnType.CHUNK_GENERATION, spawnPos, random)) {
+            return false;
+        }
+
+        Entity entity;
+        try {
+            entity = type.create(level);
+        } catch (Exception exception) {
+            LOGGER.warn("Failed to create wildlife recovery mob {}", EntityType.getKey(type), exception);
+            return false;
+        }
+        if (!(entity instanceof Mob mob)) {
+            return false;
+        }
+
+        mob.moveTo(spawnX, pos.getY(), spawnZ, random.nextFloat() * 360.0F, 0.0F);
+        if (!EventHooks.checkSpawnPosition(mob, level, MobSpawnType.CHUNK_GENERATION)) {
+            return false;
+        }
+        EventHooks.finalizeMobSpawn(
+                mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.CHUNK_GENERATION, null);
+        level.addFreshEntityWithPassengers(mob);
+        return true;
+    }
+
+    private static BlockPos getTopNonCollidingPos(ServerLevel level, EntityType<?> type, int x, int z) {
+        int y = level.getHeight(SpawnPlacements.getHeightmapType(type), x, z);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
+        if (level.dimensionType().hasCeiling()) {
+            do {
+                pos.move(Direction.DOWN);
+            } while (!level.getBlockState(pos).isAir());
+            do {
+                pos.move(Direction.DOWN);
+            } while (level.getBlockState(pos).isAir() && pos.getY() > level.getMinBuildHeight());
+        }
+        return SpawnPlacements.getPlacementType(type).adjustSpawnPosition(level, pos.immutable());
     }
 
     /**
