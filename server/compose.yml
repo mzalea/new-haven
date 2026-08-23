@@ -43,7 +43,7 @@ services:
       # REMOVE_OLD_MODS back to "false".
       REMOVE_OLD_MODS: "false"
       # REMOVE_OLD_MODS: "true"   # one-time orphan sweep only; revert to "false" after
-      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar,hearthfolk.jar"
+      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar,hearthfolk.jar"
 
       # Memory — 8 GB is the target baseline for the dedicated server.
       MEMORY: "8G"
@@ -124,6 +124,15 @@ services:
       ENABLE_RCON: "true"
       RCON_PORT: "25575"
       RCON_PASSWORD: "${RCON_PASSWORD}"
+
+      # Console-in pipe for the Discord onboarding sidecar (server/discord-bot).
+      # Relocated onto /data so the sidecar (which shares ./data) can write it —
+      # itzg's default /tmp/minecraft-console-in lives in this container's private
+      # fs and is unreachable cross-container. The bot only ever writes
+      # `whitelist add/remove` here; it never uses RCON. Takes effect on the next
+      # container recreate.
+      CREATE_CONSOLE_IN_PIPE: "true"
+      CONSOLE_IN_NAMED_PIPE: /data/.console.in
 
       # Allow beta releases — several mods (DH, Open Parties, Steam 'n' Rails) ship beta-only
       MODRINTH_ALLOWED_VERSION_TYPE: beta
@@ -313,6 +322,9 @@ services:
       # mod: repoints BackpackHelper + grants the slot / tags the item / registers the capability,
       # + on-login migration). Needs backpacked + framework (above) + curios (Modrinth, present).
       - ../mods/newhaven-backpack/build/libs/newhaven-backpack-0.1.0.jar:/data/mods/newhaven-backpack.jar:ro
+      # New Haven Inventory — compact first-party sort/stow/take controls. Both-sided:
+      # the client renders controls and the server validates every container move.
+      - ../mods/newhaven-inventory/build/libs/newhaven-inventory-0.1.0.jar:/data/mods/newhaven-inventory.jar:ro
       # Enhanced Mob Cap — per-MobCategory spawn-cap multipliers (CurseForge-only, server-side,
       # no deps). Cozy tuning: fewer monsters, more sea life. Config set via config-override.
       - ../mods-vendored/enhancedmobcap-1.0.0.jar:/data/mods/enhancedmobcap.jar:ro
@@ -491,3 +503,31 @@ services:
       # (disables entity radar + cave mode client-side; keeps minimap + waypoints).
       # RCON one-time after enable: /function xaero:autorun/set/silent/fairxaero
       - "../pack/datapacks/xaeros_map_server_utils:/datapacks-src/xaeros_map_server_utils:ro"
+
+  # Discord word-of-mouth onboarding bot (see server/discord-bot/README.md).
+  # Outbound-only: no ports, no RCON, no docker socket. Shares ./data so it can
+  # write the relocated console FIFO (whitelist add/remove) and read whitelist.json.
+  discord-bot:
+    build: ./discord-bot
+    container_name: new-haven-discord-bot
+    restart: unless-stopped
+    depends_on:
+      - minecraft
+    env_file:
+      - ./discord-bot/.env          # human-applied on the VPS; git-ignored; holds the token
+    environment:
+      CONSOLE_PIPE: /mcdata/.console.in
+      WHITELIST_JSON: /mcdata/whitelist.json
+      SQLITE_PATH: /state/bot.sqlite
+      # In-game /feedback -> GitHub issues. GITHUB_TOKEN is the secret and comes from .env
+      # (leave it empty there to disable the feature). These two are non-secret wiring; the
+      # outbox is the file newhaven-core writes under the shared ./data mount.
+      GITHUB_REPO: mzalea/new-haven
+      FEEDBACK_OUTBOX: /mcdata/feedback-outbox.jsonl
+    volumes:
+      # Shared with the mc server: write the console FIFO + read whitelist.json.
+      # rw is required (writing a FIFO is a write); the bot only touches
+      # .console.in and whitelist.json under this path.
+      - ./data:/mcdata
+      # The bot's own persistent database (link + invite tables).
+      - ./discord-bot/state:/state

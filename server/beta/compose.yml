@@ -49,7 +49,7 @@ services:
       # "Device or resource busy" crash), then set REMOVE_OLD_MODS back to "false".
       REMOVE_OLD_MODS: "false"
       # REMOVE_OLD_MODS: "true"   # one-time orphan sweep only; revert to "false" after
-      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,enhancedmobcap.jar,gooddog.jar,hearthfolk.jar"
+      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar,hearthfolk.jar"
 
       # Memory — 8 GB sweet spot; raise on Orchard if headroom allows
       MEMORY: "8G"
@@ -304,9 +304,11 @@ services:
       # is described here. Build them first: run `./gradlew jar` in each
       # mods/<mod> dir. Jar names are <mod>-0.1.0.jar; bump the path here when a
       # mod's version changes.
-      # gooddog + hearthfolk stay PARKED (still in dev); tempo + newhaven-core are ACTIVE below.
-      # - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
-      - ../../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
+      # GoodDog is the server-only never-die dog. Full Hearthfolk stays parked;
+      # the smaller ambient villager mod ships in its place, matching prod.
+      - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
+      # - ../../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro
+      - ../../mods/newhaven-villagers/build/libs/newhaven-villagers-0.1.0.jar:/data/mods/newhaven-villagers.jar:ro
       # tempo + newhaven-core = the time/seasons/growth system (ACTIVE — pairs with
       # the SS/Better Days/No Night Skip defer layer + newhaven-crops datapack).
       - ../../mods/tempo/build/libs/tempo-0.1.0.jar:/data/mods/tempo.jar:ro
@@ -318,6 +320,9 @@ services:
       # decision (replaces Sophisticated). Drop-on-death set via config-override.
       - ../../mods-vendored/framework-neoforge-1.21.1-0.13.11.jar:/data/mods/framework.jar:ro
       - ../../mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar:/data/mods/backpacked.jar:ro
+      - ../../mods/newhaven-backpack/build/libs/newhaven-backpack-0.1.0.jar:/data/mods/newhaven-backpack.jar:ro
+      # New Haven Inventory — both-sided sort/stow/take controls.
+      - ../../mods/newhaven-inventory/build/libs/newhaven-inventory-0.1.0.jar:/data/mods/newhaven-inventory.jar:ro
       # Enhanced Mob Cap — per-MobCategory spawn-cap multipliers (CurseForge-only, server-side,
       # no deps). Cozy tuning: fewer monsters, more sea life. Config set via config-override.
       - ../../mods-vendored/enhancedmobcap-1.0.0.jar:/data/mods/enhancedmobcap.jar:ro

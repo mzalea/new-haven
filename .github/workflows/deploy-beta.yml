@@ -28,6 +28,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Refuse manually blocked beta deploy
+        run: python3 scripts/check-pipeline-block.py deploy-beta
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -35,17 +38,19 @@ jobs:
           java-version: "21"
 
       # Build the custom mod jars locally (never on the VPS — this is Arcturus).
-      # Only the gradle mods that beta actually mounts: newhaven-core, tempo,
-      # hearthfolk. gooddog is parked (not bind-mounted on beta) and newhaven-trees
-      # has no gradlew — it ships a prebuilt jar gated by verify.py in CI — so
-      # neither is built here. beta-deploy.sh syncs these jars into NH_BETA_ROOT.
+      # This matches prod's active custom set plus New Haven Inventory. Hearthfolk
+      # remains parked; its smaller villager-scenery replacement is active instead.
+      # newhaven-trees has no gradlew and ships as a verified prebuilt jar.
       - name: Build mod jars
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo hearthfolk; do
+          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack newhaven-inventory; do
             echo "== building $mod =="
             (cd "mods/$mod" && ./gradlew --no-daemon build)
           done
+
+      - name: Recheck beta deploy block before restart
+        run: python3 scripts/check-pipeline-block.py deploy-beta
 
       # Save-safe local restart of new-haven-beta. Set the NH_BETA_ROOT Actions
       # variable to the permanent beta home on Arcturus
@@ -55,6 +60,11 @@ jobs:
       - name: Save-safe beta deploy
         env:
           NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }} # REQUIRED: the permanent beta home
+          NH_SOURCE_SHA: ${{ github.sha }}
+          NH_SOURCE_KIND: github
+          NH_SOURCE_DIRTY: "false"
+          NH_WORKFLOW_RUN_ID: ${{ github.run_id }}
+          NH_WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           # FAIL CLOSED: an empty NH_BETA_ROOT would make beta-deploy.sh operate on

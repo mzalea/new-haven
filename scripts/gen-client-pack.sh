@@ -54,6 +54,20 @@ fi
 
 cd "$PACK"
 
+packwiz_add() {
+  local attempt
+  for attempt in 1 2 3 4; do
+    if "$PACKWIZ" modrinth add "$@" -y >/dev/null; then
+      return 0
+    fi
+    if [[ "$attempt" -lt 4 ]]; then
+      echo "  Modrinth request failed; retrying in $((attempt * 10))s ($attempt/4)" >&2
+      sleep $((attempt * 10))
+    fi
+  done
+  return 1
+}
+
 # --- server-only infra in MODRINTH_PROJECTS that clients must NOT get ---
 EXCLUDE_SERVER_ONLY="bluemap chunky servercore spark"
 
@@ -68,6 +82,7 @@ CUSTOM_JARS=(
   "$REPO/mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
   "$REPO/mods/newhaven-villagers/build/libs/newhaven-villagers-0.1.0.jar"
   "$REPO/mods/newhaven-backpack/build/libs/newhaven-backpack-0.1.0.jar"
+  "$REPO/mods/newhaven-inventory/build/libs/newhaven-inventory-0.1.0.jar"
 )
 
 # --- vendored CurseForge jars that are both-sided (host as raw files) ---
@@ -109,44 +124,71 @@ $PACKWIZ refresh >/dev/null
 
 echo "== both-sided set from $COMPOSE (exact version pins) =="
 # Pull the MODRINTH_PROJECTS block (8-space block-scalar lines), split slug:token.
-awk '/MODRINTH_PROJECTS: \|/{f=1; next} f{ if($0 ~ /^        / || $0 ~ /^[[:space:]]*$/) print; else f=0 }' "$COMPOSE" \
-  | sed 's/#.*//' | grep -E '^        [a-z0-9]' \
-  | while read -r line; do
+if ! server_mod_lines="$(awk '/MODRINTH_PROJECTS: \|/{f=1; next} f{ if($0 ~ /^        / || $0 ~ /^[[:space:]]*$/) print; else f=0 }' "$COMPOSE" \
+    | sed 's/#.*//' | grep -E '^        [a-z0-9]')"; then
+  echo "ERROR: could not extract MODRINTH_PROJECTS from $COMPOSE" >&2
+  exit 1
+fi
+mapfile -t server_mods <<< "$server_mod_lines"
+if [[ ${#server_mods[@]} -lt 50 ]]; then
+  echo "ERROR: extracted only ${#server_mods[@]} server mods from $COMPOSE; refusing an incomplete client pack" >&2
+  exit 1
+fi
+for line in "${server_mods[@]}"; do
       slug="${line%%:*}"; slug="$(echo "$slug" | tr -d '[:space:]')"
       token="${line#*:}";  token="$(echo "$token" | tr -d '[:space:]')"
       case " $EXCLUDE_SERVER_ONLY " in *" $slug "*) echo "  skip (server-only): $slug"; continue;; esac
       if [[ "$token" =~ ^[A-Za-z0-9]{8}$ ]]; then
-        $PACKWIZ modrinth add --project-id "$slug" --version-id "$token" -y >/dev/null \
-          && echo "  pin  $slug @ $token" || echo "  FAIL $slug @ $token"
+        if ! packwiz_add --project-id "$slug" --version-id "$token"; then
+          echo "ERROR: failed to add required server mod $slug @ $token" >&2
+          exit 1
+        fi
+        echo "  pin  $slug @ $token"
       else
         # token is a version NUMBER, not an ID -> resolve it to the exact version ID
         # and pin (NOT latest — latest drifts the client off the server and breaks
         # netcode-channel version handshakes, e.g. critters-and-companions).
-        vid=$(curl -s "https://api.modrinth.com/v2/project/$slug/version" \
+        vid=$(curl --fail --silent --show-error --retry 4 --retry-delay 5 --retry-all-errors \
+          "https://api.modrinth.com/v2/project/$slug/version" \
           | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((v['id'] for v in d if v['version_number']=='$token'),''))")
         if [[ -n "$vid" ]]; then
-          $PACKWIZ modrinth add --project-id "$slug" --version-id "$vid" -y >/dev/null \
-            && echo "  pin  $slug @ $vid (from version '$token')" || echo "  FAIL $slug @ $vid"
+          if ! packwiz_add --project-id "$slug" --version-id "$vid"; then
+            echo "ERROR: failed to add required server mod $slug @ $vid" >&2
+            exit 1
+          fi
+          echo "  pin  $slug @ $vid (from version '$token')"
         else
-          echo "  FAIL $slug — version '$token' not found on Modrinth"
+          echo "ERROR: $slug version '$token' not found on Modrinth" >&2
+          exit 1
         fi
       fi
-    done
+done
 
 echo "== client-only render/UI/atmosphere mods (latest, or pinned via slug=ID) =="
 for entry in "${CLIENT_ONLY[@]}"; do
   if [[ "$entry" == *=* ]]; then
     slug="${entry%%=*}"; vid="${entry#*=}"
-    $PACKWIZ modrinth add --project-id "$slug" --version-id "$vid" -y >/dev/null \
-      && echo "  pin  $slug @ $vid" || echo "  FAIL $slug @ $vid"
+    if ! packwiz_add --project-id "$slug" --version-id "$vid"; then
+      echo "ERROR: failed to add client mod $slug @ $vid" >&2
+      exit 1
+    fi
+    echo "  pin  $slug @ $vid"
   else
-    $PACKWIZ modrinth add "$entry" -y >/dev/null && echo "  add  $entry" || echo "  FAIL $entry"
+    if ! packwiz_add "$entry"; then
+      echo "ERROR: failed to add client mod $entry" >&2
+      exit 1
+    fi
+    echo "  add  $entry"
   fi
 done
 
 echo "== shaderpack (bundled, ships off) =="
 for slug in "${SHADERPACKS[@]}"; do
-  $PACKWIZ modrinth add "$slug" -y >/dev/null && echo "  add  $slug" || echo "  FAIL $slug"
+  if ! packwiz_add "$slug"; then
+    echo "ERROR: failed to add shaderpack $slug" >&2
+    exit 1
+  fi
+  echo "  add  $slug"
 done
 
 echo "== raw-hosted jars (custom + vendored) =="

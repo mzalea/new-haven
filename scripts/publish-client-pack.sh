@@ -40,6 +40,39 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 PACK_REPO="${PACK_REPO:-$REPO/../new-haven-pack}"
 PACK_VERSION_FILE="$REPO/pack/version.toml"
 
+write_publish_marker() {
+  local marker_path="$DEST/status.json"
+  local workflow_url=""
+  local cmd=(
+    python3 "$REPO/scripts/deploy/write-status-marker.py"
+    --kind client_publish
+    --channel "$CHANNEL"
+    --output "$marker_path"
+    --repo "$REPO"
+    --version "$PACK_VERSION"
+    --source-sha "${NH_SOURCE_SHA:-}"
+    --source-kind "${NH_SOURCE_KIND:-local}"
+    --pack-toml "$DEST/pack.toml"
+  )
+  if [[ -n "${NH_WORKFLOW_RUN_ID:-}" && -n "${GITHUB_SERVER_URL:-}" && -n "${GITHUB_REPOSITORY:-}" ]]; then
+    workflow_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${NH_WORKFLOW_RUN_ID}"
+  elif [[ -n "${NH_WORKFLOW_URL:-}" ]]; then
+    workflow_url="$NH_WORKFLOW_URL"
+  fi
+
+  if [[ -n "${NH_SOURCE_DIRTY:-}" ]]; then
+    cmd+=(--source-dirty "$NH_SOURCE_DIRTY")
+  fi
+  if [[ -n "${NH_WORKFLOW_RUN_ID:-}" ]]; then
+    cmd+=(--workflow-run-id "$NH_WORKFLOW_RUN_ID")
+  fi
+  if [[ -n "$workflow_url" ]]; then
+    cmd+=(--workflow-url "$workflow_url")
+  fi
+
+  "${cmd[@]}"
+}
+
 read_pack_version() {
   if [[ ! -f "$PACK_VERSION_FILE" ]]; then
     echo "ERROR: pack version tracker missing: $PACK_VERSION_FILE" >&2
@@ -195,7 +228,7 @@ fi
 # publishing an already-built tree (--no-gen). gen-client-pack.sh requires the
 # output dir to pre-exist and updates the pack in place; on a fresh CI checkout the
 # gitignored client/modpack* dir is absent, so we recreate it from PACK_REPO here.
-# Mirror the rsync-back excludes so the prod seed never drags in beta/, .git/, CNAME.
+# Mirror the rsync-back excludes so destination-only files never enter packwiz's index.
 if [[ -z "$NO_GEN" ]]; then
   if [[ -d "$DEST" ]]; then
     echo "== seed $SRC from $DEST (authoritative pack) =="
@@ -206,6 +239,7 @@ if [[ -z "$NO_GEN" ]]; then
       --exclude='beta/' \
       --exclude='New-Haven.zip' \
       --exclude='migrate-map.*' \
+      --exclude='status.json' \
       "$DEST/" "$SRC/"
   else
     echo "== no existing pack at $DEST — first-ever $CHANNEL channel; starting empty =="
@@ -234,7 +268,11 @@ echo "== sync tree -> $DEST =="
 # clobbering the pack repo's own (which MUST track the raw jars it serves).
 # For beta (DEST=.../beta/), the root-level excludes only matter for prod; they're
 # harmless for beta since beta/ doesn't have CNAME/New-Haven.zip/migrate-map.*.
-rsync -a --delete \
+RSYNC_ARGS=(-a --delete)
+if [[ -n "$DRY_RUN" ]]; then
+  RSYNC_ARGS+=(-n --itemize-changes)
+fi
+rsync "${RSYNC_ARGS[@]}" \
   --exclude='.git/' \
   --exclude='CNAME' \
   --exclude='.gitignore' \
@@ -242,12 +280,21 @@ rsync -a --delete \
   --exclude='*.mrpack' \
   --exclude='New-Haven.zip' \
   --exclude='migrate-map.*' \
+  --exclude='status.json' \
   "$SRC/" "$DEST/"
+
+if [[ -n "$DRY_RUN" ]]; then
+  echo "  DRY-RUN: destination, marker, import zip, and git state left untouched"
+  exit 0
+fi
 
 if [[ "$CHANNEL" == "prod" ]]; then
   echo "== refresh prod import zip =="
   refresh_prod_import_zip "$DEST"
 fi
+
+echo "== write publication marker =="
+write_publish_marker
 
 echo "== commit + push =="
 git -C "$PACK_REPO" add -A
@@ -257,13 +304,6 @@ if git -C "$PACK_REPO" diff --cached --quiet; then
 fi
 STAMP="$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo local)"
 COMMIT_MSG="publish: $CHANNEL client pack @ new-haven $STAMP"
-if [[ -n "$DRY_RUN" ]]; then
-  echo "  DRY-RUN: would commit '$COMMIT_MSG'"
-  git -C "$PACK_REPO" diff --cached --stat
-  git -C "$PACK_REPO" restore --staged .
-  echo "  DRY-RUN: staged changes unstaged — no commit, no push"
-  exit 0
-fi
 git -C "$PACK_REPO" commit -m "$COMMIT_MSG"
 git -C "$PACK_REPO" push
 echo "== done: the pack host redeploys; clients auto-sync next launch =="

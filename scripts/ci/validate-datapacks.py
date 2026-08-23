@@ -15,14 +15,37 @@ failures. Run from the repo root: python3 scripts/ci/validate-datapacks.py
 """
 import json
 import os
+import re
 import sys
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PACKS_DIR = os.path.join(REPO_ROOT, "pack", "datapacks")
 
+# A Minecraft resource location: an optional `#` tag prefix, an optional
+# `namespace:` (lowercase [a-z0-9_.-]), then a `path` (adds `/`). No spaces, no
+# uppercase. This catches malformed IDs containing spaces or truncated paths,
+# which remain valid JSON but are silently dropped by the game.
+RESOURCE_LOCATION = re.compile(r"^#?([a-z0-9_.-]+:)?[a-z0-9_.-/]+$")
+
 errors = []
 json_count = 0
 mcmeta_count = 0
+
+
+def check_resource_locations(data, relpath):
+    """Every `item`/`tag` string value must be a well-formed resource location."""
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if key in ("item", "tag") and isinstance(value, str):
+                if not RESOURCE_LOCATION.match(value):
+                    errors.append(
+                        f"{relpath}: malformed {key} resource location — {value!r}"
+                    )
+            else:
+                check_resource_locations(value, relpath)
+    elif isinstance(data, list):
+        for item in data:
+            check_resource_locations(item, relpath)
 
 
 def check_json(path):
@@ -34,6 +57,8 @@ def check_json(path):
     except Exception as e:  # noqa: BLE001 — CI wants the reason, any parse error is fatal
         errors.append(f"{os.path.relpath(path, REPO_ROOT)}: invalid JSON — {e}")
         return
+
+    check_resource_locations(data, os.path.relpath(path, REPO_ROOT))
 
     if f"{os.sep}tags{os.sep}" in path and isinstance(data, dict):
         if "remove" in data and "values" not in data:

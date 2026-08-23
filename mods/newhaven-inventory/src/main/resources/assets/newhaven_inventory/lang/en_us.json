@@ -1,0 +1,19 @@
+{
+  "button.newhaven_inventory.sort_box": "Sort Box",
+  "button.newhaven_inventory.sort_bag": "Sort Bag",
+  "button.newhaven_inventory.put_away": "Stow All",
+  "button.newhaven_inventory.match_in": "Stow Same",
+  "button.newhaven_inventory.take_out": "Take Out",
+  "button.newhaven_inventory.icon.sort_box": "AZ",
+  "button.newhaven_inventory.icon.sort_bag": "B",
+  "button.newhaven_inventory.icon.put_away": "↑",
+  "button.newhaven_inventory.icon.match_in": "=↑",
+  "button.newhaven_inventory.icon.take_out": "↓",
+  "tooltip.newhaven_inventory.sort_box": "Sort the open storage slots.",
+  "tooltip.newhaven_inventory.sort_bag": "Sort your main inventory.",
+  "tooltip.newhaven_inventory.put_away": "Move your main inventory into this storage.",
+  "tooltip.newhaven_inventory.match_in": "Move only items this storage already holds.",
+  "tooltip.newhaven_inventory.take_out": "Move this storage into your main inventory.",
+  "message.newhaven_inventory.done": "Tidied.",
+  "message.newhaven_inventory.no_change": "Nothing to tidy."
+}

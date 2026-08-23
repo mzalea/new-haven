@@ -55,6 +55,38 @@ export NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
 # shellcheck source=lib-safe-restart.sh
 source "$SCRIPT_DIR/lib-safe-restart.sh"
 
+write_beta_marker() {
+  local marker="$NH_BETA_ROOT/server/beta/data/.newhaven-deploy.json"
+  local workflow_url=""
+  local cmd=(
+    python3 "$SCRIPT_DIR/write-status-marker.py"
+    --kind server_deploy
+    --channel beta
+    --output "$marker"
+    --repo "$REPO_ROOT_DEFAULT"
+    --version "${NH_VERSION:-}"
+    --source-sha "${NH_SOURCE_SHA:-}"
+    --source-kind "${NH_SOURCE_KIND:-local}"
+  )
+  if [ -n "${NH_WORKFLOW_RUN_ID:-}" ] && [ -n "${GITHUB_SERVER_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
+    workflow_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${NH_WORKFLOW_RUN_ID}"
+  elif [ -n "${NH_WORKFLOW_URL:-}" ]; then
+    workflow_url="$NH_WORKFLOW_URL"
+  fi
+
+  if [ -n "${NH_SOURCE_DIRTY:-}" ]; then
+    cmd+=(--source-dirty "$NH_SOURCE_DIRTY")
+  fi
+  if [ -n "${NH_WORKFLOW_RUN_ID:-}" ]; then
+    cmd+=(--workflow-run-id "$NH_WORKFLOW_RUN_ID")
+  fi
+  if [ -n "$workflow_url" ]; then
+    cmd+=(--workflow-url "$workflow_url")
+  fi
+
+  "${cmd[@]}"
+}
+
 [ -f "$NH_COMPOSE_FILE" ] || die "beta compose not found at $NH_COMPOSE_FILE (set NH_BETA_ROOT)"
 
 log "=== New Haven BETA deploy ==="
@@ -90,8 +122,8 @@ if [ "$REPO_ROOT_DEFAULT" != "$NH_BETA_ROOT" ]; then
   cp -f "$REPO_ROOT_DEFAULT/server/server-icon.png" "$NH_BETA_ROOT/server/server-icon.png"
   log "synced beta compose + server icon"
 
-  # Beta's compose also bind-mounts the locally built custom jars.
-  for mod in newhaven-core tempo hearthfolk; do
+  # Beta's compose bind-mounts the same active custom jars as prod.
+  for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack newhaven-inventory; do
     src="$REPO_ROOT_DEFAULT/mods/$mod/build/libs"
     dst="$NH_BETA_ROOT/mods/$mod/build/libs"
     if compgen -G "$src/*.jar" >/dev/null; then
@@ -106,6 +138,11 @@ else
   log "swap step: NH_BETA_ROOT is this checkout — runtime inputs already current (no copy)"
 fi
 
+# Hearthfolk is parked, but its old bind-mount target can survive in persistent
+# /data after the mount is removed. Purge that exact retired artifact while the
+# server is stopped so NeoForge cannot discover a stale or empty jar.
+rm -f "$NH_BETA_ROOT/server/beta/data/mods/hearthfolk.jar"
+
 # 4. Bring it back up.
 nh_start
 
@@ -114,5 +151,11 @@ nh_wait_healthy
 
 # 6. Re-enable autosave.
 nh_post_start_save_on
+
+# 7. Record the exact runtime we just verified as healthy. Marker evidence is
+# observability-only: never strand clients behind a healthy server if it fails.
+if ! write_beta_marker; then
+  log "WARNING: beta is healthy, but its deployment marker could not be written"
+fi
 
 log "=== BETA deploy complete ==="
