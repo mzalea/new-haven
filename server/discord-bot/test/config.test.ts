@@ -43,9 +43,19 @@ describe('loadConfig', () => {
     const fb = loadConfig(base).feedback;
     expect(fb.enabled).toBe(false);
     expect(fb.github.repo).toBe('mzalea/new-haven');
-    expect(fb.outboxPath).toBe('/mcdata/feedback-outbox.jsonl');
     expect(fb.perHour).toBe(5);
     expect(fb.labels).toEqual(['feedback', 'in-game']);
+  });
+
+  it('defaults the event outbox to events.jsonl', () => {
+    expect(loadConfig(base).events.outboxPath).toBe('/mcdata/events.jsonl');
+  });
+
+  it('prefers EVENTS_OUTBOX but falls back to the legacy FEEDBACK_OUTBOX', () => {
+    expect(loadConfig({ ...base, EVENTS_OUTBOX: '/x/events.jsonl' }).events.outboxPath).toBe('/x/events.jsonl');
+    expect(loadConfig({ ...base, FEEDBACK_OUTBOX: '/legacy/feedback-outbox.jsonl' }).events.outboxPath).toBe(
+      '/legacy/feedback-outbox.jsonl',
+    );
   });
 
   it('enables feedback and parses labels once GITHUB_TOKEN is present', () => {

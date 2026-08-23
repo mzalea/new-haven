@@ -22,7 +22,7 @@ describe('OutboxTail', () => {
   let path: string;
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'nh-outbox-'));
-    path = join(dir, 'feedback-outbox.jsonl');
+    path = join(dir, 'events.jsonl');
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
