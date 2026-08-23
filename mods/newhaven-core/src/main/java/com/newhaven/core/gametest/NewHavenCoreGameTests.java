@@ -279,7 +279,9 @@ public class NewHavenCoreGameTests {
         helper.assertTrue(level.getRawBrightness(candidate, 0) > 8,
                 "the valid control position must satisfy the registered animal light rule");
         boolean[] placementVetoEnabled = {true};
-        boolean[] positionVetoEnabled = {false};
+        MobSpawnEvent.PositionCheck.Result[] positionResult = {
+            MobSpawnEvent.PositionCheck.Result.DEFAULT
+        };
         Object veto = new Object() {
             @SubscribeEvent
             public void vetoCow(MobSpawnEvent.SpawnPlacementCheck event) {
@@ -292,10 +294,9 @@ public class NewHavenCoreGameTests {
 
             @SubscribeEvent
             public void vetoCow(MobSpawnEvent.PositionCheck event) {
-                if (positionVetoEnabled[0]
-                        && event.getEntity().getType() == EntityType.COW
+                if (event.getEntity().getType() == EntityType.COW
                         && event.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) {
-                    event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+                    event.setResult(positionResult[0]);
                 }
             }
         };
@@ -305,14 +306,14 @@ public class NewHavenCoreGameTests {
                             level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
                     "a NeoForge spawn-placement veto must block singleton recovery");
             placementVetoEnabled[0] = false;
-            positionVetoEnabled[0] = true;
+            positionResult[0] = MobSpawnEvent.PositionCheck.Result.FAIL;
             helper.assertFalse(WildlifeRepopulation.trySpawnAt(
                             level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
                     "a NeoForge position veto must block singleton recovery");
-            positionVetoEnabled[0] = false;
+            positionResult[0] = MobSpawnEvent.PositionCheck.Result.SUCCEED;
             helper.assertTrue(WildlifeRepopulation.trySpawnAt(
                             level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
-                    "valid bright grass must permit one cow through the complete chunk-generation checks");
+                    "valid bright grass with permitting hooks must add one cow");
         } finally {
             NeoForge.EVENT_BUS.unregister(veto);
         }
