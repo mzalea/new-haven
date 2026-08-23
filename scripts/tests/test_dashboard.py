@@ -4,6 +4,7 @@ import importlib.util
 import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -192,6 +193,34 @@ class DashboardStatusTests(unittest.TestCase):
         self.assertFalse(stage["active"])
         self.assertEqual(stage["status"], "WAITING")
         self.assertEqual(stage["reason"], "waiting for eligible runner")
+
+
+class FreshnessTests(unittest.TestCase):
+    def test_thresholds_respect_floors_for_fast_refresh(self) -> None:
+        self.assertEqual(dashboard.freshness_thresholds(3), (30, 90))
+
+    def test_thresholds_scale_with_slow_refresh(self) -> None:
+        self.assertEqual(dashboard.freshness_thresholds(10), (80, 250))
+
+    def test_classify_freshness_bands(self) -> None:
+        self.assertEqual(dashboard.classify_freshness(5, 3), "live")
+        self.assertEqual(dashboard.classify_freshness(45, 3), "stale")
+        self.assertEqual(dashboard.classify_freshness(120, 3), "dead")
+
+    def test_store_reports_age_since_last_update(self) -> None:
+        store = dashboard.SnapshotStore(ROOT, 3)
+        store._updated_monotonic = time.monotonic() - 100
+        self.assertGreaterEqual(store.seconds_since_update(), 99)
+        self.assertEqual(
+            dashboard.classify_freshness(store.seconds_since_update(), store.refresh_seconds),
+            "dead",
+        )
+
+    def test_page_shows_freshness_controls_without_hardcoded_interval(self) -> None:
+        self.assertIn('id="staleness"', dashboard.HTML)
+        self.assertIn("__REFRESH_SECONDS__", dashboard.HTML)
+        self.assertIn("renderFreshness", dashboard.HTML)
+        self.assertNotIn("Live refresh every 3s", dashboard.HTML)
 
 
 class MarkerWriterTests(unittest.TestCase):
