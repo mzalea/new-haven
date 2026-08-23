@@ -246,6 +246,21 @@ check_for_updates = false
 TOML
 echo "  seed config/plasmovoice/client.toml (check_for_updates=false)"
 
+# --- pack-owned resource overrides ---
+# Keep these outside the ignored generated trees, then install and enable them in
+# either channel output. Validation runs before and after the copy so generation
+# fails closed if a corrected reference drifts or the assembled pack omits it.
+echo "== install New Haven client resource fixes =="
+RESOURCE_PACK_NAME="newhaven-client-fixes"
+RESOURCE_PACK_SOURCE="$REPO/client/resourcepacks/$RESOURCE_PACK_NAME"
+DEFAULT_OPTIONS_CONFIG_SOURCE="$REPO/client/config/defaultoptions-common.toml"
+python3 "$REPO/scripts/ci/validate-client-resources.py"
+rm -rf "resourcepacks/$RESOURCE_PACK_NAME"
+mkdir -p resourcepacks
+cp -a "$RESOURCE_PACK_SOURCE" "resourcepacks/$RESOURCE_PACK_NAME"
+cp "$DEFAULT_OPTIONS_CONFIG_SOURCE" config/defaultoptions-common.toml
+python3 "$REPO/scripts/ci/validate-client-resources.py" --pack-dir "$PACK"
+
 echo "== refresh index =="
 $PACKWIZ refresh
 echo "== done: $($PACKWIZ list | wc -l) metafile mods + $(ls mods/*.jar 2>/dev/null | wc -l) raw jars =="
