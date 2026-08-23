@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed a client pack with the Small Ships config mounted by its server channel."""
+"""Manage the client Small Ships config from its server channel."""
 
 from __future__ import annotations
 
@@ -11,8 +11,7 @@ from pathlib import Path
 
 
 CONTAINER_PATH = "/config/smallships-common.toml"
-DEFAULT_PATH = Path("config/defaultoptions/extra/config/smallships-common.toml")
-LOCAL_PATH = Path("config/smallships-common.toml")
+MANAGED_PATH = Path("config/smallships-common.toml")
 HULLS = ("Cog", "Brigg", "Galley", "Drakkar")
 ATTRIBUTE_SUFFIXES = (
     "MaxHealth",
@@ -93,13 +92,7 @@ def sync_config(compose: Path, pack: Path) -> Path:
     raw = source.read_bytes()
     validate_config(raw, source)
 
-    local_path = pack / LOCAL_PATH
-    if local_path.exists():
-        raise ValueError(
-            f"refusing direct managed config at {local_path}; player-local configs must remain untouched"
-        )
-
-    destination = pack / DEFAULT_PATH
+    destination = pack / MANAGED_PATH
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(f"{destination.suffix}.tmp")
     temporary.write_bytes(raw)
@@ -121,7 +114,7 @@ def main() -> int:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
 
-    print(f"  seed {destination.relative_to(args.pack)} from channel server config")
+    print(f"  manage {destination.relative_to(args.pack)} from channel server config")
     return 0
 
 

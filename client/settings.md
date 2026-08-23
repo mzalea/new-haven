@@ -128,11 +128,12 @@ Steps a new player takes to confirm the client is configured correctly:
 
 ## 7. Known caveats
 
-- **Small Ships config parity** — generated beta and production packs seed the
-  exact config mounted by their server through Default Options. Existing local
-  config files remain player-owned and are not overwritten. Ship attributes
-  already persisted in entity NBT may need a later measured migration; this
-  parity change does not rewrite ships or choose final hull roles.
+- **Small Ships config parity** — generated beta and production packs manage the
+  exact common config mounted by their server through packwiz. That one
+  server-authoritative file updates on existing profiles; unrelated local client
+  preferences remain untouched. Ship attributes already persisted in entity NBT
+  may need a later measured migration; this parity change does not rewrite ships
+  or choose final hull roles.
 - **Distant Horizons over open ocean** — DH is a beta build. Watch for LOD artifacts,
   stutter, or corruption over open water; report it. This is the live-test gate in §4.
 - **GTX 1070 FPS near Create machinery and harbors** — large contraptions and busy

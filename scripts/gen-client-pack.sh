@@ -206,10 +206,10 @@ for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do
 done
 
 # Small Ships reads common movement values on both physical sides. Resolve the
-# config from this channel's compose mount and place an exact copy under Default
-# Options' apply-if-missing tree. Never manage config/smallships-common.toml
-# directly: that is player-local after first launch.
-echo "== Small Ships channel config default =="
+# config from this channel's compose mount and manage an exact copy through
+# packwiz. Unlike player preferences seeded through Default Options, this
+# server-authoritative file must update existing profiles as well as fresh ones.
+echo "== Small Ships channel config =="
 python3 "$REPO/scripts/sync-smallships-client-config.py" --compose "$COMPOSE" --pack "$PACK"
 
 # --- guard: the client-side update-nag suppression must survive every regen ---

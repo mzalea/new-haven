@@ -25,7 +25,7 @@ sync = load_module("smallships_client_config", SCRIPT)
 
 
 class SmallShipsClientConfigTests(unittest.TestCase):
-    def test_prod_and_beta_defaults_match_their_server_config_exactly(self) -> None:
+    def test_fresh_prod_and_beta_profiles_receive_exact_server_config(self) -> None:
         source = ROOT / "server" / "config-overrides" / "smallships-common.toml"
         expected = source.read_bytes()
 
@@ -38,6 +38,10 @@ class SmallShipsClientConfigTests(unittest.TestCase):
                 pack = temp / channel
                 destination = sync.sync_config(compose, pack)
                 self.assertEqual(destination.read_bytes(), expected)
+                self.assertEqual(destination, pack / sync.MANAGED_PATH)
+                self.assertFalse(
+                    (pack / "config/defaultoptions/extra/config/smallships-common.toml").exists()
+                )
                 self.assertEqual(sync.resolve_server_config(compose), source.resolve())
 
         parsed = tomllib.loads(expected.decode("utf-8"))
@@ -60,7 +64,7 @@ class SmallShipsClientConfigTests(unittest.TestCase):
 
             with self.assertRaisesRegex(ValueError, "missing required key"):
                 sync.sync_config(compose, pack)
-            self.assertFalse((pack / sync.DEFAULT_PATH).exists())
+            self.assertFalse((pack / sync.MANAGED_PATH).exists())
 
     def test_rejects_invalid_config_value_types(self) -> None:
         source = ROOT / "server" / "config-overrides" / "smallships-common.toml"
@@ -82,16 +86,31 @@ class SmallShipsClientConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "exactly one read-only"):
                 sync.resolve_server_config(compose)
 
-    def test_refuses_to_manage_the_player_local_config_path(self) -> None:
+    def test_existing_profile_is_upgraded_without_touching_unrelated_preferences(self) -> None:
+        source = ROOT / "server" / "config-overrides" / "smallships-common.toml"
+        expected = source.read_text(encoding="utf-8")
+        stale = (
+            expected.replace(
+                "shipGeneralContainerModifier = 2.0",
+                "shipGeneralContainerModifier = 10.0",
+            )
+            .replace("shipGeneralPaddlingModifier = 4.0", "shipGeneralPaddlingModifier = 35.0")
+            .replace("shipGeneralBiomeModifier = 4.0", "shipGeneralBiomeModifier = 20.0")
+        )
+
         with tempfile.TemporaryDirectory() as temp_dir:
             pack = Path(temp_dir)
-            local = pack / sync.LOCAL_PATH
-            local.parent.mkdir(parents=True)
-            local.write_text("player-owned", encoding="utf-8")
+            managed = pack / sync.MANAGED_PATH
+            managed.parent.mkdir(parents=True)
+            managed.write_text(stale, encoding="utf-8")
+            unrelated = managed.parent / "iris.properties"
+            unrelated.write_text("enableShaders=false\n", encoding="utf-8")
+            self.assertNotEqual(managed.read_text(encoding="utf-8"), expected)
 
-            with self.assertRaisesRegex(ValueError, "player-local configs must remain untouched"):
-                sync.sync_config(ROOT / "server" / "compose.yml", pack)
-            self.assertEqual(local.read_text(encoding="utf-8"), "player-owned")
+            destination = sync.sync_config(ROOT / "server" / "compose.yml", pack)
+
+            self.assertEqual(destination.read_text(encoding="utf-8"), expected)
+            self.assertEqual(unrelated.read_text(encoding="utf-8"), "enableShaders=false\n")
 
 
 if __name__ == "__main__":
