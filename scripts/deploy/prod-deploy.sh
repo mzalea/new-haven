@@ -85,6 +85,11 @@ nh_graceful_stop
 #    compose bind mounts re-read them on up -d. Nothing to copy here.
 log "swap step: rsynced jars/config already in place at $NH_PROD_ROOT"
 
+# Hearthfolk is parked, but its old bind-mount target can survive in persistent
+# /data after the mount is removed. Purge that exact retired artifact while the
+# server is stopped so NeoForge cannot discover a stale or empty jar.
+rm -f "$NH_PROD_ROOT/server/data/mods/hearthfolk.jar"
+
 # 4. Bring it back up.
 nh_start
 
