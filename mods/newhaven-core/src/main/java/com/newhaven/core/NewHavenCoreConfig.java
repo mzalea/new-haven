@@ -59,7 +59,7 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.IntValue REPOP_TARGET_PER_CHUNK;
     public static final ModConfigSpec.IntValue REPOP_REWILD_DAYS;
 
-    // passive over-population thinning (water + ambient categories)
+    // calibration-only passive thinning (inert during automatic recovery)
     public static final ModConfigSpec.BooleanValue REPOP_THIN_PASSIVE_ENABLED;
     public static final ModConfigSpec.IntValue REPOP_CAP_WATER_CREATURE;
     public static final ModConfigSpec.IntValue REPOP_CAP_WATER_AMBIENT;
@@ -261,60 +261,46 @@ public final class NewHavenCoreConfig {
                 .define("enabled", true);
         b.pop();
 
-        b.comment("Wildlife repopulation: the world was pre-generated (Chunky), which skips the one-time",
-                "worldgen animal spawn — so land animals (the CREATURE category: sheep, cow, deer, bears)",
-                "are nearly absent, while bugs and water life self-populate. On a chunk's first player visit",
-                "this clears its WILD land animals and replays the biome's worldgen creature spawn once, so",
-                "each visited chunk ends with one authentic population (tamed/named/owned animals are spared;",
-                "a biome with an empty creature list gets nothing). The same first visit also THINS the",
-                "self-populating categories (water life, bugs/bats) down to a per-chunk cap — see below —",
-                "so pre-gen-era otter rafts and fish shoals frozen into visited chunks are trimmed instead",
-                "of left to pile up. Bumping 'ruleset_version' re-seeds + re-thins every chunk on next load.");
+        b.comment("Add-only wildlife recovery for the pre-generated world. On a chunk's first real-player",
+                "visit, and occasionally after a long unloaded gap, it may add at most one biome-weighted",
+                "CREATURE using normal placement and spawn checks. Existing mobs are never removed: wild,",
+                "owned, named, leashed, ridden, passenger, and boat-transported animals all remain untouched.");
         b.push("repopulation");
         REPOP_ENABLED = b
                 .comment("Master switch for chunk-load wildlife repopulation.")
                 .define("enabled", true);
         REPOP_VERSION = b
-                .comment("Repopulation ruleset version. A chunk seeds when its stored version is lower than",
-                        "this, then stamps it. 0 = inert (nothing ever seeds). Bump to re-seed the whole world.")
+                .comment("Repopulation ruleset version. A chunk gets one add-only attempt when its stored",
+                        "version is lower, then stamps it. 0 = inert. Bump to re-arm first-visit attempts.")
                 .defineInRange("ruleset_version", 1, 0, 1_000_000);
         REPOP_SPAWN_CHANCE = b
-                .comment("Per-chunk chance the seeding pass fires at all. 1.0 = every visited chunk gets one",
-                        "faithful worldgen roll (natural density); lower = sparser. Ships player-ready at 0.35;",
+                .comment("Per-chunk chance the singleton attempt reaches the biome's own creature-probability",
+                        "roll; lower = sparser. Ships player-ready at 0.35;",
                         "tune live without a restart via '/repopcal chance <0..1>' (session value), then bake the",
-                        "chosen number here. NOTE the biome's own creature-probability adds further sparsity, so",
-                        "0.35 is roughly a third of natural density — 1.0 is the faithful clean-and-replace value.")
+                        "chosen number here. The biome's creature probability adds further sparsity.")
                 .defineInRange("spawn_chance", 0.35, 0.0, 1.0);
         REPOP_TARGET_PER_CHUNK = b
-                .comment("Skip a chunk that already holds this many OWNED land animals (tamed/named/leashed —",
-                        "so a player's herd or farm is never disturbed). Vanilla creature cap is 10 per chunk.")
-                .defineInRange("target_creatures_per_chunk", 4, 1, 10);
+                .comment("Skip adding when the chunk already holds this many CREATURE mobs. Counts every wild,",
+                        "owned, passenger, and vehicle-transported land animal currently in the chunk.")
+                .defineInRange("target_creatures_per_chunk", 1, 1, 10);
         REPOP_REWILD_DAYS = b
-                .comment("RESERVED — re-wild-on-abandonment is deferred to a future version; this value has no",
-                        "effect yet. (When enabled: in-game days a chunk must have been unloaded before a return",
-                        "tops it up, so only long-abandoned frontier refreshes.)")
+                .comment("In-game days a chunk must remain unloaded before a real player's return permits one",
+                        "add-only top-up attempt. Every return/attempt stamps the clock to prevent reload rerolls.")
                 .defineInRange("rewild_after_days", 6, 1, 1000);
         REPOP_THIN_PASSIVE_ENABLED = b
-                .comment("Thin the self-populating categories on a chunk's first visit. Unlike land animals",
-                        "(which were absent and get ADDED), water life and bugs/bats OVER-populate: they spawn",
-                        "continuously and freeze into every chunk you pass, so visited rivers/oceans accumulate",
-                        "otter rafts and fish shoals far past a natural density. When true, the first visit",
-                        "discards each category's WILD members beyond its per-chunk cap (owned/named/leashed/",
-                        "tamed spared). This runs on EVERY first visit regardless of 'spawn_chance' — it removes",
-                        "excess, it never adds — so already-frozen gluts are trimmed the moment you return.")
+                .comment("INERT FOR AUTOMATIC RECOVERY. Retained only for the op-only calibration command's",
+                        "manual thinning helper; chunk loads never read this field or delete passive mobs.")
                 .define("thin_passive_overpopulation", true);
         REPOP_CAP_WATER_CREATURE = b
-                .comment("Max WILD WATER_CREATURE per chunk after a first visit (otters, squid, dolphins,",
-                        "koi, nautilus, thrashers, whales). Excess is discarded; continuous spawning refills",
-                        "to the live cap over time. Live-tune via '/repopcal cap watercreature <n>'.")
+                .comment("Calibration-only WILD WATER_CREATURE cap. Inert during automatic recovery.",
+                        "Live-tune for explicit op calibration via '/repopcal cap watercreature <n>'.")
                 .defineInRange("cap_water_creature_per_chunk", 4, 0, 64);
         REPOP_CAP_WATER_AMBIENT = b
-                .comment("Max WILD WATER_AMBIENT per chunk (cod, salmon, tropical fish, pufferfish, and the",
-                        "modded fish). Higher than water-creature because fish naturally shoal. Live-tune via",
+                .comment("Calibration-only WILD WATER_AMBIENT cap; inert during automatic recovery. Live-tune via",
                         "'/repopcal cap waterambient <n>'.")
                 .defineInRange("cap_water_ambient_per_chunk", 8, 0, 64);
         REPOP_CAP_AMBIENT = b
-                .comment("Max WILD AMBIENT per chunk (bats + the Critters&Companions / Naturalist bugs).",
+                .comment("Calibration-only WILD AMBIENT cap; inert during automatic recovery.",
                         "Live-tune via '/repopcal cap ambient <n>'.")
                 .defineInRange("cap_ambient_per_chunk", 6, 0, 64);
         b.pop();

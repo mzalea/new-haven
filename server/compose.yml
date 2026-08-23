@@ -449,6 +449,8 @@ services:
       # Time/seasons/growth config: full-file overrides keep runtime tuning reproducible.
       - "./config-overrides/betterdays-common.toml:/config/betterdays-common.toml:ro"
       - "./config-overrides/tempo-common.toml:/config/tempo-common.toml:ro"
+      # Pin wildlife recovery values in existing worlds; Java defaults do not replace saved config.
+      - "./config-overrides/newhaven_core-common.toml:/config/newhaven_core-common.toml:ro"
       - "./config-overrides/dynamictrees-server.toml:/config/dynamictrees-server.toml:ro"
       - "./config-overrides/dynamictrees-common.toml:/config/dynamictrees-common.toml:ro"
       - "./config-overrides/sereneseasons/seasons.toml:/config/sereneseasons/seasons.toml:ro"

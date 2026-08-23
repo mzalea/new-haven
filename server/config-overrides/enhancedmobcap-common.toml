@@ -19,8 +19,8 @@ ambientCapMultiplier = 1.0
 # Was 2.5 — that let otters/squid/dolphins/koi live at 2.5x vanilla density, which read as
 # over-crowded rivers and oceans (otter rafts everywhere). Pulled to 1.5: still livelier than
 # vanilla for a water-centric pack, but no longer swamped. Water-ambient (fish schools) stays 2.0
-# so the ocean-to-plate fishing loop keeps its abundance. Per-chunk over-accumulation is trimmed
-# separately by newhaven-core's first-visit thinning (repopulation.cap_water_creature_per_chunk).
+# so the ocean-to-plate fishing loop keeps its abundance. Newhaven-core's old passive thinning fields
+# are calibration-only and inert during automatic add-only wildlife recovery.
 waterCreatureCapMultiplier = 1.5
 #Multiplier for water ambient spawn cap (default: 1.0 = vanilla)
 # Default: 1.0

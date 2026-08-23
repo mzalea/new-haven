@@ -24,6 +24,7 @@ import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Zombie;
@@ -31,12 +32,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.GameType;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -171,7 +173,7 @@ public class NewHavenCoreGameTests {
      * self-populating water/ambient life the system deliberately leaves alone.
      */
     @GameTest(template = "arena")
-    public void densityCapCountsLandAnimalsOnly(GameTestHelper helper) {
+    public void densityCapCountsAllLandAnimals(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos here = new BlockPos(3, 2, 3);
         ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
@@ -186,6 +188,8 @@ public class NewHavenCoreGameTests {
         helper.spawn(EntityType.COW, here); // CREATURE
         helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), base + 1,
                 "a cow (CREATURE) must count exactly once");
+        helper.assertFalse(WildlifeRepopulation.repopulate(level, chunk, 1.0),
+                "any CREATURE, regardless of ownership, must block a top-up at the default target of one");
         helper.succeed();
     }
 
@@ -219,78 +223,164 @@ public class NewHavenCoreGameTests {
     }
 
     /**
-     * The first-visit pass is clean-and-replace: on a chunk it fires, it clears the WILD land animals
-     * and reseeds — but anything a player owns is spared. Chance 1.0 forces the fire. A wild cow must
-     * be gone afterwards; a named cow must survive.
+     * Automatic recovery is add-only. An existing wild cow reaches the sparse density target and
+     * blocks a top-up, but is never removed or changed.
      */
     @GameTest(template = "arena")
-    public void repopulateReplacesWildSparesOwned(GameTestHelper helper) {
+    public void repopulateLeavesExistingWildUntouched(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos here = new BlockPos(3, 2, 3);
         ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
 
         Cow wild = addPlainCow(helper, here);
-        Cow named = addPlainCow(helper, here);
-        named.setCustomName(Component.literal("Bessie"));
-
-        helper.assertTrue(WildlifeRepopulation.repopulate(level, chunk, 1.0),
-                "chance 1.0 with no owned herd must fire the clean-and-replace pass");
-        helper.assertTrue(wild.isRemoved(), "the wild cow must be cleared by the replace pass");
-        helper.assertFalse(named.isRemoved(), "the named (owned) cow must be spared");
-        helper.succeed();
-    }
-
-    /**
-     * The owned-density cap protects a settled chunk: once it already holds target-many owned animals
-     * (a herd/farm), the pass leaves it entirely alone — no wipe, no reseed — even at chance 1.0.
-     */
-    @GameTest(template = "arena")
-    public void repopulateSkipsSettledChunk(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos here = new BlockPos(3, 2, 3);
-        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
-
-        // Enough owned animals to reach the cap (default target 4) — named makes them owned, not wild.
-        Cow[] herd = new Cow[4];
-        for (int i = 0; i < herd.length; i++) {
-            herd[i] = addPlainCow(helper, here);
-            herd[i].setCustomName(Component.literal("Herd" + i));
-        }
 
         helper.assertFalse(WildlifeRepopulation.repopulate(level, chunk, 1.0),
-                "a chunk already at the owned-animal cap must not fire");
-        for (Cow cow : herd) {
-            helper.assertFalse(cow.isRemoved(), "a settled herd must be left untouched");
-        }
+                "an existing wild creature must block an add-only top-up");
+        helper.assertFalse(wild.isRemoved(), "automatic recovery must never remove an existing wild cow");
         helper.succeed();
     }
 
     /**
-     * Passive-category thinning trims a self-populating category's WILD members down to the cap while
-     * sparing owned ones — the mirror of the land clean-and-replace, for the water/ambient over-
-     * population (otter rafts, fish shoals). Six wild cod plus one named cod share a chunk; thinning
-     * that category to a cap of 2 must discard exactly four wild fish, leave two wild survivors, and
-     * never touch the named (owned) one.
+     * A creature riding in a vehicle remains part of the chunk's census. It must survive and block
+     * automatic top-up just like a free-standing animal.
      */
     @GameTest(template = "arena")
-    public void thinWildToCapTrimsExcessSparesOwned(GameTestHelper helper) {
+    public void vehiclePassengerSurvivesAndBlocksTopUp(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos here = new BlockPos(3, 2, 3);
         ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
-        MobCategory category = EntityType.COD.getCategory();
 
-        List<Cod> wild = new ArrayList<>();
+        BlockPos abs = helper.absolutePos(here);
+        Boat boat = EntityType.BOAT.create(level);
+        boat.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5);
+        level.addFreshEntity(boat);
+        Cow passenger = addPlainCow(helper, here);
+        // A player-led cow is the only wild passive mob the #124 boat-boarding gate
+        // admits, and the only way a transported animal legitimately rides in prod.
+        Player rider = helper.makeMockPlayer(GameType.SURVIVAL);
+        passenger.setLeashedTo(rider, false);
+        helper.assertTrue(passenger.startRiding(boat), "the player-led cow must enter the test boat");
+        passenger.dropLeash(true, false);
+
+        helper.assertFalse(WildlifeRepopulation.repopulate(level, chunk, 1.0),
+                "a vehicle passenger must count toward the density cap and block top-up");
+        helper.assertFalse(passenger.isRemoved(), "automatic recovery must leave the passenger alive");
+        helper.assertTrue(passenger.getVehicle() == boat, "automatic recovery must not detach the passenger");
+        helper.succeed();
+    }
+
+    /**
+     * Automatic recovery never invokes the retained calibration-only passive thinning helper. Existing
+     * fish all survive, and even a successful land recovery can add no more than one creature.
+     */
+    @GameTest(template = "arena")
+    public void repopulateDoesNotThinPassiveMobs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+        Cod[] wild = new Cod[6];
         for (int i = 0; i < 6; i++) {
-            wild.add(addPlainCod(helper, here));
+            wild[i] = addPlainCod(helper, here);
         }
-        Cod named = addPlainCod(helper, here);
-        named.setCustomName(Component.literal("Nemo")); // owned — excluded from the wild set entirely
+        int creaturesBefore = WildlifeRepopulation.countLandCreatures(level, chunk);
+        WildlifeRepopulation.repopulate(level, chunk, 1.0);
+        for (Cod cod : wild) {
+            helper.assertFalse(cod.isRemoved(), "automatic recovery must not thin passive mobs");
+        }
+        int creaturesAfter = WildlifeRepopulation.countLandCreatures(level, chunk);
+        helper.assertTrue(creaturesAfter <= creaturesBefore + 1,
+                "one recovery attempt may add at most one CREATURE");
+        helper.succeed();
+    }
 
-        int removed = WildlifeRepopulation.thinWildToCap(level, chunk, category, 2);
-        helper.assertValueEqual(removed, 4, "six wild cod thinned to a cap of 2 must discard exactly four");
-        helper.assertFalse(named.isRemoved(), "a named fish is owned and must be spared by thinning");
-        long survivingWild = wild.stream().filter(cod -> !cod.isRemoved()).count();
-        helper.assertValueEqual((int) survivingWild, 2, "exactly cap-many wild fish may survive");
+    /** The singleton uses registered terrain rules and both NeoForge spawn-position hooks. */
+    @GameTest(template = "arena")
+    public void singletonHonorsRegisteredPlacementRules(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos relative = new BlockPos(3, 2, 3);
+        BlockPos absolute = helper.absolutePos(relative);
+        ChunkPos chunk = new ChunkPos(absolute);
+        int before = WildlifeRepopulation.countLandCreatures(level, chunk);
+        BlockPos candidate = SpawnPlacements.getPlacementType(EntityType.COW).adjustSpawnPosition(
+                level,
+                new BlockPos(
+                        absolute.getX(),
+                        level.getHeight(SpawnPlacements.getHeightmapType(EntityType.COW),
+                                absolute.getX(), absolute.getZ()),
+                        absolute.getZ()));
+        BlockPos ground = candidate.below();
+
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                level.setBlockAndUpdate(ground.offset(dx, 0, dz), Blocks.GRASS_BLOCK.defaultBlockState());
+                level.setBlockAndUpdate(candidate.offset(dx, 0, dz), Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(candidate.offset(dx, 1, dz), Blocks.AIR.defaultBlockState());
+            }
+        }
+        level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
+        helper.assertFalse(WildlifeRepopulation.trySpawnAt(
+                        level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
+                "a cow must fail its registered ANIMALS_SPAWNABLE_ON terrain predicate on stone");
+
+        level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+        helper.assertTrue(level.getRawBrightness(candidate, 0) > 8,
+                "the valid control position must satisfy the registered animal light rule");
+        boolean[] placementVetoEnabled = {true};
+        MobSpawnEvent.PositionCheck.Result[] positionResult = {
+            MobSpawnEvent.PositionCheck.Result.DEFAULT
+        };
+        Object veto = new Object() {
+            @SubscribeEvent
+            public void vetoCow(MobSpawnEvent.SpawnPlacementCheck event) {
+                if (placementVetoEnabled[0]
+                        && event.getEntityType() == EntityType.COW
+                        && event.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) {
+                    event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
+                }
+            }
+
+            @SubscribeEvent
+            public void vetoCow(MobSpawnEvent.PositionCheck event) {
+                if (event.getEntity().getType() == EntityType.COW
+                        && event.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) {
+                    event.setResult(positionResult[0]);
+                }
+            }
+        };
+        NeoForge.EVENT_BUS.register(veto);
+        try {
+            helper.assertFalse(WildlifeRepopulation.trySpawnAt(
+                            level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
+                    "a NeoForge spawn-placement veto must block singleton recovery");
+            placementVetoEnabled[0] = false;
+            positionResult[0] = MobSpawnEvent.PositionCheck.Result.FAIL;
+            helper.assertFalse(WildlifeRepopulation.trySpawnAt(
+                            level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
+                    "a NeoForge position veto must block singleton recovery");
+            positionResult[0] = MobSpawnEvent.PositionCheck.Result.SUCCEED;
+            helper.assertTrue(WildlifeRepopulation.trySpawnAt(
+                            level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
+                    "valid bright grass with permitting hooks must add one cow");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(veto);
+        }
+        helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), before + 1,
+                "the successful singleton attempt must add exactly one creature");
+        helper.succeed();
+    }
+
+    /** Rewild recovery becomes due exactly at the configured elapsed-day boundary. */
+    @GameTest(template = "arena")
+    public void rewildElapsedTimeBoundary(GameTestHelper helper) {
+        long seen = 123_456L;
+        long interval = 6L * 24_000L;
+        helper.assertFalse(WildlifeRepopulation.isRewildDue(
+                        NewHavenCoreAttachments.UNSTAMPED, seen + interval, 6),
+                "an uninitialized clock must not trigger recovery");
+        helper.assertFalse(WildlifeRepopulation.isRewildDue(seen, seen + interval - 1, 6),
+                "recovery must not trigger one tick before the elapsed boundary");
+        helper.assertTrue(WildlifeRepopulation.isRewildDue(seen, seen + interval, 6),
+                "recovery must trigger exactly at the elapsed boundary");
         helper.succeed();
     }
 

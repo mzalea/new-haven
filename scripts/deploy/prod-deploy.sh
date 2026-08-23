@@ -96,9 +96,19 @@ fi
 nh_arm_quarantine "$FAILURE_MARKER" prod
 nh_handoff_phase "runtime-swap"
 
-# 3. Jars/config were rsynced into $NH_PROD_ROOT by the runner before this ran;
-#    compose bind mounts re-read them on up -d. Nothing to copy here.
+# 3. Jars/config/datapacks were rsynced into $NH_PROD_ROOT by the runner before
+#    this ran; compose bind mounts re-read them on up -d.
 log "swap step: rsynced jars/config already in place at $NH_PROD_ROOT"
+
+# itzg's DATAPACKS copy does not delete files removed from a directory source.
+# While prod is stopped, mirror only this repository-owned overlay into its exact
+# persistent destination; unknown/operator datapacks beside it remain untouched.
+mob_biomes_src="$NH_PROD_ROOT/pack/datapacks/zz_newhaven_mob_biomes"
+mob_biomes_dst="$NH_PROD_ROOT/server/data/world/datapacks/zz_newhaven_mob_biomes"
+[ -d "$mob_biomes_src" ] || die "expected mob-biome datapack at $mob_biomes_src"
+mkdir -p "$mob_biomes_dst"
+rsync -a --delete "$mob_biomes_src/" "$mob_biomes_dst/"
+log "mirrored zz_newhaven_mob_biomes -> $mob_biomes_dst"
 
 # Hearthfolk is parked, but its old bind-mount target can survive in persistent
 # /data after the mount is removed. Purge that exact retired artifact while the
