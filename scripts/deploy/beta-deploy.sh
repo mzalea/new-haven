@@ -51,6 +51,7 @@ export NH_CONSOLE="pipe"
 export NH_EXEC_USER="${NH_EXEC_USER:-1000}"
 export NH_STOP_GRACE="${NH_STOP_GRACE:-120}"
 export NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
+export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 
 # shellcheck source=lib-safe-restart.sh
 source "$SCRIPT_DIR/lib-safe-restart.sh"
@@ -88,6 +89,8 @@ write_beta_marker() {
 }
 
 [ -f "$NH_COMPOSE_FILE" ] || die "beta compose not found at $NH_COMPOSE_FILE (set NH_BETA_ROOT)"
+FAILURE_MARKER="$NH_BETA_ROOT/server/beta/data/.newhaven-handoff-failure.json"
+nh_arm_quarantine "$FAILURE_MARKER" beta
 
 log "=== New Haven BETA deploy ==="
 log "compose: $NH_COMPOSE_FILE  container: $NH_CONTAINER"
@@ -97,6 +100,7 @@ nh_pre_stop_save
 
 # 2. Graceful stop (never SIGKILL).
 nh_graceful_stop
+nh_handoff_phase "runtime-swap"
 
 # 3. Sync repository-owned runtime inputs into the permanent beta home. The
 #    compose file bind-mounts these paths from NH_BETA_ROOT, so restarting with
@@ -144,6 +148,7 @@ fi
 rm -f "$NH_BETA_ROOT/server/beta/data/mods/hearthfolk.jar"
 
 # 4. Bring it back up.
+nh_handoff_phase "target-startup"
 nh_start
 
 # 5. Wait until the world is loaded and responding.
@@ -152,10 +157,10 @@ nh_wait_healthy
 # 6. Re-enable autosave.
 nh_post_start_save_on
 
-# 7. Record the exact runtime we just verified as healthy. Marker evidence is
-# observability-only: never strand clients behind a healthy server if it fails.
-if ! write_beta_marker; then
-  log "WARNING: beta is healthy, but its deployment marker could not be written"
-fi
+# 7. Record the exact runtime we just verified as healthy. Marker failure keeps
+# the channel quarantined because a successful handoff requires durable evidence.
+nh_handoff_phase "deployment-marker"
+write_beta_marker
+nh_complete_handoff "$FAILURE_MARKER"
 
 log "=== BETA deploy complete ==="

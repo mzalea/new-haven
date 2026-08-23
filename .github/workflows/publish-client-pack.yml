@@ -1,56 +1,13 @@
-# Publish Client Pack — Phase 3 of the CI/CD spike.
-#
-# Design: workflow_run (not inline deploy steps)
-# -----------------------------------------------
-# We use `workflow_run` triggered on successful completion of the deploy
-# workflows rather than adding steps inline.  Reasons:
-#
-#   1. Deploy workflows already run on different runner labels (beta vs arcturus).
-#      Adding a publish step inline would require duplicating it in both files.
-#
-#   2. Publishing the client pack is a distinct concern from deploying the server
-#      — one concerns the server-side docker stack, the other the separate
-#      new-haven-pack repo.  Keeping them separate lets either fail independently
-#      and be re-run without re-deploying the server.
-#
-#   3. workflow_run with `conclusion: success` is a clean gate: the pack only
-#      publishes if the deploy actually succeeded.  An inline step would still
-#      publish even if later steps in the same job failed, unless guarded
-#      carefully.
-#
-# Runner: [self-hosted, beta]
-# ---------------------------
-# Both publish jobs run on the beta label (the Arcturus box).  The runner user
-# (michael) already has:
-#   - packwiz at ~/go/bin/packwiz
-#   - gh authenticated (mzalea account, repo scope)
-#   - The new-haven-pack checkout at ~/projects/new-haven-pack
-# No new secrets are needed.  The workflow injects gh's token as a git credential
-# helper so `git push` to new-haven-pack works without a stored PAT.
-#
-# Auth note:
-# ----------
-# The runner pushes new-haven-pack via HTTPS using `gh auth token`.  This works
-# as long as the `gh` CLI is authenticated and the token has `repo` scope.
-# Run `gh auth status` on the runner host to verify.  If the token ever expires,
-# re-auth with `gh auth login` on Arcturus — no secrets to rotate in GitHub.
-#
-# Both channels run on the registered Arcturus runner carrying the `beta` label.
-
+# Manual, channel-scoped recovery publication. Normal publication is integrated
+# into each channel's deploy workflow before its countdown and restart.
 name: Publish Client Pack
-run-name: Publish ${{ inputs.channel == 'beta' && 'Beta' || inputs.channel == 'prod' && 'Prod' || (github.event.workflow_run.name == 'Deploy Beta' && 'Beta' || 'Prod') }} Client Pack
+run-name: Publish ${{ inputs.channel == 'beta' && 'Beta' || 'Prod' }} Client Pack (manual recovery)
 
 on:
-  workflow_run:
-    workflows:
-      - "Deploy Beta"
-      - "Deploy Prod"
-    types:
-      - completed
   workflow_dispatch:
     inputs:
       channel:
-        description: Client pack channel to publish
+        description: Client pack channel to republish
         required: true
         type: choice
         options:
@@ -58,48 +15,20 @@ on:
           - prod
 
 concurrency:
-  # One publish at a time per channel.  If a second deploy completes while a
-  # publish is in progress, queue it (cancel-in-progress: false) so clients
-  # always get the latest pack rather than racing to a stale one.
-  group: publish-client-pack-${{ inputs.channel || github.event.workflow_run.name }}
+  group: client-server-handoff-${{ inputs.channel }}
   cancel-in-progress: false
 
 jobs:
   publish:
-    name: publish ${{ inputs.channel || (github.event.workflow_run.name == 'Deploy Beta' && 'beta' || 'prod') }} client pack
-    # Automatic publication requires a successful deploy; manual publication is
-    # available to retry this distinct step without redeploying the server.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
-    runs-on: [self-hosted, beta]
-
+    name: publish ${{ inputs.channel }} client pack (manual recovery)
+    runs-on: ${{ inputs.channel == 'beta' && 'nh-beta' || 'nh-prod' }}
     env:
-      # Resolve channel from which deploy workflow fired.
-      CHANNEL: ${{ inputs.channel || (github.event.workflow_run.name == 'Deploy Beta' && 'beta' || 'prod') }}
-      # Permanent checkout of new-haven-pack on the runner host.
+      CHANNEL: ${{ inputs.channel }}
       PACK_REPO: ${{ vars.PACK_REPO }}
-
     steps:
       - uses: actions/checkout@v4
         with:
-          # Automatic runs publish the exact deployed revision. Manual retries
-          # resolve the selected channel's deployment branch.
-          ref: ${{ github.event.workflow_run.head_sha || (inputs.channel == 'prod' && 'release/prod' || 'main') }}
-
-      - name: Refuse manually blocked client publish
-        run: python3 scripts/check-pipeline-block.py "publish-${CHANNEL}-client"
-
-      - name: Validate PACK_REPO variable
-        run: |
-          set -euo pipefail
-          if [ -z "${PACK_REPO:-}" ]; then
-            echo "::error::PACK_REPO Actions variable is empty/unset. Set it to the path of the new-haven-pack checkout on the runner."
-            exit 1
-          fi
-          if [ ! -d "${PACK_REPO}/.git" ]; then
-            echo "::error::PACK_REPO ($PACK_REPO) is not a git checkout. Clone new-haven-pack there first:"
-            echo "  git clone https://github.com/mzalea/new-haven-pack.git \"${PACK_REPO}\""
-            exit 1
-          fi
+          ref: ${{ inputs.channel == 'prod' && 'release/prod' || 'main' }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -107,71 +36,18 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      # The client pack includes the custom mod jars as raw-hosted files, so we
-      # need fresh builds that match what the server just deployed.  Build the
-      # same set the deploy workflow built for this channel.
-      - name: Build custom mod jars
+      - name: Build client custom mod jars
         run: |
           set -euo pipefail
-          # Build the client-hosted custom jars (gooddog is server-only, so it is
-          # NOT built/hosted here even though the server runs it).
-          # Both channels publish the same client-required custom set.
-          MODS=(newhaven-core tempo newhaven-villagers newhaven-backpack newhaven-inventory)
-          for mod in "${MODS[@]}"; do
-            echo "== building $mod =="
+          for mod in newhaven-core tempo newhaven-villagers newhaven-backpack newhaven-inventory; do
             (cd "mods/$mod" && ./gradlew --no-daemon build)
           done
 
-      # Wire gh's token as a git credential for the new-haven-pack push.
-      # The runner user already has gh authenticated — this step extracts the
-      # live token and teaches git to use it for github.com HTTPS URLs.
-      # No long-lived PAT or secret needed.
-      - name: Configure git credential for new-haven-pack push
-        run: |
-          set -euo pipefail
-          GH_TOKEN="$(gh auth token)"
-          git config --global credential.helper store
-          printf 'https://mzalea:%s@github.com\n' "$GH_TOKEN" \
-            >> ~/.git-credentials
-          git -C "$PACK_REPO" remote set-url origin \
-            "https://mzalea:${GH_TOKEN}@github.com/mzalea/new-haven-pack.git"
-
-      - name: Pull latest new-haven-pack
-        run: git -C "$PACK_REPO" pull --ff-only
-
-      - name: Recheck client publish block before publication
-        run: python3 scripts/check-pipeline-block.py "publish-${CHANNEL}-client"
-
-      - name: Regenerate and publish ${{ env.CHANNEL }} client pack
+      - name: Build and publicly verify exact channel client
         env:
-          # PACKWIZ_BIN repo variable lets the runner override the binary path.
-          # Falls back to ~/go/bin/packwiz (where gen-client-pack.sh also defaults).
           PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
-          PACK_REPO: ${{ env.PACK_REPO }}
-          NH_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || '' }}
           NH_SOURCE_KIND: github
           NH_SOURCE_DIRTY: "false"
           NH_WORKFLOW_RUN_ID: ${{ github.run_id }}
           NH_WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          # Apply the PACKWIZ override if set; otherwise let gen-client-pack.sh
-          # use its own default ($HOME/go/bin/packwiz).
-          if [[ -n "${PACKWIZ_BIN:-}" ]]; then
-            export PACKWIZ="$PACKWIZ_BIN"
-          fi
-          export PACK_REPO
-          bash scripts/publish-client-pack.sh --channel "$CHANNEL"
-
-      - name: Clean up git credentials
-        if: always()
-        run: |
-          # Remove the injected token from the credential store and restore the
-          # remote URL to the unauthenticated form so we don't leave a live token
-          # on disk past this job.
-          if [ -f ~/.git-credentials ]; then
-            grep -v 'github.com' ~/.git-credentials > ~/.git-credentials.tmp || true
-            mv ~/.git-credentials.tmp ~/.git-credentials
-          fi
-          git -C "$PACK_REPO" remote set-url origin \
-            "https://github.com/mzalea/new-haven-pack.git" 2>/dev/null || true
+        run: bash scripts/publish-client-pack-gate.sh "$CHANNEL"

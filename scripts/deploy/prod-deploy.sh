@@ -29,6 +29,7 @@ export NH_CONTAINER="new-haven"
 export NH_CONSOLE="rcon"
 export NH_STOP_GRACE="${NH_STOP_GRACE:-120}"
 export NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
+export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 
 # shellcheck source=lib-safe-restart.sh
 source "$SCRIPT_DIR/lib-safe-restart.sh"
@@ -66,6 +67,8 @@ write_prod_marker() {
 }
 
 [ -f "$NH_COMPOSE_FILE" ] || die "prod compose not found under $NH_PROD_ROOT (set NH_PROD_ROOT)"
+FAILURE_MARKER="$NH_PROD_ROOT/server/data/.newhaven-handoff-failure.json"
+nh_arm_quarantine "$FAILURE_MARKER" prod
 
 log "=== New Haven PROD deploy (live world) ==="
 log "compose: $NH_COMPOSE_FILE  container: $NH_CONTAINER"
@@ -80,6 +83,7 @@ nh_pre_stop_save
 
 # 2. Graceful stop (never SIGKILL — a mid-write kill corrupts the live world).
 nh_graceful_stop
+nh_handoff_phase "runtime-swap"
 
 # 3. Jars/config were rsynced into $NH_PROD_ROOT by the runner before this ran;
 #    compose bind mounts re-read them on up -d. Nothing to copy here.
@@ -91,6 +95,7 @@ log "swap step: rsynced jars/config already in place at $NH_PROD_ROOT"
 rm -f "$NH_PROD_ROOT/server/data/mods/hearthfolk.jar"
 
 # 4. Bring it back up.
+nh_handoff_phase "target-startup"
 nh_start
 
 # 5. Wait until the world is loaded and responding.
@@ -99,10 +104,10 @@ nh_wait_healthy
 # 6. Re-enable autosave.
 nh_post_start_save_on
 
-# 7. Record the exact runtime we just verified as healthy. Marker evidence is
-# observability-only: never strand clients behind a healthy server if it fails.
-if ! write_prod_marker; then
-  log "WARNING: prod is healthy, but its deployment marker could not be written"
-fi
+# 7. Record the exact runtime we just verified as healthy. Marker failure keeps
+# the channel quarantined because a successful handoff requires durable evidence.
+nh_handoff_phase "deployment-marker"
+write_prod_marker
+nh_complete_handoff "$FAILURE_MARKER"
 
 log "=== PROD deploy complete ==="

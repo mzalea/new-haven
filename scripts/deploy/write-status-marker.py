@@ -127,15 +127,21 @@ def build_payload(args: argparse.Namespace) -> dict[str, Any]:
 
     if args.kind == "server_deploy":
         payload["health_verified_at"] = completed_at
-    else:
+    elif args.kind == "client_publish":
         payload["pack_toml_sha256"] = sha256_file(Path(args.pack_toml) if args.pack_toml else None)
+    else:
+        payload["failure"] = {
+            "stage": args.failure_stage,
+            "message": args.failure_message,
+            "action": args.failure_action,
+        }
 
     return payload
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Write an atomic New Haven status marker")
-    parser.add_argument("--kind", choices=["server_deploy", "client_publish"], required=True)
+    parser.add_argument("--kind", choices=["server_deploy", "client_publish", "handoff_failure"], required=True)
     parser.add_argument("--channel", choices=["beta", "prod"], required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--repo")
@@ -146,6 +152,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--workflow-run-id")
     parser.add_argument("--workflow-url")
     parser.add_argument("--pack-toml")
+    parser.add_argument("--failure-stage")
+    parser.add_argument("--failure-message")
+    parser.add_argument("--failure-action")
     return parser.parse_args()
 
 

@@ -29,11 +29,11 @@ HTTP_TIMEOUT = 5
 CMD_TIMEOUT = 8
 SSH_TIMEOUT = 8
 PIPELINE_CONTROLS = {
-    "ci": {"label": "CI", "required_labels": ["self-hosted", "build"]},
-    "deploy-beta": {"label": "Deploy Beta", "required_labels": ["self-hosted", "beta"]},
-    "publish-beta-client": {"label": "Publish Beta Client", "required_labels": ["self-hosted", "beta"]},
-    "deploy-prod": {"label": "Deploy Prod", "required_labels": ["self-hosted", "arcturus"]},
-    "publish-prod-client": {"label": "Publish Prod Client", "required_labels": ["self-hosted", "beta"]},
+    "ci": {"label": "CI", "required_labels": ["self-hosted", "nh-build"]},
+    "deploy-beta": {"label": "Deploy Beta", "required_labels": ["self-hosted", "nh-beta"]},
+    "publish-beta-client": {"label": "Publish Beta Client", "required_labels": ["self-hosted", "nh-beta"]},
+    "deploy-prod": {"label": "Deploy Prod", "required_labels": ["self-hosted", "nh-prod"]},
+    "publish-prod-client": {"label": "Publish Prod Client", "required_labels": ["self-hosted", "nh-prod"]},
 }
 BLOCK_WRITE_LOCK = threading.Lock()
 
@@ -282,7 +282,7 @@ HTML = """<!doctype html>
       return '<span class="runner-label">Runners</span>' + items.map((runner) => {
         const stateClass = runner.status !== 'online' ? 'offline' : (runner.busy ? 'busy' : '');
         const state = runner.status !== 'online' ? 'offline' : (runner.busy ? 'busy' : 'available');
-        const roles = runner.labels.filter((label) => ['build', 'beta', 'arcturus'].includes(label)).join(' · ');
+        const roles = runner.labels.filter((label) => ['nh-build', 'nh-beta', 'nh-prod'].includes(label)).join(' · ');
         return `<span class="runner ${stateClass}"><span class="runner-dot"></span><strong>${runner.name}</strong><span class="runner-meta">${state} · ${roles}</span></span>`;
       }).join('');
     }
@@ -353,10 +353,10 @@ HTML = """<!doctype html>
     function renderAll(data) {
       currentData = data;
       const ci = controlledStage(data, 'CI', 'ci');
-      const deployBeta = controlledStage(data, 'Deploy Beta', 'deploy-beta');
-      const publishBeta = controlledStage(data, 'Publish Beta Client', 'publish-beta-client');
-      const deployProd = controlledStage(data, 'Deploy Prod', 'deploy-prod');
-      const publishProd = controlledStage(data, 'Publish Prod Client', 'publish-prod-client');
+      const deployBeta = controlledStage(data, 'Beta Handoff: Server', 'deploy-beta');
+      const publishBeta = controlledStage(data, 'Beta Handoff: Client', 'publish-beta-client');
+      const deployProd = controlledStage(data, 'Prod Handoff: Server', 'deploy-prod');
+      const publishProd = controlledStage(data, 'Prod Handoff: Client', 'publish-prod-client');
       const controlledStages = [ci, deployBeta, publishBeta, deployProd, publishProd];
       const betaServer = effectiveServer(data.servers.beta, deployBeta);
       const betaClient = effectiveClient(data.clients.beta, publishBeta);
@@ -535,7 +535,15 @@ def summarize_runtime(name: str, state: dict[str, Any] | None, error: str | None
     }
 
 
-def evaluate_server_status(desired: dict[str, Any], deployed: dict[str, Any] | None, runtime: dict[str, Any]) -> tuple[str, str]:
+def evaluate_server_status(
+    desired: dict[str, Any],
+    deployed: dict[str, Any] | None,
+    runtime: dict[str, Any],
+    failure: dict[str, Any] | None = None,
+) -> tuple[str, str]:
+    if failure:
+        detail = failure.get("failure") or {}
+        return "FAIL", f"quarantined after handoff failure at {detail.get('stage') or 'unknown stage'}: {detail.get('action') or 'operator action required'}"
     runtime_status = runtime.get("status", "UNKNOWN")
     if runtime_status == "FAIL":
         return "FAIL", "runtime unhealthy"
@@ -658,9 +666,11 @@ def docker_state(container: str) -> tuple[dict[str, Any] | None, str | None]:
         return None, "invalid docker state"
 
 
-def remote_read(marker_path: str, container: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None, str | None]:
+def remote_read(marker_path: str, failure_path: str, container: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, str | None]:
     script = (
         f"if [ -f '{marker_path}' ]; then cat '{marker_path}'; else echo null; fi; "
+        "printf '\n__FAILURE__\n'; "
+        f"if [ -f '{failure_path}' ]; then cat '{failure_path}'; else echo null; fi; "
         "printf '\n__STATE__\n'; "
         f"docker inspect -f '{{{{json .State}}}}' {container} 2>/dev/null || echo null"
     )
@@ -669,14 +679,16 @@ def remote_read(marker_path: str, container: str) -> tuple[dict[str, Any] | None
         timeout=SSH_TIMEOUT,
     )
     if not result.ok:
-        return None, None, result.error or result.stderr or "ssh failed"
-    marker_text, _, state_text = result.stdout.partition("\n__STATE__\n")
+        return None, None, None, result.error or result.stderr or "ssh failed"
+    markers_text, _, state_text = result.stdout.partition("\n__STATE__\n")
+    marker_text, _, failure_text = markers_text.partition("\n__FAILURE__\n")
     marker = parse_marker(marker_text.strip())
+    failure = parse_marker(failure_text.strip())
     try:
         state = json.loads(state_text.strip()) if state_text.strip() and state_text.strip() != "null" else None
     except json.JSONDecodeError:
         state = None
-    return marker, state, None
+    return marker, failure, state, None
 
 
 def gh_json(args: list[str]) -> Any:
@@ -766,9 +778,9 @@ def collect_runner_health() -> tuple[dict[str, Any], list[str]]:
     return {"items": runners, "stages": stages}, errors
 
 
-def collect_server(name: str, desired: dict[str, Any], marker: dict[str, Any] | None, state: dict[str, Any] | None, error: str | None) -> dict[str, Any]:
+def collect_server(name: str, desired: dict[str, Any], marker: dict[str, Any] | None, failure: dict[str, Any] | None, state: dict[str, Any] | None, error: str | None) -> dict[str, Any]:
     runtime = summarize_runtime(name, state, error)
-    status, reason = evaluate_server_status(desired, marker, runtime)
+    status, reason = evaluate_server_status(desired, marker, runtime, failure)
     return {
         "status": status,
         "reason": reason,
@@ -780,6 +792,7 @@ def collect_server(name: str, desired: dict[str, Any], marker: dict[str, Any] | 
             "dirty": ((marker or {}).get("source") or {}).get("dirty"),
         },
         "runtime": runtime,
+        "handoff_failure": failure,
         "observed_at": now_utc(),
     }
 
@@ -829,21 +842,29 @@ def collect_snapshot(repo_root: Path) -> dict[str, Any]:
     desired, runs, errors = collect_desired_and_pipeline()
     stages = [
         evaluate_pipeline_stage("CI", "CI", runs, "main", desired["main"]["sha"]),
-        evaluate_pipeline_stage("Deploy Beta", "Deploy Beta", runs, "main", desired["main"]["sha"]),
-        evaluate_pipeline_stage("Publish Beta Client", "Publish Client Pack", runs, "main", desired["main"]["sha"], "Publish Beta Client Pack"),
-        evaluate_pipeline_stage("Deploy Prod", "Deploy Prod", runs, "release/prod", desired["prod"]["sha"]),
-        evaluate_pipeline_stage("Publish Prod Client", "Publish Client Pack", runs, "release/prod", desired["prod"]["sha"], "Publish Prod Client Pack"),
+        evaluate_pipeline_stage("Beta Handoff: Client", "Deploy Beta", runs, "main", desired["main"]["sha"]),
+        evaluate_pipeline_stage("Beta Handoff: Server", "Deploy Beta", runs, "main", desired["main"]["sha"]),
+        evaluate_pipeline_stage("Prod Handoff: Client", "Deploy Prod", runs, "release/prod", desired["prod"]["sha"]),
+        evaluate_pipeline_stage("Prod Handoff: Server", "Deploy Prod", runs, "release/prod", desired["prod"]["sha"]),
     ]
 
     beta_marker = None
+    beta_failure = None
     beta_marker_path = repo_root / "server" / "beta" / "data" / ".newhaven-deploy.json"
     if beta_marker_path.exists():
         beta_marker = parse_marker(beta_marker_path.read_text(encoding="utf-8"))
+    beta_failure_path = repo_root / "server" / "beta" / "data" / ".newhaven-handoff-failure.json"
+    if beta_failure_path.exists():
+        beta_failure = parse_marker(beta_failure_path.read_text(encoding="utf-8"))
     beta_state, beta_error = docker_state(BETA_CONTAINER)
-    beta = collect_server("beta", desired["main"], beta_marker, beta_state, beta_error)
+    beta = collect_server("beta", desired["main"], beta_marker, beta_failure, beta_state, beta_error)
 
-    prod_marker, prod_state, prod_error = remote_read("/opt/new-haven/server/data/.newhaven-deploy.json", PROD_CONTAINER)
-    prod = collect_server("prod", desired["prod"], prod_marker, prod_state, prod_error)
+    prod_marker, prod_failure, prod_state, prod_error = remote_read(
+        "/opt/new-haven/server/data/.newhaven-deploy.json",
+        "/opt/new-haven/server/data/.newhaven-handoff-failure.json",
+        PROD_CONTAINER,
+    )
+    prod = collect_server("prod", desired["prod"], prod_marker, prod_failure, prod_state, prod_error)
     if prod_error:
         errors.append(f"prod: {prod_error}")
     if beta_error:
