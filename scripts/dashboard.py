@@ -473,10 +473,16 @@ def iso_timestamp(value: str | None) -> str | None:
 # is worse than one that admits it is blind. These thresholds turn snapshot age
 # into an explicit signal: "stale" warns the viewer and fails healthz; "dead"
 # means the collector has almost certainly stopped, so the process should exit
-# and let systemd restart it. Floors keep a slow-but-legitimate collection cycle
-# (several sequential gh/docker/ssh/http calls) from tripping a false alarm.
+# and let systemd restart it.
+#
+# DEAD must sit ABOVE one full worst-case collection cycle, or a slow-but-healthy
+# cycle would restart-loop a working process. collect_snapshot runs many
+# sequential external calls, each bounded by its own timeout: up to ~7 gh calls
+# (GITHUB_TIMEOUT 8s) + docker (CMD_TIMEOUT 8s) + prod ssh (SSH_TIMEOUT 8s) +
+# 4 client fetches (HTTP_TIMEOUT 5s) + runner gh (8s) ≈ 100s worst case. The 180s
+# floor clears that with headroom. If you raise any *_TIMEOUT above, re-check this.
 STALE_FLOOR_SECONDS = 30
-DEAD_FLOOR_SECONDS = 90
+DEAD_FLOOR_SECONDS = 180
 
 
 def freshness_thresholds(refresh_seconds: int) -> tuple[int, int]:
@@ -492,6 +498,22 @@ def classify_freshness(age_seconds: float, refresh_seconds: int) -> str:
     if age_seconds >= stale:
         return "stale"
     return "live"
+
+
+def healthz_payload(age_seconds: float, refresh_seconds: int, generated_at: str) -> tuple[dict[str, Any], int]:
+    """Body + HTTP status for /api/healthz. 503 once the snapshot is no longer live
+    so an external monitor sees a stalled collector instead of a false OK."""
+    stale_after, _dead = freshness_thresholds(refresh_seconds)
+    state = classify_freshness(age_seconds, refresh_seconds)
+    ok = state == "live"
+    payload = {
+        "ok": ok,
+        "freshness": state,
+        "generated_at": generated_at,
+        "age_seconds": round(age_seconds, 1),
+        "stale_after_seconds": stale_after,
+    }
+    return payload, (200 if ok else 503)
 
 
 def run_command(args: list[str], timeout: int = CMD_TIMEOUT) -> CommandResult:
@@ -984,6 +1006,9 @@ class SnapshotStore:
             return json.loads(json.dumps(self._snapshot))
 
     def seconds_since_update(self) -> float:
+        # Monotonic on purpose: server-side age (healthz + watchdog) must be immune
+        # to NTP steps. The browser measures its own age from generated_at vs
+        # Date.now() instead, so a slept-then-woken tab still shows stale correctly.
         with self._lock:
             return time.monotonic() - self._updated_monotonic
 
@@ -1030,18 +1055,12 @@ def make_handler(store: SnapshotStore) -> type[BaseHTTPRequestHandler]:
                 self._send_stream()
                 return
             if self.path == "/api/healthz":
-                age = store.seconds_since_update()
-                stale_after, _dead = freshness_thresholds(store.refresh_seconds)
-                ok = age < stale_after
-                self._send_json(
-                    {
-                        "ok": ok,
-                        "generated_at": store.snapshot()["generated_at"],
-                        "age_seconds": round(age, 1),
-                        "stale_after_seconds": stale_after,
-                    },
-                    status=200 if ok else 503,
+                payload, status = healthz_payload(
+                    store.seconds_since_update(),
+                    store.refresh_seconds,
+                    store.snapshot()["generated_at"],
                 )
+                self._send_json(payload, status=status)
                 return
             self.send_error(404)
 
@@ -1134,16 +1153,17 @@ def main() -> int:
 
     # Watchdog: if the collector stops publishing snapshots the HTTP server would
     # otherwise keep serving stale data forever. Exit non-zero instead so the
-    # supervisor (systemd Restart=on-failure) brings up a fresh process.
-    _stale, dead = freshness_thresholds(args.refresh_seconds)
-    poll = max(1, min(5, args.refresh_seconds))
+    # supervisor (systemd Restart=on-failure) brings up a fresh process. "dead" is
+    # gated well above one worst-case cycle (see DEAD_FLOOR_SECONDS) so a slow but
+    # healthy collection does not trigger a restart loop.
+    poll = max(1, min(5, store.refresh_seconds))
     try:
         while True:
             time.sleep(poll)
             age = store.seconds_since_update()
-            if age >= dead:
+            if classify_freshness(age, store.refresh_seconds) == "dead":
                 print(
-                    f"collector stalled: no snapshot in {age:.0f}s (limit {dead}s); exiting for restart",
+                    f"collector stalled: no snapshot in {age:.0f}s; exiting for restart",
                     file=sys.stderr,
                 )
                 return 1
