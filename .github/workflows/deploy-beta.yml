@@ -74,4 +74,8 @@ jobs:
             exit 1
           fi
           export NH_BETA_ROOT
-          bash scripts/client-server-handoff.sh beta bash scripts/deploy/beta-deploy.sh
+          bash scripts/client-server-handoff.sh beta bash -c '
+            bash scripts/deploy/beta-deploy.sh prepare
+            bash scripts/promote-client-pack.sh beta
+            NH_CLIENT_PUBLICATION_VERIFIED=1 bash scripts/deploy/beta-deploy.sh activate
+          '

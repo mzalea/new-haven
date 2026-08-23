@@ -10,6 +10,7 @@ import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 
@@ -89,7 +90,10 @@ def wait_for_publication(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Wait for an exact client pack to reach the public host")
-    parser.add_argument("--base-url", required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--base-url")
+    source.add_argument("--marker-file")
+    parser.add_argument("--pack-file")
     parser.add_argument("--channel", choices=["beta", "prod"], required=True)
     parser.add_argument("--source-sha", required=True)
     parser.add_argument("--version", required=True)
@@ -100,15 +104,31 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    wait_for_publication(
-        args.base_url.rstrip("/"),
-        args.channel,
-        args.source_sha,
-        args.version,
-        args.timeout,
-        args.interval,
-    )
-    print(f"client pack is public for {args.source_sha} ({args.version})")
+    if args.marker_file:
+        if not args.pack_file:
+            raise SystemExit("--pack-file is required with --marker-file")
+        marker = json.loads(Path(args.marker_file).read_text(encoding="utf-8"))
+        if not isinstance(marker, dict):
+            raise SystemExit("publication marker is not a JSON object")
+        errors = validate_publication(
+            marker,
+            Path(args.pack_file).read_bytes(),
+            args.channel,
+            args.source_sha,
+            args.version,
+        )
+        if errors:
+            raise SystemExit("; ".join(errors))
+    else:
+        wait_for_publication(
+            args.base_url.rstrip("/"),
+            args.channel,
+            args.source_sha,
+            args.version,
+            args.timeout,
+            args.interval,
+        )
+    print(f"client pack verified for {args.source_sha} ({args.version})")
     return 0
 
 

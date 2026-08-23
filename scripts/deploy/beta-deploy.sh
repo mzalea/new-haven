@@ -29,6 +29,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT_DEFAULT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 NH_BETA_ROOT="${NH_BETA_ROOT:-$REPO_ROOT_DEFAULT}"
+MODE="${1:-}"
+if [[ "$MODE" != "prepare" && "$MODE" != "activate" ]]; then
+  echo "Usage: $0 prepare|activate" >&2
+  exit 1
+fi
 
 # Safety net: never operate on a CI runner's ephemeral checkout. `up -d` from
 # there recreates beta on a throwaway world (and the tree is wiped between runs).
@@ -90,16 +95,27 @@ write_beta_marker() {
 
 [ -f "$NH_COMPOSE_FILE" ] || die "beta compose not found at $NH_COMPOSE_FILE (set NH_BETA_ROOT)"
 FAILURE_MARKER="$NH_BETA_ROOT/server/beta/data/.newhaven-handoff-failure.json"
-nh_arm_quarantine "$FAILURE_MARKER" beta
 
-log "=== New Haven BETA deploy ==="
+log "=== New Haven BETA deploy ($MODE) ==="
 log "compose: $NH_COMPOSE_FILE  container: $NH_CONTAINER"
 
-# 1. Flush + freeze + warn.
-nh_pre_stop_save
+if [[ "$MODE" == "prepare" ]]; then
+  [[ "${NH_CLIENT_STAGED_VERIFIED:-}" == "1" ]] \
+    || die "exact beta client stage was not verified; refusing countdown"
+  nh_arm_live_preservation
+  nh_pre_stop_save
+  # Only a completed flush/freeze crosses the quarantine boundary. Failures
+  # before here preserve the live server and the orchestrator leaves client live.
+  nh_arm_quarantine "$FAILURE_MARKER" beta
+  nh_handoff_phase "server-stop"
+  nh_graceful_stop
+  nh_mark_stopped "$FAILURE_MARKER" beta
+  log "=== BETA stopped save-safely; awaiting client activation ==="
+  exit 0
+fi
 
-# 2. Graceful stop (never SIGKILL).
-nh_graceful_stop
+[[ -f "$FAILURE_MARKER" ]] || die "beta has no durable stopped-handoff state; refusing activation"
+nh_arm_quarantine "$FAILURE_MARKER" beta
 nh_handoff_phase "runtime-swap"
 
 # 3. Sync repository-owned runtime inputs into the permanent beta home. The
@@ -163,4 +179,4 @@ nh_handoff_phase "deployment-marker"
 write_beta_marker
 nh_complete_handoff "$FAILURE_MARKER"
 
-log "=== BETA deploy complete ==="
+log "=== BETA activation complete ==="

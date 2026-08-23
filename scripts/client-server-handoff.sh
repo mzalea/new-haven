@@ -2,7 +2,8 @@
 # Serialize one channel from client publication through target server health.
 set -euo pipefail
 
-REPO="$(cd "$(dirname "$0")/.." && pwd)"
+SCRIPT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SOURCE_REPO="${NH_SOURCE_REPO:-$SCRIPT_ROOT}"
 CHANNEL="${1:-}"
 shift || true
 
@@ -24,10 +25,10 @@ if ! flock -w "${NH_HANDOFF_LOCK_TIMEOUT:-1800}" 9; then
 fi
 export NH_HANDOFF_LOCK_HELD=1
 
-# The deploy command is never entered unless publication and public verification
-# both succeed, so publication failures leave the currently running server alone.
-bash "${NH_PUBLISH_GATE:-$REPO/scripts/publish-client-pack-gate.sh}" "$CHANNEL"
-export NH_CLIENT_PUBLICATION_VERIFIED=1
+# The deploy command is never entered unless an immutable target stage is public.
+# The live client channel remains unchanged until that command stops the server.
+bash "${NH_PUBLISH_GATE:-$SCRIPT_ROOT/scripts/publish-client-pack-gate.sh}" "$CHANNEL"
+export NH_CLIENT_STAGED_VERIFIED=1
 export NH_CLIENT_UPDATE=1
-export NH_VERSION="${NH_VERSION:-$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' "$REPO/pack/version.toml")}"
+export NH_VERSION="${NH_VERSION:-$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' "$SOURCE_REPO/pack/version.toml")}"
 "$@"
