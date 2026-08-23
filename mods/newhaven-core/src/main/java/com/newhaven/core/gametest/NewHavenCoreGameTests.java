@@ -15,6 +15,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSources;
@@ -294,6 +296,44 @@ public class NewHavenCoreGameTests {
         cow.setLeashedTo(player, false);
         helper.assertTrue(cow.startRiding(boat), "a passive mob led by a player may board");
         helper.assertValueEqual(cow.getVehicle(), boat, "the led cow should occupy the boat");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void restoresPersistedSmallShipPassenger(GameTestHelper helper) {
+        Boat ship = addSmallShip(helper, new BlockPos(3, 2, 3));
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(3, 2, 4));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        cow.setLeashedTo(player, false);
+        helper.assertTrue(cow.startRiding(ship), "a player-led cow should board before the vessel is saved");
+        cow.dropLeash(true, false);
+
+        CompoundTag savedShip = new CompoundTag();
+        helper.assertTrue(ship.save(savedShip), "the Small Ship and its passenger should serialize");
+        Entity restored = EntityType.loadEntityRecursive(savedShip, helper.getLevel(), entity -> entity);
+
+        helper.assertTrue(restored instanceof Boat, "the saved Small Ship should deserialize");
+        helper.assertValueEqual(restored.getPassengers().size(), 1, "the saved passenger should remain seated");
+        helper.assertTrue(restored.getFirstPassenger() instanceof Cow, "the restored passenger should be the cow");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void rejectsHostilePersistedBoatPassenger(GameTestHelper helper) {
+        Boat boat = helper.spawn(EntityType.BOAT, new BlockPos(3, 2, 3));
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 2, 4));
+        CompoundTag savedBoat = new CompoundTag();
+        CompoundTag savedZombie = new CompoundTag();
+        helper.assertTrue(boat.save(savedBoat), "the test boat should serialize");
+        helper.assertTrue(zombie.saveAsPassenger(savedZombie), "the test zombie should serialize");
+        ListTag passengers = new ListTag();
+        passengers.add(savedZombie);
+        savedBoat.put("Passengers", passengers);
+
+        Entity restored = EntityType.loadEntityRecursive(savedBoat, helper.getLevel(), entity -> entity);
+
+        helper.assertTrue(restored instanceof Boat, "the saved boat should deserialize");
+        helper.assertTrue(restored.getPassengers().isEmpty(), "a hostile saved passenger must not be restored");
         helper.succeed();
     }
 

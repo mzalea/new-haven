@@ -23,7 +23,7 @@ import tschipp.carryon.common.carry.CarryOnDataManager;
 public final class SafeAnimalVoyageEvents {
 
     private static final String SMALL_SHIPS_NAMESPACE = "smallships";
-    private static MountAuthorization mountAuthorization;
+    private static final ThreadLocal<MountAuthorization> MOUNT_AUTHORIZATION = new ThreadLocal<>();
 
     private SafeAnimalVoyageEvents() {}
 
@@ -81,8 +81,9 @@ public final class SafeAnimalVoyageEvents {
         }
 
         passenger.setPos(boat.position());
-        mountAuthorization = new MountAuthorization(
-                passenger.getUUID(), boat.getUUID(), player.getUUID(), player.serverLevel().getGameTime() + 1);
+        MountAuthorization previousAuthorization = MOUNT_AUTHORIZATION.get();
+        MOUNT_AUTHORIZATION.set(new MountAuthorization(
+                passenger.getUUID(), boat.getUUID(), player.serverLevel().getGameTime() + 1));
         boolean mounted = false;
         boolean added = false;
         try {
@@ -90,7 +91,7 @@ public final class SafeAnimalVoyageEvents {
             mounted = passenger.startRiding(boat);
             added = mounted && player.serverLevel().addFreshEntity(passenger);
         } finally {
-            mountAuthorization = null;
+            restoreAuthorization(previousAuthorization);
         }
 
         if (!added) {
@@ -105,6 +106,22 @@ public final class SafeAnimalVoyageEvents {
         player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         player.swing(InteractionHand.MAIN_HAND, true);
         return true;
+    }
+
+    /** Restores an eligible passenger only while vanilla is rebuilding its saved vehicle tree. */
+    public static boolean restorePersistedPassenger(Entity passenger, Entity vehicle, boolean force) {
+        if (!(vehicle instanceof Boat boat) || !isEligiblePassenger(passenger)) {
+            return passenger.startRiding(vehicle, force);
+        }
+
+        MountAuthorization previousAuthorization = MOUNT_AUTHORIZATION.get();
+        MOUNT_AUTHORIZATION.set(new MountAuthorization(
+                passenger.getUUID(), boat.getUUID(), passenger.level().getGameTime() + 1));
+        try {
+            return passenger.startRiding(vehicle, force);
+        } finally {
+            restoreAuthorization(previousAuthorization);
+        }
     }
 
     static boolean isEligiblePassenger(Entity entity) {
@@ -123,11 +140,19 @@ public final class SafeAnimalVoyageEvents {
     }
 
     private static boolean isAuthorized(Entity passenger, Boat boat) {
-        MountAuthorization authorization = mountAuthorization;
+        MountAuthorization authorization = MOUNT_AUTHORIZATION.get();
         return authorization != null
                 && authorization.passengerId().equals(passenger.getUUID())
                 && authorization.boatId().equals(boat.getUUID())
                 && authorization.expiresAt() >= passenger.level().getGameTime();
+    }
+
+    private static void restoreAuthorization(MountAuthorization authorization) {
+        if (authorization == null) {
+            MOUNT_AUTHORIZATION.remove();
+        } else {
+            MOUNT_AUTHORIZATION.set(authorization);
+        }
     }
 
     private static void cancelInteraction(PlayerInteractEvent.EntityInteract event) {
@@ -135,6 +160,5 @@ public final class SafeAnimalVoyageEvents {
         event.setCanceled(true);
     }
 
-    private record MountAuthorization(
-            java.util.UUID passengerId, java.util.UUID boatId, java.util.UUID playerId, long expiresAt) {}
+    private record MountAuthorization(java.util.UUID passengerId, java.util.UUID boatId, long expiresAt) {}
 }
