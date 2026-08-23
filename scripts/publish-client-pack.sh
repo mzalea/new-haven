@@ -34,9 +34,11 @@
 #         --channel prod|beta  which server compose + which pack subdirectory (default: prod)
 #         --no-gen             skip re-generation; publish the current modpack tree as-is
 #         --dry-run            rsync + git diff but do NOT commit or push
+#         NH_PUBLISH_STAGE_SHA write an immutable staged tree instead of the live channel
 set -euo pipefail
 
-REPO="$(cd "$(dirname "$0")/.." && pwd)"
+SCRIPT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO="${NH_SOURCE_REPO:-$SCRIPT_ROOT}"
 PACK_REPO="${PACK_REPO:-$REPO/../new-haven-pack}"
 PACK_VERSION_FILE="$REPO/pack/version.toml"
 
@@ -44,7 +46,7 @@ write_publish_marker() {
   local marker_path="$DEST/status.json"
   local workflow_url=""
   local cmd=(
-    python3 "$REPO/scripts/deploy/write-status-marker.py"
+    python3 "$SCRIPT_ROOT/scripts/deploy/write-status-marker.py"
     --kind client_publish
     --channel "$CHANNEL"
     --output "$marker_path"
@@ -204,15 +206,25 @@ done
 case "$CHANNEL" in
   prod)
     SRC="$REPO/client/modpack"
-    DEST="$PACK_REPO"
+    LIVE_DEST="$PACK_REPO"
     ;;
   beta)
     SRC="$REPO/client/modpack-beta"
-    DEST="$PACK_REPO/beta"
+    LIVE_DEST="$PACK_REPO/beta"
     ;;
   *)
     echo "ERROR: unknown channel '$CHANNEL'. Use prod or beta." >&2; exit 1 ;;
 esac
+
+DEST="$LIVE_DEST"
+if [[ -n "${NH_PUBLISH_STAGE_SHA:-}" ]]; then
+  if [[ ! "$NH_PUBLISH_STAGE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "ERROR: NH_PUBLISH_STAGE_SHA must be a full lowercase Git SHA" >&2
+    exit 1
+  fi
+  DEST="$PACK_REPO/handoff/$CHANNEL/$NH_PUBLISH_STAGE_SHA"
+  mkdir -p "$DEST"
+fi
 
 echo "== channel: $CHANNEL | src: $SRC | dest: $DEST =="
 PACK_VERSION="$(read_pack_version)"
@@ -230,17 +242,18 @@ fi
 # gitignored client/modpack* dir is absent, so we recreate it from PACK_REPO here.
 # Mirror the rsync-back excludes so destination-only files never enter packwiz's index.
 if [[ -z "$NO_GEN" ]]; then
-  if [[ -d "$DEST" ]]; then
-    echo "== seed $SRC from $DEST (authoritative pack) =="
+  if [[ -d "$LIVE_DEST" ]]; then
+    echo "== seed $SRC from $LIVE_DEST (active channel pack) =="
     mkdir -p "$SRC"
     rsync -a --delete \
       --exclude='.git/' \
       --exclude='CNAME' \
       --exclude='beta/' \
+      --exclude='handoff/' \
       --exclude='New-Haven.zip' \
       --exclude='migrate-map.*' \
       --exclude='status.json' \
-      "$DEST/" "$SRC/"
+      "$LIVE_DEST/" "$SRC/"
   else
     echo "== no existing pack at $DEST — first-ever $CHANNEL channel; starting empty =="
     mkdir -p "$SRC"
@@ -281,6 +294,7 @@ rsync "${RSYNC_ARGS[@]}" \
   --exclude='New-Haven.zip' \
   --exclude='migrate-map.*' \
   --exclude='status.json' \
+  --exclude='handoff/' \
   "$SRC/" "$DEST/"
 
 if [[ -n "$DRY_RUN" ]]; then
@@ -288,7 +302,7 @@ if [[ -n "$DRY_RUN" ]]; then
   exit 0
 fi
 
-if [[ "$CHANNEL" == "prod" ]]; then
+if [[ "$CHANNEL" == "prod" && -z "${NH_PUBLISH_STAGE_SHA:-}" ]]; then
   echo "== refresh prod import zip =="
   refresh_prod_import_zip "$DEST"
 fi

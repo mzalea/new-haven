@@ -105,7 +105,7 @@ nh_pre_stop_save() {
   # 3. Kick everyone with a clear reason — client-update-aware.
   local kick_msg
   if [ "${NH_CLIENT_UPDATE:-0}" = "1" ]; then
-    kick_msg="New Haven updated. Restart your launcher to get the new client, then rejoin."
+    kick_msg="New Haven is updating. Restart your launcher after the server returns, then rejoin."
   else
     kick_msg="New Haven is restarting. Rejoin in a moment."
   fi
@@ -153,4 +153,79 @@ nh_wait_healthy() {
 nh_post_start_save_on() {
   log "save-on (re-enable autosave)"
   nh_console "save-on" || log "WARN: save-on failed; autosave may be off — check the server"
+}
+
+# Once the target client is public, a failed or cancelled server handoff must not
+# expose an old joinable server. Stop whatever is running and atomically leave an
+# operator-readable recovery contract beside the normal deployment marker.
+nh_quarantine() {
+  local marker="$1" channel="$2" stage="$3" status="$4" stop_state="stopped"
+  log "QUARANTINE: $channel handoff failed at $stage (exit $status); keeping server unavailable"
+  _compose stop -t "$NH_STOP_GRACE" "$NH_SERVICE" \
+    || {
+      stop_state="stop failed"
+      log "ERROR: could not stop $NH_CONTAINER while quarantining; intervene immediately"
+    }
+  nh_write_failure_state "$marker" "$channel" "$stage" \
+    "target server handoff exited with status $status after client activation began; quarantine $stop_state" \
+    "verify $NH_CONTAINER is stopped, repair the target, and rerun the $channel handoff; do not restart the previous server"
+}
+
+nh_write_failure_state() {
+  local marker="$1" channel="$2" stage="$3" message="$4" action="$5"
+  python3 "${NH_STATUS_WRITER:?NH_STATUS_WRITER must point to write-status-marker.py}" \
+    --kind handoff_failure \
+    --channel "$channel" \
+    --output "$marker" \
+    --version "${NH_VERSION:-}" \
+    --source-sha "${NH_SOURCE_SHA:-}" \
+    --source-kind "${NH_SOURCE_KIND:-local}" \
+    --source-dirty "${NH_SOURCE_DIRTY:-false}" \
+    --workflow-run-id "${NH_WORKFLOW_RUN_ID:-}" \
+    --workflow-url "${NH_WORKFLOW_URL:-}" \
+    --failure-stage "$stage" \
+    --failure-message "$message" \
+    --failure-action "$action"
+}
+
+# Before a clean save has completed, any failure leaves the live server running.
+# save-on is harmless before save-off and repairs cancellation immediately after it.
+nh_arm_live_preservation() {
+  trap 'rc=$?; if [ "$rc" -ne 0 ] && nh_is_running; then nh_console "save-on" || log "ERROR: could not restore autosave after pre-stop failure"; fi' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+}
+
+nh_arm_quarantine() {
+  local marker="$1" channel="$2"
+  if [ "${NH_CLIENT_STAGED_VERIFIED:-}" != "1" ] && [ "${NH_CLIENT_PUBLICATION_VERIFIED:-}" != "1" ]; then
+    die "exact $channel client stage or activation was not verified; refusing server handoff"
+  fi
+  NH_HANDOFF_FAILURE_MARKER="$marker"
+  NH_HANDOFF_CHANNEL="$channel"
+  NH_HANDOFF_PHASE="pre-stop"
+  NH_HANDOFF_ARMED=1
+  trap 'rc=$?; if [ "${NH_HANDOFF_ARMED:-0}" = 1 ] && [ "$rc" -ne 0 ]; then nh_quarantine "$NH_HANDOFF_FAILURE_MARKER" "$NH_HANDOFF_CHANNEL" "$NH_HANDOFF_PHASE" "$rc"; fi' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+}
+
+nh_handoff_phase() {
+  NH_HANDOFF_PHASE="$1"
+}
+
+nh_mark_stopped() {
+  local marker="$1" channel="$2"
+  nh_write_failure_state "$marker" "$channel" "client-activation" \
+    "server stopped save-safely; live client activation has not completed" \
+    "rerun the $channel handoff to activate the verified client and target server"
+  NH_HANDOFF_ARMED=0
+  trap - EXIT INT TERM
+}
+
+nh_complete_handoff() {
+  local marker="$1"
+  rm -f "$marker"
+  NH_HANDOFF_ARMED=0
+  trap - EXIT INT TERM
 }

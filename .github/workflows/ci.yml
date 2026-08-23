@@ -28,7 +28,7 @@ concurrency:
 jobs:
   pipeline-block:
     name: pipeline block check
-    runs-on: [self-hosted, build]
+    runs-on: [self-hosted, nh-build]
     steps:
       - uses: actions/checkout@v4
 
@@ -39,7 +39,7 @@ jobs:
   changes:
     name: detect changes
     needs: pipeline-block
-    runs-on: [self-hosted, build]
+    runs-on: [self-hosted, nh-build]
     outputs:
       mods: ${{ steps.set.outputs.mods }}
       datapacks: ${{ steps.set.outputs.datapacks }}
@@ -106,7 +106,7 @@ jobs:
     name: check ${{ matrix.mod }}
     needs: changes
     if: needs.changes.outputs.mods != '[]'
-    runs-on: [self-hosted, build]
+    runs-on: [self-hosted, nh-build]
     strategy:
       fail-fast: false
       matrix:
@@ -148,7 +148,7 @@ jobs:
     name: datapack verify
     needs: changes
     if: needs.changes.outputs.datapacks == 'true' || needs.changes.outputs.trees == 'true' || needs.changes.outputs.shared == 'true'
-    runs-on: [self-hosted, build]
+    runs-on: [self-hosted, nh-build]
     steps:
       - uses: actions/checkout@v4
 
@@ -164,7 +164,7 @@ jobs:
   dashboard-tests:
     name: dashboard tests
     needs: pipeline-block
-    runs-on: [self-hosted, build]
+    runs-on: [self-hosted, nh-build]
     steps:
       - uses: actions/checkout@v4
 
@@ -177,7 +177,7 @@ jobs:
     name: ci complete
     needs: [pipeline-block, changes, check-mods, datapack-verify, dashboard-tests]
     if: always()
-    runs-on: [self-hosted, build]
+    runs-on: [self-hosted, nh-build]
     steps:
       - name: Fail if any needed job failed
         run: |

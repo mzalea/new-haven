@@ -1,0 +1,155 @@
+from __future__ import annotations
+
+import json
+import importlib.util
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+RECOVERY_SPEC = importlib.util.spec_from_file_location("validate_client_recovery", ROOT / "scripts" / "validate-client-recovery.py")
+assert RECOVERY_SPEC and RECOVERY_SPEC.loader
+validate_client_recovery = importlib.util.module_from_spec(RECOVERY_SPEC)
+RECOVERY_SPEC.loader.exec_module(validate_client_recovery)
+
+
+class ClientServerHandoffTests(unittest.TestCase):
+    def test_publication_failure_never_runs_server_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            gate = temp / "gate.sh"
+            command = temp / "server.sh"
+            touched = temp / "server-touched"
+            gate.write_text("#!/usr/bin/env bash\nexit 42\n", encoding="utf-8")
+            command.write_text(f"#!/usr/bin/env bash\ntouch {touched}\n", encoding="utf-8")
+            gate.chmod(0o755)
+            command.chmod(0o755)
+
+            result = subprocess.run(
+                ["bash", str(ROOT / "scripts" / "client-server-handoff.sh"), "beta", str(command)],
+                env={**os.environ, "NH_PUBLISH_GATE": str(gate), "NH_HANDOFF_LOCK_ROOT": str(temp / "locks")},
+                check=False,
+            )
+
+            self.assertEqual(result.returncode, 42)
+            self.assertFalse(touched.exists())
+
+    def test_verified_stage_is_exposed_to_prepare_not_live_publication(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            gate = temp / "gate.sh"
+            observed = temp / "observed"
+            gate.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+            gate.chmod(0o755)
+            result = subprocess.run(
+                [
+                    "bash",
+                    str(ROOT / "scripts" / "client-server-handoff.sh"),
+                    "beta",
+                    "bash",
+                    "-c",
+                    f"printf '%s:%s' \"$NH_CLIENT_STAGED_VERIFIED\" \"${{NH_CLIENT_PUBLICATION_VERIFIED:-}}\" > '{observed}'",
+                ],
+                env={**os.environ, "NH_PUBLISH_GATE": str(gate), "NH_HANDOFF_LOCK_ROOT": str(temp / "locks")},
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(observed.read_text(encoding="utf-8"), "1:")
+
+    def test_failed_armed_handoff_stops_server_and_writes_actionable_state(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            marker = temp / "failure.json"
+            stop_log = temp / "stop.log"
+            harness = f"""
+set -euo pipefail
+source '{ROOT / 'scripts' / 'deploy' / 'lib-safe-restart.sh'}'
+_compose() {{ printf '%s\\n' "$*" >> '{stop_log}'; }}
+export NH_STATUS_WRITER='{ROOT / 'scripts' / 'deploy' / 'write-status-marker.py'}'
+export NH_STOP_GRACE=30 NH_SERVICE=minecraft NH_CONTAINER=test
+export NH_VERSION=1.2.3 NH_SOURCE_SHA={'a' * 40} NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false
+export NH_CLIENT_PUBLICATION_VERIFIED=1
+nh_arm_quarantine '{marker}' beta
+nh_handoff_phase target-startup
+false
+"""
+            result = subprocess.run(["bash", "-c", harness], check=False)
+
+            self.assertEqual(result.returncode, 1)
+            payload = json.loads(marker.read_text(encoding="utf-8"))
+            self.assertEqual(payload["kind"], "handoff_failure")
+            self.assertEqual(payload["channel"], "beta")
+            self.assertEqual(payload["failure"]["stage"], "target-startup")
+            self.assertIn("do not restart the previous server", payload["failure"]["action"])
+            self.assertIn("stop -t 30 minecraft", stop_log.read_text(encoding="utf-8"))
+
+    def test_pre_stop_failure_restores_autosave_without_stopping_server(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            console_log = temp / "console.log"
+            stop_log = temp / "stop.log"
+            harness = f"""
+set -euo pipefail
+source '{ROOT / 'scripts' / 'deploy' / 'lib-safe-restart.sh'}'
+nh_is_running() {{ return 0; }}
+nh_console() {{ printf '%s\\n' "$1" >> '{console_log}'; }}
+_compose() {{ printf '%s\\n' "$*" >> '{stop_log}'; }}
+nh_arm_live_preservation
+false
+"""
+            result = subprocess.run(["bash", "-c", harness], check=False)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("save-on", console_log.read_text(encoding="utf-8"))
+            self.assertFalse(stop_log.exists())
+
+    def test_workflows_stage_then_stop_then_promote_then_activate(self) -> None:
+        for workflow_name, deploy_script in (("deploy-beta.yml", "beta-deploy.sh"), ("deploy-prod.yml", "prod-deploy.sh")):
+            workflow = (ROOT / ".github" / "workflows" / workflow_name).read_text(encoding="utf-8")
+            prepare = workflow.index(f"{deploy_script}' prepare") if workflow_name == "deploy-prod.yml" else workflow.index(f"{deploy_script} prepare")
+            promote = workflow.index("promote-client-pack.sh")
+            activate = workflow.index(f"{deploy_script}' activate") if workflow_name == "deploy-prod.yml" else workflow.index(f"{deploy_script} activate")
+            self.assertLess(prepare, promote)
+            self.assertLess(promote, activate)
+
+    def test_git_credentials_reset_lower_precedence_helpers(self) -> None:
+        for script_name in ("publish-client-pack-gate.sh", "promote-client-pack.sh"):
+            script = (ROOT / "scripts" / script_name).read_text(encoding="utf-8")
+            self.assertIn("GIT_CONFIG_COUNT=2", script)
+            self.assertIn("GIT_CONFIG_GLOBAL=/dev/null", script)
+            self.assertIn("GIT_CONFIG_SYSTEM=/dev/null", script)
+            self.assertIn("GIT_CONFIG_VALUE_0=", script)
+            self.assertIn("!gh auth git-credential", script)
+            self.assertNotIn("credential.helper store", script)
+
+
+class RecoveryMarkerTests(unittest.TestCase):
+    def test_accepts_clean_deployed_server_marker(self) -> None:
+        marker = {
+            "schema_version": 1,
+            "kind": "server_deploy",
+            "channel": "beta",
+            "version": "1.2.3",
+            "source": {"sha": "a" * 40, "dirty": False, "kind": "github"},
+            "health_verified_at": "2026-08-23T00:00:00Z",
+        }
+        self.assertEqual(validate_client_recovery.validate_marker(marker, "beta"), [])
+
+    def test_rejects_undeployed_or_dirty_recovery_marker(self) -> None:
+        marker = {
+            "schema_version": 1,
+            "kind": "client_publish",
+            "channel": "prod",
+            "version": "1.2.3",
+            "source": {"sha": "a" * 40, "dirty": True},
+        }
+        errors = validate_client_recovery.validate_marker(marker, "beta")
+        self.assertTrue(any("kind" in error for error in errors))
+        self.assertTrue(any("channel" in error for error in errors))
+        self.assertTrue(any("clean deployment" in error for error in errors))
+
+
+if __name__ == "__main__":
+    unittest.main()

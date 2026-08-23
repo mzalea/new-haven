@@ -29,6 +29,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT_DEFAULT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 NH_BETA_ROOT="${NH_BETA_ROOT:-$REPO_ROOT_DEFAULT}"
+MODE="${1:-}"
+if [[ "$MODE" != "prepare" && "$MODE" != "activate" ]]; then
+  echo "Usage: $0 prepare|activate" >&2
+  exit 1
+fi
 
 # Safety net: never operate on a CI runner's ephemeral checkout. `up -d` from
 # there recreates beta on a throwaway world (and the tree is wiped between runs).
@@ -51,6 +56,7 @@ export NH_CONSOLE="pipe"
 export NH_EXEC_USER="${NH_EXEC_USER:-1000}"
 export NH_STOP_GRACE="${NH_STOP_GRACE:-120}"
 export NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
+export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 
 # shellcheck source=lib-safe-restart.sh
 source "$SCRIPT_DIR/lib-safe-restart.sh"
@@ -88,15 +94,29 @@ write_beta_marker() {
 }
 
 [ -f "$NH_COMPOSE_FILE" ] || die "beta compose not found at $NH_COMPOSE_FILE (set NH_BETA_ROOT)"
+FAILURE_MARKER="$NH_BETA_ROOT/server/beta/data/.newhaven-handoff-failure.json"
 
-log "=== New Haven BETA deploy ==="
+log "=== New Haven BETA deploy ($MODE) ==="
 log "compose: $NH_COMPOSE_FILE  container: $NH_CONTAINER"
 
-# 1. Flush + freeze + warn.
-nh_pre_stop_save
+if [[ "$MODE" == "prepare" ]]; then
+  [[ "${NH_CLIENT_STAGED_VERIFIED:-}" == "1" ]] \
+    || die "exact beta client stage was not verified; refusing countdown"
+  nh_arm_live_preservation
+  nh_pre_stop_save
+  # Only a completed flush/freeze crosses the quarantine boundary. Failures
+  # before here preserve the live server and the orchestrator leaves client live.
+  nh_arm_quarantine "$FAILURE_MARKER" beta
+  nh_handoff_phase "server-stop"
+  nh_graceful_stop
+  nh_mark_stopped "$FAILURE_MARKER" beta
+  log "=== BETA stopped save-safely; awaiting client activation ==="
+  exit 0
+fi
 
-# 2. Graceful stop (never SIGKILL).
-nh_graceful_stop
+[[ -f "$FAILURE_MARKER" ]] || die "beta has no durable stopped-handoff state; refusing activation"
+nh_arm_quarantine "$FAILURE_MARKER" beta
+nh_handoff_phase "runtime-swap"
 
 # 3. Sync repository-owned runtime inputs into the permanent beta home. The
 #    compose file bind-mounts these paths from NH_BETA_ROOT, so restarting with
@@ -144,6 +164,7 @@ fi
 rm -f "$NH_BETA_ROOT/server/beta/data/mods/hearthfolk.jar"
 
 # 4. Bring it back up.
+nh_handoff_phase "target-startup"
 nh_start
 
 # 5. Wait until the world is loaded and responding.
@@ -152,10 +173,10 @@ nh_wait_healthy
 # 6. Re-enable autosave.
 nh_post_start_save_on
 
-# 7. Record the exact runtime we just verified as healthy. Marker evidence is
-# observability-only: never strand clients behind a healthy server if it fails.
-if ! write_beta_marker; then
-  log "WARNING: beta is healthy, but its deployment marker could not be written"
-fi
+# 7. Record the exact runtime we just verified as healthy. Marker failure keeps
+# the channel quarantined because a successful handoff requires durable evidence.
+nh_handoff_phase "deployment-marker"
+write_beta_marker
+nh_complete_handoff "$FAILURE_MARKER"
 
-log "=== BETA deploy complete ==="
+log "=== BETA activation complete ==="

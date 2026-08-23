@@ -101,6 +101,17 @@ class DashboardStatusTests(unittest.TestCase):
         )
         self.assertEqual((status, reason), ("FAIL", "runtime unhealthy"))
 
+    def test_server_fails_with_actionable_quarantine_state(self) -> None:
+        status, reason = dashboard.evaluate_server_status(
+            {"sha": "abc", "version": "1.0.0"},
+            {"version": "1.0.0", "source": {"sha": "abc", "dirty": False}},
+            {"status": "FAIL", "summary": "exited"},
+            {"failure": {"stage": "target-startup", "action": "repair target and rerun"}},
+        )
+        self.assertEqual(status, "FAIL")
+        self.assertIn("target-startup", reason)
+        self.assertIn("repair target and rerun", reason)
+
     def test_client_ok_when_published_matches_desired(self) -> None:
         status, reason = dashboard.evaluate_client_status(
             {"sha": "abc", "version": "1.0.0"},
@@ -284,6 +295,32 @@ class MarkerWriterTests(unittest.TestCase):
             self.assertEqual(payload["source"]["sha"], "abc")
             self.assertFalse(payload["source"]["dirty"])
             self.assertIsNotNone(payload["pack_toml_sha256"])
+
+    def test_build_payload_records_handoff_failure_action(self) -> None:
+        payload = marker_writer.build_payload(
+            type(
+                "Args",
+                (),
+                {
+                    "kind": "handoff_failure",
+                    "channel": "prod",
+                    "repo": None,
+                    "version": "1.2.3",
+                    "source_sha": "abc",
+                    "source_kind": "github",
+                    "source_dirty": "false",
+                    "workflow_run_id": None,
+                    "workflow_url": None,
+                    "pack_toml": None,
+                    "failure_stage": "target-startup",
+                    "failure_message": "startup failed",
+                    "failure_action": "repair target and rerun",
+                },
+            )(),
+        )
+        self.assertEqual(payload["kind"], "handoff_failure")
+        self.assertEqual(payload["failure"]["stage"], "target-startup")
+        self.assertEqual(payload["failure"]["action"], "repair target and rerun")
 
 
 class PipelineBlockTests(unittest.TestCase):
