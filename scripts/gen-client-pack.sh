@@ -205,6 +205,13 @@ for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do
   fi
 done
 
+# Small Ships reads common movement values on both physical sides. Resolve the
+# config from this channel's compose mount and place an exact copy under Default
+# Options' apply-if-missing tree. Never manage config/smallships-common.toml
+# directly: that is player-local after first launch.
+echo "== Small Ships channel config default =="
+python3 "$REPO/scripts/sync-smallships-client-config.py" --compose "$COMPOSE" --pack "$PACK"
+
 # --- guard: the client-side update-nag suppression must survive every regen ---
 # Some mods print "new version available" to the player (chat/toast/screen) from a
 # CLIENT-side check the server can't disable. We silence them per-mod:
