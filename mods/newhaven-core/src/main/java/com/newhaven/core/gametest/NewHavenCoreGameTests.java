@@ -2,6 +2,7 @@ package com.newhaven.core.gametest;
 
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
+import com.newhaven.core.NewHavenCoreAttachments;
 import com.newhaven.core.NewHavenCoreConfig;
 import com.newhaven.core.NewHavenCoreMod;
 import com.newhaven.core.RepopCalibrationCommands;
@@ -13,12 +14,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.ChunkPos;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -133,7 +132,7 @@ public class NewHavenCoreGameTests {
      * self-populating water/ambient life the system deliberately leaves alone.
      */
     @GameTest(template = "arena")
-    public void densityCapCountsLandAnimalsOnly(GameTestHelper helper) {
+    public void densityCapCountsAllLandAnimals(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos here = new BlockPos(3, 2, 3);
         ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
@@ -148,6 +147,8 @@ public class NewHavenCoreGameTests {
         helper.spawn(EntityType.COW, here); // CREATURE
         helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), base + 1,
                 "a cow (CREATURE) must count exactly once");
+        helper.assertFalse(WildlifeRepopulation.repopulate(level, chunk, 1.0),
+                "any CREATURE, regardless of ownership, must block a top-up at the default target of one");
         helper.succeed();
     }
 
@@ -181,78 +182,83 @@ public class NewHavenCoreGameTests {
     }
 
     /**
-     * The first-visit pass is clean-and-replace: on a chunk it fires, it clears the WILD land animals
-     * and reseeds — but anything a player owns is spared. Chance 1.0 forces the fire. A wild cow must
-     * be gone afterwards; a named cow must survive.
+     * Automatic recovery is add-only. An existing wild cow reaches the sparse density target and
+     * blocks a top-up, but is never removed or changed.
      */
     @GameTest(template = "arena")
-    public void repopulateReplacesWildSparesOwned(GameTestHelper helper) {
+    public void repopulateLeavesExistingWildUntouched(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos here = new BlockPos(3, 2, 3);
         ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
 
         Cow wild = addPlainCow(helper, here);
-        Cow named = addPlainCow(helper, here);
-        named.setCustomName(Component.literal("Bessie"));
-
-        helper.assertTrue(WildlifeRepopulation.repopulate(level, chunk, 1.0),
-                "chance 1.0 with no owned herd must fire the clean-and-replace pass");
-        helper.assertTrue(wild.isRemoved(), "the wild cow must be cleared by the replace pass");
-        helper.assertFalse(named.isRemoved(), "the named (owned) cow must be spared");
-        helper.succeed();
-    }
-
-    /**
-     * The owned-density cap protects a settled chunk: once it already holds target-many owned animals
-     * (a herd/farm), the pass leaves it entirely alone — no wipe, no reseed — even at chance 1.0.
-     */
-    @GameTest(template = "arena")
-    public void repopulateSkipsSettledChunk(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos here = new BlockPos(3, 2, 3);
-        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
-
-        // Enough owned animals to reach the cap (default target 4) — named makes them owned, not wild.
-        Cow[] herd = new Cow[4];
-        for (int i = 0; i < herd.length; i++) {
-            herd[i] = addPlainCow(helper, here);
-            herd[i].setCustomName(Component.literal("Herd" + i));
-        }
 
         helper.assertFalse(WildlifeRepopulation.repopulate(level, chunk, 1.0),
-                "a chunk already at the owned-animal cap must not fire");
-        for (Cow cow : herd) {
-            helper.assertFalse(cow.isRemoved(), "a settled herd must be left untouched");
-        }
+                "an existing wild creature must block an add-only top-up");
+        helper.assertFalse(wild.isRemoved(), "automatic recovery must never remove an existing wild cow");
         helper.succeed();
     }
 
     /**
-     * Passive-category thinning trims a self-populating category's WILD members down to the cap while
-     * sparing owned ones — the mirror of the land clean-and-replace, for the water/ambient over-
-     * population (otter rafts, fish shoals). Six wild cod plus one named cod share a chunk; thinning
-     * that category to a cap of 2 must discard exactly four wild fish, leave two wild survivors, and
-     * never touch the named (owned) one.
+     * A creature riding in a vehicle remains part of the chunk's census. It must survive and block
+     * automatic top-up just like a free-standing animal.
      */
     @GameTest(template = "arena")
-    public void thinWildToCapTrimsExcessSparesOwned(GameTestHelper helper) {
+    public void vehiclePassengerSurvivesAndBlocksTopUp(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos here = new BlockPos(3, 2, 3);
         ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
-        MobCategory category = EntityType.COD.getCategory();
 
-        List<Cod> wild = new ArrayList<>();
+        BlockPos abs = helper.absolutePos(here);
+        Boat boat = EntityType.BOAT.create(level);
+        boat.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5);
+        level.addFreshEntity(boat);
+        Cow passenger = addPlainCow(helper, here);
+        helper.assertTrue(passenger.startRiding(boat, true), "the cow must enter the test boat");
+
+        helper.assertFalse(WildlifeRepopulation.repopulate(level, chunk, 1.0),
+                "a vehicle passenger must count toward the density cap and block top-up");
+        helper.assertFalse(passenger.isRemoved(), "automatic recovery must leave the passenger alive");
+        helper.assertTrue(passenger.getVehicle() == boat, "automatic recovery must not detach the passenger");
+        helper.succeed();
+    }
+
+    /**
+     * Automatic recovery never invokes the retained calibration-only passive thinning helper. Existing
+     * fish all survive, and even a successful land recovery can add no more than one creature.
+     */
+    @GameTest(template = "arena")
+    public void repopulateDoesNotThinPassiveMobs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+        Cod[] wild = new Cod[6];
         for (int i = 0; i < 6; i++) {
-            wild.add(addPlainCod(helper, here));
+            wild[i] = addPlainCod(helper, here);
         }
-        Cod named = addPlainCod(helper, here);
-        named.setCustomName(Component.literal("Nemo")); // owned — excluded from the wild set entirely
+        int creaturesBefore = WildlifeRepopulation.countLandCreatures(level, chunk);
+        WildlifeRepopulation.repopulate(level, chunk, 1.0);
+        for (Cod cod : wild) {
+            helper.assertFalse(cod.isRemoved(), "automatic recovery must not thin passive mobs");
+        }
+        int creaturesAfter = WildlifeRepopulation.countLandCreatures(level, chunk);
+        helper.assertTrue(creaturesAfter <= creaturesBefore + 1,
+                "one recovery attempt may add at most one CREATURE");
+        helper.succeed();
+    }
 
-        int removed = WildlifeRepopulation.thinWildToCap(level, chunk, category, 2);
-        helper.assertValueEqual(removed, 4, "six wild cod thinned to a cap of 2 must discard exactly four");
-        helper.assertFalse(named.isRemoved(), "a named fish is owned and must be spared by thinning");
-        long survivingWild = wild.stream().filter(cod -> !cod.isRemoved()).count();
-        helper.assertValueEqual((int) survivingWild, 2, "exactly cap-many wild fish may survive");
+    /** Rewild recovery becomes due exactly at the configured elapsed-day boundary. */
+    @GameTest(template = "arena")
+    public void rewildElapsedTimeBoundary(GameTestHelper helper) {
+        long seen = 123_456L;
+        long interval = 6L * 24_000L;
+        helper.assertFalse(WildlifeRepopulation.isRewildDue(
+                        NewHavenCoreAttachments.UNSTAMPED, seen + interval, 6),
+                "an uninitialized clock must not trigger recovery");
+        helper.assertFalse(WildlifeRepopulation.isRewildDue(seen, seen + interval - 1, 6),
+                "recovery must not trigger one tick before the elapsed boundary");
+        helper.assertTrue(WildlifeRepopulation.isRewildDue(seen, seen + interval, 6),
+                "recovery must trigger exactly at the elapsed boundary");
         helper.succeed();
     }
 

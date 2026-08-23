@@ -1,0 +1,11 @@
+# New Haven Core wildlife recovery settings. Other sections use mod defaults.
+[repopulation]
+	enabled = true
+	ruleset_version = 1
+	spawn_chance = 0.35
+	target_creatures_per_chunk = 1
+	rewild_after_days = 6
+	thin_passive_overpopulation = true
+	cap_water_creature_per_chunk = 4
+	cap_water_ambient_per_chunk = 8
+	cap_ambient_per_chunk = 6

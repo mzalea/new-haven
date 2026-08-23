@@ -14,7 +14,7 @@
 # ephemeral workspace, but beta actually runs from a permanent checkout), the
 # repository-owned runtime inputs and freshly built custom-mod jars are synced
 # into NH_BETA_ROOT before the restart. The persistent server/beta/data tree is
-# never touched.
+# untouched except for the exact repository-owned mob-biome datapack destination.
 #
 # Env (with defaults suitable for the Arcturus checkout layout):
 #   NH_BETA_ROOT      repo/checkout root that holds server/beta/compose.yml AND the
@@ -137,6 +137,16 @@ if [ "$REPO_ROOT_DEFAULT" != "$NH_BETA_ROOT" ]; then
 else
   log "swap step: NH_BETA_ROOT is this checkout — runtime inputs already current (no copy)"
 fi
+
+# itzg's DATAPACKS copy does not delete files removed from a directory source.
+# While beta is stopped, mirror only this repository-owned overlay into its exact
+# persistent destination; unknown/operator datapacks beside it remain untouched.
+mob_biomes_src="$REPO_ROOT_DEFAULT/pack/datapacks/zz_newhaven_mob_biomes"
+mob_biomes_dst="$NH_BETA_ROOT/server/beta/data/world/datapacks/zz_newhaven_mob_biomes"
+[ -d "$mob_biomes_src" ] || die "expected mob-biome datapack at $mob_biomes_src"
+mkdir -p "$mob_biomes_dst"
+rsync -a --delete "$mob_biomes_src/" "$mob_biomes_dst/"
+log "mirrored zz_newhaven_mob_biomes -> $mob_biomes_dst"
 
 # Hearthfolk is parked, but its old bind-mount target can survive in persistent
 # /data after the mount is removed. Purge that exact retired artifact while the

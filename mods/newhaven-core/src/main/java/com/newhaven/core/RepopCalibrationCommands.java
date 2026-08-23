@@ -57,9 +57,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /repopcal seed &lt;radius&gt; [chance]      run the real seed pass over loaded chunks, then census
  *   /repopcal report &lt;radius&gt;             census by mob category + species (also a prod health check)
  *   /repopcal chance [value]              show, or LIVE-set, spawn_chance — no restart needed
- *   /repopcal version [n]                 show, or LIVE-set, ruleset_version — bumping re-seeds the world
- *   /repopcal cap [&lt;cat&gt; &lt;n&gt;]              show, or LIVE-set, the water/ambient per-chunk thinning caps
- *   /repopcal reset &lt;radius&gt;              re-arm first-visits in radius + reseed now (calibration redo)
+ *   /repopcal version [n]                 show, or LIVE-set, ruleset_version — bumping re-arms attempts
+ *   /repopcal cap [&lt;cat&gt; &lt;n&gt;]              calibration-only passive thinning caps (automatic path is inert)
+ *   /repopcal reset &lt;radius&gt;              re-arm first-visits + retry singleton adds (calibration redo)
  *   /repopcal dumpall                     write EVERY biome's CREATURE spawn table to the log file
  * </pre>
  *
@@ -151,13 +151,13 @@ public final class RepopCalibrationCommands {
         double old = NewHavenCoreConfig.REPOP_SPAWN_CHANCE.get();
         NewHavenCoreConfig.REPOP_SPAWN_CHANCE.set(value); // live, in-memory; no restart
         reply(ctx.getSource(), GOOD + "spawn_chance " + N + fmt2(old) + GOOD + " → " + N + fmt2(value)
-                + L + " (live now; walk fresh terrain or /repopcal reset to re-seed explored chunks)");
+                + L + " (live now; walk fresh terrain or /repopcal reset to retry explored chunks)");
         return 1;
     }
 
     private static int showVersion(CommandContext<CommandSourceStack> ctx) {
         reply(ctx.getSource(), H + "ruleset_version " + N + NewHavenCoreConfig.REPOP_VERSION.get()
-                + L + " (bump to re-seed the whole world on next chunk load)");
+                + L + " (bump to re-arm add-only attempts on next real-player return)");
         return 1;
     }
 
@@ -166,7 +166,7 @@ public final class RepopCalibrationCommands {
         int old = NewHavenCoreConfig.REPOP_VERSION.get();
         NewHavenCoreConfig.REPOP_VERSION.set(n); // live
         reply(ctx.getSource(), GOOD + "ruleset_version " + N + old + GOOD + " → " + N + n
-                + L + " (every chunk with a lower stamp re-seeds on its next load = global reset)");
+                + L + " (every chunk with a lower stamp gets an add-only attempt on return)");
         return 1;
     }
 
@@ -182,11 +182,11 @@ public final class RepopCalibrationCommands {
 
     private static int showCaps(CommandContext<CommandSourceStack> ctx) {
         boolean on = NewHavenCoreConfig.REPOP_THIN_PASSIVE_ENABLED.get();
-        reply(ctx.getSource(), H + "passive thinning " + (on ? GOOD + "ON" : BAD + "OFF")
+        reply(ctx.getSource(), H + "calibration-only passive thinning " + (on ? GOOD + "ON" : BAD + "OFF")
                 + L + "  caps/chunk: " + ACC + "water_creature " + N + NewHavenCoreConfig.REPOP_CAP_WATER_CREATURE.get()
                 + L + ", " + ACC + "water_ambient " + N + NewHavenCoreConfig.REPOP_CAP_WATER_AMBIENT.get()
                 + L + ", " + ACC + "ambient " + N + NewHavenCoreConfig.REPOP_CAP_AMBIENT.get()
-                + L + " (set live: /repopcal cap <watercreature|waterambient|ambient> <0..64>)");
+                + L + " (automatic recovery never reads these caps)");
         return 1;
     }
 
@@ -196,11 +196,11 @@ public final class RepopCalibrationCommands {
         int old = cap.get();
         cap.set(n); // live, in-memory; no restart
         reply(ctx.getSource(), GOOD + category.getName() + " cap " + N + old + GOOD + " → " + N + n
-                + L + " (live now; applies on each chunk's next first visit — /repopcal reset <r> to re-thin explored chunks)");
+                + L + " (calibration-only; automatic recovery never thins)");
         return 1;
     }
 
-    // ------------------------------------------------------------------ reset (local re-arm + reseed)
+    // ------------------------------------------------------------------ reset (local re-arm + singleton retry)
 
     private static int reset(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
@@ -218,8 +218,7 @@ public final class RepopCalibrationCommands {
                     continue;
                 }
                 loaded++;
-                // Re-arm the first-visit stamp (0 < any live ruleset_version) so this chunk counts as
-                // unvisited again for the natural pass too, then reseed it now at the current chance.
+                // Re-arm the first-visit stamp, then run the same add-only singleton attempt now.
                 level.getChunk(cpos.x, cpos.z).setData(NewHavenCoreAttachments.CHUNK_REPOP_VERSION, 0);
                 if (WildlifeRepopulation.repopulate(level, cpos, chance)) {
                     fired++;
@@ -228,7 +227,7 @@ public final class RepopCalibrationCommands {
         }
         int side = 2 * radius + 1;
         String header = ACC + "reset " + L + "r=" + N + radius + L + " chance=" + N + fmt2(chance)
-                + L + ": re-armed " + N + loaded + L + " chunks, reseeded " + N + fired
+                + L + ": re-armed " + N + loaded + L + " chunks, attempted " + N + fired
                 + L + " (" + side + "x" + side + " area)";
         level.getServer().execute(() -> reply(source, header + "\n" + census(level, center, radius)));
         return fired;
@@ -251,7 +250,7 @@ public final class RepopCalibrationCommands {
         List<MobSpawnSettings.SpawnerData> spawners = settings.getMobs(MobCategory.CREATURE).unwrap();
         if (spawners.isEmpty()) {
             sb.append("\n  ").append(BAD).append("CREATURE spawn list EMPTY ")
-                    .append(L).append("(nothing seeds here — repop replays worldgen only)");
+                    .append(L).append("(automatic recovery cannot add a creature here)");
         } else {
             sb.append("\n").append(L).append("CREATURE spawn list:");
             for (MobSpawnSettings.SpawnerData data : spawners) {
@@ -268,9 +267,8 @@ public final class RepopCalibrationCommands {
     // ------------------------------------------------------------------ sim
 
     /**
-     * Replays the selection math of {@code NaturalSpawner.spawnMobsForChunkGeneration} (the
-     * geometric creature-probability loop over the weighted list) under our cozy-sparse chance
-     * gate, with no placement checks and no world mutation. An upper bound on real seeding —
+     * Replays the singleton selection math under the cozy-sparse chance gate, with no placement
+     * checks and no world mutation. An upper bound on real additions —
      * placement rejects some spots — but exact for composition and the occupancy split.
      */
     private static int sim(CommandContext<CommandSourceStack> ctx, double chance) {
@@ -292,15 +290,13 @@ public final class RepopCalibrationCommands {
                 continue;
             }
             int inChunk = 0;
-            while (random.nextFloat() < probability) {
+            if (random.nextFloat() < probability) {
                 var picked = weighted.getRandom(random);
-                if (picked.isEmpty()) {
-                    break;
+                if (picked.isPresent()) {
+                    MobSpawnSettings.SpawnerData data = picked.get();
+                    inChunk = 1;
+                    species.merge(EntityType.getKey(data.type).toString(), 1, Integer::sum);
                 }
-                MobSpawnSettings.SpawnerData data = picked.get();
-                int pack = data.minCount + random.nextInt(1 + data.maxCount - data.minCount);
-                inChunk += pack;
-                species.merge(EntityType.getKey(data.type).toString(), pack, Integer::sum);
             }
             if (inChunk > 0) {
                 occupied++;
