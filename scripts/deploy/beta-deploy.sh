@@ -138,6 +138,11 @@ else
   log "swap step: NH_BETA_ROOT is this checkout — runtime inputs already current (no copy)"
 fi
 
+# Hearthfolk is parked, but its old bind-mount target can survive in persistent
+# /data after the mount is removed. Purge that exact retired artifact while the
+# server is stopped so NeoForge cannot discover a stale or empty jar.
+rm -f "$NH_BETA_ROOT/server/beta/data/mods/hearthfolk.jar"
+
 # 4. Bring it back up.
 nh_start
 
