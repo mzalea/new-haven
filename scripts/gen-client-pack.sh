@@ -246,48 +246,12 @@ echo "  seed config/plasmovoice/client.toml (check_for_updates=false)"
 echo "== install New Haven client resource fixes =="
 RESOURCE_PACK_NAME="newhaven-client-fixes"
 RESOURCE_PACK_SOURCE="$REPO/client/resourcepacks/$RESOURCE_PACK_NAME"
+DEFAULT_OPTIONS_CONFIG_SOURCE="$REPO/client/config/defaultoptions-common.toml"
 python3 "$REPO/scripts/ci/validate-client-resources.py"
 rm -rf "resourcepacks/$RESOURCE_PACK_NAME"
 mkdir -p resourcepacks
 cp -a "$RESOURCE_PACK_SOURCE" "resourcepacks/$RESOURCE_PACK_NAME"
-
-mkdir -p config/defaultoptions
-if [[ ! -f config/defaultoptions/options.txt ]]; then
-  cp options.txt config/defaultoptions/options.txt
-fi
-python3 - "$RESOURCE_PACK_NAME" "$PACK/options.txt" "$PACK/config/defaultoptions/options.txt" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-pack_id = f"file/{sys.argv[1]}"
-for argument in sys.argv[2:]:
-    options_path = Path(argument)
-    lines = options_path.read_text(encoding="utf-8").splitlines()
-    matches = [i for i, line in enumerate(lines) if line.startswith("resourcePacks:")]
-    if len(matches) > 1:
-        raise SystemExit(f"ERROR: duplicate resourcePacks settings in {options_path}")
-    if matches:
-        index = matches[0]
-        try:
-            enabled = json.loads(lines[index].removeprefix("resourcePacks:"))
-        except json.JSONDecodeError as exc:
-            raise SystemExit(
-                f"ERROR: malformed resourcePacks setting in {options_path}: {exc}"
-            )
-        if not isinstance(enabled, list) or not all(
-            isinstance(value, str) for value in enabled
-        ):
-            raise SystemExit(
-                f"ERROR: resourcePacks setting in {options_path} is not a string list"
-            )
-        if pack_id not in enabled:
-            enabled.append(pack_id)
-        lines[index] = f"resourcePacks:{json.dumps(enabled, separators=(',', ':'))}"
-    else:
-        lines.append(f'resourcePacks:["{pack_id}"]')
-    options_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-PY
+cp "$DEFAULT_OPTIONS_CONFIG_SOURCE" config/defaultoptions-common.toml
 python3 "$REPO/scripts/ci/validate-client-resources.py" --pack-dir "$PACK"
 
 echo "== refresh index =="

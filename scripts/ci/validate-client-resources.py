@@ -6,13 +6,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import tomllib
 from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACK_NAME = "newhaven-client-fixes"
 SOURCE = REPO_ROOT / "client" / "resourcepacks" / PACK_NAME
+CONFIG_SOURCE = REPO_ROOT / "client" / "config" / "defaultoptions-common.toml"
 ENABLED_ID = f"file/{PACK_NAME}"
+JOURNAL_HANDLER_ID = "resource-packs"
 
 EXPECTED_FILES = {
     "pack.mcmeta",
@@ -29,6 +32,42 @@ def load_json(root: Path, relative: str) -> dict:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"{path}: invalid or missing JSON: {exc}") from exc
+
+
+def load_default_resource_packs(path: Path) -> list[str]:
+    try:
+        config = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise ValueError(f"{path}: invalid or missing TOML: {exc}") from exc
+    configured = config.get("defaultResourcePacks")
+    if not isinstance(configured, list) or not all(
+        isinstance(value, str) for value in configured
+    ):
+        raise ValueError(f"{path}: defaultResourcePacks must be a string list")
+    return configured
+
+
+def resource_pack_defaults_pending(profile_dir: Path) -> bool:
+    # Mirrors the pinned Default Options 21.1.8 resource-packs journal gate.
+    validate_resource_pack(profile_dir / "resourcepacks" / PACK_NAME)
+    configured = load_default_resource_packs(
+        profile_dir / "config" / "defaultoptions-common.toml"
+    )
+    if ENABLED_ID not in configured:
+        raise ValueError(f"profile does not configure {ENABLED_ID}")
+
+    journal_path = profile_dir / "defaultoptions.journal.json"
+    if not journal_path.exists():
+        return True
+    try:
+        journal = json.loads(journal_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"{journal_path}: invalid journal JSON: {exc}") from exc
+    entries = journal.get("journal", []) if isinstance(journal, dict) else []
+    return not any(
+        isinstance(entry, dict) and entry.get("id") == JOURNAL_HANDLER_ID
+        for entry in entries
+    )
 
 
 def validate_resource_pack(root: Path) -> None:
@@ -91,27 +130,25 @@ def validate_resource_pack(root: Path) -> None:
                 )
 
 
+def validate_activation_config(path: Path) -> None:
+    configured = load_default_resource_packs(path)
+    if configured != [ENABLED_ID]:
+        raise ValueError(
+            f"{path}: expected only {ENABLED_ID} in defaultResourcePacks"
+        )
+
+
 def validate_generated_pack(pack_dir: Path) -> None:
     installed = pack_dir / "resourcepacks" / PACK_NAME
     validate_resource_pack(installed)
+    validate_activation_config(pack_dir / "config" / "defaultoptions-common.toml")
 
-    option_seeds = (
+    for options in (
         pack_dir / "options.txt",
         pack_dir / "config" / "defaultoptions" / "options.txt",
-    )
-    for options in option_seeds:
-        try:
-            resource_line = next(
-                line for line in options.read_text(encoding="utf-8").splitlines()
-                if line.startswith("resourcePacks:")
-            )
-            enabled = json.loads(resource_line.removeprefix("resourcePacks:"))
-        except (OSError, StopIteration, json.JSONDecodeError) as exc:
-            raise ValueError(
-                f"{options}: invalid or missing resourcePacks setting"
-            ) from exc
-        if ENABLED_ID not in enabled:
-            raise ValueError(f"{options}: {ENABLED_ID} is not enabled")
+    ):
+        if options.exists() and ENABLED_ID in options.read_text(encoding="utf-8"):
+            raise ValueError(f"{options}: resource pack must use journal migration")
 
 
 def main() -> int:
@@ -124,6 +161,7 @@ def main() -> int:
     args = parser.parse_args()
 
     validate_resource_pack(SOURCE)
+    validate_activation_config(CONFIG_SOURCE)
     if args.pack_dir:
         validate_generated_pack(args.pack_dir)
     print("client resource overrides validated")
