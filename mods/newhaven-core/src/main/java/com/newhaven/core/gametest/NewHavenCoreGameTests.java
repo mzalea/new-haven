@@ -268,9 +268,14 @@ public class NewHavenCoreGameTests {
                         absolute.getZ()));
         BlockPos ground = candidate.below();
 
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                level.setBlockAndUpdate(ground.offset(dx, 0, dz), Blocks.GRASS_BLOCK.defaultBlockState());
+                level.setBlockAndUpdate(candidate.offset(dx, 0, dz), Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(candidate.offset(dx, 1, dz), Blocks.AIR.defaultBlockState());
+            }
+        }
         level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
-        level.setBlockAndUpdate(candidate, Blocks.AIR.defaultBlockState());
-        level.setBlockAndUpdate(candidate.above(), Blocks.AIR.defaultBlockState());
         helper.assertFalse(WildlifeRepopulation.trySpawnAt(
                         level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
                 "a cow must fail its registered ANIMALS_SPAWNABLE_ON terrain predicate on stone");
