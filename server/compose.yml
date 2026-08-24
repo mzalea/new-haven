@@ -100,6 +100,7 @@ services:
         /datapacks-src/newhaven-seasons-v1
         /datapacks-src/newhaven-crops-v1
         /datapacks-src/newhaven-fishing-v1
+        /datapacks-src/newhaven-cooking-v1
         /datapacks-src/xaeros_map_server_utils
 
       # Copy the Naturalist config-override (mounted at /config, read-only) into
@@ -506,6 +507,11 @@ services:
       # neptunium/lockbox (no Neptunium anywhere) + #newhaven:rare_fish tag for the
       # FTB Rare Catch quest. Seasonal/tackle/structure wrappers deferred to #97.
       - "../pack/datapacks/newhaven-fishing-v1:/datapacks-src/newhaven-fishing-v1:ro"
+      # Cooking baseline v1: catch-to-kitchen layer. Re-authors four FD/Ocean's
+      # Delight meals at the mod's own recipe path so each now requires a regional
+      # New Haven catch (#newhaven:{cave,deep,reef,wetland}_fish) alongside its base
+      # ingredients. Loads after newhaven-fishing-v1 so the gated fish are catchable.
+      - "../pack/datapacks/newhaven-cooking-v1:/datapacks-src/newhaven-cooking-v1:ro"
       # Xaero's Map Server Utils — fair-play datapack. Arms silent fairxaero on join
       # (disables entity radar + cave mode client-side; keeps minimap + waypoints).
       # RCON one-time after enable: /function xaero:autorun/set/silent/fairxaero
