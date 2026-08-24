@@ -47,6 +47,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -522,6 +523,35 @@ public class NewHavenCoreGameTests {
                 "Carry On placement should use a Small Ship's available passenger seat");
         helper.assertFalse(player.isPassenger(), "Small Ship placement must not seat the player");
         helper.assertValueEqual(ship.getPassengers().size(), 1, "the cog should contain the carried animal");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void loginReseatOntoSmallShipIsBlocked(GameTestHelper helper) {
+        Boat ship = addSmallShip(helper, new BlockPos(3, 2, 3));
+        Boat vanillaBoat = helper.spawn(EntityType.BOAT, new BlockPos(6, 2, 3));
+        ServerPlayer player = fakePlayer(helper, "login-reseat");
+
+        // Drive the mount handler directly and check the veto, so the test does not depend on a fake
+        // player actually seating on a boat (unreliable in the arena). tickCount 0 = the load-time
+        // re-seat that stalls the server; it must be vetoed for a Small Ship so the player loads beside
+        // it. A vanilla boat, and an in-game boarding (tickCount > 0), must pass through untouched.
+        player.tickCount = 0;
+        EntityMountEvent smallShipLogin = new EntityMountEvent(player, ship, player.level(), true);
+        SafeAnimalVoyageEvents.onEntityMount(smallShipLogin);
+        helper.assertTrue(smallShipLogin.isCanceled(),
+                "a login-time re-seat onto a Small Ship must be canceled");
+
+        EntityMountEvent vanillaLogin = new EntityMountEvent(player, vanillaBoat, player.level(), true);
+        SafeAnimalVoyageEvents.onEntityMount(vanillaLogin);
+        helper.assertFalse(vanillaLogin.isCanceled(),
+                "a vanilla boat re-seat must be unaffected by the Small Ship guard");
+
+        player.tickCount = 20;
+        EntityMountEvent smallShipBoard = new EntityMountEvent(player, ship, player.level(), true);
+        SafeAnimalVoyageEvents.onEntityMount(smallShipBoard);
+        helper.assertFalse(smallShipBoard.isCanceled(),
+                "deliberate in-game boarding of a Small Ship must not be canceled");
         helper.succeed();
     }
 
