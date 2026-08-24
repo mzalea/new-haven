@@ -56,6 +56,9 @@ dependencies {
     // Dynamic Trees API — compile-time only; DT (a required pack mod) provides it at runtime.
     // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).
     compileOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'
+    // GameTest runtime: the #138 chop-speed rig measures real DT branch-block hardness, so the DT
+    // classes and its built-in oak treepack must be on the gameTestServer classpath.
+    runtimeOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'
 
     // Boat transport compatibility uses Carry On's synced carry-data API. GameTests load the exact
     // Carry On and Small Ships builds pinned by server/compose.yml.
