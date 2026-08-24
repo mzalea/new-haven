@@ -85,11 +85,6 @@
         {
           "type": "minecraft:item",
           "weight": 1,
-          "name": "aquaculture:neptunium_ingot"
-        },
-        {
-          "type": "minecraft:item",
-          "weight": 1,
           "name": "upgrade_aquatic:elder_eye"
         }
       ]

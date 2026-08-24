@@ -99,6 +99,7 @@ services:
         /datapacks-src/zz_newhaven_enchants
         /datapacks-src/newhaven-seasons-v1
         /datapacks-src/newhaven-crops-v1
+        /datapacks-src/newhaven-fishing-v1
         /datapacks-src/xaeros_map_server_utils
 
       # Copy the Naturalist config-override (mounted at /config, read-only) into
@@ -501,6 +502,10 @@ services:
       - "../pack/datapacks/zz_newhaven_enchants:/datapacks-src/zz_newhaven_enchants:ro"
       - "../pack/datapacks/newhaven-seasons-v1:/datapacks-src/newhaven-seasons-v1:ro"
       - "../pack/datapacks/newhaven-crops-v1:/datapacks-src/newhaven-crops-v1:ro"
+      # Fishing baseline v1: regional Aquaculture fish/junk overrides + emptied
+      # neptunium/lockbox (no Neptunium anywhere) + #newhaven:rare_fish tag for the
+      # FTB Rare Catch quest. Seasonal/tackle/structure wrappers deferred to #97.
+      - "../pack/datapacks/newhaven-fishing-v1:/datapacks-src/newhaven-fishing-v1:ro"
       # Xaero's Map Server Utils — fair-play datapack. Arms silent fairxaero on join
       # (disables entity radar + cave mode client-side; keeps minimap + waypoints).
       # RCON one-time after enable: /function xaero:autorun/set/silent/fairxaero

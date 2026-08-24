@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "aquaculture:tuna",
+    "aquaculture:atlantic_halibut",
+    "aquaculture:pacific_halibut",
+    "aquaculture:arapaima",
+    "aquaculture:muskellunge",
+    "aquaculture:red_grouper"
+  ]
+}
