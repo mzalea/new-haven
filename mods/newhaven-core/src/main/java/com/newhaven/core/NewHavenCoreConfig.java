@@ -110,6 +110,10 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue FEEDBACK_ENABLED;
     public static final ModConfigSpec.IntValue FEEDBACK_MAX_LENGTH;
 
+    // grappling-hook throw cooldown (Critters & Companions grappling_hook)
+    public static final ModConfigSpec.BooleanValue GRAPPLE_COOLDOWN_ENABLED;
+    public static final ModConfigSpec.IntValue GRAPPLE_COOLDOWN_TICKS;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -498,6 +502,29 @@ public final class NewHavenCoreConfig {
                 .comment("Max characters kept from one /feedback message (longer is truncated). Keeps a stray",
                         "paste from bloating an issue.")
                 .defineInRange("max_length", 500, 16, 2000);
+        b.pop();
+
+        b.comment("Grappling-hook throw cooldown: the Critters & Companions grappling hook (item",
+                "crittersandcompanions:grappling_hook) exposes launch/max speed and a 16-block reach",
+                "(config-overrides/crittersandcompanions-common.toml) but no cadence limit, so it can be",
+                "spammed to chain 16-block jumps and flatten terrain, cliffs, and careful movement. This",
+                "charges a server-authoritative item cooldown on each SUCCESSFUL throw only; reeling an",
+                "already-thrown hook back in does NOT charge (it is the same right-click, distinguished by",
+                "whether a hook is already out). A throw attempted while on cooldown is rejected server-side",
+                "(the throw is cancelled, not merely hidden on the client), so it cannot be bypassed in",
+                "multiplayer. Durability/wear is intentionally NOT part of this pass (see issue #59). No-op",
+                "if Critters & Companions is absent.");
+        b.push("grappling_hook");
+        GRAPPLE_COOLDOWN_ENABLED = b
+                .comment("Master switch for the grappling-hook throw cooldown. When off, the hook keeps its",
+                        "stock spam-throw behavior.")
+                .define("cooldown_enabled", true);
+        GRAPPLE_COOLDOWN_TICKS = b
+                .comment("Cooldown charged on a successful throw, in ticks (20 ticks = 1 second). Default 40",
+                        "(2 seconds): a 16-block hop stays a quick, useful move, but chaining hops now costs a",
+                        "brief beat between throws so repeated traversal reads as deliberate rather than a",
+                        "held-button glide. Reel-in is free. 0 = no delay (effectively disabled).")
+                .defineInRange("cooldown_ticks", 40, 0, 12000);
         b.pop();
 
         SPEC = b.build();

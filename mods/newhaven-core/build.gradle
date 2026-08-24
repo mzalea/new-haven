@@ -64,6 +64,14 @@ dependencies {
     compileOnly 'maven.modrinth:small-ships:6poGZvvr'
     runtimeOnly 'maven.modrinth:small-ships:6poGZvvr'
 
+    // Critters & Companions — the grappling-hook throw cooldown reads its IGrapplingState (hook-out?)
+    // extension to tell a throw from a reel-in. compileOnly for that type; runtimeOnly so the GameTest
+    // loads the real crittersandcompanions:grappling_hook item. GeckoLib is C&C's runtime dep (models).
+    // Pinned to the exact build server/compose.yml runs (critters-and-companions:1.21.1-2.4.1 = hMjp6aKn).
+    compileOnly 'maven.modrinth:critters-and-companions:hMjp6aKn'
+    runtimeOnly 'maven.modrinth:critters-and-companions:hMjp6aKn'
+    runtimeOnly 'maven.modrinth:geckolib:tPkJmim6'
+
     // Fast, Minecraft-free unit tests for the pure catch-up math (see src/test/java).
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
