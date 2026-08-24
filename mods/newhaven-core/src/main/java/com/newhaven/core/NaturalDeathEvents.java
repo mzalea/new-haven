@@ -2,6 +2,7 @@ package com.newhaven.core;
 
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -18,6 +19,11 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
  *
  * <p>Players are always exempt so their inventory still drops (or goes to a grave). Server-side; XP is
  * untouched.
+ *
+ * <p>Fish get a stricter rule ({@link #shouldSuppressFishDrops}): a fish only leaves a fish item when a
+ * <em>player</em> harvests it. A fish taken by a predator (an otter, a dolphin) is eaten, not harvested,
+ * so it drops nothing — the sea keeps its own. This is on top of the attacker-less rule above, so a fish
+ * that dies any way other than a player kill leaves no floating item.
  */
 public final class NaturalDeathEvents {
 
@@ -37,9 +43,27 @@ public final class NaturalDeathEvents {
         return source.getEntity() == null;
     }
 
+    /**
+     * Whether a fish's drops should be suppressed: true when the feature is on, the victim is a fish
+     * ({@link AbstractFish} — covers vanilla cod/salmon/pufferfish/tropical and modded fish that extend it,
+     * e.g. Aquaculture and Critters &amp; Companions), and no player is responsible for the death. A player
+     * kill harvests the fish (it drops); anything else — a predator eating it, or a natural death — leaves
+     * no item.
+     */
+    public static boolean shouldSuppressFishDrops(LivingEntity victim, DamageSource source) {
+        if (!NewHavenCoreConfig.FISH_DROPS_REQUIRE_PLAYER.get()) {
+            return false;
+        }
+        if (!(victim instanceof AbstractFish)) {
+            return false;
+        }
+        return !(source.getEntity() instanceof Player);
+    }
+
     @SubscribeEvent
     public static void onLivingDrops(LivingDropsEvent event) {
-        if (shouldSuppressDrops(event.getEntity(), event.getSource())) {
+        if (shouldSuppressDrops(event.getEntity(), event.getSource())
+                || shouldSuppressFishDrops(event.getEntity(), event.getSource())) {
             event.setCanceled(true);
         }
     }
