@@ -38,7 +38,9 @@ import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
+import com.talhanation.smallships.world.entity.ship.Ship;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
@@ -552,6 +554,28 @@ public class NewHavenCoreGameTests {
         SafeAnimalVoyageEvents.onEntityMount(smallShipBoard);
         helper.assertFalse(smallShipBoard.isCanceled(),
                 "deliberate in-game boarding of a Small Ship must not be canceled");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public void vetoedLoginReseatParksTheShip(GameTestHelper helper) {
+        Boat boat = addSmallShip(helper, new BlockPos(3, 2, 3));
+        Ship ship = (Ship) boat;
+        // A ship saved mid-sail (an ungraceful crash): moving, sail up.
+        ship.setSpeed(3.0F);
+        ship.setRotSpeed(1.0F);
+        ship.getEntityData().set(Ship.SAIL_STATE, (byte) 3);
+        boat.setDeltaMovement(new Vec3(0.4, 0.0, 0.4));
+
+        ServerPlayer player = fakePlayer(helper, "park-reseat");
+        player.tickCount = 0;
+        EntityMountEvent reseat = new EntityMountEvent(player, boat, player.level(), true);
+        SafeAnimalVoyageEvents.onEntityMount(reseat);
+
+        helper.assertTrue(reseat.isCanceled(), "the login re-seat must be vetoed");
+        helper.assertTrue(ship.getSpeed() == 0.0F, "the ship must be stopped (speed 0) so it cannot drift");
+        helper.assertValueEqual((int) ship.getEntityData().get(Ship.SAIL_STATE), 0, "the sail must be dropped");
+        helper.assertTrue(boat.getDeltaMovement().lengthSqr() < 1.0E-6, "the ship's momentum must be zeroed");
         helper.succeed();
     }
 
