@@ -61,6 +61,7 @@ dependencies {
     // Carry On and Small Ships builds pinned by server/compose.yml.
     compileOnly 'maven.modrinth:carry-on:PV8oLZ1q'
     runtimeOnly 'maven.modrinth:carry-on:PV8oLZ1q'
+    compileOnly 'maven.modrinth:small-ships:6poGZvvr'
     runtimeOnly 'maven.modrinth:small-ships:6poGZvvr'
 
     // Fast, Minecraft-free unit tests for the pure catch-up math (see src/test/java).
