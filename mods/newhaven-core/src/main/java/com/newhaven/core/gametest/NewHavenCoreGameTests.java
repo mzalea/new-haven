@@ -223,8 +223,11 @@ public class NewHavenCoreGameTests {
         helper.spawn(EntityType.COW, here); // CREATURE
         helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), base + 1,
                 "a cow (CREATURE) must count exactly once");
+        while (WildlifeRepopulation.countLandCreatures(level, chunk) < NewHavenCoreConfig.REPOP_TARGET_PER_CHUNK.get()) {
+            helper.spawn(EntityType.COW, here);
+        }
         helper.assertFalse(WildlifeRepopulation.repopulate(level, chunk, 1.0),
-                "any CREATURE, regardless of ownership, must block a top-up at the default target of one");
+                "CREATURE mobs filling the chunk budget must block a top-up");
         helper.succeed();
     }
 
@@ -268,10 +271,12 @@ public class NewHavenCoreGameTests {
         ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
 
         Cow wild = addPlainCow(helper, here);
+        int before = WildlifeRepopulation.countLandCreatures(level, chunk);
 
-        helper.assertFalse(WildlifeRepopulation.repopulate(level, chunk, 1.0),
-                "an existing wild creature must block an add-only top-up");
+        WildlifeRepopulation.repopulate(level, chunk, 1.0);
         helper.assertFalse(wild.isRemoved(), "automatic recovery must never remove an existing wild cow");
+        helper.assertTrue(WildlifeRepopulation.countLandCreatures(level, chunk) >= before,
+                "recovery is add-only — it never reduces the chunk's existing creatures");
         helper.succeed();
     }
 
@@ -297,8 +302,11 @@ public class NewHavenCoreGameTests {
         helper.assertTrue(passenger.startRiding(boat), "the player-led cow must enter the test boat");
         passenger.dropLeash(true, false);
 
+        while (WildlifeRepopulation.countLandCreatures(level, chunk) < NewHavenCoreConfig.REPOP_TARGET_PER_CHUNK.get()) {
+            addPlainCow(helper, here);
+        }
         helper.assertFalse(WildlifeRepopulation.repopulate(level, chunk, 1.0),
-                "a vehicle passenger must count toward the density cap and block top-up");
+                "a vehicle passenger counts toward the budget; a full chunk blocks a top-up");
         helper.assertFalse(passenger.isRemoved(), "automatic recovery must leave the passenger alive");
         helper.assertTrue(passenger.getVehicle() == boat, "automatic recovery must not detach the passenger");
         helper.succeed();

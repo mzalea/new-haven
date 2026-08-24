@@ -44,7 +44,11 @@
 	enabled = true
 	ruleset_version = 1
 	spawn_chance = 0.35
-	target_creatures_per_chunk = 1
+	target_creatures_per_chunk = 4
+	archetype_solo_weight = 60
+	archetype_parent_weight = 28
+	archetype_family_weight = 12
+	farm_encounter_chance = 0.15
 	rewild_after_days = 6
 	thin_passive_overpopulation = true
 	cap_water_creature_per_chunk = 4

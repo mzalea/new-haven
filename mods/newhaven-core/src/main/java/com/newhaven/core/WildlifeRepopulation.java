@@ -5,12 +5,16 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
@@ -52,6 +56,14 @@ import org.slf4j.Logger;
 public final class WildlifeRepopulation {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+
+    /**
+     * Farm livestock kept scarce in the wild so the frontier reads as wild fauna and ambience, not
+     * free-range herds — you raise these at home. Defined as a mod tag so it is tunable per pack:
+     * {@code data/newhaven_core/tags/entity_type/farm_animals.json}.
+     */
+    private static final TagKey<EntityType<?>> FARM_ANIMALS = TagKey.create(
+            Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(NewHavenCoreMod.MOD_ID, "farm_animals"));
 
     private WildlifeRepopulation() {}
 
@@ -143,9 +155,12 @@ public final class WildlifeRepopulation {
     }
 
     /**
-     * The add-only singleton seed pass, with the cozy-sparse chance explicit so the
+     * The add-only encounter seed pass, with the cozy-sparse chance explicit so the
      * {@code /repopcal seed} calibration command can sweep candidate values without touching config.
-     * Returns whether the pass reached the biome roll (density cap and chance roll both allow it).
+     * Most visits that pass the roll add a lone animal; some add a parent with a single young or a
+     * small family of 2-3, clustered so it reads as one scene you stumble on. Never removes or mutates
+     * existing mobs, and the whole encounter is clamped to the chunk's creature budget. Returns whether
+     * the pass reached the biome roll (budget and chance roll both allow it).
      */
     public static boolean repopulate(ServerLevel level, ChunkPos cpos, double chance) {
         RandomSource random = level.getRandom();
@@ -153,7 +168,8 @@ public final class WildlifeRepopulation {
         if (random.nextDouble() >= chance) {
             return false;
         }
-        if (countLandCreatures(level, cpos) >= NewHavenCoreConfig.REPOP_TARGET_PER_CHUNK.get()) {
+        int room = NewHavenCoreConfig.REPOP_TARGET_PER_CHUNK.get() - countLandCreatures(level, cpos);
+        if (room <= 0) {
             return false;
         }
 
@@ -164,28 +180,126 @@ public final class WildlifeRepopulation {
         if (random.nextFloat() >= settings.getCreatureProbability()) {
             return true;
         }
-        var selected = settings.getMobs(MobCategory.CREATURE).getRandom(random);
-        if (selected.isEmpty()) {
+        MobSpawnSettings.SpawnerData spawn = pickCreature(settings, random);
+        if (spawn == null) {
             return true;
         }
 
-        MobSpawnSettings.SpawnerData spawn = selected.get();
-        for (int attempt = 0; attempt < 4; attempt++) {
-            int x = cpos.getMinBlockX() + random.nextInt(16);
-            int z = cpos.getMinBlockZ() + random.nextInt(16);
-            if (trySpawnAt(level, cpos, spawn.type, x, z)) {
-                break;
-            }
+        Encounter encounter = rollEncounter(random);
+
+        Mob founder = spawnMemberInChunk(level, cpos, spawn.type, random);
+        if (founder == null) {
+            return true; // no valid ground this visit; the chunk is still stamped, so it stays sparse
+        }
+        int placed = 1;
+        BlockPos anchor = founder.blockPosition();
+
+        if (encounter.withYoung() && placed < room
+                && spawnMemberNear(level, cpos, spawn.type, anchor, random, true) != null) {
+            placed++;
+        }
+        while (placed < Math.min(encounter.size(), room)
+                && spawnMemberNear(level, cpos, spawn.type, anchor, random, false) != null) {
+            placed++;
         }
         return true;
     }
 
-    /** Chunk-generation placement flow for one entity, exposed for the integration GameTest. */
+    /** A rolled encounter: how many animals, and whether one of them is a young. */
+    private record Encounter(int size, boolean withYoung) {}
+
+    /**
+     * Roll an encounter archetype from the configured weights: mostly a lone animal, sometimes a parent
+     * with a single young, occasionally a small family of 2-3. Realistic-but-sparse and tunable; a young
+     * only appears where the species supports it (an {@link AgeableMob}).
+     */
+    private static Encounter rollEncounter(RandomSource random) {
+        int solo = NewHavenCoreConfig.REPOP_ARCHETYPE_SOLO_WEIGHT.get();
+        int parent = NewHavenCoreConfig.REPOP_ARCHETYPE_PARENT_WEIGHT.get();
+        int family = NewHavenCoreConfig.REPOP_ARCHETYPE_FAMILY_WEIGHT.get();
+        int total = solo + parent + family;
+        if (total <= 0) {
+            return new Encounter(1, false);
+        }
+        int roll = random.nextInt(total);
+        if (roll < solo) {
+            return new Encounter(1, false);
+        }
+        if (roll < solo + parent) {
+            return new Encounter(2, true); // one adult + one young
+        }
+        return new Encounter(2 + random.nextInt(2), false); // 2-3 adults
+    }
+
+    /**
+     * Pick a biome {@code CREATURE}, biased away from farm livestock. Most vanilla biomes weight
+     * cow/pig/sheep/chicken heavily, which would drown out the ~90 wilder fauna the pack ships; a rolled
+     * farm animal is kept only with {@code farm_encounter_chance}, otherwise we re-roll toward the
+     * biome's wilder residents (falling back to the last farm pick so a genuinely farm-only biome still
+     * populates). Returns null only when the biome has no creature list.
+     */
+    private static MobSpawnSettings.SpawnerData pickCreature(MobSpawnSettings settings, RandomSource random) {
+        var pool = settings.getMobs(MobCategory.CREATURE);
+        MobSpawnSettings.SpawnerData fallback = null;
+        for (int i = 0; i < 6; i++) {
+            var selected = pool.getRandom(random);
+            if (selected.isEmpty()) {
+                return fallback;
+            }
+            MobSpawnSettings.SpawnerData candidate = selected.get();
+            if (!candidate.type.is(FARM_ANIMALS)
+                    || random.nextFloat() < NewHavenCoreConfig.REPOP_FARM_ENCOUNTER_CHANCE.get()) {
+                return candidate;
+            }
+            fallback = candidate;
+        }
+        return fallback;
+    }
+
+    /** Place the founding adult somewhere valid in the chunk (up to 4 tries). */
+    private static Mob spawnMemberInChunk(ServerLevel level, ChunkPos cpos, EntityType<?> type, RandomSource random) {
+        for (int attempt = 0; attempt < 4; attempt++) {
+            int x = cpos.getMinBlockX() + random.nextInt(16);
+            int z = cpos.getMinBlockZ() + random.nextInt(16);
+            Mob mob = spawnMemberAt(level, cpos, type, x, z, false);
+            if (mob != null) {
+                return mob;
+            }
+        }
+        return null;
+    }
+
+    /** Place one more member within a few blocks of {@code anchor}, kept inside the chunk (up to 6 tries). */
+    private static Mob spawnMemberNear(ServerLevel level, ChunkPos cpos, EntityType<?> type,
+            BlockPos anchor, RandomSource random, boolean young) {
+        for (int attempt = 0; attempt < 6; attempt++) {
+            int x = Mth.clamp(anchor.getX() + random.nextInt(7) - 3, cpos.getMinBlockX(), cpos.getMaxBlockX());
+            int z = Mth.clamp(anchor.getZ() + random.nextInt(7) - 3, cpos.getMinBlockZ(), cpos.getMaxBlockZ());
+            Mob mob = spawnMemberAt(level, cpos, type, x, z, young);
+            if (mob != null) {
+                return mob;
+            }
+        }
+        return null;
+    }
+
+    /** Chunk-generation placement flow for one adult, exposed for the integration GameTest. */
     public static boolean trySpawnAt(ServerLevel level, ChunkPos cpos, EntityType<?> type, int x, int z) {
+        return spawnMemberAt(level, cpos, type, x, z, false) != null;
+    }
+
+    /**
+     * Place one encounter member at (x,z), optionally as a young. Runs the full registered spawn flow
+     * (placement type, obstruction, spawn rules, both NeoForge hooks). Returns the spawned mob, or null
+     * if the spot is rejected or the type cannot spawn here. A young becomes a baby only where the
+     * species is an {@link AgeableMob}; every other member is forced to adult so the archetype reads
+     * true (overriding finalizeMobSpawn's small random baby chance).
+     */
+    private static Mob spawnMemberAt(ServerLevel level, ChunkPos cpos, EntityType<?> type, int x, int z, boolean young) {
         RandomSource random = level.getRandom();
         BlockPos pos = getTopNonCollidingPos(level, type, x, z);
         if (!type.canSummon() || !SpawnPlacements.isSpawnPositionOk(type, level, pos)) {
-            return false;
+            return null;
         }
 
         float width = type.getWidth();
@@ -195,7 +309,7 @@ public final class WildlifeRepopulation {
         if (!level.noCollision(type.getSpawnAABB(spawnX, pos.getY(), spawnZ))
                 || !SpawnPlacements.checkSpawnRules(
                         type, level, MobSpawnType.CHUNK_GENERATION, spawnPos, random)) {
-            return false;
+            return null;
         }
 
         Entity entity;
@@ -203,20 +317,23 @@ public final class WildlifeRepopulation {
             entity = type.create(level);
         } catch (Exception exception) {
             LOGGER.warn("Failed to create wildlife recovery mob {}", EntityType.getKey(type), exception);
-            return false;
+            return null;
         }
         if (!(entity instanceof Mob mob)) {
-            return false;
+            return null;
         }
 
         mob.moveTo(spawnX, pos.getY(), spawnZ, random.nextFloat() * 360.0F, 0.0F);
         if (!EventHooks.checkSpawnPosition(mob, level, MobSpawnType.CHUNK_GENERATION)) {
-            return false;
+            return null;
         }
         EventHooks.finalizeMobSpawn(
                 mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.CHUNK_GENERATION, null);
+        if (mob instanceof AgeableMob ageable) {
+            ageable.setAge(young ? -24000 : 0);
+        }
         level.addFreshEntityWithPassengers(mob);
-        return true;
+        return mob;
     }
 
     private static BlockPos getTopNonCollidingPos(ServerLevel level, EntityType<?> type, int x, int z) {
