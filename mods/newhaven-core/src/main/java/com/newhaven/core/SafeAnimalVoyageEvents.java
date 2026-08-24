@@ -56,9 +56,20 @@ public final class SafeAnimalVoyageEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onEntityMount(EntityMountEvent event) {
-        if (!event.isMounting()
-                || !(event.getEntityBeingMounted() instanceof Boat boat)
-                || event.getEntityMounting() instanceof Player) {
+        if (!event.isMounting() || !(event.getEntityBeingMounted() instanceof Boat boat)) {
+            return;
+        }
+
+        if (event.getEntityMounting() instanceof Player player) {
+            // A player logging in while riding a Small Ship is re-seated onto it as the whole passenger
+            // tree is rebuilt on the server main thread — Small Ships' mount-on-login path can stall the
+            // tick loop for tens of seconds and time every online player out at once. Cancel just that
+            // login re-seat (tickCount 0 = this is the load-time re-seat, not an in-game boarding): the
+            // player loads beside their ship instead of freezing the server. Deliberate boarding later
+            // (tickCount > 0) is untouched, and this also unsticks players already saved onto a ship.
+            if (isSmallShip(boat) && player.tickCount == 0) {
+                event.setCanceled(true);
+            }
             return;
         }
 
