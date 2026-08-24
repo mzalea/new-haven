@@ -177,6 +177,32 @@ public class NewHavenCoreGameTests {
     }
 
     /**
+     * Fish drop their item only when a player harvests them: a player kill drops, while a predator/mob
+     * kill or a natural death leaves no fish item. The rule targets {@link net.minecraft.world.entity.animal.AbstractFish}
+     * (vanilla + modded fish) and must never touch land animals.
+     */
+    @GameTest(template = "arena")
+    public void fishDropOnlyFromPlayerKills(GameTestHelper helper) {
+        Cod fish = helper.spawn(EntityType.COD, new BlockPos(3, 2, 3));
+        Cow land = helper.spawn(EntityType.COW, new BlockPos(5, 2, 3));
+        DamageSources sources = helper.getLevel().damageSources();
+
+        helper.assertFalse(
+                NaturalDeathEvents.shouldSuppressFishDrops(fish, sources.playerAttack(helper.makeMockPlayer(GameType.SURVIVAL))),
+                "a player kill harvests the fish — its item must drop");
+        helper.assertTrue(
+                NaturalDeathEvents.shouldSuppressFishDrops(fish, sources.mobAttack(land)),
+                "a predator/mob kill eats the fish — no dropped item");
+        helper.assertTrue(
+                NaturalDeathEvents.shouldSuppressFishDrops(fish, sources.drown()),
+                "a natural death leaves no fish item");
+        helper.assertFalse(
+                NaturalDeathEvents.shouldSuppressFishDrops(land, sources.mobAttack(land)),
+                "the fish rule must never touch a land animal");
+        helper.succeed();
+    }
+
+    /**
      * Repopulation density cap only counts LAND animals (CREATURE): a cow counts, a cod (WATER_CREATURE)
      * does not. This is the add-only safety — the cap that stops a chunk being piled onto must ignore the
      * self-populating water/ambient life the system deliberately leaves alone.

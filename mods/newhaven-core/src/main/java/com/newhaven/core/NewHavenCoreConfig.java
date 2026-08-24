@@ -28,6 +28,7 @@ public final class NewHavenCoreConfig {
 
     // drops require a killer
     public static final ModConfigSpec.BooleanValue DROPS_REQUIRE_KILLER;
+    public static final ModConfigSpec.BooleanValue FISH_DROPS_REQUIRE_PLAYER;
 
     // tree-log migration
     public static final ModConfigSpec.BooleanValue TREE_MIGRATION_ENABLED;
@@ -167,6 +168,11 @@ public final class NewHavenCoreConfig {
         DROPS_REQUIRE_KILLER = b
                 .comment("When true, a mob killed with no responsible entity drops no items.")
                 .define("require_killer", true);
+        FISH_DROPS_REQUIRE_PLAYER = b
+                .comment("When true, a fish only drops its fish item when a player kills it. A fish taken by a",
+                        "predator (otter, dolphin) or dying naturally is eaten/lost, not harvested — no floating",
+                        "fish item. Covers vanilla and modded fish (anything extending AbstractFish).")
+                .define("fish_require_player", true);
         b.pop();
 
         b.comment("Tree-log migration: when a chunk loads, any Dynamic Tree whose placed trunk is a",
