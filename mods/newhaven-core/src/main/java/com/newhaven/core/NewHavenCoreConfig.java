@@ -58,6 +58,10 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.IntValue REPOP_VERSION;
     public static final ModConfigSpec.DoubleValue REPOP_SPAWN_CHANCE;
     public static final ModConfigSpec.IntValue REPOP_TARGET_PER_CHUNK;
+    public static final ModConfigSpec.IntValue REPOP_ARCHETYPE_SOLO_WEIGHT;
+    public static final ModConfigSpec.IntValue REPOP_ARCHETYPE_PARENT_WEIGHT;
+    public static final ModConfigSpec.IntValue REPOP_ARCHETYPE_FAMILY_WEIGHT;
+    public static final ModConfigSpec.DoubleValue REPOP_FARM_ENCOUNTER_CHANCE;
     public static final ModConfigSpec.IntValue REPOP_REWILD_DAYS;
 
     // calibration-only passive thinning (inert during automatic recovery)
@@ -289,9 +293,24 @@ public final class NewHavenCoreConfig {
                         "chosen number here. The biome's creature probability adds further sparsity.")
                 .defineInRange("spawn_chance", 0.35, 0.0, 1.0);
         REPOP_TARGET_PER_CHUNK = b
-                .comment("Skip adding when the chunk already holds this many CREATURE mobs. Counts every wild,",
-                        "owned, passenger, and vehicle-transported land animal currently in the chunk.")
-                .defineInRange("target_creatures_per_chunk", 1, 1, 10);
+                .comment("Per-chunk creature budget: an encounter fills up to this many, and no attempt runs when",
+                        "the chunk already holds this many CREATURE mobs. Counts every wild, owned, passenger, and",
+                        "vehicle-transported land animal in the chunk. 4 leaves room for a small family without piling up.")
+                .defineInRange("target_creatures_per_chunk", 4, 1, 10);
+        REPOP_ARCHETYPE_SOLO_WEIGHT = b
+                .comment("Encounter mix (relative weights). Solo = one lone animal.")
+                .defineInRange("archetype_solo_weight", 60, 0, 1000);
+        REPOP_ARCHETYPE_PARENT_WEIGHT = b
+                .comment("Weight for a parent + a single young (an adult and its baby, where the species can have one).")
+                .defineInRange("archetype_parent_weight", 28, 0, 1000);
+        REPOP_ARCHETYPE_FAMILY_WEIGHT = b
+                .comment("Weight for a small family: 2-3 of one species clustered together.")
+                .defineInRange("archetype_family_weight", 12, 0, 1000);
+        REPOP_FARM_ENCOUNTER_CHANCE = b
+                .comment("Chance a rolled farm animal (#newhaven_core:farm_animals — cow/pig/sheep/chicken) is kept",
+                        "rather than re-rolled toward wilder fauna. Lower = livestock rarer in the wild, so the frontier",
+                        "reads as wild animals and ambience and you raise farm stock at home. 0.15 = clearly scarce.")
+                .defineInRange("farm_encounter_chance", 0.15, 0.0, 1.0);
         REPOP_REWILD_DAYS = b
                 .comment("In-game days a chunk must remain unloaded before a real player's return permits one",
                         "add-only top-up attempt. Every return/attempt stamps the clock to prevent reload rerolls.")

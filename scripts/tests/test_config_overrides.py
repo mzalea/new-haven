@@ -24,6 +24,8 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
             "fish_predator_peace": {"enabled"},
             "repopulation": {
                 "enabled", "ruleset_version", "spawn_chance", "target_creatures_per_chunk",
+                "archetype_solo_weight", "archetype_parent_weight", "archetype_family_weight",
+                "farm_encounter_chance",
                 "rewild_after_days", "thin_passive_overpopulation",
                 "cap_water_creature_per_chunk", "cap_water_ambient_per_chunk", "cap_ambient_per_chunk",
             },
@@ -43,7 +45,7 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
         self.assertEqual(set(config), set(expected_keys))
         for section, keys in expected_keys.items():
             self.assertEqual(set(config[section]), keys, section)
-        self.assertEqual(config["repopulation"]["target_creatures_per_chunk"], 1)
+        self.assertEqual(config["repopulation"]["target_creatures_per_chunk"], 4)
         self.assertEqual(config["repopulation"]["rewild_after_days"], 6)
 
 

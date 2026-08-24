@@ -11,8 +11,10 @@ import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -480,45 +482,64 @@ public final class RepopCalibrationCommands {
 
     // ------------------------------------------------------------------ dumpall
 
-    /** Write every biome's merged CREATURE spawn list to the log file — the whole-pack audit. */
+    /** Every non-monster spawn category — the whole passive ecology; monsters are out of scope. */
+    private static final MobCategory[] CENSUS_CATEGORIES = {
+            MobCategory.CREATURE, MobCategory.AMBIENT, MobCategory.AXOLOTLS,
+            MobCategory.UNDERGROUND_WATER_CREATURE, MobCategory.WATER_CREATURE, MobCategory.WATER_AMBIENT};
+
+    /**
+     * Write every biome's merged spawn tables for all non-monster categories to {@code spawn-census.csv}
+     * — the whole-pack passive-spawn census (vanilla + mods + datapacks), one row per biome/category/
+     * species with its weight and pack size, plus the biome's creature probability. The before/after
+     * baseline for the wildlife work; monsters are deliberately excluded.
+     */
     private static int dumpAll(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         var biomeReg = source.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
 
-        List<String> lines = new ArrayList<>();
-        int empty = 0;
+        // The biomes that actually generate in New Haven's overworld — pulled from the live, fully
+        // configured biome source, so the census reflects the world players inhabit rather than every
+        // registered biome (nether/end/unused mod biomes dilute the picture). Overworld only: wildlife
+        // recovery is overworld-only, and it is where the farm-vs-wild balance is felt.
+        Set<ResourceLocation> inWorld = new HashSet<>();
+        source.getServer().overworld().getChunkSource().getGenerator().getBiomeSource()
+                .possibleBiomes()
+                .forEach(holder -> holder.unwrapKey().ifPresent(key -> inWorld.add(key.location())));
+
+        List<String> rows = new ArrayList<>();
+        int biomes = 0;
         for (var entry : biomeReg.entrySet()) {
             ResourceLocation id = entry.getKey().location();
             MobSpawnSettings settings = entry.getValue().getMobSettings();
-            List<MobSpawnSettings.SpawnerData> creatures = settings.getMobs(MobCategory.CREATURE).unwrap();
-            StringBuilder line = new StringBuilder(
-                    String.format("%-46s p=%.2f  ", id, settings.getCreatureProbability()));
-            if (creatures.isEmpty()) {
-                line.append("(EMPTY)");
-                empty++;
-            } else {
-                List<String> parts = new ArrayList<>();
-                for (MobSpawnSettings.SpawnerData d : creatures) {
-                    parts.add(String.format("%s w%d %d-%d",
-                            EntityType.getKey(d.type), d.getWeight().asInt(), d.minCount, d.maxCount));
+            float prob = settings.getCreatureProbability();
+            boolean generates = inWorld.contains(id);
+            biomes++;
+            for (MobCategory category : CENSUS_CATEGORIES) {
+                for (MobSpawnSettings.SpawnerData d : settings.getMobs(category).unwrap()) {
+                    rows.add(String.format("%s,%s,%s,%d,%d,%d,%.4f,%b",
+                            id, category.getName(), EntityType.getKey(d.type),
+                            d.getWeight().asInt(), d.minCount, d.maxCount, prob, generates));
                 }
-                line.append(String.join("   ", parts));
             }
-            lines.add(line.toString());
         }
-        lines.sort(null);
+        rows.sort(null);
+        rows.add(0, "biome,category,entity,weight,min,max,creature_probability,in_overworld");
 
-        StringBuilder file = new StringBuilder(
-                "REPOP SPAWN-TABLE DUMP — every biome's CREATURE spawn list (merged: vanilla + mods + datapacks)\n");
-        lines.forEach(l -> file.append(l).append('\n'));
-        file.append(String.format("== %d biomes, %d with an EMPTY creature list ==", lines.size(), empty));
-        logToFile(file.toString()); // straight to disk — far too big for chat
+        StringBuilder csv = new StringBuilder();
+        rows.forEach(r -> csv.append(r).append('\n'));
+        Path out = FMLPaths.GAMEDIR.get().resolve("spawn-census.csv");
+        try {
+            Files.writeString(out, csv.toString());
+        } catch (java.io.IOException exception) {
+            reply(source, BAD + "census write failed: " + N + exception.getMessage());
+            return 0;
+        }
 
-        int emptyCount = empty;
-        reply(source, GOOD + "dumpall " + L + "wrote " + N + lines.size() + L + " biomes ("
-                + N + emptyCount + L + " empty) to " + N + "repopcal.log" + L
-                + " — read it off the server disk.");
-        return lines.size();
+        int dataRows = rows.size() - 1;
+        reply(source, GOOD + "census " + L + "wrote " + N + biomes + L + " registered biomes ("
+                + N + inWorld.size() + L + " generate in the overworld), " + N + dataRows
+                + L + " spawn rows to " + N + "spawn-census.csv" + L + " — read it off the server disk.");
+        return dataRows;
     }
 
     // ------------------------------------------------------------------ output plumbing
