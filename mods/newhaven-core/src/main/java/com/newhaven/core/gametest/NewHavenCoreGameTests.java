@@ -345,19 +345,17 @@ public class NewHavenCoreGameTests {
                         absolute.getZ()));
         BlockPos ground = candidate.below();
 
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                level.setBlockAndUpdate(ground.offset(dx, 0, dz), Blocks.GRASS_BLOCK.defaultBlockState());
-                level.setBlockAndUpdate(candidate.offset(dx, 0, dz), Blocks.AIR.defaultBlockState());
-                level.setBlockAndUpdate(candidate.offset(dx, 1, dz), Blocks.AIR.defaultBlockState());
-            }
-        }
-        level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
+        // A wide, uniform platform with cleared air above: trySpawnAt resolves its own spawn position
+        // (getHeight + a chunk-interior Mth.clamp), which can land a block or two off the exact test
+        // spot depending on where this arena sits relative to a chunk boundary. Making the whole area
+        // one material means that resolved position always reads the material under test — the earlier
+        // "center stone, grass neighbours" setup flaked when the resolved spot landed on a neighbour.
+        layAnimalPlatform(level, ground, Blocks.STONE.defaultBlockState());
         helper.assertFalse(WildlifeRepopulation.trySpawnAt(
                         level, chunk, EntityType.COW, absolute.getX(), absolute.getZ()),
                 "a cow must fail its registered ANIMALS_SPAWNABLE_ON terrain predicate on stone");
 
-        level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+        layAnimalPlatform(level, ground, Blocks.GRASS_BLOCK.defaultBlockState());
         helper.assertTrue(level.getRawBrightness(candidate, 0) > 8,
                 "the valid control position must satisfy the registered animal light rule");
         boolean[] placementVetoEnabled = {true};
@@ -663,5 +661,22 @@ public class NewHavenCoreGameTests {
         cow.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0F, 0.0F);
         level.addFreshEntity(cow);
         return cow;
+    }
+
+    /**
+     * Lay a wide (5x5) surface of {@code surface} at {@code ground} with three blocks of air cleared
+     * above, so a spawn attempt resolves onto uniform, fully-controlled terrain no matter where the
+     * arena sits relative to a chunk boundary. Deterministic replacement for the earlier single-block
+     * setup whose resolved spawn position could land on a differently-typed neighbour.
+     */
+    private static void layAnimalPlatform(ServerLevel level, BlockPos ground, BlockState surface) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.setBlockAndUpdate(ground.offset(dx, 0, dz), surface);
+                for (int dy = 1; dy <= 3; dy++) {
+                    level.setBlockAndUpdate(ground.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
     }
 }
