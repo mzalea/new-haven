@@ -4,10 +4,16 @@
 	"beeSizeModifier": 0.3,
 	// In order to make bees a little more common. Whenever a bee naturally spawns, the mod spawns an additional 'extraBeeSpawnsPerBee' bees.
 	// min: 0, max: 50
-	"extraBeeSpawnsPerBee": 9,
+	// New Haven (#64): reduced 9 -> 4. Bee crop growth bypasses the Tempo/Serene-Seasons
+	// growth gate (see mods/tempo BeeAccelGameTests), so each nectar-carrying bee can force
+	// up to 10 crop stages/pollination cycle, ungated and linear in swarm size. Lowering the
+	// spawn density bounds the worst-case swarm throughput while keeping visible foraging.
+	"extraBeeSpawnsPerBee": 4,
 	// How many bees should be able to enter the hive in total. Minecraft's default is 3, but bees are a lot smaller so there should be more space.
 	// min: 0, max: 50
-	"beeHiveBeeSpace": 20,
+	// New Haven (#64): reduced 20 -> 8 to cap per-hive crop-acceleration throughput
+	// (still ~2.7x vanilla capacity, so hives stay busy). See the note above.
+	"beeHiveBeeSpace": 8,
 	// The smaller (baby) bees can sometimes do something unexpected with their AI and get suffocation damage. Preventing this damage fixes them disappearing.
 	"preventBeeSuffocationDamage": true
 }
