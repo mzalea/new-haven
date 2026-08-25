@@ -48,9 +48,13 @@
 	# Range: 1.0 ~ 200.0
 	maxTreeHardness = 20.0
 	#A multiplier of tree hardness. Higher values make trees slower to chop, lower values makes them faster to chop.
+	# New Haven (#138): DT scales trunk hardness by radius^2, so at the mod's 1.0 a mature radius-8 trunk
+	# resolves to hardness 16.0 — eight vanilla logs — and takes ~2 minutes to fell by hand (75 ticks even
+	# with an Efficiency V axe). 0.25 makes a radius-8 trunk hardness 4.0 (twice a log): a substantial chop
+	# that stays quick with a good axe (~1 s with Efficiency V). See DynamicTreesChopSpeedGameTests.
 	# Default: 1.0
 	# Range: 0.0078125 ~ 32.0
-	treeHardnessMultiplier = 1.0
+	treeHardnessMultiplier = 0.25
 	#If enabled then sticks will be dropped for partial logs
 	dropSticks = true
 	#Scales the growth for the environment.  0.5f is nominal. 0.0 trees only grow in their native biome. 1.0 trees grow anywhere like they are in their native biome
