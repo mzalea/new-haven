@@ -31,13 +31,6 @@ versionRange = "[1.21.1]"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.newhaven_core]]
-modId = "carryon"
-type = "required"
-versionRange = "[2.2.6,2.2.7)"
-ordering = "AFTER"
-side = "BOTH"
-
 # Optional: Chunky Auto-Pause integrates via Chunky's API when present. Load AFTER
 # Chunky so its API is initialized; the feature no-ops when Chunky is absent.
 [[dependencies.newhaven_core]]

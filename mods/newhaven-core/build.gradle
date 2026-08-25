@@ -60,13 +60,6 @@ dependencies {
     // classes and its built-in oak treepack must be on the gameTestServer classpath.
     runtimeOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'
 
-    // Boat transport compatibility uses Carry On's synced carry-data API. GameTests load the exact
-    // Carry On and Small Ships builds pinned by server/compose.yml.
-    compileOnly 'maven.modrinth:carry-on:PV8oLZ1q'
-    runtimeOnly 'maven.modrinth:carry-on:PV8oLZ1q'
-    compileOnly 'maven.modrinth:small-ships:6poGZvvr'
-    runtimeOnly 'maven.modrinth:small-ships:6poGZvvr'
-
     // Critters & Companions — the grappling-hook throw cooldown reads its IGrapplingState (hook-out?)
     // extension to tell a throw from a reel-in. compileOnly for that type; runtimeOnly so the GameTest
     // loads the real crittersandcompanions:grappling_hook item. GeckoLib is C&C's runtime dep (models).
