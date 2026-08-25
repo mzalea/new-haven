@@ -13,8 +13,8 @@ import net.minecraft.world.phys.AABB;
  * left intact and floats free. Attached to thrashers at spawn by {@link ThrasherBoatEvents} (matched by
  * entity-type id, so newhaven-core needs no compile dependency on Upgrade Aquatic).
  *
- * <p>Small Ships 2.x extends {@link Boat}, so registry identity explicitly excludes its vessels. Vanilla
- * chest boats remain included.
+ * <p>Small Ships use their own entity classes (not {@link Boat}), so they are never seen here — the
+ * "not Small Ships" requirement is automatic. Vanilla chest boats extend {@link Boat} and ARE included.
  */
 public final class ThrasherBoatHuntGoal extends Goal {
 
@@ -30,13 +30,7 @@ public final class ThrasherBoatHuntGoal extends Goal {
     }
 
     private static boolean occupiedByPlayer(Boat boat) {
-        return isHuntableBoat(boat)
-                && boat.isAlive()
-                && boat.getPassengers().stream().anyMatch(p -> p instanceof Player);
-    }
-
-    public static boolean isHuntableBoat(Boat boat) {
-        return !SafeAnimalVoyageEvents.isSmallShip(boat);
+        return boat.isAlive() && boat.getPassengers().stream().anyMatch(p -> p instanceof Player);
     }
 
     @Override
