@@ -261,6 +261,17 @@ cp -a "$RESOURCE_PACK_SOURCE" "resourcepacks/$RESOURCE_PACK_NAME"
 cp "$DEFAULT_OPTIONS_CONFIG_SOURCE" config/defaultoptions-common.toml
 python3 "$REPO/scripts/ci/validate-client-resources.py" --pack-dir "$PACK"
 
+# --- pack-owned JEI ingredient blacklist (issue #108 recipe curation) ---
+# Ships in config/jei/ so every player gets the same hide list with no per-player
+# maintenance. JEI parses it with a strict codec, so validate before and after the
+# copy: generation fails closed if the source drifts or the pack omits it.
+echo "== install New Haven JEI blacklist =="
+JEI_BLACKLIST_SOURCE="$REPO/client/config/jei/blacklist.json"
+python3 "$REPO/scripts/ci/validate-client-jei.py"
+mkdir -p config/jei
+cp "$JEI_BLACKLIST_SOURCE" config/jei/blacklist.json
+python3 "$REPO/scripts/ci/validate-client-jei.py" --pack-dir "$PACK"
+
 echo "== refresh index =="
 $PACKWIZ refresh
 echo "== done: $($PACKWIZ list | wc -l) metafile mods + $(ls mods/*.jar 2>/dev/null | wc -l) raw jars =="
