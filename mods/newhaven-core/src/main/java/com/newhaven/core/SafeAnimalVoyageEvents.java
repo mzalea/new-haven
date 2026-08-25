@@ -84,23 +84,19 @@ public final class SafeAnimalVoyageEvents {
         MountAuthorization previousAuthorization = MOUNT_AUTHORIZATION.get();
         MOUNT_AUTHORIZATION.set(new MountAuthorization(
                 passenger.getUUID(), boat.getUUID(), player.serverLevel().getGameTime() + 1));
-        boolean added = false;
         boolean mounted = false;
+        boolean added = false;
         try {
-            // The passenger MUST be a live, tracked entity in the level before it mounts. If it rides
-            // while still outside the level, the boat's passenger-sync packet references an entity the
-            // client does not know yet, so the client never renders it as riding: server-side it is
-            // seated, but on-screen the animal stays frozen where it was dropped while the boat sails
-            // off. Add first, then seat; roll the spawn back if the vessel's seats are full.
-            added = player.serverLevel().addFreshEntity(passenger);
-            mounted = added && passenger.startRiding(boat);
+            // Check the vessel's own fit/capacity rules before the deserialized entity joins the level.
+            mounted = passenger.startRiding(boat);
+            added = mounted && player.serverLevel().addFreshEntity(passenger);
         } finally {
             restoreAuthorization(previousAuthorization);
         }
 
-        if (!mounted) {
-            if (added) {
-                passenger.discard(); // seats were full — undo the spawn so Carry On keeps the animal
+        if (!added) {
+            if (mounted) {
+                passenger.stopRiding();
             }
             return false;
         }
