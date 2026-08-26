@@ -36,7 +36,18 @@ import org.slf4j.Logger;
  * animal spawn, so land animals (the {@code CREATURE} category — sheep, cow, deer, bears) are nearly
  * absent, while bugs ({@code AMBIENT}) and water life ({@code WATER_*}) self-populate post-gen. On a
  * chunk's first real player visit, or after a sufficiently long unloaded gap, this may add one
- * biome-appropriate {@code CREATURE}. Existing entities are never removed or otherwise changed.
+ * biome-appropriate {@code CREATURE}. By default it is strictly add-only — existing entities are never
+ * removed or changed.
+ *
+ * <p><b>Opt-in reset.</b> Setting {@code reset_version} above 0 arms a one-shot-per-chunk purge for
+ * re-evaluating a new ruleset: on the first visit after the bump to an UNCLAIMED chunk (see
+ * {@link OpacBridge}) that has sat unvisited at least {@code reset_quiet_days}, its wild land animals
+ * are cleared ({@link RepopCalibrationCommands#clearWild} — exactly the manual command's predicate)
+ * and the chunk re-seeds. The quiet gate keeps the purge out of land players actively use; a lived-in
+ * chunk stays armed and simply never qualifies while it keeps being visited. OPAC-claimed chunks,
+ * clearly-owned animals ({@link RepopCalibrationCommands#isHardOwned}), and ENGAGED player-touched
+ * animals are never removed. This is the only path that removes anything, and it is inert unless
+ * deliberately armed.
  *
  * <p>The singleton attempt uses the biome's runtime weighted creature list and creature probability,
  * but deliberately ignores each entry's min/max pack sizes. It retains normal spawn-placement,
@@ -109,10 +120,29 @@ public final class WildlifeRepopulation {
             boolean rewildDue = !firstVisit && isRewildDue(
                     lastSeen, now, NewHavenCoreConfig.REPOP_REWILD_DAYS.get());
 
+            // Opt-in gated auto-reset: on the first visit after a reset_version bump, an UNCLAIMED chunk
+            // quiet for at least reset_quiet_days is cleared of its wild land animals (owned + engaged +
+            // OPAC-claimed always spared — the same predicate as the manual /repopcal clearwild), then
+            // re-seeded below under the current ruleset. Quietness is read from the pre-visit lastSeen,
+            // before this arrival re-stamps the clock. The version stamp is written only when the purge
+            // actually runs, so a lived-in chunk stays armed and purges once it later goes quiet rather
+            // than being exempted forever. With reset_version 0 (default) this never fires and the
+            // automatic path stays strictly add-only.
+            boolean resetSeed = false;
+            int resetVersion = NewHavenCoreConfig.REPOP_RESET_VERSION.get();
+            if (resetVersion > 0
+                    && loaded.getData(NewHavenCoreAttachments.CHUNK_RESET_VERSION) < resetVersion
+                    && abandonedDays(lastSeen, now) >= NewHavenCoreConfig.REPOP_RESET_QUIET_DAYS.get()
+                    && !OpacBridge.isChunkClaimed(level, cpos)) {
+                RepopCalibrationCommands.clearWild(level, cpos, 0);
+                loaded.setData(NewHavenCoreAttachments.CHUNK_RESET_VERSION, resetVersion);
+                resetSeed = true;
+            }
+
             // Every real return resets the absence clock. Stamp before rolling so failed placement and
             // no-spawn rolls cannot be retried by repeatedly reloading the chunk.
             loaded.setData(NewHavenCoreAttachments.CHUNK_REPOP_SEEN, now);
-            if (!firstVisit && !rewildDue) {
+            if (!firstVisit && !rewildDue && !resetSeed) {
                 return;
             }
             if (firstVisit) {
@@ -368,6 +398,22 @@ public final class WildlifeRepopulation {
             removed++;
         }
         return removed;
+    }
+
+    /**
+     * Whole in-game days a chunk sat unvisited before this load. An {@code UNSTAMPED} clock (never
+     * tracked — e.g. a chunk pre-generated before recency tracking shipped) reads as maximally quiet,
+     * so the oldest backcountry is the most eligible for a reset; a clock rollback reads as just-seen
+     * (0) so a rewound world never over-purges.
+     */
+    public static long abandonedDays(long lastSeen, long now) {
+        if (lastSeen == NewHavenCoreAttachments.UNSTAMPED) {
+            return Long.MAX_VALUE;
+        }
+        if (now <= lastSeen) {
+            return 0L;
+        }
+        return (now - lastSeen) / 24_000L;
     }
 
     /** All land animals (CREATURE) in the chunk, regardless of owner — the census/report count. */

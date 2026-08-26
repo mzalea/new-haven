@@ -64,6 +64,10 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.DoubleValue REPOP_FARM_ENCOUNTER_CHANCE;
     public static final ModConfigSpec.IntValue REPOP_REWILD_DAYS;
 
+    // opt-in gated auto-reset: purge UNCLAIMED quiet-chunk wild land animals on a version bump
+    public static final ModConfigSpec.IntValue REPOP_RESET_VERSION;
+    public static final ModConfigSpec.IntValue REPOP_RESET_QUIET_DAYS;
+
     // calibration-only passive thinning (inert during automatic recovery)
     public static final ModConfigSpec.BooleanValue REPOP_THIN_PASSIVE_ENABLED;
     public static final ModConfigSpec.IntValue REPOP_CAP_WATER_CREATURE;
@@ -280,8 +284,10 @@ public final class NewHavenCoreConfig {
 
         b.comment("Add-only wildlife recovery for the pre-generated world. On a chunk's first real-player",
                 "visit, and occasionally after a long unloaded gap, it may add at most one biome-weighted",
-                "CREATURE using normal placement and spawn checks. Existing mobs are never removed: wild,",
-                "owned, named, leashed, ridden, passenger, and boat-transported animals all remain untouched.");
+                "CREATURE using normal placement and spawn checks. By default nothing is ever removed: wild,",
+                "owned, named, leashed, ridden, passenger, and boat-transported animals all remain untouched.",
+                "The one exception is the opt-in reset below (reset_version > 0), which clears unclaimed wild",
+                "animals from abandoned, unclaimed chunks to re-evaluate a new ruleset.");
         b.push("repopulation");
         REPOP_ENABLED = b
                 .comment("Master switch for chunk-load wildlife repopulation.")
@@ -319,6 +325,23 @@ public final class NewHavenCoreConfig {
                 .comment("In-game days a chunk must remain unloaded before a real player's return permits one",
                         "add-only top-up attempt. Every return/attempt stamps the clock to prevent reload rerolls.")
                 .defineInRange("rewild_after_days", 6, 1, 1000);
+        REPOP_RESET_VERSION = b
+                .comment("Gated auto-RESET version for re-evaluating a new wildlife ruleset. 0 = INERT: the",
+                        "automatic path stays strictly add-only and never removes anything (the default posture).",
+                        "Bump it to arm a one-shot-per-chunk reset: on the first real-player visit after the bump,",
+                        "an UNCLAIMED chunk quiet for at least reset_quiet_days has its wild land animals cleared,",
+                        "then re-seeds under the current ruleset. OPAC-claimed chunks, clearly-owned animals",
+                        "(named/tamed/leashed/ridden/saddled/persistent), and ENGAGED player-touched animals",
+                        "(the auto-claim marker) are NEVER removed.")
+                .defineInRange("reset_version", 0, 0, 1_000_000);
+        REPOP_RESET_QUIET_DAYS = b
+                .comment("In-game days a chunk must have sat unvisited before an armed reset may purge it — the",
+                        "freshness guard that keeps the purge out of land players actively use (pens and home",
+                        "surroundings stay safe just by being lived in; a lived-in chunk stays armed and purges",
+                        "only once it later goes quiet). Better Days runs a 30-real-minute day, so 48 is about",
+                        "one real day of continuous server uptime. Never-visited pre-generated chunks count as",
+                        "maximally quiet and purge on first visit.")
+                .defineInRange("reset_quiet_days", 48, 1, 100_000);
         REPOP_THIN_PASSIVE_ENABLED = b
                 .comment("INERT FOR AUTOMATIC RECOVERY. Retained only for the op-only calibration command's",
                         "manual thinning helper; chunk loads never read this field or delete passive mobs.")

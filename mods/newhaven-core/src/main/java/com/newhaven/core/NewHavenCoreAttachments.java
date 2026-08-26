@@ -66,6 +66,17 @@ public final class NewHavenCoreAttachments {
                     .build());
 
     /**
+     * On a {@code LevelChunk}: the wildlife auto-RESET version last applied. A chunk gets one reset
+     * pass when its stored version is behind the config {@code reset_version}, then stamps it — bump the
+     * config to arm a fresh map-wide re-evaluation. Default 0 pairs with the inert default reset_version.
+     */
+    public static final Supplier<AttachmentType<Integer>> CHUNK_RESET_VERSION =
+            ATTACHMENTS.register("chunk_reset_version", () -> AttachmentType
+                    .builder(() -> 0)
+                    .serialize(Codec.INT)
+                    .build());
+
+    /**
      * On a {@code LevelChunk}: the tree-artifact-cleanup ruleset version last applied. A chunk is swept
      * once when its stored version is behind the config, then stamps it — bump the config version to
      * re-sweep the world.
