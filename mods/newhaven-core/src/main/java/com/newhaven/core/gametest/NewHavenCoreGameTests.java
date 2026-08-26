@@ -3,6 +3,7 @@ package com.newhaven.core.gametest;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
+import com.newhaven.core.AnimalOwnershipEvents;
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
 import com.newhaven.core.NewHavenCoreAttachments;
@@ -47,6 +48,7 @@ import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
+import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -255,6 +257,57 @@ public class NewHavenCoreGameTests {
         helper.assertTrue(wild.isRemoved(), "clearwild must remove the wild cow");
         helper.assertFalse(named.isRemoved(), "clearwild must spare the named cow");
         helper.assertFalse(persistent.isRemoved(), "clearwild must spare the persistent cow");
+        helper.succeed();
+    }
+
+    /**
+     * The invisible ownership claim: any direct interaction stamps the durable {@code ANIMAL_CLAIMED}
+     * marker, and {@code isWild} then reads the animal as owned so {@code clearwild} spares it — closing
+     * the fed-but-never-named-herd gap the live heuristics miss. The op-only {@code unclaim} releases it
+     * back to wild. All at one position so radius 0 covers exactly this cow.
+     */
+    @GameTest(template = "arena")
+    public void interactionClaimSparesWildAnimalFromClearWild(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+        Cow cow = addPlainCow(helper, here);
+        helper.assertTrue(RepopCalibrationCommands.isWild(cow), "an untouched cow starts wild");
+
+        // Fire the real listener with a right-click interaction — the invisible auto-claim signal.
+        ServerPlayer player = fakePlayer(helper, "claimer");
+        AnimalOwnershipEvents.onEntityInteract(
+                new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, cow));
+        helper.assertTrue(cow.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED),
+                "interacting with a land animal durably claims it");
+        helper.assertFalse(RepopCalibrationCommands.isWild(cow), "a claimed cow is no longer wild");
+
+        // clearwild must now spare it, though it is unnamed, untamed, and non-persistent.
+        RepopCalibrationCommands.clearWild(level, chunk, 0);
+        helper.assertFalse(cow.isRemoved(), "clearwild must spare a claimed cow");
+
+        // Op-only unclaim releases it back to wild so a later purge can bite again.
+        RepopCalibrationCommands.setClaimed(level, chunk, 0, false);
+        helper.assertTrue(RepopCalibrationCommands.isWild(cow), "unclaim returns the cow to wild");
+        helper.succeed();
+    }
+
+    /**
+     * A calf born of a bred pair inherits the claim, so a herd that grows on its own stays protected
+     * without the player re-touching every animal — the birth half of the invisible auto-claim.
+     */
+    @GameTest(template = "arena")
+    public void bredOffspringInheritsClaim(GameTestHelper helper) {
+        BlockPos here = new BlockPos(3, 2, 3);
+        Cow child = addPlainCow(helper, here);
+        helper.assertFalse(child.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED),
+                "a calf is unclaimed until birth fires");
+
+        AnimalOwnershipEvents.onBabySpawn(
+                new BabyEntitySpawnEvent(addPlainCow(helper, here), addPlainCow(helper, here), child));
+        helper.assertTrue(child.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED),
+                "a baby born of a bred pair inherits the claim");
+        helper.assertFalse(RepopCalibrationCommands.isWild(child), "the inherited claim protects the calf");
         helper.succeed();
     }
 
