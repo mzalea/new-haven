@@ -9,6 +9,7 @@ import com.newhaven.core.NaturalDeathEvents;
 import com.newhaven.core.NewHavenCoreAttachments;
 import com.newhaven.core.NewHavenCoreConfig;
 import com.newhaven.core.NewHavenCoreMod;
+import com.newhaven.core.NightWolfPackEvents;
 import com.newhaven.core.RepopCalibrationCommands;
 import com.newhaven.core.OpacBridge;
 import com.newhaven.core.WildlifeRepopulation;
@@ -36,6 +37,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -582,6 +584,206 @@ public class NewHavenCoreGameTests {
     }
 
     /** A cod added without GameTestHelper.spawn's persistence flag — i.e. genuinely wild. */
+    // ------------------------------------------------------------------ water pass
+
+    /**
+     * The water seed pass places a marked, category-countable fish in a real pool. The registered
+     * static rule (sea-level depth band) can never pass at the arena's Y, so it is force-passed via
+     * the same NeoForge placement hook the land test uses — everything else (water column descent,
+     * position validity, obstruction, finalize) runs for real.
+     */
+    @GameTest(template = "arena")
+    public void waterSeedPlacesMarkedFishInPool(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        layWaterPool(helper, new BlockPos(4, 1, 4));
+        BlockPos absolute = helper.absolutePos(new BlockPos(4, 1, 4));
+        ChunkPos chunk = new ChunkPos(absolute);
+        int before = WildlifeRepopulation.countCategory(level, chunk, MobCategory.WATER_AMBIENT);
+
+        Object force = new Object() {
+            @SubscribeEvent
+            public void passCod(MobSpawnEvent.SpawnPlacementCheck event) {
+                if (event.getEntityType() == EntityType.COD
+                        && event.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) {
+                    event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
+                }
+            }
+        };
+        NeoForge.EVENT_BUS.register(force);
+        try {
+            helper.assertTrue(WildlifeRepopulation.trySpawnWaterAt(
+                            level, chunk, EntityType.COD, absolute.getX(), absolute.getZ()),
+                    "the water pass must place a cod in a valid pool column");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(force);
+        }
+
+        helper.assertValueEqual(
+                WildlifeRepopulation.countCategory(level, chunk, MobCategory.WATER_AMBIENT), before + 1,
+                "the seeded fish must count in the WATER_AMBIENT census");
+        List<Cod> cods = level.getEntitiesOfClass(Cod.class,
+                new net.minecraft.world.phys.AABB(absolute).inflate(4.0));
+        helper.assertFalse(cods.isEmpty(), "the seeded cod must exist near the pool");
+        helper.assertTrue(cods.stream().anyMatch(c -> c.getData(NewHavenCoreAttachments.REPOP_SEEDED)),
+                "the seeded cod must carry the REPOP_SEEDED marker");
+        helper.succeed();
+    }
+
+    /** The despawn veto engages for marked fish and stays out of the way for unmarked ones. */
+    @GameTest(template = "arena")
+    public void seededFishNeverNaturallyDespawns(GameTestHelper helper) {
+        Cod seeded = addPlainCod(helper, new BlockPos(2, 2, 2));
+        seeded.setData(NewHavenCoreAttachments.REPOP_SEEDED, true);
+        Cod plain = addPlainCod(helper, new BlockPos(3, 2, 3));
+
+        helper.assertTrue(net.neoforged.neoforge.event.EventHooks.checkMobDespawn(seeded),
+                "a seeded fish's despawn check must be decided by the veto (DENY), not vanilla logic");
+        helper.assertFalse(seeded.isRemoved(), "the vetoed seeded fish must not be removed");
+        helper.assertFalse(net.neoforged.neoforge.event.EventHooks.checkMobDespawn(plain),
+                "an unmarked fish must fall through to vanilla despawn logic (DEFAULT)");
+        helper.succeed();
+    }
+
+    /**
+     * The seeded marker is not ownership: clearWildWater removes seeded fish (the marker only
+     * suppresses natural despawn), while a player-released bucketed fish is spared.
+     */
+    @GameTest(template = "arena")
+    public void clearWildStillPurgesSeededFish(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Cod seeded = addPlainCod(helper, new BlockPos(2, 2, 2));
+        seeded.setData(NewHavenCoreAttachments.REPOP_SEEDED, true);
+        Cod bucketed = addPlainCod(helper, new BlockPos(3, 2, 3));
+        bucketed.setFromBucket(true);
+
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(new BlockPos(2, 2, 2)));
+        RepopCalibrationCommands.clearWildWater(level, chunk, 0);
+
+        helper.assertTrue(seeded.isRemoved(), "a seeded (wild) fish must be removed by clearWildWater");
+        helper.assertFalse(bucketed.isRemoved(), "a bucketed (player-released) fish must be spared");
+        helper.succeed();
+    }
+
+    /** Guard the invariant that seeding never uses PersistenceRequired or reads as owned. */
+    @GameTest(template = "arena")
+    public void seededMarkerIsNotOwnership(GameTestHelper helper) {
+        Cod seeded = addPlainCod(helper, new BlockPos(2, 2, 2));
+        seeded.setData(NewHavenCoreAttachments.REPOP_SEEDED, true);
+        helper.assertFalse(seeded.isPersistenceRequired(),
+                "seeding must not set PersistenceRequired");
+        helper.assertFalse(RepopCalibrationCommands.isHardOwned(seeded),
+                "a seeded fish must not read as hard-owned");
+        helper.assertTrue(RepopCalibrationCommands.isWild(seeded),
+                "a seeded fish must remain wild (purgeable)");
+        seeded.discard();
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ night wolf pack
+
+    /**
+     * A pack wolf spawns already angry at the player, marked for the dawn cull, and never owned. Pack
+     * size and distance are shrunk to fit the 9x9 arena (the cluster mechanics mirror the land family
+     * loop already covered above); the per-wolf semantics are what this guards.
+     */
+    @GameTest(template = "arena")
+    public void wolfSpawnsAngryAtPlayer(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos ground = helper.absolutePos(new BlockPos(4, 1, 4));
+        layAnimalPlatform(level, ground, Blocks.GRASS_BLOCK.defaultBlockState());
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dy = 4; dy <= 8; dy++) { // punch through the framework's arena barrier lid
+                    level.setBlockAndUpdate(ground.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        ServerPlayer player = fakePlayer(helper, "hiker");
+        BlockPos center = helper.absolutePos(new BlockPos(4, 2, 4));
+        player.moveTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5, 0.0F, 0.0F);
+
+        int oldMin = NewHavenCoreConfig.WOLF_ENCOUNTER_MIN_DISTANCE.get();
+        int oldMax = NewHavenCoreConfig.WOLF_ENCOUNTER_MAX_DISTANCE.get();
+        int oldPackMin = NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MIN.get();
+        int oldPackMax = NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MAX.get();
+        int placed;
+        try {
+            NewHavenCoreConfig.WOLF_ENCOUNTER_MIN_DISTANCE.set(1);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_MAX_DISTANCE.set(2);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MIN.set(1);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MAX.set(1);
+            placed = NightWolfPackEvents.spawnPack(level, player);
+        } finally {
+            NewHavenCoreConfig.WOLF_ENCOUNTER_MIN_DISTANCE.set(oldMin);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_MAX_DISTANCE.set(oldMax);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MIN.set(oldPackMin);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MAX.set(oldPackMax);
+        }
+
+        helper.assertValueEqual(placed, 1, "the shrunk pack must place exactly one wolf");
+        List<Wolf> wolves = level.getEntitiesOfClass(Wolf.class,
+                new net.minecraft.world.phys.AABB(center).inflate(6.0),
+                w -> w.getData(NewHavenCoreAttachments.WOLF_ENCOUNTER));
+        helper.assertValueEqual(wolves.size(), 1, "exactly one marked pack wolf must exist");
+        Wolf wolf = wolves.get(0);
+        helper.assertTrue(wolf.isAngryAt(player), "the pack wolf must spawn angry at the player");
+        helper.assertTrue(player.getUUID().equals(wolf.getPersistentAngerTarget()),
+                "the anger target must be the encountered player");
+        helper.assertFalse(wolf.isPersistenceRequired(), "pack wolves must not be persistent");
+        helper.assertFalse(wolf.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED),
+                "pack wolves must not carry the player-claim marker");
+        wolf.discard();
+        helper.succeed();
+    }
+
+    /** The dawn cull removes unengaged marked wolves and keeps one a player has made theirs. */
+    @GameTest(template = "arena")
+    public void wolfPackDawnCullSparesClaimedWolves(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Wolf wild = addMarkedWolf(helper, new BlockPos(2, 2, 2));
+        Wolf kept = addMarkedWolf(helper, new BlockPos(4, 2, 4));
+        kept.setCustomName(Component.literal("Moon"));
+
+        NightWolfPackEvents.cullAtDawn(level);
+
+        helper.assertTrue(wild.isRemoved(), "an unengaged pack wolf must fade at dawn");
+        helper.assertFalse(kept.isRemoved(), "a named (player-claimed) pack wolf must be kept");
+        kept.discard();
+        helper.succeed();
+    }
+
+    /**
+     * A 5x5, three-deep water pool with a genuinely open column above: the test framework caps
+     * each arena with a barrier lid, which would otherwise be what the heightmap-based water
+     * surface search finds first.
+     */
+    private static void layWaterPool(GameTestHelper helper, BlockPos rel) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(rel);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.setBlockAndUpdate(base.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+                for (int dy = 0; dy <= 2; dy++) {
+                    level.setBlockAndUpdate(base.offset(dx, dy, dz), Blocks.WATER.defaultBlockState());
+                }
+                for (int dy = 3; dy <= 8; dy++) {
+                    level.setBlockAndUpdate(base.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /** A wolf carrying the pack-encounter marker, added without any ownership signals. */
+    private static Wolf addMarkedWolf(GameTestHelper helper, BlockPos rel) {
+        ServerLevel level = helper.getLevel();
+        Wolf wolf = EntityType.WOLF.create(level);
+        BlockPos abs = helper.absolutePos(rel);
+        wolf.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0F, 0.0F);
+        wolf.setData(NewHavenCoreAttachments.WOLF_ENCOUNTER, true);
+        level.addFreshEntity(wolf);
+        return wolf;
+    }
+
     private static Cod addPlainCod(GameTestHelper helper, BlockPos rel) {
         ServerLevel level = helper.getLevel();
         Cod cod = EntityType.COD.create(level);

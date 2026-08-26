@@ -101,6 +101,32 @@ public final class NewHavenCoreAttachments {
                     .serialize(Codec.BOOL)
                     .build());
 
+    /**
+     * On a water {@code Mob}: placed by the wildlife water pass ({@link WildlifeRepopulation}). A marked
+     * mob never natural-despawns (the {@code MobDespawnEvent} veto), which is what keeps seeded shoals
+     * from evaporating the moment a player looks away — but it is NOT an ownership signal: the mob still
+     * reads {@code isWild()}, so clearwild, thinning, and the version-bump reset may all remove it.
+     * Deliberately not {@code PersistenceRequired}, which {@link RepopCalibrationCommands#isHardOwned}
+     * treats as player-owned. Serialized so the no-despawn behavior survives reload.
+     */
+    public static final Supplier<AttachmentType<Boolean>> REPOP_SEEDED =
+            ATTACHMENTS.register("repop_seeded", () -> AttachmentType
+                    .builder(() -> Boolean.FALSE)
+                    .serialize(Codec.BOOL)
+                    .build());
+
+    /**
+     * On a {@code Wolf}: spawned by the night wolf-pack encounter ({@link NightWolfPackEvents}). Marked
+     * wolves are culled at clear daytime unless a player has since claimed them (tamed/named/leashed —
+     * anything {@code !isWild()}), so an encounter that wasn't engaged with melts away by morning.
+     * Serialized so a wolf that survives a restart still fades at dawn.
+     */
+    public static final Supplier<AttachmentType<Boolean>> WOLF_ENCOUNTER =
+            ATTACHMENTS.register("wolf_encounter", () -> AttachmentType
+                    .builder(() -> Boolean.FALSE)
+                    .serialize(Codec.BOOL)
+                    .build());
+
     /** Last in-game day (dayTime/24000) a player claimed their Well Rested buff. -1 = never. */
     public static final Supplier<AttachmentType<Integer>> PLAYER_LAST_RESTED =
             ATTACHMENTS.register("player_last_rested", () -> AttachmentType
