@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "New Haven — neutralize Still Life 0.1.1 terrain patches (red_sand_patch, mycelium_patch) whose count-125, full-column, wide-spread placement writes blocks into far chunks during worldgen, stalling the main thread when players explore."
+  }
+}

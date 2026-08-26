@@ -90,6 +90,7 @@ services:
         /datapacks-src/zz_newhaven_beach_surface
         /datapacks-src/zz_newhaven_freeze_tuning
         /datapacks-src/zz_newhaven_dt_trees
+        /datapacks-src/zz_newhaven_worldgen_lagfix
         /datapacks-src/newhaven-worldgen-finish
         /datapacks-src/zz_newhaven_mob_biomes
         /datapacks-src/zz_newhaven_structures
@@ -366,6 +367,8 @@ services:
       # DT tree-strip override — loads after still_life so Dynamic Trees owns all
       # trees (see mods/newhaven-trees). Pairs with the newhaven-trees jar above.
       - "../../pack/datapacks/zz_newhaven_dt_trees:/datapacks-src/zz_newhaven_dt_trees:ro"
+      # Neutralizes Still Life terrain patches that write far-chunk during worldgen (prod lag fix).
+      - "../../pack/datapacks/zz_newhaven_worldgen_lagfix:/datapacks-src/zz_newhaven_worldgen_lagfix:ro"
       # Mob-to-biome curation + bee nests. Bridges modded animals' #c: convention biome
       # tags (Aquaculture turtles/fish, Friends&Foes moobloom, etc.) onto the #minecraft:
       # biome families Still Life populates, so creature spawns bake into the right SL
