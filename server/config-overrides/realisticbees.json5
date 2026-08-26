@@ -8,7 +8,10 @@
 	// growth gate (see mods/tempo BeeAccelGameTests), so each nectar-carrying bee can force
 	// up to 10 crop stages/pollination cycle, ungated and linear in swarm size. Lowering the
 	// spawn density bounds the worst-case swarm throughput while keeping visible foraging.
-	"extraBeeSpawnsPerBee": 4,
+	// Wildlife pass 2026-08-25: reduced 4 -> 2. Prod census counted 15.5k bees (x4.8 in 8
+	// days, ~1.1k around one base) — every worldgen nest multiplied by the extra-spawn
+	// factor. x3 total per nest keeps the hum without the swarm.
+	"extraBeeSpawnsPerBee": 2,
 	// How many bees should be able to enter the hive in total. Minecraft's default is 3, but bees are a lot smaller so there should be more space.
 	// min: 0, max: 50
 	// New Haven (#64): reduced 20 -> 8 to cap per-hive crop-acceleration throughput

@@ -12,7 +12,11 @@ creatureCapMultiplier = 1.0
 #Multiplier for ambient spawn cap (default: 1.0 = vanilla)
 # Default: 1.0
 # Range: 0.1 ~ 50.0
-ambientCapMultiplier = 1.0
+# Was 1.0 — the vanilla ambient cap (~15) fills with persistent C&C ground bugs and then
+# never spawns another ambient mob, so butterflies/fireflies stayed at zero world-wide
+# (prod census 2026-08-25). Raised to 2.0 alongside halved ground-bug weights in
+# crittersandcompanions-spawns.toml so flyers get slots even where bugs have accumulated.
+ambientCapMultiplier = 2.0
 #Multiplier for water creature spawn cap (default: 1.0 = vanilla)
 # Default: 1.0
 # Range: 0.1 ~ 50.0

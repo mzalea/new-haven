@@ -13,17 +13,23 @@
 # biome tags Still Life actually populates (via the pack #c:/#minecraft:is_* bridges):
 #   dragonfly / koi_fish / otter : minecraft:river  -> SL rivers (+ swamps)
 #   dumbo_octopus / sea_bunny    : vanilla ocean ids -> #c:is_ocean (SL 11 oceans)
+# Ground-bug weights (leaf_insect/ladybug/stag_beetle/roly_poly/snail/stick_bug/weevil)
+# are HALVED from mod defaults: these bugs are persistent accumulators that fill the
+# AMBIENT mob cap and permanently lock out Naturalist butterflies/fireflies (prod census
+# 2026-08-25: 171 ground bugs near one base vs an ambient cap of ~15; zero butterflies or
+# fireflies anywhere in the world). Flyers stay at their table weight 10; halving the bug
+# weights plus the enhancedmobcap ambient raise gives them real slots.
 # Every other block is byte-faithful to the mod default (weights/min/max unchanged).
 
 #crittersandcompanions:leaf_insect
 [[leaf_insect]]
 biome  = "#c:is_jungle"
-weight = 14
+weight = 6
 min    = 1
 max    = 1
 [[leaf_insect]]
 biome  = "#c:is_forest"
-weight = 14
+weight = 6
 min    = 1
 max    = 1
 
@@ -101,6 +107,8 @@ max    = 5
 #crittersandcompanions:dragonfly
 # was: minecraft:river (absent under SL). C&C is the designated dragonfly owner
 # (Naturalist's is disabled) -> bridge to SL wetlands + rivers so it spawns at all.
+# Beaches added 2026-08-25: a quarter of playtime is on beaches whose only ambient
+# mob was the bat — dragonflies give the shoreline visible air life.
 [[dragonfly]]
 biome  = "#c:is_swamp"
 weight = 7
@@ -109,6 +117,11 @@ max    = 1
 [[dragonfly]]
 biome  = "#minecraft:is_river"
 weight = 7
+min    = 1
+max    = 1
+[[dragonfly]]
+biome  = "#minecraft:is_beach"
+weight = 6
 min    = 1
 max    = 1
 
@@ -122,71 +135,71 @@ max    = 3
 #crittersandcompanions:ladybug
 [[ladybug]]
 biome  = "#c:is_forest"
-weight = 6
+weight = 3
 min    = 1
 max    = 3
 [[ladybug]]
 biome  = "#c:is_lush"
-weight = 6
+weight = 3
 min    = 1
 max    = 3
 
 #crittersandcompanions:stag_beetle
 [[stag_beetle]]
 biome  = "#c:is_forest"
-weight = 4
+weight = 2
 min    = 1
 max    = 2
 [[stag_beetle]]
 biome  = "#c:is_lush"
-weight = 4
+weight = 2
 min    = 1
 max    = 2
 
 #crittersandcompanions:roly_poly
 [[roly_poly]]
 biome  = "#c:is_forest"
-weight = 5
+weight = 2
 min    = 1
 max    = 3
 [[roly_poly]]
 biome  = "#c:is_lush"
-weight = 5
+weight = 2
 min    = 1
 max    = 3
 
 #crittersandcompanions:snail
 [[snail]]
 biome  = "#c:is_forest"
-weight = 5
+weight = 2
 min    = 1
 max    = 2
 [[snail]]
 biome  = "#c:is_lush"
-weight = 5
+weight = 2
 min    = 1
 max    = 2
 
 #crittersandcompanions:stick_bug
 [[stick_bug]]
 biome  = "#c:is_forest"
-weight = 4
+weight = 2
 min    = 1
 max    = 2
 [[stick_bug]]
 biome  = "#c:is_lush"
-weight = 4
+weight = 2
 min    = 1
 max    = 2
 
 #crittersandcompanions:weevil
 [[weevil]]
 biome  = "#c:is_forest"
-weight = 4
+weight = 2
 min    = 1
 max    = 3
 [[weevil]]
 biome  = "#c:is_lush"
-weight = 4
+weight = 2
 min    = 1
 max    = 3
