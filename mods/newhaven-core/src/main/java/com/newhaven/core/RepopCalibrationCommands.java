@@ -340,15 +340,35 @@ public final class RepopCalibrationCommands {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
         int removed = clearWild(level, center, radius);
+        int removedWater = clearWildWater(level, center, radius);
         reply(source, WARN + "clearwild " + L + "r=" + N + radius + L + ": removed " + BAD + removed
-                + L + " wild land animals (claimed/persistent/named/tamed/leashed/saddled/ridden spared)");
-        return removed;
+                + L + " wild land animals + " + BAD + removedWater + L
+                + " wild water mobs (claimed/persistent/named/tamed/leashed/saddled/ridden/bucketed spared)");
+        return removed + removedWater;
     }
 
     /** Discard wild CREATUREs in the chunk radius; anything a player plausibly owns is spared. */
     public static int clearWild(ServerLevel level, ChunkPos center, int radius) {
         List<Mob> wild = level.getEntitiesOfClass(Mob.class, chunkRadiusBox(level, center, radius),
                 m -> m.getType().getCategory() == MobCategory.CREATURE && isWild(m));
+        wild.forEach(Entity::discard);
+        return wild.size();
+    }
+
+    /**
+     * The water counterpart of {@link #clearWild}: discard wild {@code WATER_AMBIENT} and
+     * {@code WATER_CREATURE} mobs, including {@code REPOP_SEEDED} shoals (the seeded marker suppresses
+     * natural despawn, never a purge). Additionally spares any mob with custom persistence — a
+     * player-released bucketed fish carries {@code fromBucket}, not {@code PersistenceRequired}, so
+     * {@link #isHardOwned} alone would delete a pond koi someone placed.
+     */
+    public static int clearWildWater(ServerLevel level, ChunkPos center, int radius) {
+        List<Mob> wild = level.getEntitiesOfClass(Mob.class, chunkRadiusBox(level, center, radius),
+                m -> {
+                    MobCategory category = m.getType().getCategory();
+                    return (category == MobCategory.WATER_AMBIENT || category == MobCategory.WATER_CREATURE)
+                            && isWild(m) && !m.requiresCustomPersistence();
+                });
         wild.forEach(Entity::discard);
         return wild.size();
     }

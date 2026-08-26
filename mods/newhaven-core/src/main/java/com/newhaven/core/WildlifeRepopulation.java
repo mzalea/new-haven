@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,16 +29,24 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import org.slf4j.Logger;
 
 /**
  * Lazy wildlife repopulation for a pre-generated world. Chunky pregen skips the one-time worldgen
  * animal spawn, so land animals (the {@code CREATURE} category — sheep, cow, deer, bears) are nearly
- * absent, while bugs ({@code AMBIENT}) and water life ({@code WATER_*}) self-populate post-gen. On a
- * chunk's first real player visit, or after a sufficiently long unloaded gap, this may add one
- * biome-appropriate {@code CREATURE}. By default it is strictly add-only — existing entities are never
- * removed or changed.
+ * absent, while bugs ({@code AMBIENT}) self-populate post-gen. On a chunk's first real player visit,
+ * or after a sufficiently long unloaded gap, this may add one biome-appropriate {@code CREATURE}. By
+ * default it is strictly add-only — existing entities are never removed or changed.
+ *
+ * <p><b>Water pass.</b> {@code WATER_AMBIENT} fish do respawn naturally, but they also natural-despawn
+ * the moment no player is near, so open water reads dead (prod census 2026-08-25: ~1% of the fish cap
+ * in use where players boat; zero dolphins). On the same qualifying visits, a chunk whose surface is
+ * water may seed a clustered shoal of the biome's {@code WATER_AMBIENT} fish and occasionally a
+ * {@code WATER_CREATURE} pod. Seeded water mobs carry {@code REPOP_SEEDED}, which vetoes natural
+ * despawn ({@link #onMobDespawn}) — but is NOT ownership: they stay {@code isWild()}, so clearwild,
+ * thinning, and the reset below still remove them, and the per-chunk water budgets bound accumulation.
  *
  * <p><b>Opt-in reset.</b> Setting {@code reset_version} above 0 arms a one-shot-per-chunk purge for
  * re-evaluating a new ruleset: on the first visit after the bump to an UNCLAIMED chunk (see
@@ -135,6 +144,7 @@ public final class WildlifeRepopulation {
                     && abandonedDays(lastSeen, now) >= NewHavenCoreConfig.REPOP_RESET_QUIET_DAYS.get()
                     && !OpacBridge.isChunkClaimed(level, cpos)) {
                 RepopCalibrationCommands.clearWild(level, cpos, 0);
+                RepopCalibrationCommands.clearWildWater(level, cpos, 0);
                 loaded.setData(NewHavenCoreAttachments.CHUNK_RESET_VERSION, resetVersion);
                 resetSeed = true;
             }
@@ -149,7 +159,24 @@ public final class WildlifeRepopulation {
                 loaded.setData(NewHavenCoreAttachments.CHUNK_REPOP_VERSION, rulesetVersion);
             }
             repopulate(level, cpos);
+            if (NewHavenCoreConfig.REPOP_WATER_ENABLED.get()) {
+                repopulateWater(level, cpos, NewHavenCoreConfig.REPOP_WATER_SPAWN_CHANCE.get());
+            }
         });
+    }
+
+    /**
+     * Seeded water mobs never natural-despawn — that is the whole point of seeding them (vanilla water
+     * life evaporates when no player is near). Deliberately keyed on the attachment alone, not config,
+     * so already-seeded fish stay protected even if the water pass is later disabled. Every purge path
+     * uses {@code discard()}, which never runs despawn checks, so this veto cannot shield a mob from
+     * clearwild, thinning, or the reset.
+     */
+    @SubscribeEvent
+    public static void onMobDespawn(MobDespawnEvent event) {
+        if (event.getEntity().getData(NewHavenCoreAttachments.REPOP_SEEDED)) {
+            event.setResult(MobDespawnEvent.Result.DENY);
+        }
     }
 
     /** Stamp the beginning of the unloaded interval so recovery measures absence, not chunk age. */
@@ -233,6 +260,160 @@ public final class WildlifeRepopulation {
             placed++;
         }
         return true;
+    }
+
+    /**
+     * The water analog of {@link #repopulate}: in a chunk whose surface is water, seed one clustered
+     * {@code WATER_AMBIENT} shoal (3-6 of one biome-weighted species) and, on a further rare roll, a
+     * small {@code WATER_CREATURE} pod. Both are clamped to their per-chunk budgets — the bound that
+     * keeps no-despawn seeded mobs from accumulating. There is no water creature-probability in vanilla
+     * biome data, so {@code chance} is the entire gate. Returns whether the pass ran (water chunk and
+     * chance roll passed).
+     */
+    public static boolean repopulateWater(ServerLevel level, ChunkPos cpos, double chance) {
+        RandomSource random = level.getRandom();
+        if (random.nextDouble() >= chance) {
+            return false;
+        }
+
+        int midX = cpos.getMiddleBlockX();
+        int midZ = cpos.getMiddleBlockZ();
+        int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, midX, midZ);
+        BlockPos surface = new BlockPos(midX, surfaceY - 1, midZ);
+        if (!level.getFluidState(surface).is(FluidTags.WATER)) {
+            return false; // not a water chunk
+        }
+        MobSpawnSettings settings = level.getBiome(surface).value().getMobSettings();
+
+        int room = NewHavenCoreConfig.REPOP_TARGET_WATER_AMBIENT.get()
+                - countCategory(level, cpos, MobCategory.WATER_AMBIENT);
+        if (room > 0) {
+            var picked = settings.getMobs(MobCategory.WATER_AMBIENT).getRandom(random);
+            if (picked.isPresent()) {
+                spawnWaterCluster(level, cpos, picked.get().type,
+                        Math.min(3 + random.nextInt(4), room), random);
+            }
+        }
+
+        // Rare landmark encounter on top of the shoal: a dolphin pod, squid, whatever the biome offers.
+        if (random.nextFloat() < 0.25f) {
+            int creatureRoom = NewHavenCoreConfig.REPOP_TARGET_WATER_CREATURE.get()
+                    - countCategory(level, cpos, MobCategory.WATER_CREATURE);
+            if (creatureRoom > 0) {
+                var picked = settings.getMobs(MobCategory.WATER_CREATURE).getRandom(random);
+                if (picked.isPresent()) {
+                    EntityType<?> type = picked.get().type;
+                    int pod = type == EntityType.DOLPHIN ? 2 + random.nextInt(2) : 1 + random.nextInt(2);
+                    spawnWaterCluster(level, cpos, type, Math.min(pod, creatureRoom), random);
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Founder anywhere valid in the chunk's water, the rest clustered within a few blocks of it. */
+    private static int spawnWaterCluster(ServerLevel level, ChunkPos cpos, EntityType<?> type,
+            int count, RandomSource random) {
+        Mob founder = null;
+        for (int attempt = 0; founder == null && attempt < 4; attempt++) {
+            int x = cpos.getMinBlockX() + random.nextInt(16);
+            int z = cpos.getMinBlockZ() + random.nextInt(16);
+            founder = spawnWaterMemberAt(level, cpos, type, x, z);
+        }
+        if (founder == null) {
+            return 0;
+        }
+        int placed = 1;
+        BlockPos anchor = founder.blockPosition();
+        while (placed < count) {
+            Mob member = null;
+            for (int attempt = 0; member == null && attempt < 6; attempt++) {
+                int x = Mth.clamp(anchor.getX() + random.nextInt(7) - 3,
+                        cpos.getMinBlockX(), cpos.getMaxBlockX());
+                int z = Mth.clamp(anchor.getZ() + random.nextInt(7) - 3,
+                        cpos.getMinBlockZ(), cpos.getMaxBlockZ());
+                member = spawnWaterMemberAt(level, cpos, type, x, z);
+            }
+            if (member == null) {
+                break;
+            }
+            placed++;
+        }
+        return placed;
+    }
+
+    /** Water-pass placement flow for one member, exposed for the integration GameTest. */
+    public static boolean trySpawnWaterAt(ServerLevel level, ChunkPos cpos, EntityType<?> type, int x, int z) {
+        return spawnWaterMemberAt(level, cpos, type, x, z) != null;
+    }
+
+    /**
+     * Place one seeded water mob at (x,z), a few blocks down into the water column. Runs the same
+     * registered spawn flow as the land path (placement type, obstruction, spawn rules, both NeoForge
+     * hooks) — the vanilla surface-water rule constrains depth to the sea-level band for us. The one
+     * difference from land is position finding: the {@code IN_WATER} placement type has no
+     * {@code adjustSpawnPosition}, and the heightmap tops out at the air above the surface, so we step
+     * into the column ourselves. Marks the mob {@code REPOP_SEEDED} (no natural despawn, still wild).
+     */
+    private static Mob spawnWaterMemberAt(ServerLevel level, ChunkPos cpos, EntityType<?> type, int x, int z) {
+        RandomSource random = level.getRandom();
+        BlockPos pos = getWaterSpawnPos(level, x, z, random);
+        if (pos == null || !type.canSummon() || !SpawnPlacements.isSpawnPositionOk(type, level, pos)) {
+            return null;
+        }
+
+        float width = type.getWidth();
+        double spawnX = Mth.clamp(x, cpos.getMinBlockX() + width, cpos.getMinBlockX() + 16.0 - width);
+        double spawnZ = Mth.clamp(z, cpos.getMinBlockZ() + width, cpos.getMinBlockZ() + 16.0 - width);
+        BlockPos spawnPos = BlockPos.containing(spawnX, pos.getY(), spawnZ);
+        if (!level.noCollision(type.getSpawnAABB(spawnX, pos.getY(), spawnZ))
+                || !SpawnPlacements.checkSpawnRules(
+                        type, level, MobSpawnType.CHUNK_GENERATION, spawnPos, random)) {
+            return null;
+        }
+
+        Entity entity;
+        try {
+            entity = type.create(level);
+        } catch (Exception exception) {
+            LOGGER.warn("Failed to create water wildlife mob {}", EntityType.getKey(type), exception);
+            return null;
+        }
+        if (!(entity instanceof Mob mob)) {
+            return null;
+        }
+
+        mob.moveTo(spawnX, pos.getY(), spawnZ, random.nextFloat() * 360.0F, 0.0F);
+        if (!EventHooks.checkSpawnPosition(mob, level, MobSpawnType.CHUNK_GENERATION)) {
+            return null;
+        }
+        EventHooks.finalizeMobSpawn(
+                mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.CHUNK_GENERATION, null);
+        mob.setData(NewHavenCoreAttachments.REPOP_SEEDED, true);
+        level.addFreshEntityWithPassengers(mob);
+        return mob;
+    }
+
+    /**
+     * A spawn position 2-7 blocks down into the water column at (x,z), or null when the column's
+     * surface isn't water (or is too shallow for the descent). The registered spawn rules then apply
+     * their own depth band on top.
+     */
+    private static BlockPos getWaterSpawnPos(ServerLevel level, int x, int z, RandomSource random) {
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        BlockPos surface = new BlockPos(x, top, z);
+        if (!level.getFluidState(surface).is(FluidTags.WATER)) {
+            return null;
+        }
+        int depth = 2 + random.nextInt(6);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, top, z);
+        for (int i = 0; i < depth; i++) {
+            if (!level.getFluidState(pos.move(Direction.DOWN)).is(FluidTags.WATER)) {
+                pos.move(Direction.UP);
+                break;
+            }
+        }
+        return level.getFluidState(pos).is(FluidTags.WATER) ? pos.immutable() : null;
     }
 
     /** A rolled encounter: how many animals, and whether one of them is a young. */
@@ -418,8 +599,13 @@ public final class WildlifeRepopulation {
 
     /** All land animals (CREATURE) in the chunk, regardless of owner — the census/report count. */
     public static int countLandCreatures(ServerLevel level, ChunkPos cpos) {
+        return countCategory(level, cpos, MobCategory.CREATURE);
+    }
+
+    /** All mobs of one spawn category in the chunk, regardless of owner. */
+    public static int countCategory(ServerLevel level, ChunkPos cpos, MobCategory category) {
         return level.getEntitiesOfClass(Mob.class, chunkBox(level, cpos),
-                m -> m.getType().getCategory() == MobCategory.CREATURE).size();
+                m -> m.getType().getCategory() == category).size();
     }
 
     /** Land animals a player plausibly owns, retained for op-only calibration reports. */

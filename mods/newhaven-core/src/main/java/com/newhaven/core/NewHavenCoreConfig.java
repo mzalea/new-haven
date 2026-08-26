@@ -64,6 +64,12 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.DoubleValue REPOP_FARM_ENCOUNTER_CHANCE;
     public static final ModConfigSpec.IntValue REPOP_REWILD_DAYS;
 
+    // water pass: seed no-despawn shoals + rare water creatures in water chunks
+    public static final ModConfigSpec.BooleanValue REPOP_WATER_ENABLED;
+    public static final ModConfigSpec.DoubleValue REPOP_WATER_SPAWN_CHANCE;
+    public static final ModConfigSpec.IntValue REPOP_TARGET_WATER_AMBIENT;
+    public static final ModConfigSpec.IntValue REPOP_TARGET_WATER_CREATURE;
+
     // opt-in gated auto-reset: purge UNCLAIMED quiet-chunk wild land animals on a version bump
     public static final ModConfigSpec.IntValue REPOP_RESET_VERSION;
     public static final ModConfigSpec.IntValue REPOP_RESET_QUIET_DAYS;
@@ -73,6 +79,14 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.IntValue REPOP_CAP_WATER_CREATURE;
     public static final ModConfigSpec.IntValue REPOP_CAP_WATER_AMBIENT;
     public static final ModConfigSpec.IntValue REPOP_CAP_AMBIENT;
+
+    // gentle night wolf-pack encounter
+    public static final ModConfigSpec.BooleanValue WOLF_ENCOUNTER_ENABLED;
+    public static final ModConfigSpec.DoubleValue WOLF_ENCOUNTER_NIGHTLY_CHANCE;
+    public static final ModConfigSpec.IntValue WOLF_ENCOUNTER_MIN_DISTANCE;
+    public static final ModConfigSpec.IntValue WOLF_ENCOUNTER_MAX_DISTANCE;
+    public static final ModConfigSpec.IntValue WOLF_ENCOUNTER_PACK_MIN;
+    public static final ModConfigSpec.IntValue WOLF_ENCOUNTER_PACK_MAX;
 
     // chunky auto-pause
     public static final ModConfigSpec.BooleanValue CHUNKY_AUTOPAUSE_ENABLED;
@@ -325,6 +339,28 @@ public final class NewHavenCoreConfig {
                 .comment("In-game days a chunk must remain unloaded before a real player's return permits one",
                         "add-only top-up attempt. Every return/attempt stamps the clock to prevent reload rerolls.")
                 .defineInRange("rewild_after_days", 6, 1, 1000);
+        REPOP_WATER_ENABLED = b
+                .comment("Water pass: on the same visits as the land pass, a chunk whose surface is water may",
+                        "seed a shoal of the biome's WATER_AMBIENT fish (3-6, clustered) and occasionally a",
+                        "WATER_CREATURE pod. Seeded water mobs never natural-despawn (vanilla fish evaporate the",
+                        "moment a player looks away, which is why the water reads dead), but they stay WILD:",
+                        "clearwild, thinning, and the version-bump reset may all remove them.")
+                .define("water_enabled", true);
+        REPOP_WATER_SPAWN_CHANCE = b
+                .comment("Per-visit chance the water pass runs in a water chunk. There is no biome",
+                        "creature-probability multiplier on this path (that is CREATURE-only), so this flat",
+                        "value is the whole gate; 0.25 reads clearly livelier than the land pass without",
+                        "wall-to-wall fish.")
+                .defineInRange("water_spawn_chance", 0.25, 0.0, 1.0);
+        REPOP_TARGET_WATER_AMBIENT = b
+                .comment("Per-chunk WATER_AMBIENT budget for the water pass: no shoal is seeded into a chunk",
+                        "already holding this many, and a seeded shoal is clamped to the remaining room — the",
+                        "bound that keeps no-despawn fish from accumulating. 8 fits one full shoal plus strays.")
+                .defineInRange("target_water_ambient_per_chunk", 8, 1, 64);
+        REPOP_TARGET_WATER_CREATURE = b
+                .comment("Per-chunk WATER_CREATURE budget for the water pass (dolphin pods, squid). Small on",
+                        "purpose: these are landmark encounters, not schooling fish.")
+                .defineInRange("target_water_creature_per_chunk", 3, 1, 64);
         REPOP_RESET_VERSION = b
                 .comment("Gated auto-RESET version for re-evaluating a new wildlife ruleset. 0 = INERT: the",
                         "automatic path stays strictly add-only and never removes anything (the default posture).",
@@ -358,6 +394,33 @@ public final class NewHavenCoreConfig {
                 .comment("Calibration-only WILD AMBIENT cap; inert during automatic recovery.",
                         "Live-tune via '/repopcal cap ambient <n>'.")
                 .defineInRange("cap_ambient_per_chunk", 6, 0, 64);
+        b.pop();
+
+        b.comment("Gentle night wolf-pack encounter: rarely, at night in forest biomes, 2-3 wolves already",
+                "angry at a nearby player appear a couple dozen blocks out and press in. One roll per player",
+                "per night; never inside OPAC-claimed chunks; unengaged packs are culled at first clear",
+                "daylight (a tamed/named/leashed pack wolf is kept). Occasional drama, not a siege.");
+        b.push("wolf_encounter");
+        WOLF_ENCOUNTER_ENABLED = b
+                .comment("Master switch for the night wolf-pack encounter.")
+                .define("enabled", true);
+        WOLF_ENCOUNTER_NIGHTLY_CHANCE = b
+                .comment("Chance per player per night that a pack appears (rolled once, the first time the",
+                        "player is checked in a forest that night). 0.15 = roughly one night in seven.")
+                .defineInRange("nightly_chance", 0.15, 0.0, 1.0);
+        WOLF_ENCOUNTER_MIN_DISTANCE = b
+                .comment("Minimum spawn distance from the player, in blocks — far enough to arrive, near",
+                        "enough to matter.")
+                .defineInRange("min_distance", 24, 8, 64);
+        WOLF_ENCOUNTER_MAX_DISTANCE = b
+                .comment("Maximum spawn distance from the player, in blocks.")
+                .defineInRange("max_distance", 40, 8, 128);
+        WOLF_ENCOUNTER_PACK_MIN = b
+                .comment("Smallest pack size.")
+                .defineInRange("pack_min", 2, 1, 8);
+        WOLF_ENCOUNTER_PACK_MAX = b
+                .comment("Largest pack size.")
+                .defineInRange("pack_max", 3, 1, 8);
         b.pop();
 
         b.comment("Chunky Auto-Pause: pregeneration runs ONLY while the server is empty. It pauses the",
