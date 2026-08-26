@@ -68,6 +68,12 @@ dependencies {
     runtimeOnly 'maven.modrinth:critters-and-companions:hMjp6aKn'
     runtimeOnly 'maven.modrinth:geckolib:tPkJmim6'
 
+    // Open Parties and Claims — the wildlife auto-reset reads chunk claim state so claimed land is
+    // never purged. compile-time API only; OPAC (a pack mod) provides it at runtime. Absent in the
+    // GameTest, where OpacBridge then reports every chunk unclaimed — correct for a claimless test world.
+    // Pinned to the exact build server/compose.yml runs (open-parties-and-claims:h4aUy171).
+    compileOnly 'maven.modrinth:open-parties-and-claims:h4aUy171'
+
     // Fast, Minecraft-free unit tests for the pure catch-up math (see src/test/java).
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'

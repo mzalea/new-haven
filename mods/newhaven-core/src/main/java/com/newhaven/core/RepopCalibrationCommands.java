@@ -389,21 +389,36 @@ public final class RepopCalibrationCommands {
         return changed;
     }
 
-    /** True only for an animal no player has touched — the ones a prod-mimic reset may delete. */
-    public static boolean isWild(Mob mob) {
-        if (mob.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED)) {
-            return false; // an explicit player claim beats every heuristic below
-        }
+    /**
+     * The strong ownership signals — a clearly-owned animal that no purge, manual {@code clearwild} or
+     * automatic reset, ever removes: persistence-flagged, named, leashed, ridden/carrying, tamed, or
+     * saddled.
+     */
+    public static boolean isHardOwned(Mob mob) {
         if (mob.isPersistenceRequired() || mob.hasCustomName() || mob.isLeashed() || mob.isVehicle()) {
-            return false;
+            return true;
         }
         if (mob instanceof TamableAnimal tamable && tamable.isTame()) {
-            return false;
+            return true;
         }
         if (mob instanceof AbstractHorse horse && horse.isTamed()) {
-            return false;
+            return true;
         }
-        return !(mob instanceof Saddleable saddleable) || !saddleable.isSaddled();
+        return mob instanceof Saddleable saddleable && saddleable.isSaddled();
+    }
+
+    /**
+     * Engaged: a player has fed/bred/leashed/etc. this animal in the open (the {@link AnimalOwnershipEvents}
+     * auto-claim marker). Both purges — the manual {@code clearwild} and the automatic version-bump
+     * reset — spare it outright.
+     */
+    public static boolean isEngaged(Mob mob) {
+        return mob.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED);
+    }
+
+    /** True only for an animal no player has touched or owns — the ones a prod-mimic reset may delete. */
+    public static boolean isWild(Mob mob) {
+        return !isEngaged(mob) && !isHardOwned(mob);
     }
 
     // ------------------------------------------------------------------ seed

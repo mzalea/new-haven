@@ -10,6 +10,7 @@ import com.newhaven.core.NewHavenCoreAttachments;
 import com.newhaven.core.NewHavenCoreConfig;
 import com.newhaven.core.NewHavenCoreMod;
 import com.newhaven.core.RepopCalibrationCommands;
+import com.newhaven.core.OpacBridge;
 import com.newhaven.core.WildlifeRepopulation;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -312,6 +313,61 @@ public class NewHavenCoreGameTests {
     }
 
     /**
+     * The quiet clock gating the reset: a never-tracked (UNSTAMPED) chunk reads as maximally quiet so
+     * the oldest backcountry is most eligible, elapsed days convert cleanly, and a clock rollback
+     * reads as just-seen rather than going negative.
+     */
+    @GameTest(template = "arena")
+    public void abandonedDaysReadsUnstampedAsOldestAndRollbackAsFresh(GameTestHelper helper) {
+        helper.assertValueEqual(
+                WildlifeRepopulation.abandonedDays(NewHavenCoreAttachments.UNSTAMPED, 100_000L),
+                Long.MAX_VALUE, "a never-tracked chunk reads as maximally quiet");
+        helper.assertValueEqual(
+                WildlifeRepopulation.abandonedDays(50_000L, 50_000L + 24_000L * 3), 3L,
+                "three elapsed days reads as 3");
+        helper.assertValueEqual(
+                WildlifeRepopulation.abandonedDays(80_000L, 10_000L), 0L,
+                "a clock rollback reads as just-seen, never negative");
+        helper.succeed();
+    }
+
+    /**
+     * The opt-in version-bump reset purges with the exact {@code clearWild} predicate (OPAC-claimed
+     * and not-yet-quiet chunks are excluded a level up, in onChunkLoad): a plain wild animal is removed immediately,
+     * while an engaged (player-touched) animal and a clearly-owned (named) one are spared outright.
+     * All spawn at one position so radius 0 covers exactly them.
+     */
+    @GameTest(template = "arena")
+    public void resetPurgeSparesOwnedAndEngagedRemovesWild(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+
+        Cow wild = addPlainCow(helper, here);
+        Cow engaged = engagedCow(helper, here);
+        Cow owned = namedCow(helper, here, "Bessie");
+        RepopCalibrationCommands.clearWild(level, chunk, 0);
+        helper.assertTrue(wild.isRemoved(), "the reset purges a plain wild animal immediately");
+        helper.assertFalse(engaged.isRemoved(), "the reset spares an engaged (player-touched) animal");
+        helper.assertFalse(owned.isRemoved(), "the reset spares a clearly-owned animal");
+        helper.succeed();
+    }
+
+    /**
+     * OPAC is not on the GameTest classpath, so the bridge must fail closed to "unclaimed" — otherwise
+     * the reset would be silently blocked in a claimless test world.
+     */
+    @GameTest(template = "arena")
+    public void opacBridgeReportsUnclaimedWhenModAbsent(GameTestHelper helper) {
+        helper.assertFalse(OpacBridge.isLoaded(), "OPAC is absent in the GameTest");
+        helper.assertFalse(
+                OpacBridge.isChunkClaimed(helper.getLevel(),
+                        new ChunkPos(helper.absolutePos(new BlockPos(3, 2, 3)))),
+                "with OPAC absent every chunk reports unclaimed");
+        helper.succeed();
+    }
+
+    /**
      * Automatic recovery is add-only. An existing wild cow reaches the sparse density target and
      * blocks a top-up, but is never removed or changed.
      */
@@ -547,6 +603,20 @@ public class NewHavenCoreGameTests {
         BlockPos abs = helper.absolutePos(rel);
         cow.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0F, 0.0F);
         level.addFreshEntity(cow);
+        return cow;
+    }
+
+    /** A wild cow carrying the engaged (player-touched) auto-claim marker. */
+    private static Cow engagedCow(GameTestHelper helper, BlockPos rel) {
+        Cow cow = addPlainCow(helper, rel);
+        cow.setData(NewHavenCoreAttachments.ANIMAL_CLAIMED, true);
+        return cow;
+    }
+
+    /** A named cow — a clearly-owned (hard-owned) animal a reset must never remove. */
+    private static Cow namedCow(GameTestHelper helper, BlockPos rel, String name) {
+        Cow cow = addPlainCow(helper, rel);
+        cow.setCustomName(Component.literal(name));
         return cow;
     }
 
