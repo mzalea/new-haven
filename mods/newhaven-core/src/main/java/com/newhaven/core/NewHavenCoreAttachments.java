@@ -76,6 +76,20 @@ public final class NewHavenCoreAttachments {
                     .serialize(Codec.INT)
                     .build());
 
+    /**
+     * On a {@code Mob}: an explicit "this animal belongs to a player, never purge it" claim. Serialized,
+     * so it survives save/reload with the entity. Set by {@code /repopcal claim} and cleared by
+     * {@code /repopcal unclaim}; read by {@link RepopCalibrationCommands#isWild} so every purge path
+     * (clearwild, thinning) spares a claimed animal even when it is otherwise indistinguishable from a
+     * wild one (a wild-caught, unnamed, untamed herd in a pen). Lets a wildlife-tuning purge wipe the
+     * old population without touching claimed player stock. Default {@code false} = unclaimed.
+     */
+    public static final Supplier<AttachmentType<Boolean>> ANIMAL_CLAIMED =
+            ATTACHMENTS.register("animal_claimed", () -> AttachmentType
+                    .builder(() -> Boolean.FALSE)
+                    .serialize(Codec.BOOL)
+                    .build());
+
     /** Last in-game day (dayTime/24000) a player claimed their Well Rested buff. -1 = never. */
     public static final Supplier<AttachmentType<Integer>> PLAYER_LAST_RESTED =
             ATTACHMENTS.register("player_last_rested", () -> AttachmentType

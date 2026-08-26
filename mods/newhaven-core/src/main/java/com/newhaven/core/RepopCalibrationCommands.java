@@ -55,7 +55,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <pre>
  *   /repopcal biome                       biome here + its runtime CREATURE spawn list
  *   /repopcal sim &lt;chunks&gt; [chance]       Monte-Carlo the seed math for this biome (no world change)
- *   /repopcal clearwild &lt;radius&gt;          kill WILD land animals in radius (protected animals spared)
+ *   /repopcal claim &lt;radius&gt;              mark land animals as player-owned so purges spare them
+ *   /repopcal unclaim &lt;radius&gt;            release a prior claim back to wild
+ *   /repopcal clearwild &lt;radius&gt;          kill WILD land animals in radius (protected/claimed spared)
  *   /repopcal seed &lt;radius&gt; [chance]      run the real seed pass over loaded chunks, then census
  *   /repopcal report &lt;radius&gt;             census by mob category + species (also a prod health check)
  *   /repopcal chance [value]              show, or LIVE-set, spawn_chance — no restart needed
@@ -70,7 +72,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code version} write the live {@link NewHavenCoreConfig} values so a density sweep needs no restart.
  *
  * <p>{@code clearwild} exists so a naturally-generated world (beta) can mimic prod's Chunky-empty
- * chunks; it spares anything persistent, named, tamed, leashed, saddled, or carrying a passenger.
+ * chunks; it spares anything claimed, persistent, named, tamed, leashed, saddled, or carrying a
+ * passenger. Run {@code /repopcal claim} over a player's pen first to protect an unnamed herd that
+ * the heuristics alone would treat as wild — the intended "protect players, purge the rest, re-seed
+ * and evaluate" loop for iterating on the wildlife ruleset.
  */
 @EventBusSubscriber(modid = NewHavenCoreMod.MOD_ID)
 public final class RepopCalibrationCommands {
@@ -106,6 +111,12 @@ public final class RepopCalibrationCommands {
                 .then(Commands.literal("clearwild")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
                                 .executes(RepopCalibrationCommands::clearWildCommand)))
+                .then(Commands.literal("claim")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
+                                .executes(ctx -> setClaimCommand(ctx, true))))
+                .then(Commands.literal("unclaim")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
+                                .executes(ctx -> setClaimCommand(ctx, false))))
                 .then(Commands.literal("seed")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
                                 .executes(ctx -> seed(ctx, NewHavenCoreConfig.REPOP_SPAWN_CHANCE.get()))
@@ -330,7 +341,7 @@ public final class RepopCalibrationCommands {
         ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
         int removed = clearWild(level, center, radius);
         reply(source, WARN + "clearwild " + L + "r=" + N + radius + L + ": removed " + BAD + removed
-                + L + " wild land animals (persistent/named/tamed/leashed/saddled/ridden spared)");
+                + L + " wild land animals (claimed/persistent/named/tamed/leashed/saddled/ridden spared)");
         return removed;
     }
 
@@ -342,8 +353,47 @@ public final class RepopCalibrationCommands {
         return wild.size();
     }
 
+    // ------------------------------------------------------------------ claim / unclaim
+
+    private static int setClaimCommand(CommandContext<CommandSourceStack> ctx, boolean claimed) {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+        int changed = setClaimed(level, center, radius, claimed);
+        if (claimed) {
+            reply(source, GOOD + "claim " + L + "r=" + N + radius + L + ": protected " + GOOD + changed
+                    + L + " land animals from wildlife purges (survives reload; /repopcal unclaim to release)");
+        } else {
+            reply(source, WARN + "unclaim " + L + "r=" + N + radius + L + ": released " + N + changed
+                    + L + " land animals back to wild — a purge may now remove them");
+        }
+        return changed;
+    }
+
+    /**
+     * Stamp (or clear) the durable {@code ANIMAL_CLAIMED} marker on every land animal in the chunk
+     * radius, so a wildlife-tuning purge spares player stock. Only counts mobs whose claim state
+     * actually changes. Claims exactly the CREATURE set that {@link #clearWild} would otherwise delete.
+     */
+    public static int setClaimed(ServerLevel level, ChunkPos center, int radius, boolean claimed) {
+        List<Mob> creatures = level.getEntitiesOfClass(Mob.class, chunkRadiusBox(level, center, radius),
+                m -> m.getType().getCategory() == MobCategory.CREATURE);
+        int changed = 0;
+        for (Mob mob : creatures) {
+            if (mob.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED) != claimed) {
+                mob.setData(NewHavenCoreAttachments.ANIMAL_CLAIMED, claimed);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
     /** True only for an animal no player has touched — the ones a prod-mimic reset may delete. */
     public static boolean isWild(Mob mob) {
+        if (mob.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED)) {
+            return false; // an explicit player claim beats every heuristic below
+        }
         if (mob.isPersistenceRequired() || mob.hasCustomName() || mob.isLeashed() || mob.isVehicle()) {
             return false;
         }
