@@ -91,6 +91,11 @@ dependencies {
     runtimeOnly 'maven.modrinth:serene-seasons:SPj5bJoM'
     runtimeOnly 'maven.modrinth:glitchcore:S2TfWrZR'
 
+    // Diet: AppleSeed public API — compile-time only; the pack mod provides it at runtime, and
+    // DietHookBridge is loaded only when it is present (see NewHavenCoreMod). Matches the pack's pin
+    // (server/compose.yml MODRINTH_PROJECTS diet-appleseed-edition:dLBjP0a3).
+    compileOnly 'maven.modrinth:diet-appleseed-edition:dLBjP0a3'
+
     // Fast, Minecraft-free unit tests for the pure catch-up math (see src/test/java).
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'

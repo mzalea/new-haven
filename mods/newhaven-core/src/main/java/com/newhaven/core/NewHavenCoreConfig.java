@@ -144,6 +144,9 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue GRAPPLE_COOLDOWN_ENABLED;
     public static final ModConfigSpec.IntValue GRAPPLE_COOLDOWN_TICKS;
 
+    // Diet: AppleSeed perk feedback (action-bar toast on a nutrient reward-band crossing)
+    public static final ModConfigSpec.BooleanValue DIET_FEEDBACK_ENABLED;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -671,6 +674,20 @@ public final class NewHavenCoreConfig {
                         "brief beat between throws so repeated traversal reads as deliberate rather than a",
                         "held-button glide. Reel-in is free. 0 = no delay (effectively disabled).")
                 .defineInRange("cooldown_ticks", 40, 0, 12000);
+        b.pop();
+
+        b.comment("Diet perk feedback: Diet: AppleSeed grants real bonuses for a well-fed, varied diet, but",
+                "the attribute modifiers are silent and its own panel is buried behind an inventory button,",
+                "so the reward goes unnoticed. New Haven surfaces it as five 'well fed' status icons -- one",
+                "per nutrient group -- shown in the effect tray while that group sits at or above the 60%",
+                "reward floor and cleared when it drops below. The icons carry no modifiers of their own (the",
+                "real bonuses stay in appleseed-common.toml); they are just a glanceable marker of which",
+                "foods are feeding you. A once-a-second reconcile keeps them in step with your nutrition. No",
+                "text, no nagging. No-op unless Diet: AppleSeed is installed.");
+        b.push("diet_feedback");
+        DIET_FEEDBACK_ENABLED = b
+                .comment("Master switch for the per-group well-fed status icons.")
+                .define("enabled", true);
         b.pop();
 
         SPEC = b.build();
