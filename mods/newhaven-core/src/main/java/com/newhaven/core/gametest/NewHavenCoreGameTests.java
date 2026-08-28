@@ -370,8 +370,10 @@ public class NewHavenCoreGameTests {
     }
 
     /**
-     * Automatic recovery is add-only. An existing wild cow reaches the sparse density target and
-     * blocks a top-up, but is never removed or changed.
+     * The seed pass itself is add-only: {@link WildlifeRepopulation#repopulate} only tops a chunk up to
+     * the density target and never removes anything, so an existing wild cow both blocks a top-up and
+     * survives it. (The chunk-load flow clears wild fauna before calling this on a qualifying visit; that
+     * clear is exercised by the clearWild/reset tests above, not here.)
      */
     @GameTest(template = "arena")
     public void repopulateLeavesExistingWildUntouched(GameTestHelper helper) {

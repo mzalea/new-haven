@@ -37,8 +37,10 @@ import org.slf4j.Logger;
  * Lazy wildlife repopulation for a pre-generated world. Chunky pregen skips the one-time worldgen
  * animal spawn, so land animals (the {@code CREATURE} category — sheep, cow, deer, bears) are nearly
  * absent, while bugs ({@code AMBIENT}) self-populate post-gen. On a chunk's first real player visit,
- * or after a sufficiently long unloaded gap, this may add one biome-appropriate {@code CREATURE}. By
- * default it is strictly add-only — existing entities are never removed or changed.
+ * or after a sufficiently long unloaded gap, this clears the chunk's stray wild fauna and reseeds one
+ * biome-appropriate encounter, so a qualifying visit reads as one coherent scene rather than a pile of
+ * accumulated leftovers. The clear spares exactly what the purge machinery spares (owned + player-engaged
+ * animals, and OPAC-claimed chunks — see below); everything the reseed adds is budget-bounded.
  *
  * <p><b>Water pass.</b> {@code WATER_AMBIENT} fish do respawn naturally, but they also natural-despawn
  * the moment no player is near, so open water reads dead (prod census 2026-08-25: ~1% of the fish cap
@@ -46,7 +48,7 @@ import org.slf4j.Logger;
  * water may seed a clustered shoal of the biome's {@code WATER_AMBIENT} fish and occasionally a
  * {@code WATER_CREATURE} pod. Seeded water mobs carry {@code REPOP_SEEDED}, which vetoes natural
  * despawn ({@link #onMobDespawn}) — but is NOT ownership: they stay {@code isWild()}, so clearwild,
- * thinning, and the reset below still remove them, and the per-chunk water budgets bound accumulation.
+ * thinning, and the clean reseed still remove them, and the per-chunk water budgets bound accumulation.
  *
  * <p><b>Opt-in reset.</b> Setting {@code reset_version} above 0 arms a one-shot-per-chunk purge for
  * re-evaluating a new ruleset: on the first visit after the bump to an UNCLAIMED chunk (see
@@ -55,8 +57,9 @@ import org.slf4j.Logger;
  * and the chunk re-seeds. The quiet gate keeps the purge out of land players actively use; a lived-in
  * chunk stays armed and simply never qualifies while it keeps being visited. OPAC-claimed chunks,
  * clearly-owned animals ({@link RepopCalibrationCommands#isHardOwned}), and ENGAGED player-touched
- * animals are never removed. This is the only path that removes anything, and it is inert unless
- * deliberately armed.
+ * animals are never removed. It shares the ordinary reseed's clear predicate; its extra role is to
+ * force that clear on the next visit to already-seeded chunks (not just rewild-due ones) when a new
+ * ruleset is armed, quiet-gated so it stays out of land players actively use. Inert unless armed.
  *
  * <p>The singleton attempt uses the biome's runtime weighted creature list and creature probability,
  * but deliberately ignores each entry's min/max pack sizes. It retains normal spawn-placement,
@@ -67,11 +70,12 @@ import org.slf4j.Logger;
  * then stamps it (bump the config version to re-arm the world). Only a real player visit counts — a
  * Chunky pregen or force-load (nobody online, or no player within view distance) never consumes the
  * visit, since pregen runs only while the world is empty. The serialized {@code CHUNK_REPOP_SEEN}
- * clock permits one add-only retry after {@code rewild_after_days} unloaded days. All existing
- * {@code CREATURE} mobs count toward the density cap, including wild and vehicle/passenger animals,
- * so transported wildlife prevents a top-up while present. Because this path is strictly add-only,
- * recently observed, owned, named, leashed, ridden, passenger, and boat-transported mobs are all
- * unconditionally safe. Overworld only; server-side; config-gated.
+ * clock permits one clear-and-reseed retry after {@code rewild_after_days} unloaded days. After the
+ * clear, the surviving spared {@code CREATURE} mobs count toward the density cap, so an owned herd
+ * still bounds how much the reseed adds. The clear spares exactly the purge exclusions — clearly-owned
+ * animals ({@link RepopCalibrationCommands#isHardOwned}: persistent, named, leashed, ridden, tamed,
+ * saddled), ENGAGED player-touched animals, and OPAC-claimed chunks — so a recently-seen but untouched
+ * wild animal is NOT safe and is replaced by the reseed. Overworld only; server-side; config-gated.
  */
 public final class WildlifeRepopulation {
 
@@ -158,6 +162,18 @@ public final class WildlifeRepopulation {
             if (firstVisit) {
                 loaded.setData(NewHavenCoreAttachments.CHUNK_REPOP_VERSION, rulesetVersion);
             }
+
+            // Clean repopulation: replace the chunk's stray wild fauna rather than piling a new encounter
+            // on top of it, so a qualifying visit reseeds to one coherent, budget-bounded scene. Clear its
+            // WILD land + water animals first, then reseed below. The prod-safety exclusions are exactly the
+            // ones the purge machinery already honours: clearWild/clearWildWater spare owned and
+            // player-engaged animals (isWild), and an OPAC-claimed chunk is never touched. A resetSeed visit
+            // already ran this clear (with its own version stamp), so skip the repeat.
+            if (!resetSeed && !OpacBridge.isChunkClaimed(level, cpos)) {
+                RepopCalibrationCommands.clearWild(level, cpos, 0);
+                RepopCalibrationCommands.clearWildWater(level, cpos, 0);
+            }
+
             repopulate(level, cpos);
             if (NewHavenCoreConfig.REPOP_WATER_ENABLED.get()) {
                 repopulateWater(level, cpos, NewHavenCoreConfig.REPOP_WATER_SPAWN_CHANCE.get());
