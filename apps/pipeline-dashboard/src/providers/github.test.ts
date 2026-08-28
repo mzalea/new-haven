@@ -1,0 +1,74 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { CommandResult, RuntimeSpec } from "../types.ts";
+import { GitHubActionsProvider } from "./github.ts";
+
+const ok = (stdout: string): CommandResult => ({ ok: true, stdout, stderr: "", error: null });
+const local = (container: string): RuntimeSpec => ({ kind: "local", container, markerPath: "", failurePath: "" });
+const remote = (container: string, sshHost: string): RuntimeSpec => ({ kind: "remote", container, sshHost, markerPath: "", failurePath: "" });
+
+test("provider routes reads through the injected runner, no live gh", async () => {
+  const calls: string[][] = [];
+  const run = async (args: string[]): Promise<CommandResult> => {
+    calls.push(args);
+    if (args[1] === "run" && args.includes("list")) return ok(JSON.stringify([{ workflowName: "CI", headSha: "abc" }]));
+    if (args[1] === "api") return ok(JSON.stringify([{ sha: "abc123" }]));
+    if (args[0] === "docker" && args[1] === "inspect") return ok(JSON.stringify({ Running: true, Status: "running" }));
+    return { ok: false, stdout: "", stderr: "", error: "unexpected" };
+  };
+  const provider = new GitHubActionsProvider({ run });
+  assert.equal(await provider.refSha("main"), "abc123");
+  assert.deepEqual(await provider.listRuns(), [{ workflowName: "CI", headSha: "abc" }]);
+  const [state, error] = await provider.runtimeLocal("c");
+  assert.equal(state?.Status, "running");
+  assert.equal(error, null);
+  assert.ok(calls.length > 0);
+});
+
+test("playerCount uses docker exec locally and ssh remotely", async () => {
+  const calls: string[][] = [];
+  const run = async (args: string[]): Promise<CommandResult> => {
+    calls.push(args);
+    return ok("localhost:25565 : version=1.21.1 online=2 max=20");
+  };
+  const provider = new GitHubActionsProvider({ run });
+  assert.deepEqual(await provider.playerCount(local("beta-c")), [2, 20, null]);
+  assert.deepEqual(calls.at(-1), ["docker", "exec", "beta-c", "mc-monitor", "status"]);
+  await provider.playerCount(remote("prod-c", "prod-h"));
+  assert.equal(calls.at(-1)![0], "ssh");
+  assert.ok(calls.at(-1)!.at(-1)!.includes("docker exec prod-c mc-monitor status"));
+});
+
+test("serverLog merges stderr locally and over ssh", async () => {
+  const calls: string[][] = [];
+  const run = async (args: string[]): Promise<CommandResult> => {
+    calls.push(args);
+    return ok("line-one");
+  };
+  const provider = new GitHubActionsProvider({ run });
+  const [okFlag, text] = await provider.serverLog(local("c"), 10);
+  assert.equal(okFlag, true);
+  assert.equal(text, "line-one");
+  assert.deepEqual(calls.at(-1), ["sh", "-c", "docker logs --tail 10 c 2>&1"]);
+  await provider.serverLog(remote("c", "h"), 10);
+  assert.equal(calls.at(-1)![0], "ssh");
+  assert.ok(calls.at(-1)!.at(-1)!.includes("docker logs --tail 10 c 2>&1"));
+});
+
+test("compare returns ahead/behind counts", async () => {
+  const calls: string[][] = [];
+  const run = async (args: string[]): Promise<CommandResult> => {
+    calls.push(args);
+    return ok(JSON.stringify({ status: "ahead", ahead_by: 3, behind_by: 0 }));
+  };
+  const provider = new GitHubActionsProvider({ run });
+  assert.deepEqual(await provider.compare("base", "head"), { status: "ahead", aheadBy: 3, behindBy: 0 });
+  assert.deepEqual(calls.at(-1), ["gh", "api", "repos/mzalea/new-haven/compare/base...head"]);
+});
+
+test("commitMeta returns the title line and normalized date", async () => {
+  const run = async (): Promise<CommandResult> =>
+    ok(JSON.stringify({ commit: { message: "fix: thing\n\nbody", committer: { date: "2026-08-24T02:50:40Z" } } }));
+  const provider = new GitHubActionsProvider({ run });
+  assert.deepEqual(await provider.commitMeta("abc"), { title: "fix: thing", date: "2026-08-24T02:50:40Z" });
+});
