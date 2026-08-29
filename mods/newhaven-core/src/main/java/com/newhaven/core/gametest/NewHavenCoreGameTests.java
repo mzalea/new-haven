@@ -315,27 +315,8 @@ public class NewHavenCoreGameTests {
     }
 
     /**
-     * The quiet clock gating the reset: a never-tracked (UNSTAMPED) chunk reads as maximally quiet so
-     * the oldest backcountry is most eligible, elapsed days convert cleanly, and a clock rollback
-     * reads as just-seen rather than going negative.
-     */
-    @GameTest(template = "arena")
-    public void abandonedDaysReadsUnstampedAsOldestAndRollbackAsFresh(GameTestHelper helper) {
-        helper.assertValueEqual(
-                WildlifeRepopulation.abandonedDays(NewHavenCoreAttachments.UNSTAMPED, 100_000L),
-                Long.MAX_VALUE, "a never-tracked chunk reads as maximally quiet");
-        helper.assertValueEqual(
-                WildlifeRepopulation.abandonedDays(50_000L, 50_000L + 24_000L * 3), 3L,
-                "three elapsed days reads as 3");
-        helper.assertValueEqual(
-                WildlifeRepopulation.abandonedDays(80_000L, 10_000L), 0L,
-                "a clock rollback reads as just-seen, never negative");
-        helper.succeed();
-    }
-
-    /**
-     * The opt-in version-bump reset purges with the exact {@code clearWild} predicate (OPAC-claimed
-     * and not-yet-quiet chunks are excluded a level up, in onChunkLoad): a plain wild animal is removed immediately,
+     * The opt-in version-bump reset wipes with the exact {@code clearWild} predicate (OPAC-claimed
+     * chunks are excluded a level up, in onChunkLoad): a plain wild animal is removed immediately,
      * while an engaged (player-touched) animal and a clearly-owned (named) one are spared outright.
      * All spawn at one position so radius 0 covers exactly them.
      */

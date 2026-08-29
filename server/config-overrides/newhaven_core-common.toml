@@ -55,7 +55,6 @@
 	target_water_ambient_per_chunk = 8
 	target_water_creature_per_chunk = 3
 	reset_version = 0
-	reset_quiet_days = 48
 	thin_passive_overpopulation = true
 	cap_water_creature_per_chunk = 4
 	cap_water_ambient_per_chunk = 8

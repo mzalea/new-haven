@@ -70,9 +70,8 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.IntValue REPOP_TARGET_WATER_AMBIENT;
     public static final ModConfigSpec.IntValue REPOP_TARGET_WATER_CREATURE;
 
-    // opt-in gated auto-reset: purge UNCLAIMED quiet-chunk wild land animals on a version bump
+    // opt-in auto-reset: wipe UNCLAIMED wild land animals on a version bump
     public static final ModConfigSpec.IntValue REPOP_RESET_VERSION;
-    public static final ModConfigSpec.IntValue REPOP_RESET_QUIET_DAYS;
 
     // calibration-only passive thinning (inert during automatic recovery)
     public static final ModConfigSpec.BooleanValue REPOP_THIN_PASSIVE_ENABLED;
@@ -362,22 +361,18 @@ public final class NewHavenCoreConfig {
                         "purpose: these are landmark encounters, not schooling fish.")
                 .defineInRange("target_water_creature_per_chunk", 3, 1, 64);
         REPOP_RESET_VERSION = b
-                .comment("Gated auto-RESET version for re-evaluating a new wildlife ruleset. 0 = INERT: the",
-                        "automatic path stays strictly add-only and never removes anything (the default posture).",
-                        "Bump it to arm a one-shot-per-chunk reset: on the first real-player visit after the bump,",
-                        "an UNCLAIMED chunk quiet for at least reset_quiet_days has its wild land animals cleared,",
-                        "then re-seeds under the current ruleset. OPAC-claimed chunks, clearly-owned animals",
-                        "(named/tamed/leashed/ridden/saddled/persistent), and ENGAGED player-touched animals",
-                        "(the auto-claim marker) are NEVER removed.")
+                .comment("Auto-RESET version for re-evaluating a new wildlife ruleset. 0 = INERT: the automatic",
+                        "path stays strictly add-only and never removes anything (the default posture). Bump it to",
+                        "arm a one-shot-per-chunk wipe: the next time a player is near an UNCLAIMED chunk, its wild",
+                        "land animals are cleared and it re-seeds under the current ruleset. A bump re-evaluates the",
+                        "whole world, so every unclaimed chunk is wiped on its next visit regardless of how recently",
+                        "it was seen; the per-chunk stamp makes it one-shot (wiped once per bump, not repeatedly).",
+                        "The ONLY survivors are the two deliberate exceptions: OPAC-claimed land, and animals a",
+                        "player has directly interacted with -- the durable auto-claim marker (fed/bred/leashed/",
+                        "name-tagged/saddled/mounted/milked/sheared, inherited by their young) plus the live",
+                        "clearly-owned signals (named/tamed/leashed/ridden/saddled/persistent). Nothing else is",
+                        "spared: an untouched wild animal in an unclaimed chunk is wiped and reseeded.")
                 .defineInRange("reset_version", 0, 0, 1_000_000);
-        REPOP_RESET_QUIET_DAYS = b
-                .comment("In-game days a chunk must have sat unvisited before an armed reset may purge it — the",
-                        "freshness guard that keeps the purge out of land players actively use (pens and home",
-                        "surroundings stay safe just by being lived in; a lived-in chunk stays armed and purges",
-                        "only once it later goes quiet). Better Days runs a 30-real-minute day, so 48 is about",
-                        "one real day of continuous server uptime. Never-visited pre-generated chunks count as",
-                        "maximally quiet and purge on first visit.")
-                .defineInRange("reset_quiet_days", 48, 1, 100_000);
         REPOP_THIN_PASSIVE_ENABLED = b
                 .comment("INERT FOR AUTOMATIC RECOVERY. Retained only for the op-only calibration command's",
                         "manual thinning helper; chunk loads never read this field or delete passive mobs.")

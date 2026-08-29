@@ -29,7 +29,7 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
                 "rewild_after_days",
                 "water_enabled", "water_spawn_chance",
                 "target_water_ambient_per_chunk", "target_water_creature_per_chunk",
-                "reset_version", "reset_quiet_days",
+                "reset_version",
                 "thin_passive_overpopulation",
                 "cap_water_creature_per_chunk", "cap_water_ambient_per_chunk", "cap_ambient_per_chunk",
             },

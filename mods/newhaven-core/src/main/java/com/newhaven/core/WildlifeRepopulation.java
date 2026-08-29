@@ -50,16 +50,16 @@ import org.slf4j.Logger;
  * despawn ({@link #onMobDespawn}) — but is NOT ownership: they stay {@code isWild()}, so clearwild,
  * thinning, and the clean reseed still remove them, and the per-chunk water budgets bound accumulation.
  *
- * <p><b>Opt-in reset.</b> Setting {@code reset_version} above 0 arms a one-shot-per-chunk purge for
+ * <p><b>Opt-in reset.</b> Setting {@code reset_version} above 0 arms a one-shot-per-chunk wipe for
  * re-evaluating a new ruleset: on the first visit after the bump to an UNCLAIMED chunk (see
- * {@link OpacBridge}) that has sat unvisited at least {@code reset_quiet_days}, its wild land animals
- * are cleared ({@link RepopCalibrationCommands#clearWild} — exactly the manual command's predicate)
- * and the chunk re-seeds. The quiet gate keeps the purge out of land players actively use; a lived-in
- * chunk stays armed and simply never qualifies while it keeps being visited. OPAC-claimed chunks,
- * clearly-owned animals ({@link RepopCalibrationCommands#isHardOwned}), and ENGAGED player-touched
- * animals are never removed. It shares the ordinary reseed's clear predicate; its extra role is to
- * force that clear on the next visit to already-seeded chunks (not just rewild-due ones) when a new
- * ruleset is armed, quiet-gated so it stays out of land players actively use. Inert unless armed.
+ * {@link OpacBridge}), its wild land animals are cleared ({@link RepopCalibrationCommands#clearWild} —
+ * exactly the manual command's predicate) and the chunk re-seeds. A bump re-evaluates the whole world,
+ * so every unclaimed chunk is wiped the next time a player is near it, with no recency gate; the only
+ * survivors are the two deliberate exceptions — OPAC-claimed land, and animals a player has directly
+ * interacted with (the durable auto-claim marker from {@link AnimalOwnershipEvents}, plus the live
+ * clearly-owned signals in {@link RepopCalibrationCommands#isHardOwned}). It shares the ordinary
+ * reseed's clear predicate; its extra role is to force that clear on the next visit to already-seeded
+ * chunks (not just rewild-due ones) when a new ruleset is armed. Inert unless armed.
  *
  * <p>The singleton attempt uses the biome's runtime weighted creature list and creature probability,
  * but deliberately ignores each entry's min/max pack sizes. It retains normal spawn-placement,
@@ -133,19 +133,17 @@ public final class WildlifeRepopulation {
             boolean rewildDue = !firstVisit && isRewildDue(
                     lastSeen, now, NewHavenCoreConfig.REPOP_REWILD_DAYS.get());
 
-            // Opt-in gated auto-reset: on the first visit after a reset_version bump, an UNCLAIMED chunk
-            // quiet for at least reset_quiet_days is cleared of its wild land animals (owned + engaged +
-            // OPAC-claimed always spared — the same predicate as the manual /repopcal clearwild), then
-            // re-seeded below under the current ruleset. Quietness is read from the pre-visit lastSeen,
-            // before this arrival re-stamps the clock. The version stamp is written only when the purge
-            // actually runs, so a lived-in chunk stays armed and purges once it later goes quiet rather
-            // than being exempted forever. With reset_version 0 (default) this never fires and the
-            // automatic path stays strictly add-only.
+            // Opt-in auto-reset: on the first visit after a reset_version bump, an UNCLAIMED chunk is
+            // wiped of its wild land animals (owned + engaged + OPAC-claimed always spared — the same
+            // predicate as the manual /repopcal clearwild) and re-seeded below under the current ruleset.
+            // There is no recency gate: a bump re-evaluates the whole world, so any unclaimed chunk is
+            // wiped the next time a player is near it, regardless of how recently it was last visited. The
+            // per-chunk version stamp makes it one-shot, so a chunk is wiped once per bump and not again.
+            // With reset_version 0 (default) this never fires and the automatic path stays add-only.
             boolean resetSeed = false;
             int resetVersion = NewHavenCoreConfig.REPOP_RESET_VERSION.get();
             if (resetVersion > 0
                     && loaded.getData(NewHavenCoreAttachments.CHUNK_RESET_VERSION) < resetVersion
-                    && abandonedDays(lastSeen, now) >= NewHavenCoreConfig.REPOP_RESET_QUIET_DAYS.get()
                     && !OpacBridge.isChunkClaimed(level, cpos)) {
                 RepopCalibrationCommands.clearWild(level, cpos, 0);
                 RepopCalibrationCommands.clearWildWater(level, cpos, 0);
@@ -595,22 +593,6 @@ public final class WildlifeRepopulation {
             removed++;
         }
         return removed;
-    }
-
-    /**
-     * Whole in-game days a chunk sat unvisited before this load. An {@code UNSTAMPED} clock (never
-     * tracked — e.g. a chunk pre-generated before recency tracking shipped) reads as maximally quiet,
-     * so the oldest backcountry is the most eligible for a reset; a clock rollback reads as just-seen
-     * (0) so a rewound world never over-purges.
-     */
-    public static long abandonedDays(long lastSeen, long now) {
-        if (lastSeen == NewHavenCoreAttachments.UNSTAMPED) {
-            return Long.MAX_VALUE;
-        }
-        if (now <= lastSeen) {
-            return 0L;
-        }
-        return (now - lastSeen) / 24_000L;
     }
 
     /** All land animals (CREATURE) in the chunk, regardless of owner — the census/report count. */
