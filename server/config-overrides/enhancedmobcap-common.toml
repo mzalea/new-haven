@@ -20,12 +20,14 @@ ambientCapMultiplier = 2.0
 #Multiplier for water creature spawn cap (default: 1.0 = vanilla)
 # Default: 1.0
 # Range: 0.1 ~ 50.0
-# Was 2.5 — that let otters/squid/dolphins/koi live at 2.5x vanilla density, which read as
-# over-crowded rivers and oceans (otter rafts everywhere). Pulled to 1.5: still livelier than
-# vanilla for a water-centric pack, but no longer swamped. Water-ambient (fish schools) stays 2.0
-# so the ocean-to-plate fishing loop keeps its abundance. Newhaven-core's old passive thinning fields
-# are calibration-only and inert during automatic add-only wildlife recovery.
-waterCreatureCapMultiplier = 1.5
+# Was 2.5, then 1.5 — both still read as over-common otters (a 2026-09-01 feel-pass: "otters are
+# too common lol"). Pulled to 1.0 (vanilla): otters/squid/dolphins hold at vanilla density, so
+# rivers get the occasional otter pair the C&C spawn config intends, not standing rafts. Paired with
+# gating the wildlife-repop water-creature pod to oceans (WildlifeRepopulation) so rivers stop
+# seeding no-despawn otter pods. Water-ambient (fish schools) stays 2.0 so the ocean-to-plate fishing
+# loop keeps its abundance. Newhaven-core's old passive thinning fields are calibration-only and
+# inert during automatic add-only wildlife recovery.
+waterCreatureCapMultiplier = 1.0
 #Multiplier for water ambient spawn cap (default: 1.0 = vanilla)
 # Default: 1.0
 # Range: 0.1 ~ 50.0

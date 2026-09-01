@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.server.level.ServerLevel;
@@ -297,7 +298,8 @@ public final class WildlifeRepopulation {
         if (!level.getFluidState(surface).is(FluidTags.WATER)) {
             return false; // not a water chunk
         }
-        MobSpawnSettings settings = level.getBiome(surface).value().getMobSettings();
+        Holder<Biome> biome = level.getBiome(surface);
+        MobSpawnSettings settings = biome.value().getMobSettings();
 
         int room = NewHavenCoreConfig.REPOP_TARGET_WATER_AMBIENT.get()
                 - countCategory(level, cpos, MobCategory.WATER_AMBIENT);
@@ -309,8 +311,11 @@ public final class WildlifeRepopulation {
             }
         }
 
-        // Rare landmark encounter on top of the shoal: a dolphin pod, squid, whatever the biome offers.
-        if (random.nextFloat() < 0.25f) {
+        // Rare landmark encounter on top of the shoal: a dolphin pod, squid, whatever the OCEAN offers.
+        // Oceans only: the WATER_CREATURE list in a river is otters, and seeding a no-despawn otter pod
+        // in every few river chunks accumulates into otter rafts (the shoal above already gives rivers
+        // their fish). This pod is for the sea's landmark animals, so gate it to ocean biomes.
+        if (biome.is(BiomeTags.IS_OCEAN) && random.nextFloat() < 0.25f) {
             int creatureRoom = NewHavenCoreConfig.REPOP_TARGET_WATER_CREATURE.get()
                     - countCategory(level, cpos, MobCategory.WATER_CREATURE);
             if (creatureRoom > 0) {
