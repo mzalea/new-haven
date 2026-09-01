@@ -64,6 +64,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /repopcal version [n]                 show, or LIVE-set, ruleset_version — bumping re-arms attempts
  *   /repopcal cap [&lt;cat&gt; &lt;n&gt;]              calibration-only passive thinning caps (automatic path is inert)
  *   /repopcal reset &lt;radius&gt;              re-arm first-visits + retry singleton adds (calibration redo)
+ *   /repopcal purge &lt;radius&gt;              on-demand version-reset: wipe + reseed UNCLAIMED chunks now
  *   /repopcal dumpall                     write EVERY biome's CREATURE spawn table to the log file
  * </pre>
  *
@@ -147,6 +148,9 @@ public final class RepopCalibrationCommands {
                 .then(Commands.literal("reset")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
                                 .executes(RepopCalibrationCommands::reset)))
+                .then(Commands.literal("purge")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
+                                .executes(RepopCalibrationCommands::purge)))
                 .then(Commands.literal("dumpall")
                         .executes(RepopCalibrationCommands::dumpAll)));
     }
@@ -244,6 +248,58 @@ public final class RepopCalibrationCommands {
                 + L + " (" + side + "x" + side + " area)";
         level.getServer().execute(() -> reply(source, header + "\n" + census(level, center, radius)));
         return fired;
+    }
+
+    // ------------------------------------------------------------------ purge (on-demand version-reset, one area)
+
+    /**
+     * The manual, radius-scoped equivalent of the automatic {@code reset_version} wipe: for each loaded
+     * chunk in range that is NOT OPAC-claimed, clear its WILD land + water animals (owned and
+     * player-engaged animals are always spared — the same {@link #isWild} predicate the automatic path
+     * uses) and immediately reseed under the current ruleset. An OPAC-claimed chunk is skipped whole, so
+     * claimed land and everything on it is untouched. Unlike the config bump this ignores the per-chunk
+     * reset stamp entirely, so it fires here-and-now regardless of {@code reset_version}, letting an op
+     * trial the reset on demand without arming the whole world or a restart.
+     */
+    private static int purge(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+        double chance = NewHavenCoreConfig.REPOP_SPAWN_CHANCE.get();
+        boolean water = NewHavenCoreConfig.REPOP_WATER_ENABLED.get();
+
+        int purged = 0;
+        int claimedSkipped = 0;
+        int removed = 0;
+        int reseeded = 0;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                ChunkPos cpos = new ChunkPos(center.x + dx, center.z + dz);
+                if (!level.hasChunk(cpos.x, cpos.z)) {
+                    continue;
+                }
+                if (OpacBridge.isChunkClaimed(level, cpos)) {
+                    claimedSkipped++;
+                    continue;
+                }
+                purged++;
+                removed += clearWild(level, cpos, 0) + clearWildWater(level, cpos, 0);
+                if (WildlifeRepopulation.repopulate(level, cpos, chance)) {
+                    reseeded++;
+                }
+                if (water) {
+                    WildlifeRepopulation.repopulateWater(level, cpos, chance);
+                }
+            }
+        }
+        int side = 2 * radius + 1;
+        String header = WARN + "purge " + L + "r=" + N + radius + L + " chance=" + N + fmt2(chance)
+                + L + ": wiped " + N + purged + L + " unclaimed chunks (removed " + BAD + removed
+                + L + " wild mobs, spared " + N + claimedSkipped + L + " claimed), reseeded " + N + reseeded
+                + L + " (" + side + "x" + side + " area; claimed land + touched mobs untouched)";
+        level.getServer().execute(() -> reply(source, header + "\n" + census(level, center, radius)));
+        return purged;
     }
 
     // ------------------------------------------------------------------ biome
