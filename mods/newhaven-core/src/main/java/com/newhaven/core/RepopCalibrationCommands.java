@@ -64,7 +64,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /repopcal version [n]                 show, or LIVE-set, ruleset_version — bumping re-arms attempts
  *   /repopcal cap [&lt;cat&gt; &lt;n&gt;]              calibration-only passive thinning caps (automatic path is inert)
  *   /repopcal reset &lt;radius&gt;              re-arm first-visits + retry singleton adds (calibration redo)
- *   /repopcal purge &lt;radius&gt;              on-demand version-reset: wipe + reseed UNCLAIMED chunks now
+ *   /repopcal purge &lt;radius&gt;              on-demand version-reset: wipe + reseed UNCLAIMED chunks NOW (one area)
+ *   /repopcal resetall [bump|&lt;n&gt;]          LIVE world-wide reset: arm every unclaimed chunk to wipe+reseed on load
  *   /repopcal dumpall                     write EVERY biome's CREATURE spawn table to the log file
  * </pre>
  *
@@ -151,6 +152,12 @@ public final class RepopCalibrationCommands {
                 .then(Commands.literal("purge")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(0, 16))
                                 .executes(RepopCalibrationCommands::purge)))
+                .then(Commands.literal("resetall")
+                        .executes(RepopCalibrationCommands::showResetAll)
+                        .then(Commands.literal("bump")
+                                .executes(RepopCalibrationCommands::bumpResetAll))
+                        .then(Commands.argument("n", IntegerArgumentType.integer(0, 1_000_000))
+                                .executes(RepopCalibrationCommands::setResetAll)))
                 .then(Commands.literal("dumpall")
                         .executes(RepopCalibrationCommands::dumpAll)));
     }
@@ -300,6 +307,46 @@ public final class RepopCalibrationCommands {
                 + L + " (" + side + "x" + side + " area; claimed land + touched mobs untouched)";
         level.getServer().execute(() -> reply(source, header + "\n" + census(level, center, radius)));
         return purged;
+    }
+
+    // ------------------------------------------------------------------ resetall (live world-wide version reset)
+
+    /**
+     * Live control for the world-wide {@code reset_version}. Unlike {@link #purge} (one loaded area, now),
+     * this arms the automatic reset across the ENTIRE world with no radius: every UNCLAIMED chunk is wiped
+     * of its wild land + water animals and reseeded the next time it loads near a player, once per bump.
+     * OPAC-claimed land and player-touched (engaged/owned) mobs are always spared. Sets the value in memory
+     * so it takes effect immediately with no restart; {@code reset_version 0} is inert (add-only default).
+     */
+    private static int showResetAll(CommandContext<CommandSourceStack> ctx) {
+        int v = NewHavenCoreConfig.REPOP_RESET_VERSION.get();
+        String state = v == 0 ? BAD + "INERT" : GOOD + "ARMED";
+        reply(ctx.getSource(), H + "reset_version " + N + v + L + " (" + state + L + "). "
+                + L + "Run " + ACC + "/repopcal resetall bump " + L + "to reset every unclaimed chunk world-wide "
+                + "on next load (claimed land + touched mobs spared); " + ACC + "resetall 0 " + L + "to disarm.");
+        return v;
+    }
+
+    private static int bumpResetAll(CommandContext<CommandSourceStack> ctx) {
+        int old = NewHavenCoreConfig.REPOP_RESET_VERSION.get();
+        int next = old + 1;
+        NewHavenCoreConfig.REPOP_RESET_VERSION.set(next); // live, in-memory; no restart
+        reply(ctx.getSource(), GOOD + "reset_version " + N + old + GOOD + " → " + N + next
+                + L + " (armed world-wide: every UNCLAIMED chunk is wiped + reseeded the next time it loads "
+                + "near a player; claimed land + touched mobs spared; one-shot per chunk per bump)");
+        return next;
+    }
+
+    private static int setResetAll(CommandContext<CommandSourceStack> ctx) {
+        int n = IntegerArgumentType.getInteger(ctx, "n");
+        int old = NewHavenCoreConfig.REPOP_RESET_VERSION.get();
+        NewHavenCoreConfig.REPOP_RESET_VERSION.set(n); // live, in-memory; no restart
+        String tail = n == 0
+                ? L + " (INERT: automatic path is strictly add-only, nothing is wiped)"
+                : L + " (armed world-wide: every UNCLAIMED chunk with a lower stamp is wiped + reseeded on "
+                        + "next load; claimed land + touched mobs spared)";
+        reply(ctx.getSource(), GOOD + "reset_version " + N + old + GOOD + " → " + N + n + tail);
+        return n;
     }
 
     // ------------------------------------------------------------------ biome
