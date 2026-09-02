@@ -1,5 +1,6 @@
 package com.newhaven.core;
 
+import com.newhaven.core.wildlife.CrowdCap;
 import com.newhaven.core.wildlife.WildlifeRuleset;
 import com.newhaven.core.wildlife.WildlifeRulesetBridge;
 import net.minecraft.core.Holder;
@@ -7,9 +8,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 
@@ -58,6 +61,40 @@ public final class WildlifeSpawnAuthority {
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         if (!WildlifeRuleset.allows(biomeId, category, id.toString())) {
             event.setSpawnCancelled(true);
+            return;
         }
+        // Local hostile crowd cap (grinder defuser): the species is permitted here, but if this footprint
+        // is already saturated with hostiles, stop feeding it. The AABB count runs ONLY as the last gate
+        // for a governed natural MONSTER spawn — never per-tick, never for animals — so idle cost is zero.
+        if (mob.getType().getCategory() == MobCategory.MONSTER) {
+            CrowdCap cap = effectiveCrowdCap(biomeId);
+            if (cap != null && crowdedHostiles(level, mob, cap.radius()) >= cap.max()) {
+                event.setSpawnCancelled(true);
+            }
+        }
+    }
+
+    /**
+     * The crowd cap in force for {@code biomeId}: the biome's own {@code crowd_cap} if it sets one, else
+     * the global config default when {@code crowd_cap_enabled}, else {@code null} (no crowd governance).
+     * Shared with {@link WildlifeRepopulation}'s despawn-side thinning so both seams use one resolution.
+     */
+    static CrowdCap effectiveCrowdCap(String biomeId) {
+        CrowdCap cap = WildlifeRuleset.crowdCap(biomeId);
+        if (cap != null) {
+            return cap;
+        }
+        if (NewHavenCoreConfig.REPOP_CROWD_CAP_ENABLED.get()) {
+            return new CrowdCap(NewHavenCoreConfig.REPOP_CROWD_CAP_RADIUS.get(),
+                    NewHavenCoreConfig.REPOP_CROWD_CAP_MAX.get());
+        }
+        return null;
+    }
+
+    /** Hostiles (MONSTER category) already loaded within {@code radius} blocks of {@code mob}. */
+    private static int crowdedHostiles(ServerLevel level, Mob mob, int radius) {
+        AABB box = mob.getBoundingBox().inflate(radius);
+        return level.getEntitiesOfClass(Mob.class, box,
+                m -> m.getType().getCategory() == MobCategory.MONSTER).size();
     }
 }

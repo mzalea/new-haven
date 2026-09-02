@@ -1,6 +1,7 @@
 package com.newhaven.core;
 
 import com.mojang.logging.LogUtils;
+import com.newhaven.core.wildlife.CrowdCap;
 import com.newhaven.core.wildlife.WildlifeRulesetBridge;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -165,6 +166,13 @@ public final class WildlifeRepopulation {
                 enforceDensity(level, cpos);
             }
 
+            // Crowd cap despawn-side (grinder defuser): dissolve herded hostile piles on visit. Rides the
+            // spawn-authority arm, not enforcement, so a single flag governs both crowd seams. Unclaimed
+            // chunks only; the spawn gate above (WildlifeSpawnAuthority) caps the source, this the pile.
+            if (NewHavenCoreConfig.REPOP_SPAWN_AUTHORITY_ENABLED.get() && !OpacBridge.isChunkClaimed(level, cpos)) {
+                thinHostileCrowds(level, cpos);
+            }
+
             if (!firstVisit && !rewildDue && !resetSeed) {
                 return;
             }
@@ -188,6 +196,24 @@ public final class WildlifeRepopulation {
                 repopulateWater(level, cpos, NewHavenCoreConfig.REPOP_WATER_SPAWN_CHANCE.get());
             }
         });
+    }
+
+    /**
+     * Thin herded hostile piles in the chunk to the local crowd cap in force for its (centre-sampled)
+     * biome — the despawn half of {@link WildlifeSpawnAuthority}'s grinder defuser. Ungoverned biome or
+     * no crowd cap → nothing to do. Caller guarantees the chunk is unclaimed and authority is armed.
+     */
+    private static void thinHostileCrowds(ServerLevel level, ChunkPos cpos) {
+        Holder<Biome> biome = level.getBiome(
+                new BlockPos(cpos.getMiddleBlockX(), level.getSeaLevel(), cpos.getMiddleBlockZ()));
+        String biomeId = WildlifeRulesetBridge.biomeId(biome);
+        if (biomeId == null) {
+            return;
+        }
+        CrowdCap cap = WildlifeSpawnAuthority.effectiveCrowdCap(biomeId);
+        if (cap != null) {
+            RepopCalibrationCommands.thinCrowd(level, cpos, cap.radius(), cap.max());
+        }
     }
 
     /**

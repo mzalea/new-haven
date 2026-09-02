@@ -67,6 +67,12 @@ public final class WildlifeRuleset {
         return false;
     }
 
+    /** The per-biome hostile crowd cap, or {@code null} when the biome sets none (use the global default). */
+    public static CrowdCap crowdCap(String biome) {
+        BiomeRules rules = biomes.get(biome);
+        return rules == null ? null : rules.crowdCap();
+    }
+
     /** Governed biome count, for command readouts / logging. */
     public static int governedBiomeCount() {
         return biomes.size();

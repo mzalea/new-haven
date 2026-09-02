@@ -82,6 +82,9 @@ public final class NewHavenCoreConfig {
 
     // opt-in spawn authority: veto natural spawns not listed in the wildlife ruleset for the biome
     public static final ModConfigSpec.BooleanValue REPOP_SPAWN_AUTHORITY_ENABLED;
+    public static final ModConfigSpec.BooleanValue REPOP_CROWD_CAP_ENABLED;
+    public static final ModConfigSpec.IntValue REPOP_CROWD_CAP_RADIUS;
+    public static final ModConfigSpec.IntValue REPOP_CROWD_CAP_MAX;
 
     // calibration-only passive thinning (inert during automatic recovery)
     public static final ModConfigSpec.BooleanValue REPOP_THIN_PASSIVE_ENABLED;
@@ -436,6 +439,21 @@ public final class NewHavenCoreConfig {
                         "through); ungoverned biomes/categories are left to vanilla. OFF by default (prod-safe);",
                         "live toggle /repopcal authority on|off. Pairs with the ruleset composition ownership.")
                 .define("spawn_authority_enabled", false);
+        REPOP_CROWD_CAP_ENABLED = b
+                .comment("Local hostile crowd cap (defuses mob grinders). Requires spawn_authority_enabled. When ON,",
+                        "a governed MONSTER cannot NATURAL/CHUNK_GENERATION-spawn, and herded piles are thinned on",
+                        "chunk visit, wherever more than 'crowd_cap_max' hostiles already sit within 'crowd_cap_radius'",
+                        "blocks. A real night keeps only a handful of hostiles in any such sphere, so ambient threat is",
+                        "untouched — only deliberate hoarding hits the ceiling and a grinder plateaus instead of piling.",
+                        "Per-biome data/newhaven_core/wildlife/<biome>.json may override via a",
+                        "\"crowd_cap\": {\"radius\": N, \"max\": N} field (hot-reloadable). OFF by default (prod-safe).")
+                .define("crowd_cap_enabled", false);
+        REPOP_CROWD_CAP_RADIUS = b
+                .comment("Global default crowd-cap sphere radius in blocks (a per-biome crowd_cap overrides this).")
+                .defineInRange("crowd_cap_radius", 14, 1, 64);
+        REPOP_CROWD_CAP_MAX = b
+                .comment("Global default: most governed hostiles within the radius before new spawns veto / piles thin.")
+                .defineInRange("crowd_cap_max", 24, 1, 512);
         b.pop();
 
         b.comment("Gentle night wolf-pack encounter: rarely, at night in forest biomes, 2-3 wolves already",

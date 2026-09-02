@@ -16,8 +16,10 @@ import java.util.Map;
  * @param biome               the biome id this rules, e.g. {@code "still_life:taiga_beach"}
  * @param creatureProbability land creature-probability gate (0..1), or {@code null} to inherit vanilla
  * @param categories          category name → its ordered spawn list
+ * @param crowdCap            per-biome hostile crowd ceiling, or {@code null} to inherit the global default
  */
-public record BiomeRules(String biome, Float creatureProbability, Map<String, List<SpawnEntry>> categories) {
+public record BiomeRules(String biome, Float creatureProbability, Map<String, List<SpawnEntry>> categories,
+                         CrowdCap crowdCap) {
 
     /** The spawn list for {@code category} (lowercase MobCategory name), or {@code null} if ungoverned. */
     public List<SpawnEntry> spawns(String category) {

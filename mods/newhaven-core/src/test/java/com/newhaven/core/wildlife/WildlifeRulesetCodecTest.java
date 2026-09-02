@@ -104,4 +104,24 @@ class WildlifeRulesetCodecTest {
         assertEquals(1, e.min());
         assertEquals(1, e.max());
     }
+
+    @Test
+    void parsesCrowdCapWhenPresent() {
+        BiomeRules r = WildlifeRulesetCodec.parseBiome(json("""
+                {"biome": "minecraft:plains", "crowd_cap": {"radius": 10, "max": 18},
+                 "categories": {}}"""), "test");
+        assertEquals(10, r.crowdCap().radius());
+        assertEquals(18, r.crowdCap().max());
+    }
+
+    @Test
+    void crowdCapAbsentOrMalformedIsNull() {
+        assertNull(WildlifeRulesetCodec.parseBiome(json("""
+                {"biome": "minecraft:plains", "categories": {}}"""), "test").crowdCap(),
+                "no crowd_cap → inherit the global default");
+        assertNull(WildlifeRulesetCodec.parseBiome(json("""
+                {"biome": "minecraft:plains", "crowd_cap": {"radius": 0, "max": 18},
+                 "categories": {}}"""), "test").crowdCap(),
+                "a non-positive radius/max is dropped, not fatal");
+    }
 }

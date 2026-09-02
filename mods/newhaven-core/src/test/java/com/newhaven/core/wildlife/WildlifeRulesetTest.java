@@ -17,7 +17,7 @@ class WildlifeRulesetTest {
 
     private static void seedPlainsWithCowOnly() {
         BiomeRules plains = new BiomeRules("minecraft:plains", 0.2f, Map.of(
-                "creature", List.of(new SpawnEntry("minecraft:cow", 10, 2, 4))));
+                "creature", List.of(new SpawnEntry("minecraft:cow", 10, 2, 4))), null);
         WildlifeRuleset.replace(Map.of("minecraft:plains", plains));
     }
 

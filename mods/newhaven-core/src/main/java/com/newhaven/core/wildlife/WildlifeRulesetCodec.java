@@ -46,6 +46,7 @@ public final class WildlifeRulesetCodec {
             throw new IllegalArgumentException("missing 'biome'");
         }
         Float creatureProbability = optionalFloat(root, "creature_probability", source);
+        CrowdCap crowdCap = parseCrowdCap(root, source);
 
         Map<String, List<SpawnEntry>> categories = new HashMap<>();
         JsonObject cats = optionalObject(root, "categories", source);
@@ -62,7 +63,26 @@ public final class WildlifeRulesetCodec {
                 }
             }
         }
-        return new BiomeRules(biome, creatureProbability, Map.copyOf(categories));
+        return new BiomeRules(biome, creatureProbability, Map.copyOf(categories), crowdCap);
+    }
+
+    /**
+     * Parse the optional {@code "crowd_cap": {"radius": N, "max": N}} block. Absent → {@code null} (the
+     * biome inherits the global config default). A present-but-bad block is logged and dropped to
+     * {@code null} rather than crashing the file.
+     */
+    private static CrowdCap parseCrowdCap(JsonObject root, String source) {
+        JsonObject o = optionalObject(root, "crowd_cap", source);
+        if (o == null) {
+            return null;
+        }
+        int radius = optionalInt(o, "radius", 0, source);
+        int max = optionalInt(o, "max", 0, source);
+        if (radius <= 0 || max <= 0) {
+            LOGGER.error("wildlife {}: crowd_cap needs radius>0 and max>0 (got {}/{}); ignoring", source, radius, max);
+            return null;
+        }
+        return new CrowdCap(radius, max);
     }
 
     private static List<SpawnEntry> parseSpawnList(JsonElement element, String biome, String category,

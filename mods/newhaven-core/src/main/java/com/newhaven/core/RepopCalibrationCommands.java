@@ -600,6 +600,42 @@ public final class RepopCalibrationCommands {
         return excess;
     }
 
+    /**
+     * Dissolve herded hostile piles: keep at most {@code max} WILD {@code MONSTER}s within any {@code
+     * radius}-block neighbourhood in the chunk, discarding the over-cap remainder. This is the despawn
+     * half of the crowd cap — the spawn gate stops new accumulation, but "smack their feet" grinders also
+     * work by physically pushing already-spawned hostiles into a pile (no new spawns), so an existing pile
+     * must be thinned too. Spares owned/named hostiles ({@link #isWild}); {@code discard()} removes with no
+     * death/drops. Cheap early-out when the chunk holds no pile; the O(n²) neighbourhood scan runs only on
+     * a chunk that already exceeds {@code max} hostiles (the grinder case), and the loaded-mob cap bounds n.
+     * Returns how many were discarded.
+     */
+    public static int thinCrowd(ServerLevel level, ChunkPos center, int radius, int max) {
+        List<Mob> hostiles = level.getEntitiesOfClass(Mob.class, chunkRadiusBox(level, center, 0),
+                m -> m.getType().getCategory() == MobCategory.MONSTER && isWild(m));
+        if (hostiles.size() <= max) {
+            return 0;
+        }
+        double r2 = (double) radius * radius;
+        List<Mob> survivors = new ArrayList<>();
+        int removed = 0;
+        for (Mob m : hostiles) {
+            long near = 0;
+            for (Mob s : survivors) {
+                if (s.distanceToSqr(m) <= r2) {
+                    near++;
+                }
+            }
+            if (near >= max) {
+                m.discard();
+                removed++;
+            } else {
+                survivors.add(m);
+            }
+        }
+        return removed;
+    }
+
     // ------------------------------------------------------------------ claim / unclaim
 
     private static int setClaimCommand(CommandContext<CommandSourceStack> ctx, boolean claimed) {
