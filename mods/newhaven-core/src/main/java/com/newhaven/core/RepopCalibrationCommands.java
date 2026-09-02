@@ -67,7 +67,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /repopcal purge &lt;radius&gt;              on-demand version-reset: wipe + reseed UNCLAIMED chunks NOW (one area)
  *   /repopcal resetall [bump|&lt;n&gt;]          LIVE world-wide reset: arm every unclaimed chunk to wipe+reseed on load
  *   /repopcal enforce [on|off]           LIVE continuous density enforcement: cap each category per unclaimed chunk
+ *   /repopcal authority [on|off]         LIVE spawn authority: veto natural spawns not in the biome's ruleset
  *   /repopcal ruleset                     show the hot-reloadable wildlife ruleset (biomes owned; /reload applies edits)
+ *   /repopcal exportruleset               write the current live spawn tables as a ruleset datapack (all categories)
  *   /repopcal dumpall                     write EVERY biome's CREATURE spawn table to the log file
  * </pre>
  *
@@ -164,8 +166,14 @@ public final class RepopCalibrationCommands {
                         .executes(RepopCalibrationCommands::showEnforce)
                         .then(Commands.literal("on").executes(ctx -> setEnforce(ctx, true)))
                         .then(Commands.literal("off").executes(ctx -> setEnforce(ctx, false))))
+                .then(Commands.literal("authority")
+                        .executes(RepopCalibrationCommands::showAuthority)
+                        .then(Commands.literal("on").executes(ctx -> setAuthority(ctx, true)))
+                        .then(Commands.literal("off").executes(ctx -> setAuthority(ctx, false))))
                 .then(Commands.literal("ruleset")
                         .executes(RepopCalibrationCommands::showRuleset))
+                .then(Commands.literal("exportruleset")
+                        .executes(RepopCalibrationCommands::exportRuleset))
                 .then(Commands.literal("dumpall")
                         .executes(RepopCalibrationCommands::dumpAll)));
     }
@@ -414,6 +422,32 @@ public final class RepopCalibrationCommands {
                 + N + (on ? "on" : "off") + L + (on
                         ? " (each unclaimed chunk's wild categories trimmed to cap on every visit)"
                         : " (vanilla density unmanaged again; nothing thinned)"));
+        return on ? 1 : 0;
+    }
+
+    // ------------------------------------------------------------------ authority (live spawn-veto toggle)
+
+    /**
+     * Spawn authority: when on, the ruleset owns WHAT spawns — a natural spawn of a species the biome's
+     * ruleset does not list is vetoed (see {@link WildlifeSpawnAuthority}). Live toggle (in-memory), so
+     * it can be trialed on a running server; the config default stays off for prod safety.
+     */
+    private static int showAuthority(CommandContext<CommandSourceStack> ctx) {
+        boolean on = NewHavenCoreConfig.REPOP_SPAWN_AUTHORITY_ENABLED.get();
+        reply(ctx.getSource(), H + "spawn authority " + (on ? GOOD + "ON" : BAD + "OFF")
+                + L + " — natural spawns not listed in a governed biome's ruleset are "
+                + (on ? "vetoed" : "allowed") + L + " (ruleset owns " + N
+                + com.newhaven.core.wildlife.WildlifeRuleset.governedBiomeCount() + L + " biomes; edit + /reload)");
+        return on ? 1 : 0;
+    }
+
+    private static int setAuthority(CommandContext<CommandSourceStack> ctx, boolean on) {
+        boolean old = NewHavenCoreConfig.REPOP_SPAWN_AUTHORITY_ENABLED.get();
+        NewHavenCoreConfig.REPOP_SPAWN_AUTHORITY_ENABLED.set(on); // live, in-memory; no restart
+        reply(ctx.getSource(), GOOD + "spawn authority " + N + (old ? "on" : "off") + GOOD + " → "
+                + N + (on ? "on" : "off") + L + (on
+                        ? " (governed biomes now spawn only their ruleset species)"
+                        : " (vanilla composition unmanaged again)"));
         return on ? 1 : 0;
     }
 
@@ -765,6 +799,11 @@ public final class RepopCalibrationCommands {
             MobCategory.CREATURE, MobCategory.AMBIENT, MobCategory.AXOLOTLS,
             MobCategory.UNDERGROUND_WATER_CREATURE, MobCategory.WATER_CREATURE, MobCategory.WATER_AMBIENT};
 
+    /** Categories the wildlife ruleset governs when exported — the full passive ecology plus monsters. */
+    private static final MobCategory[] RULESET_CATEGORIES = {
+            MobCategory.CREATURE, MobCategory.AMBIENT, MobCategory.WATER_AMBIENT,
+            MobCategory.WATER_CREATURE, MobCategory.MONSTER};
+
     /**
      * Write every biome's merged spawn tables for all non-monster categories to {@code spawn-census.csv}
      * — the whole-pack passive-spawn census (vanilla + mods + datapacks), one row per biome/category/
@@ -818,6 +857,70 @@ public final class RepopCalibrationCommands {
                 + N + inWorld.size() + L + " generate in the overworld), " + N + dataRows
                 + L + " spawn rows to " + N + "spawn-census.csv" + L + " — read it off the server disk.");
         return dataRows;
+    }
+
+    /**
+     * Bootstrap the hot-reloadable wildlife ruleset: write one {@code wildlife/<ns>/<path>.json} per
+     * overworld biome, capturing the LIVE spawn tables (vanilla + mods + biome-modifier datapacks) for
+     * every governed category — creature, ambient, water_ambient, water_creature, monster. The output is
+     * a drop-in datapack tree ({@code gamedir/wildlife-export/data/newhaven_core/wildlife/...}); ship it
+     * as the mod's built-in ruleset (day-one identical to today) or edit + /reload it live. Repeat this
+     * whenever the underlying tables change so the ruleset baseline stays honest.
+     */
+    private static int exportRuleset(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        var biomeReg = source.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Set<ResourceLocation> inWorld = new HashSet<>();
+        source.getServer().overworld().getChunkSource().getGenerator().getBiomeSource()
+                .possibleBiomes()
+                .forEach(holder -> holder.unwrapKey().ifPresent(key -> inWorld.add(key.location())));
+
+        com.google.gson.Gson gson = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
+        Path base = FMLPaths.GAMEDIR.get().resolve("wildlife-export")
+                .resolve("data").resolve("newhaven_core").resolve("wildlife");
+        int written = 0;
+        try {
+            for (var entry : biomeReg.entrySet()) {
+                ResourceLocation id = entry.getKey().location();
+                if (!inWorld.contains(id)) {
+                    continue;
+                }
+                MobSpawnSettings settings = entry.getValue().getMobSettings();
+                com.google.gson.JsonObject cats = new com.google.gson.JsonObject();
+                for (MobCategory category : RULESET_CATEGORIES) {
+                    var mobs = settings.getMobs(category).unwrap();
+                    if (mobs.isEmpty()) {
+                        continue;
+                    }
+                    com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+                    for (MobSpawnSettings.SpawnerData d : mobs) {
+                        com.google.gson.JsonObject row = new com.google.gson.JsonObject();
+                        row.addProperty("entity", EntityType.getKey(d.type).toString());
+                        row.addProperty("weight", d.getWeight().asInt());
+                        row.addProperty("min", d.minCount);
+                        row.addProperty("max", d.maxCount);
+                        arr.add(row);
+                    }
+                    cats.add(category.getName(), arr);
+                }
+                com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+                root.addProperty("biome", id.toString());
+                root.addProperty("creature_probability", Math.round(settings.getCreatureProbability() * 10000.0) / 10000.0);
+                root.add("categories", cats);
+
+                Path file = base.resolve(id.getNamespace()).resolve(id.getPath() + ".json");
+                Files.createDirectories(file.getParent());
+                Files.writeString(file, gson.toJson(root) + "\n");
+                written++;
+            }
+        } catch (java.io.IOException exception) {
+            reply(source, BAD + "ruleset export failed: " + N + exception.getMessage());
+            return 0;
+        }
+        reply(source, GOOD + "exportruleset " + L + "wrote " + N + written + L + " biome files to "
+                + N + "wildlife-export/data/newhaven_core/wildlife/" + L
+                + " (all categories incl. monster; copy into the mod or an in-world datapack, then /reload).");
+        return written;
     }
 
     // ------------------------------------------------------------------ output plumbing

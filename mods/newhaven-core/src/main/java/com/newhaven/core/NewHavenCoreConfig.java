@@ -80,6 +80,9 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.IntValue REPOP_ENFORCE_CAP_WATER_AMBIENT;
     public static final ModConfigSpec.IntValue REPOP_ENFORCE_CAP_WATER_CREATURE;
 
+    // opt-in spawn authority: veto natural spawns not listed in the wildlife ruleset for the biome
+    public static final ModConfigSpec.BooleanValue REPOP_SPAWN_AUTHORITY_ENABLED;
+
     // calibration-only passive thinning (inert during automatic recovery)
     public static final ModConfigSpec.BooleanValue REPOP_THIN_PASSIVE_ENABLED;
     public static final ModConfigSpec.IntValue REPOP_CAP_WATER_CREATURE;
@@ -423,6 +426,16 @@ public final class NewHavenCoreConfig {
         REPOP_ENFORCE_CAP_WATER_CREATURE = b
                 .comment("Per-chunk WILD WATER_CREATURE (dolphins/squid/otters) ceiling under enforcement.")
                 .defineInRange("enforce_cap_water_creature_per_chunk", 4, 0, 256);
+        REPOP_SPAWN_AUTHORITY_ENABLED = b
+                .comment("Spawn authority (composition ownership). When ON, a NATURAL or CHUNK_GENERATION spawn",
+                        "in an overworld biome the wildlife ruleset governs is VETOED unless that species is",
+                        "listed for its category in data/newhaven_core/wildlife/<biome>.json. So editing the",
+                        "ruleset removes a species from natural spawning too, not just the reseed — the ruleset",
+                        "becomes the authority over WHAT spawns, hot-reloadable via /reload. Only NATURAL/",
+                        "CHUNK_GENERATION are gated (spawners, eggs, breeding, /summon, reinforcements pass",
+                        "through); ungoverned biomes/categories are left to vanilla. OFF by default (prod-safe);",
+                        "live toggle /repopcal authority on|off. Pairs with the ruleset composition ownership.")
+                .define("spawn_authority_enabled", false);
         b.pop();
 
         b.comment("Gentle night wolf-pack encounter: rarely, at night in forest biomes, 2-3 wolves already",

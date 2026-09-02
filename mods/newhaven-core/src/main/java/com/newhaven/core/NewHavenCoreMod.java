@@ -39,6 +39,7 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(TreeLogMigration.class);
         NeoForge.EVENT_BUS.register(TreeArtifactCleanup.class);
         NeoForge.EVENT_BUS.register(WildlifeRepopulation.class);
+        NeoForge.EVENT_BUS.register(WildlifeSpawnAuthority.class);
         NeoForge.EVENT_BUS.register(ChunkyAutoPause.class);
         NeoForge.EVENT_BUS.register(CalendarEvents.class);
         NeoForge.EVENT_BUS.register(GrappleCooldownEvents.class);
