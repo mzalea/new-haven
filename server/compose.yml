@@ -45,8 +45,11 @@ services:
       # REMOVE_OLD_MODS: "true"   # one-time orphan sweep only; revert to "false" after
       # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar,hearthfolk.jar"
 
-      # Memory — 8 GB is the target baseline for the dedicated server.
-      MEMORY: "8G"
+      # Memory — 10 GB heap. The 16 GiB VPS runs one Minecraft container (plus a
+      # ~50 MiB discord-bot); at 8 GB the container already sat ~10.3 GiB resident
+      # (heap + Netty direct buffers + Mojang metaspace + region mmap), so 10 GB
+      # leaves ~3 GiB for the OS and region-file page cache while cutting GC churn.
+      MEMORY: "10G"
       JVM_XX_OPTS: >-
         -XX:+UnlockExperimentalVMOptions
         -XX:+UseG1GC
@@ -244,6 +247,8 @@ services:
         servercore:6N9hXiRa
         ferrite-core:x7kQWVju
         modernfix:VsJnrw8k
+        # spark profiler — MSPT/TPS/alloc measurement via console+rcon /spark (no open port)
+        spark:v5qtqRQi
         # clumps removed per the 2026-08-14 worksheet SKIP (keep individual xp orbs)
         kotlin-for-forge:uhJhCT7X
         slice-and-dice:N67LJgrN
