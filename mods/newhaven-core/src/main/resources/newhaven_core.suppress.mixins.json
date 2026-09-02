@@ -8,6 +8,7 @@
     "BeachpartyEventHandlerMixin",
     "CompletionistBannerEntityMixin",
     "RubberRingCurioMixin",
+    "ServerClaimsStructureGuardMixin",
     "SwimSuitCurioMixin",
     "SwimWingsCurioMixin",
     "VineryGrapevineStemMixin",
