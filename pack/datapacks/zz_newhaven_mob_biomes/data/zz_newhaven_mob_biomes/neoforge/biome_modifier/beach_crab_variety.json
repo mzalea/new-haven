@@ -10,7 +10,8 @@
     "still_life:tundra_beach"
   ],
   "spawners": [
-    { "type": "naturalist:duck", "weight": 10, "minCount": 1, "maxCount": 2 },
+    { "type": "naturalist:crab", "weight": 12, "minCount": 1, "maxCount": 2 },
+    { "type": "naturalist:duck", "weight": 8, "minCount": 1, "maxCount": 2 },
     { "type": "minecraft:turtle", "weight": 8, "minCount": 1, "maxCount": 2 }
   ]
 }
