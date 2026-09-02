@@ -1,0 +1,16 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": [
+    "still_life:arctic_beach",
+    "still_life:arid_beach",
+    "still_life:cold_tundra_beach",
+    "still_life:savanna_beach",
+    "still_life:taiga_beach",
+    "still_life:tropical_beach",
+    "still_life:tundra_beach"
+  ],
+  "spawners": [
+    { "type": "naturalist:duck", "weight": 10, "minCount": 1, "maxCount": 2 },
+    { "type": "minecraft:turtle", "weight": 8, "minCount": 1, "maxCount": 2 }
+  ]
+}
