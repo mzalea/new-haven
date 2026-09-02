@@ -1,6 +1,7 @@
 package com.newhaven.core;
 
 import com.mojang.logging.LogUtils;
+import com.newhaven.core.wildlife.WildlifeRulesetBridge;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -275,10 +276,10 @@ public final class WildlifeRepopulation {
                 new BlockPos(cpos.getMiddleBlockX(), 0, cpos.getMiddleBlockZ()));
         Holder<Biome> biome = level.getBiome(center);
         MobSpawnSettings settings = biome.value().getMobSettings();
-        if (random.nextFloat() >= settings.getCreatureProbability()) {
+        if (random.nextFloat() >= WildlifeRulesetBridge.creatureProbability(biome, settings)) {
             return true;
         }
-        MobSpawnSettings.SpawnerData spawn = pickCreature(settings, random);
+        MobSpawnSettings.SpawnerData spawn = pickCreature(biome, settings, random);
         if (spawn == null) {
             return true;
         }
@@ -330,7 +331,7 @@ public final class WildlifeRepopulation {
         int room = NewHavenCoreConfig.REPOP_TARGET_WATER_AMBIENT.get()
                 - countCategory(level, cpos, MobCategory.WATER_AMBIENT);
         if (room > 0) {
-            var picked = settings.getMobs(MobCategory.WATER_AMBIENT).getRandom(random);
+            var picked = WildlifeRulesetBridge.mobs(biome, MobCategory.WATER_AMBIENT, settings).getRandom(random);
             if (picked.isPresent()) {
                 spawnWaterCluster(level, cpos, picked.get().type,
                         Math.min(3 + random.nextInt(4), room), random);
@@ -345,7 +346,7 @@ public final class WildlifeRepopulation {
             int creatureRoom = NewHavenCoreConfig.REPOP_TARGET_WATER_CREATURE.get()
                     - countCategory(level, cpos, MobCategory.WATER_CREATURE);
             if (creatureRoom > 0) {
-                var picked = settings.getMobs(MobCategory.WATER_CREATURE).getRandom(random);
+                var picked = WildlifeRulesetBridge.mobs(biome, MobCategory.WATER_CREATURE, settings).getRandom(random);
                 if (picked.isPresent()) {
                     EntityType<?> type = picked.get().type;
                     int pod = type == EntityType.DOLPHIN ? 2 + random.nextInt(2) : 1 + random.nextInt(2);
@@ -494,8 +495,9 @@ public final class WildlifeRepopulation {
      * biome's wilder residents (falling back to the last farm pick so a genuinely farm-only biome still
      * populates). Returns null only when the biome has no creature list.
      */
-    private static MobSpawnSettings.SpawnerData pickCreature(MobSpawnSettings settings, RandomSource random) {
-        var pool = settings.getMobs(MobCategory.CREATURE);
+    private static MobSpawnSettings.SpawnerData pickCreature(Holder<Biome> biome, MobSpawnSettings settings,
+                                                             RandomSource random) {
+        var pool = WildlifeRulesetBridge.mobs(biome, MobCategory.CREATURE, settings);
         MobSpawnSettings.SpawnerData fallback = null;
         for (int i = 0; i < 6; i++) {
             var selected = pool.getRandom(random);

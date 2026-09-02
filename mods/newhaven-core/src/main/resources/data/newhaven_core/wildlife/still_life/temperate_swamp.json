@@ -1,0 +1,142 @@
+{
+  "biome": "still_life:temperate_swamp",
+  "creature_probability": 0.1,
+  "categories": {
+    "creature": [
+      {
+        "entity": "aquaculture:box_turtle",
+        "weight": 11,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "meadow:wooly_cow",
+        "weight": 10,
+        "min": 3,
+        "max": 5
+      },
+      {
+        "entity": "minecraft:frog",
+        "weight": 17,
+        "min": 2,
+        "max": 5
+      },
+      {
+        "entity": "naturalist:alligator",
+        "weight": 10,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:capybara",
+        "weight": 10,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:duck",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:snail",
+        "weight": 10,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:snake",
+        "weight": 10,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "water_ambient": [
+      {
+        "entity": "aquaculture:bluegill",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "aquaculture:brown_trout",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:carp",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:catfish",
+        "weight": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:gar",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "aquaculture:minnow",
+        "weight": 18,
+        "min": 1,
+        "max": 5
+      },
+      {
+        "entity": "aquaculture:muskellunge",
+        "weight": 3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:perch",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "aquaculture:smallmouth_bass",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:bass",
+        "weight": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "entity": "naturalist:catfish",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "upgrade_aquatic:perch",
+        "weight": 5,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "upgrade_aquatic:pike",
+        "weight": 28,
+        "min": 1,
+        "max": 3
+      }
+    ]
+  }
+}

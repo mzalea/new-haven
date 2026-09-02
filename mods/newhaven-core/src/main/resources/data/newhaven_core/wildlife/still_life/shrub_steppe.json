@@ -1,0 +1,190 @@
+{
+  "biome": "still_life:shrub_steppe",
+  "creature_probability": 0.1,
+  "categories": {
+    "creature": [
+      {
+        "entity": "crittersandcompanions:ferret",
+        "weight": 4,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "minecraft:chicken",
+        "weight": 0,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:cow",
+        "weight": 8,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:donkey",
+        "weight": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:horse",
+        "weight": 1,
+        "min": 2,
+        "max": 6
+      },
+      {
+        "entity": "minecraft:pig",
+        "weight": 0,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:rabbit",
+        "weight": 4,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:sheep",
+        "weight": 0,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:desert_scorpion",
+        "weight": 20,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:komodo_dragon",
+        "weight": 20,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:lizard",
+        "weight": 10,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "naturalist:snail",
+        "weight": 10,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:snake",
+        "weight": 10,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "naturalist:snake",
+        "weight": 10,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "naturalist:vulture",
+        "weight": 3,
+        "min": 3,
+        "max": 5
+      }
+    ],
+    "water_ambient": [
+      {
+        "entity": "aquaculture:bayad",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "aquaculture:bluegill",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "aquaculture:boulti",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:brown_trout",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:capitaine",
+        "weight": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:carp",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:catfish",
+        "weight": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:gar",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "aquaculture:minnow",
+        "weight": 18,
+        "min": 1,
+        "max": 5
+      },
+      {
+        "entity": "aquaculture:muskellunge",
+        "weight": 3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:perch",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "aquaculture:smallmouth_bass",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:synodontis",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      }
+    ]
+  }
+}

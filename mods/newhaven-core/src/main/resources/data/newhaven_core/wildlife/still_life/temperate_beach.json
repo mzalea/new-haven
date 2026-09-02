@@ -1,0 +1,84 @@
+{
+  "biome": "still_life:temperate_beach",
+  "creature_probability": 0.1,
+  "categories": {
+    "creature": [
+      {
+        "entity": "friendsandfoes:crab",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "minecraft:turtle",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 8,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:crab",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:duck",
+        "weight": 6,
+        "min": 2,
+        "max": 3
+      }
+    ],
+    "water_ambient": [
+      {
+        "entity": "aquaculture:atlantic_halibut",
+        "weight": 2,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:atlantic_herring",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "aquaculture:jellyfish",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:red_grouper",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "aquaculture:tuna",
+        "weight": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:cod",
+        "weight": 25,
+        "min": 8,
+        "max": 8
+      }
+    ],
+    "water_creature": [
+      {
+        "entity": "minecraft:squid",
+        "weight": 4,
+        "min": 1,
+        "max": 2
+      }
+    ]
+  }
+}

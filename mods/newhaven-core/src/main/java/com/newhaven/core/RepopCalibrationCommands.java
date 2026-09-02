@@ -67,6 +67,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /repopcal purge &lt;radius&gt;              on-demand version-reset: wipe + reseed UNCLAIMED chunks NOW (one area)
  *   /repopcal resetall [bump|&lt;n&gt;]          LIVE world-wide reset: arm every unclaimed chunk to wipe+reseed on load
  *   /repopcal enforce [on|off]           LIVE continuous density enforcement: cap each category per unclaimed chunk
+ *   /repopcal ruleset                     show the hot-reloadable wildlife ruleset (biomes owned; /reload applies edits)
  *   /repopcal dumpall                     write EVERY biome's CREATURE spawn table to the log file
  * </pre>
  *
@@ -163,8 +164,28 @@ public final class RepopCalibrationCommands {
                         .executes(RepopCalibrationCommands::showEnforce)
                         .then(Commands.literal("on").executes(ctx -> setEnforce(ctx, true)))
                         .then(Commands.literal("off").executes(ctx -> setEnforce(ctx, false))))
+                .then(Commands.literal("ruleset")
+                        .executes(RepopCalibrationCommands::showRuleset))
                 .then(Commands.literal("dumpall")
                         .executes(RepopCalibrationCommands::dumpAll)));
+    }
+
+    /**
+     * Show what the hot-reloadable wildlife ruleset currently governs, and whether the biome underfoot
+     * is owned by it. The ruleset re-applies on every {@code /reload}, so this is how you confirm a
+     * datapack edit took without a restart.
+     */
+    private static int showRuleset(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        Holder<Biome> biome = level.getBiome(BlockPos.containing(source.getPosition()));
+        String here = com.newhaven.core.wildlife.WildlifeRulesetBridge.biomeId(biome);
+        boolean owned = here != null && com.newhaven.core.wildlife.WildlifeRuleset.governs(here, "creature");
+        reply(source, H + com.newhaven.core.wildlife.WildlifeRuleset.summary()
+                + L + ".  Here: " + ACC + here + L + " creatures "
+                + (owned ? GOOD + "OWNED by ruleset" : WARN + "fall back to vanilla")
+                + L + " (edit data/newhaven_core/wildlife/*.json then /reload — no restart)");
+        return 1;
     }
 
     // ------------------------------------------------------------------ live knobs

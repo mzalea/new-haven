@@ -1,0 +1,38 @@
+{
+  "biome": "still_life:arctic_desert_basin",
+  "creature_probability": 0.1,
+  "categories": {
+    "creature": [
+      {
+        "entity": "crittersandcompanions:shima_enaga",
+        "weight": 3,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "minecraft:cow",
+        "weight": 6,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:polar_bear",
+        "weight": 2,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      }
+    ]
+  }
+}

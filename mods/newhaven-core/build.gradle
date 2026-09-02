@@ -84,6 +84,9 @@ dependencies {
     // Gson is a standalone library Minecraft ships; it lets the FeedbackCommand outbox-line test parse
     // JSON without booting Minecraft (same use as hearthfolk's codec tests).
     testImplementation 'com.google.code.gson:gson:2.10.1'
+    // SLF4J API so the Minecraft-free wildlife-ruleset codec (which logs skipped rows) class-loads in
+    // unit tests — Minecraft provides it at runtime; same test dep hearthfolk's codecs use.
+    testImplementation 'org.slf4j:slf4j-api:2.0.9'
 }
 
 tasks.named('test', Test) {

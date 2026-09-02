@@ -1,0 +1,172 @@
+{
+  "biome": "still_life:humid_savanna",
+  "creature_probability": 0.1,
+  "categories": {
+    "creature": [
+      {
+        "entity": "aquaculture:arrau_turtle",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "crittersandcompanions:ferret",
+        "weight": 4,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "crittersandcompanions:jumping_spider",
+        "weight": 2,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "crittersandcompanions:jumping_spider",
+        "weight": 2,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "crittersandcompanions:red_panda",
+        "weight": 8,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "minecraft:chicken",
+        "weight": 15,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:cow",
+        "weight": 4,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:pig",
+        "weight": 10,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:sheep",
+        "weight": 1,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:hippo",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:jungle_scorpion",
+        "weight": 30,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:snail",
+        "weight": 10,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:snake",
+        "weight": 10,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "naturalist:snake",
+        "weight": 10,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "naturalist:tiger",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:tiger",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:tortoise",
+        "weight": 10,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "water_ambient": [
+      {
+        "entity": "aquaculture:arapaima",
+        "weight": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:bayad",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "aquaculture:boulti",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:capitaine",
+        "weight": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:piranha",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "aquaculture:synodontis",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "aquaculture:tambaqui",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:piranha",
+        "weight": 8,
+        "min": 2,
+        "max": 4
+      }
+    ]
+  }
+}
