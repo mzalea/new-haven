@@ -5,17 +5,26 @@
 	# Range: 0.0 ~ 64.0
 	leavesSeedDropRate = 1.0
 	#The minimum chance for seed dropping from leaves when a seasonal mod is installed. 0 = during the off season seeds never drop from leaves, 1 = seeds will drop at maximum rate during the entire year. Can be fractional.
+	# New Haven: DT nuts are the pack's ONLY tree-propagation item (newhaven-core SaplingDropEvents strips
+	# every vanilla/other-mod sapling), so a player must always be able to harvest one to replant. Seasons
+	# freeze while nobody's online (sereneseasons progress_season_while_offline=false) and each runs ~24h of
+	# playtime, so a species can sit in its off-season for real weeks. Lifting the off-season floor 0.15 -> 0.35
+	# keeps felling a tree in any season yielding a nut or two; the in-season peak still scales to the full 1.0.
 	# Default: 0.15
 	# Range: 0.0 ~ 1.0
-	minSeasonalLeavesSeedDropRate = 0.15
+	minSeasonalLeavesSeedDropRate = 0.35
 	#The rate at which seeds voluntarily drop from branches
 	# Default: 0.01
 	# Range: 0.0 ~ 1.0
 	voluntarySeedDropRate = 0.01
 	#The minimum chance for seed dropping voluntarily when a seasonal mod is installed. 0 = during the off season seeds never drop voluntarily, 1 = seeds will drop at maximum rate during the entire year. Can be fractional.
+	# New Haven: at the mod default 0.0 mature forests stop self-seeding entirely for half the year, which
+	# (with offline-frozen seasons) reads as "forests never spread." A small floor of 0.02 keeps ambient
+	# spread as a very slow year-round drift without sprawling; the in-season peak stays at the gentle
+	# voluntarySeedDropRate=0.01 above. Dial toward 0.0 for slower, toward ~0.05 for more visible spread.
 	# Default: 0.0
 	# Range: 0.0 ~ 1.0
-	minSeasonalVoluntarySeedDropRate = 0.0
+	minSeasonalVoluntarySeedDropRate = 0.02
 	#The rate at which seeds voluntarily plant themselves in their ideal biomes
 	# Default: 0.16666666666666666
 	# Range: 0.0 ~ 1.0
