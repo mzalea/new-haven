@@ -66,6 +66,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /repopcal reset &lt;radius&gt;              re-arm first-visits + retry singleton adds (calibration redo)
  *   /repopcal purge &lt;radius&gt;              on-demand version-reset: wipe + reseed UNCLAIMED chunks NOW (one area)
  *   /repopcal resetall [bump|&lt;n&gt;]          LIVE world-wide reset: arm every unclaimed chunk to wipe+reseed on load
+ *   /repopcal enforce [on|off]           LIVE continuous density enforcement: cap each category per unclaimed chunk
  *   /repopcal dumpall                     write EVERY biome's CREATURE spawn table to the log file
  * </pre>
  *
@@ -158,6 +159,10 @@ public final class RepopCalibrationCommands {
                                 .executes(RepopCalibrationCommands::bumpResetAll))
                         .then(Commands.argument("n", IntegerArgumentType.integer(0, 1_000_000))
                                 .executes(RepopCalibrationCommands::setResetAll)))
+                .then(Commands.literal("enforce")
+                        .executes(RepopCalibrationCommands::showEnforce)
+                        .then(Commands.literal("on").executes(ctx -> setEnforce(ctx, true)))
+                        .then(Commands.literal("off").executes(ctx -> setEnforce(ctx, false))))
                 .then(Commands.literal("dumpall")
                         .executes(RepopCalibrationCommands::dumpAll)));
     }
@@ -349,6 +354,34 @@ public final class RepopCalibrationCommands {
         return n;
     }
 
+    // ------------------------------------------------------------------ enforce (live density-cap toggle)
+
+    /**
+     * Continuous density enforcement: when on, every real visit to an unclaimed chunk thins each
+     * category's WILD excess down to its per-chunk cap. Live toggle (in-memory), so it can be trialed on
+     * a running server without a restart; the config default stays off for prod safety.
+     */
+    private static int showEnforce(CommandContext<CommandSourceStack> ctx) {
+        boolean on = NewHavenCoreConfig.REPOP_ENFORCE_ENABLED.get();
+        reply(ctx.getSource(), H + "density enforcement " + (on ? GOOD + "ON" : BAD + "OFF")
+                + L + "  caps/chunk: " + ACC + "creature " + N + NewHavenCoreConfig.REPOP_ENFORCE_CAP_CREATURE.get()
+                + L + ", " + ACC + "ambient " + N + NewHavenCoreConfig.REPOP_ENFORCE_CAP_AMBIENT.get()
+                + L + ", " + ACC + "water_ambient " + N + NewHavenCoreConfig.REPOP_ENFORCE_CAP_WATER_AMBIENT.get()
+                + L + ", " + ACC + "water_creature " + N + NewHavenCoreConfig.REPOP_ENFORCE_CAP_WATER_CREATURE.get()
+                + L + " (unclaimed chunks; wild + unengaged only; needs ruleset_version > 0)");
+        return on ? 1 : 0;
+    }
+
+    private static int setEnforce(CommandContext<CommandSourceStack> ctx, boolean on) {
+        boolean old = NewHavenCoreConfig.REPOP_ENFORCE_ENABLED.get();
+        NewHavenCoreConfig.REPOP_ENFORCE_ENABLED.set(on); // live, in-memory; no restart
+        reply(ctx.getSource(), GOOD + "density enforcement " + N + (old ? "on" : "off") + GOOD + " → "
+                + N + (on ? "on" : "off") + L + (on
+                        ? " (each unclaimed chunk's wild categories trimmed to cap on every visit)"
+                        : " (vanilla density unmanaged again; nothing thinned)"));
+        return on ? 1 : 0;
+    }
+
     // ------------------------------------------------------------------ biome
 
     private static int biome(CommandContext<CommandSourceStack> ctx) {
@@ -474,6 +507,28 @@ public final class RepopCalibrationCommands {
                 });
         wild.forEach(Entity::discard);
         return wild.size();
+    }
+
+    /**
+     * Thin one category's WILD population in a chunk down to {@code cap}, discarding the excess. Spares
+     * exactly what {@link #clearWild}/{@link #clearWildWater} spare — owned, player-engaged, and (for
+     * water) custom-persistence mobs — so enforcement never removes a player's animals or a placed koi.
+     * Removes the newest-by-list excess (order is arbitrary); returns how many were discarded. Used by
+     * the continuous density enforcement pass; also the building block a future op thin command could call.
+     */
+    public static int thinToCap(ServerLevel level, ChunkPos center, MobCategory category, int cap) {
+        boolean water = category == MobCategory.WATER_AMBIENT || category == MobCategory.WATER_CREATURE;
+        List<Mob> wild = level.getEntitiesOfClass(Mob.class, chunkRadiusBox(level, center, 0),
+                m -> m.getType().getCategory() == category && isWild(m)
+                        && (!water || !m.requiresCustomPersistence()));
+        int excess = wild.size() - cap;
+        if (excess <= 0) {
+            return 0;
+        }
+        for (int i = 0; i < excess; i++) {
+            wild.get(i).discard();
+        }
+        return excess;
     }
 
     // ------------------------------------------------------------------ claim / unclaim

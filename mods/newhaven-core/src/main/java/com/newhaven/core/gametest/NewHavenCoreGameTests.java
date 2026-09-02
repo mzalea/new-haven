@@ -264,6 +264,34 @@ public class NewHavenCoreGameTests {
     }
 
     /**
+     * Continuous density enforcement trims a WILD overpopulation down to the cap while sparing owned
+     * animals — the guarantee that "overtake density" never deletes a player's herd. Four wild cows plus
+     * one named cow share a chunk; thinning CREATURE to a cap of 2 must leave exactly 2 wild (4 - 2
+     * removed) and keep the named one, so 3 cows remain. A second pass at the cap is a no-op.
+     */
+    @GameTest(template = "arena")
+    public void thinToCapTrimsWildExcessSparesOwned(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+        for (int i = 0; i < 4; i++) {
+            addPlainCow(helper, here);
+        }
+        Cow named = addPlainCow(helper, here);
+        named.setCustomName(Component.literal("Bessie"));
+
+        int removed = RepopCalibrationCommands.thinToCap(level, chunk, MobCategory.CREATURE, 2);
+        helper.assertValueEqual(removed, 2, "thinning 4 wild + 1 owned to cap 2 removes 2 wild");
+        helper.assertFalse(named.isRemoved(), "enforcement must never remove an owned (named) animal");
+        helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), 3,
+                "2 wild survivors + the spared named cow remain");
+
+        helper.assertValueEqual(RepopCalibrationCommands.thinToCap(level, chunk, MobCategory.CREATURE, 2), 0,
+                "a chunk already at cap is not thinned again");
+        helper.succeed();
+    }
+
+    /**
      * The invisible ownership claim: any direct interaction stamps the durable {@code ANIMAL_CLAIMED}
      * marker, and {@code isWild} then reads the animal as owned so {@code clearwild} spares it — closing
      * the fed-but-never-named-herd gap the live heuristics miss. The op-only {@code unclaim} releases it

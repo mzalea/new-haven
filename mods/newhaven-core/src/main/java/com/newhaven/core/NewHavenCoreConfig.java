@@ -73,6 +73,13 @@ public final class NewHavenCoreConfig {
     // opt-in auto-reset: wipe UNCLAIMED wild land animals on a version bump
     public static final ModConfigSpec.IntValue REPOP_RESET_VERSION;
 
+    // opt-in continuous density enforcement: cap each category to its ruleset density on every visit
+    public static final ModConfigSpec.BooleanValue REPOP_ENFORCE_ENABLED;
+    public static final ModConfigSpec.IntValue REPOP_ENFORCE_CAP_CREATURE;
+    public static final ModConfigSpec.IntValue REPOP_ENFORCE_CAP_AMBIENT;
+    public static final ModConfigSpec.IntValue REPOP_ENFORCE_CAP_WATER_AMBIENT;
+    public static final ModConfigSpec.IntValue REPOP_ENFORCE_CAP_WATER_CREATURE;
+
     // calibration-only passive thinning (inert during automatic recovery)
     public static final ModConfigSpec.BooleanValue REPOP_THIN_PASSIVE_ENABLED;
     public static final ModConfigSpec.IntValue REPOP_CAP_WATER_CREATURE;
@@ -389,6 +396,33 @@ public final class NewHavenCoreConfig {
                 .comment("Calibration-only WILD AMBIENT cap; inert during automatic recovery.",
                         "Live-tune via '/repopcal cap ambient <n>'.")
                 .defineInRange("cap_ambient_per_chunk", 6, 0, 64);
+
+        REPOP_ENFORCE_ENABLED = b
+                .comment("Continuous density enforcement. When ON, EVERY real visit to an UNCLAIMED chunk thins",
+                        "each self-populating category down to its enforce cap below, removing only WILD",
+                        "(unowned, unengaged) excess with discard() — the same spare list as clearwild (claimed",
+                        "land, named/tamed/leashed/ridden/saddled/persistent, and player-engaged animals are",
+                        "never touched). This is what makes reset_version the authority over vanilla's DENSITY,",
+                        "not just its composition: a herd vanilla over-spawned gets trimmed back to the cap as",
+                        "the chunk loads on approach. Caps are generous (a normal herd survives; only runaways",
+                        "are trimmed) and separate from the sparse SEEDING targets, so fish stay abundant. OFF by",
+                        "default (prod-safe); requires repopulation.enabled and a ruleset_version > 0 to run.")
+                .define("enforce_density_enabled", false);
+        REPOP_ENFORCE_CAP_CREATURE = b
+                .comment("Per-chunk WILD land CREATURE ceiling under enforcement. Generous so a herd reads as a",
+                        "herd; only a runaway is trimmed.")
+                .defineInRange("enforce_cap_creature_per_chunk", 12, 0, 256);
+        REPOP_ENFORCE_CAP_AMBIENT = b
+                .comment("Per-chunk WILD AMBIENT (insects/flyers) ceiling under enforcement.")
+                .defineInRange("enforce_cap_ambient_per_chunk", 10, 0, 256);
+        REPOP_ENFORCE_CAP_WATER_AMBIENT = b
+                .comment("Per-chunk WILD WATER_AMBIENT (fish) ceiling under enforcement. Set above the seeding",
+                        "target so the deliberately-abundant fishing shoals are never thinned — enforcement only",
+                        "clips extreme no-despawn accumulation.")
+                .defineInRange("enforce_cap_water_ambient_per_chunk", 16, 0, 256);
+        REPOP_ENFORCE_CAP_WATER_CREATURE = b
+                .comment("Per-chunk WILD WATER_CREATURE (dolphins/squid/otters) ceiling under enforcement.")
+                .defineInRange("enforce_cap_water_creature_per_chunk", 4, 0, 256);
         b.pop();
 
         b.comment("Gentle night wolf-pack encounter: rarely, at night in forest biomes, 2-3 wolves already",

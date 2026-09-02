@@ -155,6 +155,15 @@ public final class WildlifeRepopulation {
             // Every real return resets the absence clock. Stamp before rolling so failed placement and
             // no-spawn rolls cannot be retried by repeatedly reloading the chunk.
             loaded.setData(NewHavenCoreAttachments.CHUNK_REPOP_SEEN, now);
+
+            // Continuous density enforcement (opt-in): runs on EVERY real visit, before the seeding gate
+            // below — so a chunk vanilla has over-populated since its last visit is trimmed back to the
+            // ruleset caps on approach, not just on the once-per-bump reseed. Unclaimed chunks only; wild,
+            // unengaged excess only. This is the lever that makes the version the authority over density.
+            if (NewHavenCoreConfig.REPOP_ENFORCE_ENABLED.get() && !OpacBridge.isChunkClaimed(level, cpos)) {
+                enforceDensity(level, cpos);
+            }
+
             if (!firstVisit && !rewildDue && !resetSeed) {
                 return;
             }
@@ -178,6 +187,23 @@ public final class WildlifeRepopulation {
                 repopulateWater(level, cpos, NewHavenCoreConfig.REPOP_WATER_SPAWN_CHANCE.get());
             }
         });
+    }
+
+    /**
+     * Cap each self-populating category in the chunk to its ruleset ceiling, trimming only WILD excess
+     * (see {@link RepopCalibrationCommands#thinToCap}). Caller guarantees the chunk is unclaimed and
+     * enforcement is enabled. This runs on ordinary visits, so it is the counterweight to vanilla's own
+     * spawning: whatever the mob-cap piled on since the last visit is clipped back to the ruleset.
+     */
+    private static void enforceDensity(ServerLevel level, ChunkPos cpos) {
+        RepopCalibrationCommands.thinToCap(level, cpos, MobCategory.CREATURE,
+                NewHavenCoreConfig.REPOP_ENFORCE_CAP_CREATURE.get());
+        RepopCalibrationCommands.thinToCap(level, cpos, MobCategory.AMBIENT,
+                NewHavenCoreConfig.REPOP_ENFORCE_CAP_AMBIENT.get());
+        RepopCalibrationCommands.thinToCap(level, cpos, MobCategory.WATER_AMBIENT,
+                NewHavenCoreConfig.REPOP_ENFORCE_CAP_WATER_AMBIENT.get());
+        RepopCalibrationCommands.thinToCap(level, cpos, MobCategory.WATER_CREATURE,
+                NewHavenCoreConfig.REPOP_ENFORCE_CAP_WATER_CREATURE.get());
     }
 
     /**
