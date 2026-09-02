@@ -1,0 +1,25 @@
+{
+  "name": "gui.xaero_entity_category_root",
+  "hardInclude": "nothing",
+  "includeList": [],
+  "excludeList": [],
+  "excludeMode": "ONLY",
+  "settingOverrides": {},
+  "subCategories": [
+    {
+      "name": "gui.xaero_entity_category_items",
+      "hardInclude": "items",
+      "includeList": [],
+      "excludeList": [],
+      "excludeMode": "ONLY",
+      "settingOverrides": {
+        "displayed": true
+      },
+      "subCategories": [],
+      "protection": true,
+      "includeListInSuperCategory": true
+    }
+  ],
+  "protection": true,
+  "includeListInSuperCategory": true
+}
