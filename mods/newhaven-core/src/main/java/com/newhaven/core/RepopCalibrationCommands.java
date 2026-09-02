@@ -180,11 +180,25 @@ public final class RepopCalibrationCommands {
         ServerLevel level = source.getLevel();
         Holder<Biome> biome = level.getBiome(BlockPos.containing(source.getPosition()));
         String here = com.newhaven.core.wildlife.WildlifeRulesetBridge.biomeId(biome);
-        boolean owned = here != null && com.newhaven.core.wildlife.WildlifeRuleset.governs(here, "creature");
-        reply(source, H + com.newhaven.core.wildlife.WildlifeRuleset.summary()
-                + L + ".  Here: " + ACC + here + L + " creatures "
-                + (owned ? GOOD + "OWNED by ruleset" : WARN + "fall back to vanilla")
-                + L + " (edit data/newhaven_core/wildlife/*.json then /reload — no restart)");
+        StringBuilder sb = new StringBuilder(H + com.newhaven.core.wildlife.WildlifeRuleset.summary()
+                + L + ".  Here: " + ACC + here);
+        boolean any = false;
+        for (String cat : new String[] {"creature", "water_ambient", "water_creature"}) {
+            var spawns = here == null ? null : com.newhaven.core.wildlife.WildlifeRuleset.spawns(here, cat);
+            if (spawns == null) {
+                continue;
+            }
+            any = true;
+            sb.append("\n  ").append(GOOD).append(cat).append(L).append(" (ruleset):");
+            for (var e : spawns) {
+                sb.append("\n    ").append(ACC).append(e.entity()).append(L).append(" w=").append(N)
+                        .append(e.weight()).append(L).append(" pack ").append(N).append(e.min())
+                        .append('-').append(e.max());
+            }
+        }
+        sb.append("\n").append(L).append(any ? "OWNED by ruleset" : WARN + "not governed — vanilla tables")
+                .append(L).append(" (edit data/newhaven_core/wildlife/*.json then /reload — no restart)");
+        reply(source, sb.toString());
         return 1;
     }
 
