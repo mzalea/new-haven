@@ -10,6 +10,26 @@
         "max": 3
       }
     ],
+    "ambient": [
+      {
+        "entity": "minecraft:bat",
+        "weight": 10,
+        "min": 8,
+        "max": 8
+      },
+      {
+        "entity": "minecraft:mooshroom",
+        "weight": 10,
+        "min": 2,
+        "max": 8
+      },
+      {
+        "entity": "naturalist:firefly",
+        "weight": 10,
+        "min": 2,
+        "max": 4
+      }
+    ],
     "water_ambient": [
       {
         "entity": "aquaculture:bluegill",
@@ -76,6 +96,62 @@
         "weight": 10,
         "min": 1,
         "max": 3
+      }
+    ],
+    "monster": [
+      {
+        "entity": "minecraft:spider",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie",
+        "weight": 95,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie_villager",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:skeleton",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:creeper",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:slime",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:enderman",
+        "weight": 10,
+        "min": 1,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:witch",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:mooshroom",
+        "weight": 100,
+        "min": 2,
+        "max": 8
       }
     ]
   }

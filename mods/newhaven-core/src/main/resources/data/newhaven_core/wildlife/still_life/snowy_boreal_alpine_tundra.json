@@ -4,10 +4,16 @@
   "categories": {
     "creature": [
       {
-        "entity": "crittersandcompanions:shima_enaga",
-        "weight": 3,
-        "min": 2,
-        "max": 3
+        "entity": "minecraft:sheep",
+        "weight": 10,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:pig",
+        "weight": 0,
+        "min": 4,
+        "max": 4
       },
       {
         "entity": "minecraft:chicken",
@@ -22,22 +28,10 @@
         "max": 4
       },
       {
-        "entity": "minecraft:donkey",
-        "weight": 0,
-        "min": 1,
-        "max": 1
-      },
-      {
         "entity": "minecraft:fox",
         "weight": 2,
         "min": 1,
         "max": 2
-      },
-      {
-        "entity": "minecraft:goat",
-        "weight": 3,
-        "min": 1,
-        "max": 3
       },
       {
         "entity": "minecraft:horse",
@@ -46,16 +40,16 @@
         "max": 6
       },
       {
-        "entity": "minecraft:pig",
-        "weight": 0,
-        "min": 4,
-        "max": 4
+        "entity": "minecraft:goat",
+        "weight": 3,
+        "min": 1,
+        "max": 3
       },
       {
-        "entity": "minecraft:sheep",
-        "weight": 10,
-        "min": 4,
-        "max": 4
+        "entity": "minecraft:donkey",
+        "weight": 0,
+        "min": 1,
+        "max": 1
       },
       {
         "entity": "naturalist:bird",
@@ -80,6 +74,20 @@
         "weight": 10,
         "min": 1,
         "max": 2
+      },
+      {
+        "entity": "crittersandcompanions:shima_enaga",
+        "weight": 3,
+        "min": 2,
+        "max": 3
+      }
+    ],
+    "ambient": [
+      {
+        "entity": "minecraft:bat",
+        "weight": 10,
+        "min": 8,
+        "max": 8
       }
     ],
     "water_ambient": [
@@ -118,6 +126,56 @@
         "weight": 20,
         "min": 1,
         "max": 6
+      }
+    ],
+    "monster": [
+      {
+        "entity": "minecraft:spider",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie",
+        "weight": 95,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie_villager",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:skeleton",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:creeper",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:slime",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:enderman",
+        "weight": 10,
+        "min": 1,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:witch",
+        "weight": 5,
+        "min": 1,
+        "max": 1
       }
     ]
   }

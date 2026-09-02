@@ -41,11 +41,12 @@ class ShippedWildlifeRulesetTest {
                 }
                 BiomeRules rules = WildlifeRulesetCodec.parseBiome(root0, p.getFileName().toString());
                 assertFalse(rules.biome().isBlank(), p + " must name a biome");
-                boolean any = rules.governs("creature") || rules.governs("water_ambient")
-                        || rules.governs("water_creature");
+                boolean any = rules.governs("creature") || rules.governs("ambient")
+                        || rules.governs("water_ambient") || rules.governs("water_creature")
+                        || rules.governs("monster");
                 assertTrue(any, p + " must govern at least one category");
                 // Every listed row must resolve to a plausible id + positive counts.
-                for (String cat : List.of("creature", "water_ambient", "water_creature")) {
+                for (String cat : List.of("creature", "ambient", "water_ambient", "water_creature", "monster")) {
                     List<SpawnEntry> spawns = rules.spawns(cat);
                     if (spawns != null) {
                         for (SpawnEntry e : spawns) {

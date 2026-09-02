@@ -4,10 +4,22 @@
   "categories": {
     "creature": [
       {
-        "entity": "crittersandcompanions:ferret",
+        "entity": "minecraft:sheep",
+        "weight": 0,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:rabbit",
         "weight": 4,
         "min": 2,
-        "max": 3
+        "max": 4
+      },
+      {
+        "entity": "minecraft:pig",
+        "weight": 0,
+        "min": 4,
+        "max": 4
       },
       {
         "entity": "minecraft:chicken",
@@ -22,46 +34,16 @@
         "max": 4
       },
       {
-        "entity": "minecraft:donkey",
-        "weight": 1,
-        "min": 1,
-        "max": 1
-      },
-      {
         "entity": "minecraft:horse",
         "weight": 1,
         "min": 2,
         "max": 6
       },
       {
-        "entity": "minecraft:pig",
-        "weight": 0,
-        "min": 4,
-        "max": 4
-      },
-      {
-        "entity": "minecraft:rabbit",
-        "weight": 4,
-        "min": 2,
-        "max": 4
-      },
-      {
-        "entity": "minecraft:sheep",
-        "weight": 0,
-        "min": 4,
-        "max": 4
-      },
-      {
-        "entity": "naturalist:bird",
-        "weight": 10,
-        "min": 3,
-        "max": 4
-      },
-      {
-        "entity": "naturalist:bird",
-        "weight": 10,
-        "min": 3,
-        "max": 4
+        "entity": "minecraft:donkey",
+        "weight": 1,
+        "min": 1,
+        "max": 1
       },
       {
         "entity": "naturalist:desert_scorpion",
@@ -82,6 +64,12 @@
         "max": 1
       },
       {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
         "entity": "naturalist:snail",
         "weight": 10,
         "min": 2,
@@ -100,10 +88,42 @@
         "max": 1
       },
       {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
         "entity": "naturalist:vulture",
         "weight": 3,
         "min": 3,
         "max": 5
+      },
+      {
+        "entity": "crittersandcompanions:ferret",
+        "weight": 4,
+        "min": 2,
+        "max": 3
+      }
+    ],
+    "ambient": [
+      {
+        "entity": "minecraft:bat",
+        "weight": 10,
+        "min": 8,
+        "max": 8
+      },
+      {
+        "entity": "naturalist:butterfly",
+        "weight": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "entity": "naturalist:firefly",
+        "weight": 10,
+        "min": 2,
+        "max": 4
       }
     ],
     "water_ambient": [
@@ -184,6 +204,56 @@
         "weight": 20,
         "min": 1,
         "max": 6
+      }
+    ],
+    "monster": [
+      {
+        "entity": "minecraft:spider",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie",
+        "weight": 95,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie_villager",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:skeleton",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:creeper",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:slime",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:enderman",
+        "weight": 10,
+        "min": 1,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:witch",
+        "weight": 5,
+        "min": 1,
+        "max": 1
       }
     ]
   }

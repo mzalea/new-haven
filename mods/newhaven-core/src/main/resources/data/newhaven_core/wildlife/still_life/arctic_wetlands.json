@@ -4,22 +4,10 @@
   "categories": {
     "creature": [
       {
-        "entity": "aquaculture:box_turtle",
-        "weight": 11,
+        "entity": "minecraft:polar_bear",
+        "weight": 2,
         "min": 1,
         "max": 2
-      },
-      {
-        "entity": "crittersandcompanions:shima_enaga",
-        "weight": 3,
-        "min": 2,
-        "max": 3
-      },
-      {
-        "entity": "minecraft:donkey",
-        "weight": 0,
-        "min": 1,
-        "max": 1
       },
       {
         "entity": "minecraft:fox",
@@ -34,10 +22,10 @@
         "max": 6
       },
       {
-        "entity": "minecraft:polar_bear",
-        "weight": 2,
+        "entity": "minecraft:donkey",
+        "weight": 0,
         "min": 1,
-        "max": 2
+        "max": 1
       },
       {
         "entity": "naturalist:bird",
@@ -62,9 +50,59 @@
         "weight": 10,
         "min": 3,
         "max": 4
+      },
+      {
+        "entity": "crittersandcompanions:shima_enaga",
+        "weight": 3,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:box_turtle",
+        "weight": 11,
+        "min": 1,
+        "max": 2
+      }
+    ],
+    "ambient": [
+      {
+        "entity": "minecraft:bat",
+        "weight": 10,
+        "min": 8,
+        "max": 8
+      },
+      {
+        "entity": "crittersandcompanions:dragonfly",
+        "weight": 7,
+        "min": 1,
+        "max": 1
       }
     ],
     "water_ambient": [
+      {
+        "entity": "naturalist:bass",
+        "weight": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "entity": "naturalist:catfish",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "upgrade_aquatic:perch",
+        "weight": 5,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "upgrade_aquatic:pike",
+        "weight": 28,
+        "min": 1,
+        "max": 3
+      },
       {
         "entity": "aquaculture:bluegill",
         "weight": 20,
@@ -100,30 +138,62 @@
         "weight": 20,
         "min": 1,
         "max": 6
+      }
+    ],
+    "monster": [
+      {
+        "entity": "minecraft:spider",
+        "weight": 100,
+        "min": 4,
+        "max": 4
       },
       {
-        "entity": "naturalist:bass",
-        "weight": 10,
-        "min": 3,
-        "max": 6
+        "entity": "minecraft:zombie",
+        "weight": 80,
+        "min": 4,
+        "max": 4
       },
       {
-        "entity": "naturalist:catfish",
-        "weight": 10,
-        "min": 1,
-        "max": 2
-      },
-      {
-        "entity": "upgrade_aquatic:perch",
+        "entity": "minecraft:zombie_villager",
         "weight": 5,
         "min": 1,
-        "max": 6
+        "max": 1
       },
       {
-        "entity": "upgrade_aquatic:pike",
-        "weight": 28,
+        "entity": "minecraft:skeleton",
+        "weight": 10,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:creeper",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:slime",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:enderman",
+        "weight": 10,
         "min": 1,
-        "max": 3
+        "max": 4
+      },
+      {
+        "entity": "minecraft:witch",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:stray",
+        "weight": 90,
+        "min": 4,
+        "max": 4
       }
     ]
   }

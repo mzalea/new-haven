@@ -22,7 +22,33 @@
         "max": 3
       }
     ],
+    "ambient": [
+      {
+        "entity": "minecraft:bat",
+        "weight": 10,
+        "min": 8,
+        "max": 8
+      },
+      {
+        "entity": "crittersandcompanions:dragonfly",
+        "weight": 7,
+        "min": 1,
+        "max": 1
+      }
+    ],
     "water_ambient": [
+      {
+        "entity": "naturalist:bass",
+        "weight": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "entity": "crittersandcompanions:koi_fish",
+        "weight": 4,
+        "min": 2,
+        "max": 5
+      },
       {
         "entity": "aquaculture:bluegill",
         "weight": 20,
@@ -82,18 +108,6 @@
         "weight": 10,
         "min": 1,
         "max": 3
-      },
-      {
-        "entity": "crittersandcompanions:koi_fish",
-        "weight": 4,
-        "min": 2,
-        "max": 5
-      },
-      {
-        "entity": "naturalist:bass",
-        "weight": 10,
-        "min": 3,
-        "max": 6
       }
     ],
     "water_creature": [
@@ -102,6 +116,56 @@
         "weight": 1,
         "min": 1,
         "max": 2
+      }
+    ],
+    "monster": [
+      {
+        "entity": "minecraft:spider",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie",
+        "weight": 95,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie_villager",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:skeleton",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:creeper",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:slime",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:enderman",
+        "weight": 10,
+        "min": 1,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:witch",
+        "weight": 5,
+        "min": 1,
+        "max": 1
       }
     ]
   }

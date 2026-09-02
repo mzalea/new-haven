@@ -4,13 +4,13 @@
   "categories": {
     "creature": [
       {
-        "entity": "meadow:water_buffalo",
-        "weight": 8,
-        "min": 2,
-        "max": 3
+        "entity": "minecraft:sheep",
+        "weight": 12,
+        "min": 4,
+        "max": 4
       },
       {
-        "entity": "minecraft:chicken",
+        "entity": "minecraft:pig",
         "weight": 10,
         "min": 4,
         "max": 4
@@ -28,16 +28,16 @@
         "max": 4
       },
       {
-        "entity": "minecraft:pig",
+        "entity": "minecraft:chicken",
         "weight": 10,
         "min": 4,
         "max": 4
       },
       {
-        "entity": "minecraft:sheep",
-        "weight": 12,
-        "min": 4,
-        "max": 4
+        "entity": "meadow:water_buffalo",
+        "weight": 8,
+        "min": 2,
+        "max": 3
       },
       {
         "entity": "naturalist:capybara",
@@ -46,10 +46,10 @@
         "max": 4
       },
       {
-        "entity": "naturalist:duck",
+        "entity": "naturalist:snake",
         "weight": 10,
-        "min": 3,
-        "max": 4
+        "min": 1,
+        "max": 1
       },
       {
         "entity": "naturalist:jungle_scorpion",
@@ -58,16 +58,16 @@
         "max": 3
       },
       {
+        "entity": "naturalist:duck",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
         "entity": "naturalist:snail",
         "weight": 10,
         "min": 2,
         "max": 3
-      },
-      {
-        "entity": "naturalist:snake",
-        "weight": 10,
-        "min": 1,
-        "max": 1
       },
       {
         "entity": "naturalist:tortoise",
@@ -76,7 +76,33 @@
         "max": 1
       }
     ],
+    "ambient": [
+      {
+        "entity": "minecraft:bat",
+        "weight": 10,
+        "min": 8,
+        "max": 8
+      },
+      {
+        "entity": "crittersandcompanions:dragonfly",
+        "weight": 7,
+        "min": 1,
+        "max": 1
+      }
+    ],
     "water_ambient": [
+      {
+        "entity": "naturalist:bass",
+        "weight": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "entity": "crittersandcompanions:koi_fish",
+        "weight": 4,
+        "min": 2,
+        "max": 5
+      },
       {
         "entity": "aquaculture:bluegill",
         "weight": 20,
@@ -106,18 +132,6 @@
         "weight": 18,
         "min": 1,
         "max": 5
-      },
-      {
-        "entity": "crittersandcompanions:koi_fish",
-        "weight": 4,
-        "min": 2,
-        "max": 5
-      },
-      {
-        "entity": "naturalist:bass",
-        "weight": 10,
-        "min": 3,
-        "max": 6
       }
     ],
     "water_creature": [
@@ -126,6 +140,56 @@
         "weight": 1,
         "min": 1,
         "max": 2
+      }
+    ],
+    "monster": [
+      {
+        "entity": "minecraft:spider",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie",
+        "weight": 95,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie_villager",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:skeleton",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:creeper",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:slime",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:enderman",
+        "weight": 10,
+        "min": 1,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:witch",
+        "weight": 5,
+        "min": 1,
+        "max": 1
       }
     ]
   }

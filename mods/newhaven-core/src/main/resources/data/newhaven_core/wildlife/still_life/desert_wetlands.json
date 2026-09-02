@@ -4,16 +4,10 @@
   "categories": {
     "creature": [
       {
-        "entity": "aquaculture:box_turtle",
-        "weight": 11,
+        "entity": "minecraft:rabbit",
+        "weight": 3,
         "min": 1,
         "max": 2
-      },
-      {
-        "entity": "minecraft:donkey",
-        "weight": 0,
-        "min": 1,
-        "max": 1
       },
       {
         "entity": "minecraft:horse",
@@ -22,10 +16,10 @@
         "max": 6
       },
       {
-        "entity": "minecraft:rabbit",
-        "weight": 3,
+        "entity": "minecraft:donkey",
+        "weight": 0,
         "min": 1,
-        "max": 2
+        "max": 1
       },
       {
         "entity": "naturalist:alligator",
@@ -62,33 +56,47 @@
         "weight": 10,
         "min": 1,
         "max": 1
+      },
+      {
+        "entity": "aquaculture:box_turtle",
+        "weight": 11,
+        "min": 1,
+        "max": 2
+      }
+    ],
+    "ambient": [
+      {
+        "entity": "minecraft:bat",
+        "weight": 10,
+        "min": 8,
+        "max": 8
+      },
+      {
+        "entity": "naturalist:butterfly",
+        "weight": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "entity": "naturalist:dragonfly",
+        "weight": 10,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:firefly",
+        "weight": 10,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "entity": "crittersandcompanions:dragonfly",
+        "weight": 7,
+        "min": 1,
+        "max": 1
       }
     ],
     "water_ambient": [
-      {
-        "entity": "aquaculture:bayad",
-        "weight": 6,
-        "min": 1,
-        "max": 2
-      },
-      {
-        "entity": "aquaculture:boulti",
-        "weight": 10,
-        "min": 1,
-        "max": 3
-      },
-      {
-        "entity": "aquaculture:capitaine",
-        "weight": 1,
-        "min": 1,
-        "max": 1
-      },
-      {
-        "entity": "aquaculture:synodontis",
-        "weight": 20,
-        "min": 1,
-        "max": 6
-      },
       {
         "entity": "naturalist:bass",
         "weight": 10,
@@ -112,6 +120,80 @@
         "weight": 28,
         "min": 1,
         "max": 3
+      },
+      {
+        "entity": "aquaculture:bayad",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "aquaculture:boulti",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:capitaine",
+        "weight": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:synodontis",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      }
+    ],
+    "monster": [
+      {
+        "entity": "minecraft:spider",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie",
+        "weight": 95,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie_villager",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:skeleton",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:creeper",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:slime",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:enderman",
+        "weight": 10,
+        "min": 1,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:witch",
+        "weight": 5,
+        "min": 1,
+        "max": 1
       }
     ]
   }
