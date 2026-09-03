@@ -43,6 +43,14 @@ neoForge {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_core'
         }
+        // Headless measurement rig — NOT a CI gate. Enables only the newhaven_measure
+        // namespace so DynamicTreesSeasonMeasurementGameTests runs and prints its DT
+        // seed-drop / growth / seasonal tables, while the CI gameTestServer (which
+        // enables newhaven_core only) never picks it up. Run with `./gradlew runMeasureServer`.
+        measureServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_measure'
+        }
     }
 
     mods {
@@ -56,8 +64,8 @@ dependencies {
     // Dynamic Trees API — compile-time only; DT (a required pack mod) provides it at runtime.
     // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).
     compileOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'
-    // GameTest runtime: the #138 chop-speed rig measures real DT branch-block hardness, so the DT
-    // classes and its built-in oak treepack must be on the gameTestServer classpath.
+    // GameTest runtime: the #138 chop-speed rig and DT season-measurement rig measure real DT
+    // branch/species behavior, so the DT classes and built-in treepack must be on the classpath.
     runtimeOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'
 
     // Critters & Companions — the grappling-hook throw cooldown reads its IGrapplingState (hook-out?)
@@ -73,6 +81,15 @@ dependencies {
     // GameTest, where OpacBridge then reports every chunk unclaimed — correct for a claimless test world.
     // Pinned to the exact build server/compose.yml runs (open-parties-and-claims:h4aUy171).
     compileOnly 'maven.modrinth:open-parties-and-claims:h4aUy171'
+
+    // Serene Seasons (+ its GlitchCore dep) — the pack's season provider — loaded ONLY at runtime
+    // for the DT season-measurement rig (DynamicTreesSeasonMeasurementGameTests, newhaven_measure
+    // namespace, `./gradlew runMeasureServer`). With SS present, Dynamic Trees registers its
+    // SereneSeasonsSeasonProvider so SeasonHelper.getSeasonValue drives real seasonal factors; the rig
+    // sets SS's season cycle to sweep the year. No compileOnly dep — the rig calls DT's season API, not
+    // SS's, and touches SS internals reflectively. Pins match server/compose.yml MODRINTH_PROJECTS.
+    runtimeOnly 'maven.modrinth:serene-seasons:SPj5bJoM'
+    runtimeOnly 'maven.modrinth:glitchcore:S2TfWrZR'
 
     // Fast, Minecraft-free unit tests for the pure catch-up math (see src/test/java).
     testImplementation platform('org.junit:junit-bom:5.11.3')
