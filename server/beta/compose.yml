@@ -149,7 +149,7 @@ services:
 
       # Mods — auto-downloaded from Modrinth on startup
       # itzg picks the correct NeoForge 1.21.1 build for each slug.
-      # Client-only mods (Sodium, Iris, animations, audio, minimap, JEI, etc.) are excluded.
+      # Client-only mods (Sodium, Iris, animations, audio, JEI, etc.) are excluded.
       # FTB Quests + FTB Teams: CurseForge-only — drop JARs manually into data/mods/.
       # Worldgen is Still Life + Lithosphere, but NOT as `datapack:` entries here:
       # itzg re-resolves those to the latest version every boot, and on 2026-07-16
@@ -262,6 +262,9 @@ services:
         create-power-loader:3Y4r0ItR
         interiors:gBrfZy6S
         open-parties-and-claims:h4aUy171
+        # Server-side Xaero profile enforcement. Lets New Haven allow narrow radar
+        # categories such as dropped items without enabling player or mob radar.
+        xaeros-minimap:JXvcT1hp
         spuds-shops:e6t9dR2G
         aileron:XDz1C9KI
         harvest-with-ease:cjDrwP2Q
@@ -469,6 +472,8 @@ services:
       - "../config-overrides/newhaven_core-common.toml:/config/newhaven_core-common.toml:ro"
       - "../config-overrides/dynamictrees-server.toml:/config/dynamictrees-server.toml:ro"
       - "../config-overrides/dynamictrees-common.toml:/config/dynamictrees-common.toml:ro"
+      - "../config-overrides/defaultconfigs/xaero/minimap/default_radar_categories_server.json:/config/xaero/minimap/default_radar_categories_server.json:ro"
+      - "../config-overrides/defaultconfigs/xaero/minimap/default_radar_categories_server.json:/config/defaultconfigs/xaero/minimap/default_radar_categories_server.json:ro"
       - "../config-overrides/sereneseasons/seasons.toml:/config/sereneseasons/seasons.toml:ro"
       - "../config-overrides/sereneseasons/fertility.toml:/config/sereneseasons/fertility.toml:ro"
       # Backpacked: one backpack only (maxEquipable 5->1), cozier size (rows 5->3 = 27 slots),
@@ -526,7 +531,7 @@ services:
       # New Haven catch (#newhaven:{cave,deep,reef,wetland}_fish) alongside its base
       # ingredients. Loads after newhaven-fishing-v1 so the gated fish are catchable.
       - "../../pack/datapacks/newhaven-cooking-v1:/datapacks-src/newhaven-cooking-v1:ro"
-      # Xaero's Map Server Utils — fair-play datapack. Arms silent fairxaero on join
-      # (disables entity radar + cave mode client-side; keeps minimap + waypoints).
-      # RCON one-time after enable: /function xaero:autorun/set/silent/fairxaero
+      # Xaero's Map Server Utils remains only to clear older fair-play message flags;
+      # granular radar policy now comes from Xaero's server-side profile config.
+      # RCON one-time after deploy: /function xaero:autorun/set/disabled
       - "../../pack/datapacks/xaeros_map_server_utils:/datapacks-src/xaeros_map_server_utils:ro"
