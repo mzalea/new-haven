@@ -86,27 +86,27 @@
 	#Grains initial nutrition value. Default: 50%
 	# Default: 0.5
 	# Range: 0.0 ~ 1.0
-	grains_initial = 0.5
+	grains_initial = 0.0
 	#水果初始营养值设置 默认50%
 	#Fruits initial nutrition value. Default: 50%
 	# Default: 0.5
 	# Range: 0.0 ~ 1.0
-	fruits_initial = 0.5
+	fruits_initial = 0.0
 	#蔬菜初始营养值设置 默认50%
 	#Vegetables initial nutrition value. Default: 50%
 	# Default: 0.5
 	# Range: 0.0 ~ 1.0
-	vegetables_initial = 0.5
+	vegetables_initial = 0.0
 	#蛋白质初始营养值设置 默认50%
 	#Proteins initial nutrition value. Default: 50%
 	# Default: 0.5
 	# Range: 0.0 ~ 1.0
-	proteins_initial = 0.5
+	proteins_initial = 0.0
 	#糖类初始营养值设置 默认50%
 	#Sugars initial nutrition value. Default: 50%
 	# Default: 0.5
 	# Range: 0.0 ~ 1.0
-	sugars_initial = 0.5
+	sugars_initial = 0.0
 
 	#效果范围覆盖设置
 	#注意：效果范围配置现在默认从营养素数据文件读取。
@@ -126,7 +126,8 @@
 		#水果营养值奖励节点设置 - 默认使用数据文件配置
 		#Fruits effect range settings. Uses data file config by default.
 		#New Haven note: the bands grant silent attribute bonuses only — no status effects here. The
-		#reward is surfaced instead by newhaven-core's per-group well-fed status icons (DietStatusSync).
+		#reward is surfaced in AppleSeed's own Diet-screen "Current Effects" list by newhaven-core's
+		#DietScreenMixin (it appends the applied attribute bonuses, which AppleSeed's tooltip skips).
 		fruits_ranges = ["60-80:attribute(minecraft:generic.attack_speed,0.05)", "81-100:attribute(minecraft:generic.attack_speed,0.25)"]
 		#蔬菜营养值奖励节点设置 - 默认使用数据文件配置
 		#Vegetables effect range settings. Uses data file config by default.
