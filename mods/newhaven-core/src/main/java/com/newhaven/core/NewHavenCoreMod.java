@@ -2,10 +2,8 @@ package com.newhaven.core;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -26,7 +24,6 @@ public final class NewHavenCoreMod {
     public NewHavenCoreMod(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, NewHavenCoreConfig.SPEC);
         NewHavenCoreAttachments.ATTACHMENTS.register(modBus);
-        DietStatusEffects.EFFECTS.register(modBus);
 
         NeoForge.EVENT_BUS.register(CatchupEvents.class);
         NeoForge.EVENT_BUS.register(RestEvents.class);
@@ -46,15 +43,5 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(ChunkyAutoPause.class);
         NeoForge.EVENT_BUS.register(CalendarEvents.class);
         NeoForge.EVENT_BUS.register(GrappleCooldownEvents.class);
-
-        // Wire the Diet: AppleSeed well-fed status icons at common setup, only when the mod is present.
-        // DietStatusSync is the sole class that references the AppleSeed API, so gating its load here
-        // keeps the AppleSeed-free GameTest server free of NoClassDefFoundError. (The effects themselves
-        // register above, vanilla-only, so the icons exist even where AppleSeed does not drive them.)
-        modBus.addListener((FMLCommonSetupEvent event) -> {
-            if (ModList.get().isLoaded("appleseed")) {
-                event.enqueueWork(DietStatusSync::register);
-            }
-        });
     }
 }

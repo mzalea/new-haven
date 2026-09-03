@@ -13,6 +13,9 @@
     "VineryGrapevineStemMixin",
     "VineryGrapevineYieldMixin"
   ],
+  "client": [
+    "DietScreenMixin"
+  ],
   "injectors": {
     "defaultRequire": 0
   }
