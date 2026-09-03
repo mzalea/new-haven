@@ -1,12 +1,22 @@
 # Xaero Radar Policy
 
-New Haven uses Xaero's Minimap server-side profile enforcement instead of the
-older `fairxaero` tellraw mode. The active policy lives in
-`default_radar_categories_server.json` and is bind-mounted by both prod and beta
-compose files to Xaero's primary and fallback default paths.
+New Haven uses **two** Xaero mechanisms together, because either one alone leaks:
 
-Current policy: show dropped items only. Player, mob, and generic entity radar
-stay off.
+1. **Fair-play (`fairxaero`), armed silently on every join** by the
+   `xaeros_map_server_utils` datapack (`data/xaero/function/autorun/onjoin`). This
+   turns OFF the client's own entity detection, so the minimap can only show entities
+   the server broadcasts — never client-side "normal" mobs/players. This is the part
+   that actually stops the entity leak; the profile config below is only a *filter*
+   and does not disable client detection on its own.
+2. **Server-side profile enforcement** — `default_radar_categories_server.json`,
+   bind-mounted by both prod and beta compose files to Xaero's primary and fallback
+   default paths — decides WHICH entities the server broadcasts (currently: dropped
+   items only).
+
+Net policy: dropped items only, from the server. Player, mob, and generic entity
+radar stay off. Armed by the datapack, so it needs no RCON and survives restarts —
+an earlier profile-only setup (RCON `autorun/set/disabled`) kept regressing because
+client-side detection was never disabled.
 
 ## Useful Rule IDs
 
