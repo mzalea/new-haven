@@ -248,6 +248,8 @@ services:
         servercore:6N9hXiRa
         ferrite-core:x7kQWVju
         modernfix:VsJnrw8k
+        # spark profiler — MSPT/TPS/alloc measurement via console+rcon /spark (no open port)
+        spark:v5qtqRQi
         # clumps removed per the 2026-08-14 worksheet SKIP (keep individual xp orbs)
         kotlin-for-forge:uhJhCT7X
         slice-and-dice:N67LJgrN
