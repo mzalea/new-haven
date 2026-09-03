@@ -66,6 +66,17 @@ public final class NewHavenCoreAttachments {
                     .build());
 
     /**
+     * On a {@code LevelChunk}: the wildlife auto-RESET version last applied. A chunk gets one reset
+     * pass when its stored version is behind the config {@code reset_version}, then stamps it — bump the
+     * config to arm a fresh map-wide re-evaluation. Default 0 pairs with the inert default reset_version.
+     */
+    public static final Supplier<AttachmentType<Integer>> CHUNK_RESET_VERSION =
+            ATTACHMENTS.register("chunk_reset_version", () -> AttachmentType
+                    .builder(() -> 0)
+                    .serialize(Codec.INT)
+                    .build());
+
+    /**
      * On a {@code LevelChunk}: the tree-artifact-cleanup ruleset version last applied. A chunk is swept
      * once when its stored version is behind the config, then stamps it — bump the config version to
      * re-sweep the world.
@@ -74,6 +85,46 @@ public final class NewHavenCoreAttachments {
             ATTACHMENTS.register("chunk_tree_cleanup_version", () -> AttachmentType
                     .builder(() -> 0)
                     .serialize(Codec.INT)
+                    .build());
+
+    /**
+     * On a {@code Mob}: an explicit "this animal belongs to a player, never purge it" claim. Serialized,
+     * so it survives save/reload with the entity. Set by {@code /repopcal claim} and cleared by
+     * {@code /repopcal unclaim}; read by {@link RepopCalibrationCommands#isWild} so every purge path
+     * (clearwild, thinning) spares a claimed animal even when it is otherwise indistinguishable from a
+     * wild one (a wild-caught, unnamed, untamed herd in a pen). Lets a wildlife-tuning purge wipe the
+     * old population without touching claimed player stock. Default {@code false} = unclaimed.
+     */
+    public static final Supplier<AttachmentType<Boolean>> ANIMAL_CLAIMED =
+            ATTACHMENTS.register("animal_claimed", () -> AttachmentType
+                    .builder(() -> Boolean.FALSE)
+                    .serialize(Codec.BOOL)
+                    .build());
+
+    /**
+     * On a water {@code Mob}: placed by the wildlife water pass ({@link WildlifeRepopulation}). A marked
+     * mob never natural-despawns (the {@code MobDespawnEvent} veto), which is what keeps seeded shoals
+     * from evaporating the moment a player looks away — but it is NOT an ownership signal: the mob still
+     * reads {@code isWild()}, so clearwild, thinning, and the version-bump reset may all remove it.
+     * Deliberately not {@code PersistenceRequired}, which {@link RepopCalibrationCommands#isHardOwned}
+     * treats as player-owned. Serialized so the no-despawn behavior survives reload.
+     */
+    public static final Supplier<AttachmentType<Boolean>> REPOP_SEEDED =
+            ATTACHMENTS.register("repop_seeded", () -> AttachmentType
+                    .builder(() -> Boolean.FALSE)
+                    .serialize(Codec.BOOL)
+                    .build());
+
+    /**
+     * On a {@code Wolf}: spawned by the night wolf-pack encounter ({@link NightWolfPackEvents}). Marked
+     * wolves are culled at clear daytime unless a player has since claimed them (tamed/named/leashed —
+     * anything {@code !isWild()}), so an encounter that wasn't engaged with melts away by morning.
+     * Serialized so a wolf that survives a restart still fades at dawn.
+     */
+    public static final Supplier<AttachmentType<Boolean>> WOLF_ENCOUNTER =
+            ATTACHMENTS.register("wolf_encounter", () -> AttachmentType
+                    .builder(() -> Boolean.FALSE)
+                    .serialize(Codec.BOOL)
                     .build());
 
     /** Last in-game day (dayTime/24000) a player claimed their Well Rested buff. -1 = never. */

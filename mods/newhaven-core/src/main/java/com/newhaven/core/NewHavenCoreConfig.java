@@ -64,11 +64,41 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.DoubleValue REPOP_FARM_ENCOUNTER_CHANCE;
     public static final ModConfigSpec.IntValue REPOP_REWILD_DAYS;
 
+    // water pass: seed no-despawn shoals + rare water creatures in water chunks
+    public static final ModConfigSpec.BooleanValue REPOP_WATER_ENABLED;
+    public static final ModConfigSpec.DoubleValue REPOP_WATER_SPAWN_CHANCE;
+    public static final ModConfigSpec.IntValue REPOP_TARGET_WATER_AMBIENT;
+    public static final ModConfigSpec.IntValue REPOP_TARGET_WATER_CREATURE;
+
+    // opt-in auto-reset: wipe UNCLAIMED wild land animals on a version bump
+    public static final ModConfigSpec.IntValue REPOP_RESET_VERSION;
+
+    // opt-in continuous density enforcement: cap each category to its ruleset density on every visit
+    public static final ModConfigSpec.BooleanValue REPOP_ENFORCE_ENABLED;
+    public static final ModConfigSpec.IntValue REPOP_ENFORCE_CAP_CREATURE;
+    public static final ModConfigSpec.IntValue REPOP_ENFORCE_CAP_AMBIENT;
+    public static final ModConfigSpec.IntValue REPOP_ENFORCE_CAP_WATER_AMBIENT;
+    public static final ModConfigSpec.IntValue REPOP_ENFORCE_CAP_WATER_CREATURE;
+
+    // opt-in spawn authority: veto natural spawns not listed in the wildlife ruleset for the biome
+    public static final ModConfigSpec.BooleanValue REPOP_SPAWN_AUTHORITY_ENABLED;
+    public static final ModConfigSpec.BooleanValue REPOP_CROWD_CAP_ENABLED;
+    public static final ModConfigSpec.IntValue REPOP_CROWD_CAP_RADIUS;
+    public static final ModConfigSpec.IntValue REPOP_CROWD_CAP_MAX;
+
     // calibration-only passive thinning (inert during automatic recovery)
     public static final ModConfigSpec.BooleanValue REPOP_THIN_PASSIVE_ENABLED;
     public static final ModConfigSpec.IntValue REPOP_CAP_WATER_CREATURE;
     public static final ModConfigSpec.IntValue REPOP_CAP_WATER_AMBIENT;
     public static final ModConfigSpec.IntValue REPOP_CAP_AMBIENT;
+
+    // gentle night wolf-pack encounter
+    public static final ModConfigSpec.BooleanValue WOLF_ENCOUNTER_ENABLED;
+    public static final ModConfigSpec.DoubleValue WOLF_ENCOUNTER_NIGHTLY_CHANCE;
+    public static final ModConfigSpec.IntValue WOLF_ENCOUNTER_MIN_DISTANCE;
+    public static final ModConfigSpec.IntValue WOLF_ENCOUNTER_MAX_DISTANCE;
+    public static final ModConfigSpec.IntValue WOLF_ENCOUNTER_PACK_MIN;
+    public static final ModConfigSpec.IntValue WOLF_ENCOUNTER_PACK_MAX;
 
     // chunky auto-pause
     public static final ModConfigSpec.BooleanValue CHUNKY_AUTOPAUSE_ENABLED;
@@ -280,8 +310,10 @@ public final class NewHavenCoreConfig {
 
         b.comment("Add-only wildlife recovery for the pre-generated world. On a chunk's first real-player",
                 "visit, and occasionally after a long unloaded gap, it may add at most one biome-weighted",
-                "CREATURE using normal placement and spawn checks. Existing mobs are never removed: wild,",
-                "owned, named, leashed, ridden, passenger, and boat-transported animals all remain untouched.");
+                "CREATURE using normal placement and spawn checks. By default nothing is ever removed: wild,",
+                "owned, named, leashed, ridden, passenger, and boat-transported animals all remain untouched.",
+                "The one exception is the opt-in reset below (reset_version > 0), which clears unclaimed wild",
+                "animals from abandoned, unclaimed chunks to re-evaluate a new ruleset.");
         b.push("repopulation");
         REPOP_ENABLED = b
                 .comment("Master switch for chunk-load wildlife repopulation.")
@@ -319,6 +351,41 @@ public final class NewHavenCoreConfig {
                 .comment("In-game days a chunk must remain unloaded before a real player's return permits one",
                         "add-only top-up attempt. Every return/attempt stamps the clock to prevent reload rerolls.")
                 .defineInRange("rewild_after_days", 6, 1, 1000);
+        REPOP_WATER_ENABLED = b
+                .comment("Water pass: on the same visits as the land pass, a chunk whose surface is water may",
+                        "seed a shoal of the biome's WATER_AMBIENT fish (3-6, clustered) and occasionally a",
+                        "WATER_CREATURE pod. Seeded water mobs never natural-despawn (vanilla fish evaporate the",
+                        "moment a player looks away, which is why the water reads dead), but they stay WILD:",
+                        "clearwild, thinning, and the version-bump reset may all remove them.")
+                .define("water_enabled", true);
+        REPOP_WATER_SPAWN_CHANCE = b
+                .comment("Per-visit chance the water pass runs in a water chunk. There is no biome",
+                        "creature-probability multiplier on this path (that is CREATURE-only), so this flat",
+                        "value is the whole gate; 0.25 reads clearly livelier than the land pass without",
+                        "wall-to-wall fish.")
+                .defineInRange("water_spawn_chance", 0.25, 0.0, 1.0);
+        REPOP_TARGET_WATER_AMBIENT = b
+                .comment("Per-chunk WATER_AMBIENT budget for the water pass: no shoal is seeded into a chunk",
+                        "already holding this many, and a seeded shoal is clamped to the remaining room — the",
+                        "bound that keeps no-despawn fish from accumulating. 8 fits one full shoal plus strays.")
+                .defineInRange("target_water_ambient_per_chunk", 8, 1, 64);
+        REPOP_TARGET_WATER_CREATURE = b
+                .comment("Per-chunk WATER_CREATURE budget for the water pass (dolphin pods, squid). Small on",
+                        "purpose: these are landmark encounters, not schooling fish.")
+                .defineInRange("target_water_creature_per_chunk", 3, 1, 64);
+        REPOP_RESET_VERSION = b
+                .comment("Auto-RESET version for re-evaluating a new wildlife ruleset. 0 = INERT: the automatic",
+                        "path stays strictly add-only and never removes anything (the default posture). Bump it to",
+                        "arm a one-shot-per-chunk wipe: the next time a player is near an UNCLAIMED chunk, its wild",
+                        "land animals are cleared and it re-seeds under the current ruleset. A bump re-evaluates the",
+                        "whole world, so every unclaimed chunk is wiped on its next visit regardless of how recently",
+                        "it was seen; the per-chunk stamp makes it one-shot (wiped once per bump, not repeatedly).",
+                        "The ONLY survivors are the two deliberate exceptions: OPAC-claimed land, and animals a",
+                        "player has directly interacted with -- the durable auto-claim marker (fed/bred/leashed/",
+                        "name-tagged/saddled/mounted/milked/sheared, inherited by their young) plus the live",
+                        "clearly-owned signals (named/tamed/leashed/ridden/saddled/persistent). Nothing else is",
+                        "spared: an untouched wild animal in an unclaimed chunk is wiped and reseeded.")
+                .defineInRange("reset_version", 0, 0, 1_000_000);
         REPOP_THIN_PASSIVE_ENABLED = b
                 .comment("INERT FOR AUTOMATIC RECOVERY. Retained only for the op-only calibration command's",
                         "manual thinning helper; chunk loads never read this field or delete passive mobs.")
@@ -335,6 +402,85 @@ public final class NewHavenCoreConfig {
                 .comment("Calibration-only WILD AMBIENT cap; inert during automatic recovery.",
                         "Live-tune via '/repopcal cap ambient <n>'.")
                 .defineInRange("cap_ambient_per_chunk", 6, 0, 64);
+
+        REPOP_ENFORCE_ENABLED = b
+                .comment("Continuous density enforcement. When ON, EVERY real visit to an UNCLAIMED chunk thins",
+                        "each self-populating category down to its enforce cap below, removing only WILD",
+                        "(unowned, unengaged) excess with discard() — the same spare list as clearwild (claimed",
+                        "land, named/tamed/leashed/ridden/saddled/persistent, and player-engaged animals are",
+                        "never touched). This is what makes reset_version the authority over vanilla's DENSITY,",
+                        "not just its composition: a herd vanilla over-spawned gets trimmed back to the cap as",
+                        "the chunk loads on approach. Caps are generous (a normal herd survives; only runaways",
+                        "are trimmed) and separate from the sparse SEEDING targets, so fish stay abundant. OFF by",
+                        "default (prod-safe); requires repopulation.enabled and a ruleset_version > 0 to run.")
+                .define("enforce_density_enabled", false);
+        REPOP_ENFORCE_CAP_CREATURE = b
+                .comment("Per-chunk WILD land CREATURE ceiling under enforcement. Generous so a herd reads as a",
+                        "herd; only a runaway is trimmed.")
+                .defineInRange("enforce_cap_creature_per_chunk", 12, 0, 256);
+        REPOP_ENFORCE_CAP_AMBIENT = b
+                .comment("Per-chunk WILD AMBIENT (insects/flyers) ceiling under enforcement.")
+                .defineInRange("enforce_cap_ambient_per_chunk", 10, 0, 256);
+        REPOP_ENFORCE_CAP_WATER_AMBIENT = b
+                .comment("Per-chunk WILD WATER_AMBIENT (fish) ceiling under enforcement. Set above the seeding",
+                        "target so the deliberately-abundant fishing shoals are never thinned — enforcement only",
+                        "clips extreme no-despawn accumulation.")
+                .defineInRange("enforce_cap_water_ambient_per_chunk", 16, 0, 256);
+        REPOP_ENFORCE_CAP_WATER_CREATURE = b
+                .comment("Per-chunk WILD WATER_CREATURE (dolphins/squid/otters) ceiling under enforcement.")
+                .defineInRange("enforce_cap_water_creature_per_chunk", 4, 0, 256);
+        REPOP_SPAWN_AUTHORITY_ENABLED = b
+                .comment("Spawn authority (composition ownership). When ON, a NATURAL or CHUNK_GENERATION spawn",
+                        "in an overworld biome the wildlife ruleset governs is VETOED unless that species is",
+                        "listed for its category in data/newhaven_core/wildlife/<biome>.json. So editing the",
+                        "ruleset removes a species from natural spawning too, not just the reseed — the ruleset",
+                        "becomes the authority over WHAT spawns, hot-reloadable via /reload. Only NATURAL/",
+                        "CHUNK_GENERATION are gated (spawners, eggs, breeding, /summon, reinforcements pass",
+                        "through); ungoverned biomes/categories are left to vanilla. OFF by default (prod-safe);",
+                        "live toggle /repopcal authority on|off. Pairs with the ruleset composition ownership.")
+                .define("spawn_authority_enabled", false);
+        REPOP_CROWD_CAP_ENABLED = b
+                .comment("Local hostile crowd cap (defuses mob grinders). Requires spawn_authority_enabled. When ON,",
+                        "a governed MONSTER cannot NATURAL/CHUNK_GENERATION-spawn, and herded piles are thinned on",
+                        "chunk visit, wherever more than 'crowd_cap_max' hostiles already sit within 'crowd_cap_radius'",
+                        "blocks. A real night keeps only a handful of hostiles in any such sphere, so ambient threat is",
+                        "untouched — only deliberate hoarding hits the ceiling and a grinder plateaus instead of piling.",
+                        "Per-biome data/newhaven_core/wildlife/<biome>.json may override via a",
+                        "\"crowd_cap\": {\"radius\": N, \"max\": N} field (hot-reloadable). OFF by default (prod-safe).")
+                .define("crowd_cap_enabled", false);
+        REPOP_CROWD_CAP_RADIUS = b
+                .comment("Global default crowd-cap sphere radius in blocks (a per-biome crowd_cap overrides this).")
+                .defineInRange("crowd_cap_radius", 14, 1, 64);
+        REPOP_CROWD_CAP_MAX = b
+                .comment("Global default: most governed hostiles within the radius before new spawns veto / piles thin.")
+                .defineInRange("crowd_cap_max", 24, 1, 512);
+        b.pop();
+
+        b.comment("Gentle night wolf-pack encounter: rarely, at night in forest biomes, 2-3 wolves already",
+                "angry at a nearby player appear a couple dozen blocks out and press in. One roll per player",
+                "per night; never inside OPAC-claimed chunks; unengaged packs are culled at first clear",
+                "daylight (a tamed/named/leashed pack wolf is kept). Occasional drama, not a siege.");
+        b.push("wolf_encounter");
+        WOLF_ENCOUNTER_ENABLED = b
+                .comment("Master switch for the night wolf-pack encounter.")
+                .define("enabled", true);
+        WOLF_ENCOUNTER_NIGHTLY_CHANCE = b
+                .comment("Chance per player per night that a pack appears (rolled once, the first time the",
+                        "player is checked in a forest that night). 0.15 = roughly one night in seven.")
+                .defineInRange("nightly_chance", 0.15, 0.0, 1.0);
+        WOLF_ENCOUNTER_MIN_DISTANCE = b
+                .comment("Minimum spawn distance from the player, in blocks — far enough to arrive, near",
+                        "enough to matter.")
+                .defineInRange("min_distance", 24, 8, 64);
+        WOLF_ENCOUNTER_MAX_DISTANCE = b
+                .comment("Maximum spawn distance from the player, in blocks.")
+                .defineInRange("max_distance", 40, 8, 128);
+        WOLF_ENCOUNTER_PACK_MIN = b
+                .comment("Smallest pack size.")
+                .defineInRange("pack_min", 2, 1, 8);
+        WOLF_ENCOUNTER_PACK_MAX = b
+                .comment("Largest pack size.")
+                .defineInRange("pack_max", 3, 1, 8);
         b.pop();
 
         b.comment("Chunky Auto-Pause: pregeneration runs ONLY while the server is empty. It pauses the",

@@ -3,6 +3,7 @@
     "minecraft:cow",
     "minecraft:pig",
     "minecraft:sheep",
-    "minecraft:chicken"
+    "minecraft:chicken",
+    { "id": "friendsandfoes:moobloom", "required": false }
   ]
 }

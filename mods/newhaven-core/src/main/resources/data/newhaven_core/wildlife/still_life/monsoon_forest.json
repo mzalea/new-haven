@@ -1,0 +1,224 @@
+{
+  "biome": "still_life:monsoon_forest",
+  "creature_probability": 0.1,
+  "categories": {
+    "creature": [
+      {
+        "entity": "minecraft:sheep",
+        "weight": 0,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:pig",
+        "weight": 10,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:chicken",
+        "weight": 10,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:cow",
+        "weight": 0,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:capybara",
+        "weight": 10,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:snake",
+        "weight": 10,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "naturalist:jungle_scorpion",
+        "weight": 30,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:hippo",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:tiger",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:tortoise",
+        "weight": 10,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "crittersandcompanions:jumping_spider",
+        "weight": 2,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "crittersandcompanions:jumping_spider",
+        "weight": 2,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "crittersandcompanions:red_panda",
+        "weight": 8,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "aquaculture:arrau_turtle",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:tiger",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      }
+    ],
+    "ambient": [
+      {
+        "entity": "minecraft:bat",
+        "weight": 10,
+        "min": 8,
+        "max": 8
+      },
+      {
+        "entity": "crittersandcompanions:snail",
+        "weight": 2,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "crittersandcompanions:roly_poly",
+        "weight": 2,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "crittersandcompanions:ladybug",
+        "weight": 3,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "crittersandcompanions:weevil",
+        "weight": 2,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "crittersandcompanions:stick_bug",
+        "weight": 2,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "crittersandcompanions:leaf_insect",
+        "weight": 6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "crittersandcompanions:stag_beetle",
+        "weight": 2,
+        "min": 1,
+        "max": 2
+      }
+    ],
+    "water_ambient": [
+      {
+        "entity": "naturalist:piranha",
+        "weight": 8,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "entity": "aquaculture:arapaima",
+        "weight": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:piranha",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "aquaculture:tambaqui",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      }
+    ],
+    "monster": [
+      {
+        "entity": "minecraft:spider",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie",
+        "weight": 95,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie_villager",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:skeleton",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:creeper",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:slime",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:enderman",
+        "weight": 10,
+        "min": 1,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:witch",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      }
+    ]
+  }
+}

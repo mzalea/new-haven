@@ -1,12 +1,16 @@
 package com.newhaven.core;
 
 import com.mojang.logging.LogUtils;
+import com.newhaven.core.wildlife.CrowdCap;
+import com.newhaven.core.wildlife.WildlifeRulesetBridge;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,15 +32,37 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import org.slf4j.Logger;
 
 /**
  * Lazy wildlife repopulation for a pre-generated world. Chunky pregen skips the one-time worldgen
  * animal spawn, so land animals (the {@code CREATURE} category — sheep, cow, deer, bears) are nearly
- * absent, while bugs ({@code AMBIENT}) and water life ({@code WATER_*}) self-populate post-gen. On a
- * chunk's first real player visit, or after a sufficiently long unloaded gap, this may add one
- * biome-appropriate {@code CREATURE}. Existing entities are never removed or otherwise changed.
+ * absent, while bugs ({@code AMBIENT}) self-populate post-gen. On a chunk's first real player visit,
+ * or after a sufficiently long unloaded gap, this clears the chunk's stray wild fauna and reseeds one
+ * biome-appropriate encounter, so a qualifying visit reads as one coherent scene rather than a pile of
+ * accumulated leftovers. The clear spares exactly what the purge machinery spares (owned + player-engaged
+ * animals, and OPAC-claimed chunks — see below); everything the reseed adds is budget-bounded.
+ *
+ * <p><b>Water pass.</b> {@code WATER_AMBIENT} fish do respawn naturally, but they also natural-despawn
+ * the moment no player is near, so open water reads dead (prod census 2026-08-25: ~1% of the fish cap
+ * in use where players boat; zero dolphins). On the same qualifying visits, a chunk whose surface is
+ * water may seed a clustered shoal of the biome's {@code WATER_AMBIENT} fish and occasionally a
+ * {@code WATER_CREATURE} pod. Seeded water mobs carry {@code REPOP_SEEDED}, which vetoes natural
+ * despawn ({@link #onMobDespawn}) — but is NOT ownership: they stay {@code isWild()}, so clearwild,
+ * thinning, and the clean reseed still remove them, and the per-chunk water budgets bound accumulation.
+ *
+ * <p><b>Opt-in reset.</b> Setting {@code reset_version} above 0 arms a one-shot-per-chunk wipe for
+ * re-evaluating a new ruleset: on the first visit after the bump to an UNCLAIMED chunk (see
+ * {@link OpacBridge}), its wild land animals are cleared ({@link RepopCalibrationCommands#clearWild} —
+ * exactly the manual command's predicate) and the chunk re-seeds. A bump re-evaluates the whole world,
+ * so every unclaimed chunk is wiped the next time a player is near it, with no recency gate; the only
+ * survivors are the two deliberate exceptions — OPAC-claimed land, and animals a player has directly
+ * interacted with (the durable auto-claim marker from {@link AnimalOwnershipEvents}, plus the live
+ * clearly-owned signals in {@link RepopCalibrationCommands#isHardOwned}). It shares the ordinary
+ * reseed's clear predicate; its extra role is to force that clear on the next visit to already-seeded
+ * chunks (not just rewild-due ones) when a new ruleset is armed. Inert unless armed.
  *
  * <p>The singleton attempt uses the biome's runtime weighted creature list and creature probability,
  * but deliberately ignores each entry's min/max pack sizes. It retains normal spawn-placement,
@@ -47,11 +73,12 @@ import org.slf4j.Logger;
  * then stamps it (bump the config version to re-arm the world). Only a real player visit counts — a
  * Chunky pregen or force-load (nobody online, or no player within view distance) never consumes the
  * visit, since pregen runs only while the world is empty. The serialized {@code CHUNK_REPOP_SEEN}
- * clock permits one add-only retry after {@code rewild_after_days} unloaded days. All existing
- * {@code CREATURE} mobs count toward the density cap, including wild and vehicle/passenger animals,
- * so transported wildlife prevents a top-up while present. Because this path is strictly add-only,
- * recently observed, owned, named, leashed, ridden, passenger, and boat-transported mobs are all
- * unconditionally safe. Overworld only; server-side; config-gated.
+ * clock permits one clear-and-reseed retry after {@code rewild_after_days} unloaded days. After the
+ * clear, the surviving spared {@code CREATURE} mobs count toward the density cap, so an owned herd
+ * still bounds how much the reseed adds. The clear spares exactly the purge exclusions — clearly-owned
+ * animals ({@link RepopCalibrationCommands#isHardOwned}: persistent, named, leashed, ridden, tamed,
+ * saddled), ENGAGED player-touched animals, and OPAC-claimed chunks — so a recently-seen but untouched
+ * wild animal is NOT safe and is replaced by the reseed. Overworld only; server-side; config-gated.
  */
 public final class WildlifeRepopulation {
 
@@ -109,17 +136,115 @@ public final class WildlifeRepopulation {
             boolean rewildDue = !firstVisit && isRewildDue(
                     lastSeen, now, NewHavenCoreConfig.REPOP_REWILD_DAYS.get());
 
+            // Opt-in auto-reset: on the first visit after a reset_version bump, an UNCLAIMED chunk is
+            // wiped of its wild land animals (owned + engaged + OPAC-claimed always spared — the same
+            // predicate as the manual /repopcal clearwild) and re-seeded below under the current ruleset.
+            // There is no recency gate: a bump re-evaluates the whole world, so any unclaimed chunk is
+            // wiped the next time a player is near it, regardless of how recently it was last visited. The
+            // per-chunk version stamp makes it one-shot, so a chunk is wiped once per bump and not again.
+            // With reset_version 0 (default) this never fires and the automatic path stays add-only.
+            boolean resetSeed = false;
+            int resetVersion = NewHavenCoreConfig.REPOP_RESET_VERSION.get();
+            if (resetVersion > 0
+                    && loaded.getData(NewHavenCoreAttachments.CHUNK_RESET_VERSION) < resetVersion
+                    && !OpacBridge.isChunkClaimed(level, cpos)) {
+                RepopCalibrationCommands.clearWild(level, cpos, 0);
+                RepopCalibrationCommands.clearWildWater(level, cpos, 0);
+                loaded.setData(NewHavenCoreAttachments.CHUNK_RESET_VERSION, resetVersion);
+                resetSeed = true;
+            }
+
             // Every real return resets the absence clock. Stamp before rolling so failed placement and
             // no-spawn rolls cannot be retried by repeatedly reloading the chunk.
             loaded.setData(NewHavenCoreAttachments.CHUNK_REPOP_SEEN, now);
-            if (!firstVisit && !rewildDue) {
+
+            // Continuous density enforcement (opt-in): runs on EVERY real visit, before the seeding gate
+            // below — so a chunk vanilla has over-populated since its last visit is trimmed back to the
+            // ruleset caps on approach, not just on the once-per-bump reseed. Unclaimed chunks only; wild,
+            // unengaged excess only. This is the lever that makes the version the authority over density.
+            if (NewHavenCoreConfig.REPOP_ENFORCE_ENABLED.get() && !OpacBridge.isChunkClaimed(level, cpos)) {
+                enforceDensity(level, cpos);
+            }
+
+            // Crowd cap despawn-side (grinder defuser): dissolve herded hostile piles on visit. Rides the
+            // spawn-authority arm, not enforcement, so a single flag governs both crowd seams. Unclaimed
+            // chunks only; the spawn gate above (WildlifeSpawnAuthority) caps the source, this the pile.
+            if (NewHavenCoreConfig.REPOP_SPAWN_AUTHORITY_ENABLED.get() && !OpacBridge.isChunkClaimed(level, cpos)) {
+                thinHostileCrowds(level, cpos);
+            }
+
+            if (!firstVisit && !rewildDue && !resetSeed) {
                 return;
             }
             if (firstVisit) {
                 loaded.setData(NewHavenCoreAttachments.CHUNK_REPOP_VERSION, rulesetVersion);
             }
+
+            // Clean repopulation: replace the chunk's stray wild fauna rather than piling a new encounter
+            // on top of it, so a qualifying visit reseeds to one coherent, budget-bounded scene. Clear its
+            // WILD land + water animals first, then reseed below. The prod-safety exclusions are exactly the
+            // ones the purge machinery already honours: clearWild/clearWildWater spare owned and
+            // player-engaged animals (isWild), and an OPAC-claimed chunk is never touched. A resetSeed visit
+            // already ran this clear (with its own version stamp), so skip the repeat.
+            if (!resetSeed && !OpacBridge.isChunkClaimed(level, cpos)) {
+                RepopCalibrationCommands.clearWild(level, cpos, 0);
+                RepopCalibrationCommands.clearWildWater(level, cpos, 0);
+            }
+
             repopulate(level, cpos);
+            if (NewHavenCoreConfig.REPOP_WATER_ENABLED.get()) {
+                repopulateWater(level, cpos, NewHavenCoreConfig.REPOP_WATER_SPAWN_CHANCE.get());
+            }
         });
+    }
+
+    /**
+     * Thin herded hostile piles in the chunk to the local crowd cap in force for its (centre-sampled)
+     * biome — the despawn half of {@link WildlifeSpawnAuthority}'s grinder defuser. Ungoverned biome or
+     * no crowd cap → nothing to do. Caller guarantees the chunk is unclaimed and authority is armed.
+     */
+    private static void thinHostileCrowds(ServerLevel level, ChunkPos cpos) {
+        Holder<Biome> biome = level.getBiome(
+                new BlockPos(cpos.getMiddleBlockX(), level.getSeaLevel(), cpos.getMiddleBlockZ()));
+        String biomeId = WildlifeRulesetBridge.biomeId(biome);
+        if (biomeId == null) {
+            return;
+        }
+        CrowdCap cap = WildlifeSpawnAuthority.effectiveCrowdCap(biomeId);
+        if (cap != null) {
+            RepopCalibrationCommands.thinCrowd(level, cpos, cap.radius(), cap.max());
+        }
+    }
+
+    /**
+     * Cap each self-populating category in the chunk to its ruleset ceiling, trimming only WILD excess
+     * (see {@link RepopCalibrationCommands#thinToCap}). Caller guarantees the chunk is unclaimed and
+     * enforcement is enabled. This runs on ordinary visits, so it is the counterweight to vanilla's own
+     * spawning: whatever the mob-cap piled on since the last visit is clipped back to the ruleset.
+     */
+    private static void enforceDensity(ServerLevel level, ChunkPos cpos) {
+        RepopCalibrationCommands.thinToCap(level, cpos, MobCategory.CREATURE,
+                NewHavenCoreConfig.REPOP_ENFORCE_CAP_CREATURE.get());
+        RepopCalibrationCommands.thinToCap(level, cpos, MobCategory.AMBIENT,
+                NewHavenCoreConfig.REPOP_ENFORCE_CAP_AMBIENT.get());
+        RepopCalibrationCommands.thinToCap(level, cpos, MobCategory.WATER_AMBIENT,
+                NewHavenCoreConfig.REPOP_ENFORCE_CAP_WATER_AMBIENT.get());
+        RepopCalibrationCommands.thinToCap(level, cpos, MobCategory.WATER_CREATURE,
+                NewHavenCoreConfig.REPOP_ENFORCE_CAP_WATER_CREATURE.get());
+    }
+
+    /**
+     * Seeded water mobs never natural-despawn — that is the whole point of seeding them (vanilla water
+     * life evaporates when no player is near). Deliberately keyed on the attachment alone, not config,
+     * so already-seeded fish stay protected even if the water pass is later disabled. Every purge path
+     * uses {@code discard()}, which never runs despawn checks, so this veto cannot shield a mob from
+     * clearwild, thinning, or the reset.
+     */
+    @SubscribeEvent
+    public static void onMobDespawn(MobDespawnEvent event) {
+        if (event.getEntity().getData(NewHavenCoreAttachments.REPOP_SEEDED)) {
+            event.setResult(MobDespawnEvent.Result.DENY);
+        }
     }
 
     /** Stamp the beginning of the unloaded interval so recovery measures absence, not chunk age. */
@@ -177,10 +302,10 @@ public final class WildlifeRepopulation {
                 new BlockPos(cpos.getMiddleBlockX(), 0, cpos.getMiddleBlockZ()));
         Holder<Biome> biome = level.getBiome(center);
         MobSpawnSettings settings = biome.value().getMobSettings();
-        if (random.nextFloat() >= settings.getCreatureProbability()) {
+        if (random.nextFloat() >= WildlifeRulesetBridge.creatureProbability(biome, settings)) {
             return true;
         }
-        MobSpawnSettings.SpawnerData spawn = pickCreature(settings, random);
+        MobSpawnSettings.SpawnerData spawn = pickCreature(biome, settings, random);
         if (spawn == null) {
             return true;
         }
@@ -203,6 +328,164 @@ public final class WildlifeRepopulation {
             placed++;
         }
         return true;
+    }
+
+    /**
+     * The water analog of {@link #repopulate}: in a chunk whose surface is water, seed one clustered
+     * {@code WATER_AMBIENT} shoal (3-6 of one biome-weighted species) and, on a further rare roll, a
+     * small {@code WATER_CREATURE} pod. Both are clamped to their per-chunk budgets — the bound that
+     * keeps no-despawn seeded mobs from accumulating. There is no water creature-probability in vanilla
+     * biome data, so {@code chance} is the entire gate. Returns whether the pass ran (water chunk and
+     * chance roll passed).
+     */
+    public static boolean repopulateWater(ServerLevel level, ChunkPos cpos, double chance) {
+        RandomSource random = level.getRandom();
+        if (random.nextDouble() >= chance) {
+            return false;
+        }
+
+        int midX = cpos.getMiddleBlockX();
+        int midZ = cpos.getMiddleBlockZ();
+        int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, midX, midZ);
+        BlockPos surface = new BlockPos(midX, surfaceY - 1, midZ);
+        if (!level.getFluidState(surface).is(FluidTags.WATER)) {
+            return false; // not a water chunk
+        }
+        Holder<Biome> biome = level.getBiome(surface);
+        MobSpawnSettings settings = biome.value().getMobSettings();
+
+        int room = NewHavenCoreConfig.REPOP_TARGET_WATER_AMBIENT.get()
+                - countCategory(level, cpos, MobCategory.WATER_AMBIENT);
+        if (room > 0) {
+            var picked = WildlifeRulesetBridge.mobs(biome, MobCategory.WATER_AMBIENT, settings).getRandom(random);
+            if (picked.isPresent()) {
+                spawnWaterCluster(level, cpos, picked.get().type,
+                        Math.min(3 + random.nextInt(4), room), random);
+            }
+        }
+
+        // Rare landmark encounter on top of the shoal: a dolphin pod, squid, whatever the OCEAN offers.
+        // Oceans only: the WATER_CREATURE list in a river is otters, and seeding a no-despawn otter pod
+        // in every few river chunks accumulates into otter rafts (the shoal above already gives rivers
+        // their fish). This pod is for the sea's landmark animals, so gate it to ocean biomes.
+        if (biome.is(BiomeTags.IS_OCEAN) && random.nextFloat() < 0.25f) {
+            int creatureRoom = NewHavenCoreConfig.REPOP_TARGET_WATER_CREATURE.get()
+                    - countCategory(level, cpos, MobCategory.WATER_CREATURE);
+            if (creatureRoom > 0) {
+                var picked = WildlifeRulesetBridge.mobs(biome, MobCategory.WATER_CREATURE, settings).getRandom(random);
+                if (picked.isPresent()) {
+                    EntityType<?> type = picked.get().type;
+                    int pod = type == EntityType.DOLPHIN ? 2 + random.nextInt(2) : 1 + random.nextInt(2);
+                    spawnWaterCluster(level, cpos, type, Math.min(pod, creatureRoom), random);
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Founder anywhere valid in the chunk's water, the rest clustered within a few blocks of it. */
+    private static int spawnWaterCluster(ServerLevel level, ChunkPos cpos, EntityType<?> type,
+            int count, RandomSource random) {
+        Mob founder = null;
+        for (int attempt = 0; founder == null && attempt < 4; attempt++) {
+            int x = cpos.getMinBlockX() + random.nextInt(16);
+            int z = cpos.getMinBlockZ() + random.nextInt(16);
+            founder = spawnWaterMemberAt(level, cpos, type, x, z);
+        }
+        if (founder == null) {
+            return 0;
+        }
+        int placed = 1;
+        BlockPos anchor = founder.blockPosition();
+        while (placed < count) {
+            Mob member = null;
+            for (int attempt = 0; member == null && attempt < 6; attempt++) {
+                int x = Mth.clamp(anchor.getX() + random.nextInt(7) - 3,
+                        cpos.getMinBlockX(), cpos.getMaxBlockX());
+                int z = Mth.clamp(anchor.getZ() + random.nextInt(7) - 3,
+                        cpos.getMinBlockZ(), cpos.getMaxBlockZ());
+                member = spawnWaterMemberAt(level, cpos, type, x, z);
+            }
+            if (member == null) {
+                break;
+            }
+            placed++;
+        }
+        return placed;
+    }
+
+    /** Water-pass placement flow for one member, exposed for the integration GameTest. */
+    public static boolean trySpawnWaterAt(ServerLevel level, ChunkPos cpos, EntityType<?> type, int x, int z) {
+        return spawnWaterMemberAt(level, cpos, type, x, z) != null;
+    }
+
+    /**
+     * Place one seeded water mob at (x,z), a few blocks down into the water column. Runs the same
+     * registered spawn flow as the land path (placement type, obstruction, spawn rules, both NeoForge
+     * hooks) — the vanilla surface-water rule constrains depth to the sea-level band for us. The one
+     * difference from land is position finding: the {@code IN_WATER} placement type has no
+     * {@code adjustSpawnPosition}, and the heightmap tops out at the air above the surface, so we step
+     * into the column ourselves. Marks the mob {@code REPOP_SEEDED} (no natural despawn, still wild).
+     */
+    private static Mob spawnWaterMemberAt(ServerLevel level, ChunkPos cpos, EntityType<?> type, int x, int z) {
+        RandomSource random = level.getRandom();
+        BlockPos pos = getWaterSpawnPos(level, x, z, random);
+        if (pos == null || !type.canSummon() || !SpawnPlacements.isSpawnPositionOk(type, level, pos)) {
+            return null;
+        }
+
+        float width = type.getWidth();
+        double spawnX = Mth.clamp(x, cpos.getMinBlockX() + width, cpos.getMinBlockX() + 16.0 - width);
+        double spawnZ = Mth.clamp(z, cpos.getMinBlockZ() + width, cpos.getMinBlockZ() + 16.0 - width);
+        BlockPos spawnPos = BlockPos.containing(spawnX, pos.getY(), spawnZ);
+        if (!level.noCollision(type.getSpawnAABB(spawnX, pos.getY(), spawnZ))
+                || !SpawnPlacements.checkSpawnRules(
+                        type, level, MobSpawnType.CHUNK_GENERATION, spawnPos, random)) {
+            return null;
+        }
+
+        Entity entity;
+        try {
+            entity = type.create(level);
+        } catch (Exception exception) {
+            LOGGER.warn("Failed to create water wildlife mob {}", EntityType.getKey(type), exception);
+            return null;
+        }
+        if (!(entity instanceof Mob mob)) {
+            return null;
+        }
+
+        mob.moveTo(spawnX, pos.getY(), spawnZ, random.nextFloat() * 360.0F, 0.0F);
+        if (!EventHooks.checkSpawnPosition(mob, level, MobSpawnType.CHUNK_GENERATION)) {
+            return null;
+        }
+        EventHooks.finalizeMobSpawn(
+                mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.CHUNK_GENERATION, null);
+        mob.setData(NewHavenCoreAttachments.REPOP_SEEDED, true);
+        level.addFreshEntityWithPassengers(mob);
+        return mob;
+    }
+
+    /**
+     * A spawn position 2-7 blocks down into the water column at (x,z), or null when the column's
+     * surface isn't water (or is too shallow for the descent). The registered spawn rules then apply
+     * their own depth band on top.
+     */
+    private static BlockPos getWaterSpawnPos(ServerLevel level, int x, int z, RandomSource random) {
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        BlockPos surface = new BlockPos(x, top, z);
+        if (!level.getFluidState(surface).is(FluidTags.WATER)) {
+            return null;
+        }
+        int depth = 2 + random.nextInt(6);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, top, z);
+        for (int i = 0; i < depth; i++) {
+            if (!level.getFluidState(pos.move(Direction.DOWN)).is(FluidTags.WATER)) {
+                pos.move(Direction.UP);
+                break;
+            }
+        }
+        return level.getFluidState(pos).is(FluidTags.WATER) ? pos.immutable() : null;
     }
 
     /** A rolled encounter: how many animals, and whether one of them is a young. */
@@ -238,8 +521,9 @@ public final class WildlifeRepopulation {
      * biome's wilder residents (falling back to the last farm pick so a genuinely farm-only biome still
      * populates). Returns null only when the biome has no creature list.
      */
-    private static MobSpawnSettings.SpawnerData pickCreature(MobSpawnSettings settings, RandomSource random) {
-        var pool = settings.getMobs(MobCategory.CREATURE);
+    private static MobSpawnSettings.SpawnerData pickCreature(Holder<Biome> biome, MobSpawnSettings settings,
+                                                             RandomSource random) {
+        var pool = WildlifeRulesetBridge.mobs(biome, MobCategory.CREATURE, settings);
         MobSpawnSettings.SpawnerData fallback = null;
         for (int i = 0; i < 6; i++) {
             var selected = pool.getRandom(random);
@@ -372,8 +656,13 @@ public final class WildlifeRepopulation {
 
     /** All land animals (CREATURE) in the chunk, regardless of owner — the census/report count. */
     public static int countLandCreatures(ServerLevel level, ChunkPos cpos) {
+        return countCategory(level, cpos, MobCategory.CREATURE);
+    }
+
+    /** All mobs of one spawn category in the chunk, regardless of owner. */
+    public static int countCategory(ServerLevel level, ChunkPos cpos, MobCategory category) {
         return level.getEntitiesOfClass(Mob.class, chunkBox(level, cpos),
-                m -> m.getType().getCategory() == MobCategory.CREATURE).size();
+                m -> m.getType().getCategory() == category).size();
     }
 
     /** Land animals a player plausibly owns, retained for op-only calibration reports. */

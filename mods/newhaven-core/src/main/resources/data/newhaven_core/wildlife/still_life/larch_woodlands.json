@@ -1,0 +1,386 @@
+{
+  "biome": "still_life:larch_woodlands",
+  "creature_probability": 0.1,
+  "categories": {
+    "creature": [
+      {
+        "entity": "minecraft:sheep",
+        "weight": 0,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:chicken",
+        "weight": 10,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:cow",
+        "weight": 0,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:horse",
+        "weight": 0,
+        "min": 2,
+        "max": 6
+      },
+      {
+        "entity": "minecraft:donkey",
+        "weight": 0,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:wolf",
+        "weight": 1,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:fox",
+        "weight": 1,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:bear",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:black_bear",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:boar",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:deer",
+        "weight": 10,
+        "min": 3,
+        "max": 5
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:fox",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "minecraft:rabbit",
+        "weight": 10,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:hedgehog",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:mole",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:rat",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 10,
+        "min": 3,
+        "max": 4
+      },
+      {
+        "entity": "naturalist:snail",
+        "weight": 10,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "naturalist:snake",
+        "weight": 10,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "naturalist:tiger",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:turkey",
+        "weight": 17,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "crittersandcompanions:jumping_spider",
+        "weight": 2,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "crittersandcompanions:jumping_spider",
+        "weight": 2,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "crittersandcompanions:ferret",
+        "weight": 3,
+        "min": 2,
+        "max": 3
+      },
+      {
+        "entity": "ecologics:squirrel",
+        "weight": 10,
+        "min": 2,
+        "max": 3
+      }
+    ],
+    "ambient": [
+      {
+        "entity": "minecraft:bat",
+        "weight": 10,
+        "min": 8,
+        "max": 8
+      },
+      {
+        "entity": "naturalist:butterfly",
+        "weight": 10,
+        "min": 3,
+        "max": 6
+      },
+      {
+        "entity": "naturalist:firefly",
+        "weight": 10,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "entity": "crittersandcompanions:snail",
+        "weight": 2,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "crittersandcompanions:snail",
+        "weight": 2,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "crittersandcompanions:roly_poly",
+        "weight": 2,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "crittersandcompanions:roly_poly",
+        "weight": 2,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "crittersandcompanions:ladybug",
+        "weight": 3,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "crittersandcompanions:ladybug",
+        "weight": 3,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "crittersandcompanions:weevil",
+        "weight": 2,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "crittersandcompanions:weevil",
+        "weight": 2,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "crittersandcompanions:stick_bug",
+        "weight": 2,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "crittersandcompanions:stick_bug",
+        "weight": 2,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "crittersandcompanions:leaf_insect",
+        "weight": 6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "crittersandcompanions:stag_beetle",
+        "weight": 2,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "crittersandcompanions:stag_beetle",
+        "weight": 2,
+        "min": 1,
+        "max": 2
+      }
+    ],
+    "water_ambient": [
+      {
+        "entity": "aquaculture:bluegill",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "aquaculture:brown_trout",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:carp",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "entity": "aquaculture:catfish",
+        "weight": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:gar",
+        "weight": 6,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "aquaculture:minnow",
+        "weight": 18,
+        "min": 1,
+        "max": 5
+      },
+      {
+        "entity": "aquaculture:muskellunge",
+        "weight": 3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "aquaculture:perch",
+        "weight": 20,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "entity": "aquaculture:smallmouth_bass",
+        "weight": 10,
+        "min": 1,
+        "max": 3
+      }
+    ],
+    "monster": [
+      {
+        "entity": "minecraft:spider",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie",
+        "weight": 95,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:zombie_villager",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "entity": "minecraft:skeleton",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:creeper",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:slime",
+        "weight": 100,
+        "min": 4,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:enderman",
+        "weight": 10,
+        "min": 1,
+        "max": 4
+      },
+      {
+        "entity": "minecraft:witch",
+        "weight": 5,
+        "min": 1,
+        "max": 1
+      }
+    ]
+  }
+}

@@ -29,6 +29,7 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(RestEvents.class);
         NeoForge.EVENT_BUS.register(ThrasherBoatEvents.class);
         NeoForge.EVENT_BUS.register(ThrasherSpawnEvents.class);
+        NeoForge.EVENT_BUS.register(NightWolfPackEvents.class);
         NeoForge.EVENT_BUS.register(PredatorAggroEvents.class);
         NeoForge.EVENT_BUS.register(FishPredatorPeaceEvents.class);
         NeoForge.EVENT_BUS.register(NaturalDeathEvents.class);
@@ -38,6 +39,7 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(TreeLogMigration.class);
         NeoForge.EVENT_BUS.register(TreeArtifactCleanup.class);
         NeoForge.EVENT_BUS.register(WildlifeRepopulation.class);
+        NeoForge.EVENT_BUS.register(WildlifeSpawnAuthority.class);
         NeoForge.EVENT_BUS.register(ChunkyAutoPause.class);
         NeoForge.EVENT_BUS.register(CalendarEvents.class);
         NeoForge.EVENT_BUS.register(GrappleCooldownEvents.class);

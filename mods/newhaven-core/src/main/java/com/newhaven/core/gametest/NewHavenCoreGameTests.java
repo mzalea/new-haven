@@ -3,12 +3,15 @@ package com.newhaven.core.gametest;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
+import com.newhaven.core.AnimalOwnershipEvents;
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
 import com.newhaven.core.NewHavenCoreAttachments;
 import com.newhaven.core.NewHavenCoreConfig;
 import com.newhaven.core.NewHavenCoreMod;
+import com.newhaven.core.NightWolfPackEvents;
 import com.newhaven.core.RepopCalibrationCommands;
+import com.newhaven.core.OpacBridge;
 import com.newhaven.core.WildlifeRepopulation;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -34,6 +37,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -47,6 +51,7 @@ import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
+import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -259,8 +264,125 @@ public class NewHavenCoreGameTests {
     }
 
     /**
-     * Automatic recovery is add-only. An existing wild cow reaches the sparse density target and
-     * blocks a top-up, but is never removed or changed.
+     * Continuous density enforcement trims a WILD overpopulation down to the cap while sparing owned
+     * animals — the guarantee that "overtake density" never deletes a player's herd. Four wild cows plus
+     * one named cow share a chunk; thinning CREATURE to a cap of 2 must leave exactly 2 wild (4 - 2
+     * removed) and keep the named one, so 3 cows remain. A second pass at the cap is a no-op.
+     */
+    @GameTest(template = "arena")
+    public void thinToCapTrimsWildExcessSparesOwned(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+        for (int i = 0; i < 4; i++) {
+            addPlainCow(helper, here);
+        }
+        Cow named = addPlainCow(helper, here);
+        named.setCustomName(Component.literal("Bessie"));
+
+        int removed = RepopCalibrationCommands.thinToCap(level, chunk, MobCategory.CREATURE, 2);
+        helper.assertValueEqual(removed, 2, "thinning 4 wild + 1 owned to cap 2 removes 2 wild");
+        helper.assertFalse(named.isRemoved(), "enforcement must never remove an owned (named) animal");
+        helper.assertValueEqual(WildlifeRepopulation.countLandCreatures(level, chunk), 3,
+                "2 wild survivors + the spared named cow remain");
+
+        helper.assertValueEqual(RepopCalibrationCommands.thinToCap(level, chunk, MobCategory.CREATURE, 2), 0,
+                "a chunk already at cap is not thinned again");
+        helper.succeed();
+    }
+
+    /**
+     * The invisible ownership claim: any direct interaction stamps the durable {@code ANIMAL_CLAIMED}
+     * marker, and {@code isWild} then reads the animal as owned so {@code clearwild} spares it — closing
+     * the fed-but-never-named-herd gap the live heuristics miss. The op-only {@code unclaim} releases it
+     * back to wild. All at one position so radius 0 covers exactly this cow.
+     */
+    @GameTest(template = "arena")
+    public void interactionClaimSparesWildAnimalFromClearWild(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+        Cow cow = addPlainCow(helper, here);
+        helper.assertTrue(RepopCalibrationCommands.isWild(cow), "an untouched cow starts wild");
+
+        // Fire the real listener with a right-click interaction — the invisible auto-claim signal.
+        ServerPlayer player = fakePlayer(helper, "claimer");
+        AnimalOwnershipEvents.onEntityInteract(
+                new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, cow));
+        helper.assertTrue(cow.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED),
+                "interacting with a land animal durably claims it");
+        helper.assertFalse(RepopCalibrationCommands.isWild(cow), "a claimed cow is no longer wild");
+
+        // clearwild must now spare it, though it is unnamed, untamed, and non-persistent.
+        RepopCalibrationCommands.clearWild(level, chunk, 0);
+        helper.assertFalse(cow.isRemoved(), "clearwild must spare a claimed cow");
+
+        // Op-only unclaim releases it back to wild so a later purge can bite again.
+        RepopCalibrationCommands.setClaimed(level, chunk, 0, false);
+        helper.assertTrue(RepopCalibrationCommands.isWild(cow), "unclaim returns the cow to wild");
+        helper.succeed();
+    }
+
+    /**
+     * A calf born of a bred pair inherits the claim, so a herd that grows on its own stays protected
+     * without the player re-touching every animal — the birth half of the invisible auto-claim.
+     */
+    @GameTest(template = "arena")
+    public void bredOffspringInheritsClaim(GameTestHelper helper) {
+        BlockPos here = new BlockPos(3, 2, 3);
+        Cow child = addPlainCow(helper, here);
+        helper.assertFalse(child.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED),
+                "a calf is unclaimed until birth fires");
+
+        AnimalOwnershipEvents.onBabySpawn(
+                new BabyEntitySpawnEvent(addPlainCow(helper, here), addPlainCow(helper, here), child));
+        helper.assertTrue(child.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED),
+                "a baby born of a bred pair inherits the claim");
+        helper.assertFalse(RepopCalibrationCommands.isWild(child), "the inherited claim protects the calf");
+        helper.succeed();
+    }
+
+    /**
+     * The opt-in version-bump reset wipes with the exact {@code clearWild} predicate (OPAC-claimed
+     * chunks are excluded a level up, in onChunkLoad): a plain wild animal is removed immediately,
+     * while an engaged (player-touched) animal and a clearly-owned (named) one are spared outright.
+     * All spawn at one position so radius 0 covers exactly them.
+     */
+    @GameTest(template = "arena")
+    public void resetPurgeSparesOwnedAndEngagedRemovesWild(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = new BlockPos(3, 2, 3);
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(here));
+
+        Cow wild = addPlainCow(helper, here);
+        Cow engaged = engagedCow(helper, here);
+        Cow owned = namedCow(helper, here, "Bessie");
+        RepopCalibrationCommands.clearWild(level, chunk, 0);
+        helper.assertTrue(wild.isRemoved(), "the reset purges a plain wild animal immediately");
+        helper.assertFalse(engaged.isRemoved(), "the reset spares an engaged (player-touched) animal");
+        helper.assertFalse(owned.isRemoved(), "the reset spares a clearly-owned animal");
+        helper.succeed();
+    }
+
+    /**
+     * OPAC is not on the GameTest classpath, so the bridge must fail closed to "unclaimed" — otherwise
+     * the reset would be silently blocked in a claimless test world.
+     */
+    @GameTest(template = "arena")
+    public void opacBridgeReportsUnclaimedWhenModAbsent(GameTestHelper helper) {
+        helper.assertFalse(OpacBridge.isLoaded(), "OPAC is absent in the GameTest");
+        helper.assertFalse(
+                OpacBridge.isChunkClaimed(helper.getLevel(),
+                        new ChunkPos(helper.absolutePos(new BlockPos(3, 2, 3)))),
+                "with OPAC absent every chunk reports unclaimed");
+        helper.succeed();
+    }
+
+    /**
+     * The seed pass itself is add-only: {@link WildlifeRepopulation#repopulate} only tops a chunk up to
+     * the density target and never removes anything, so an existing wild cow both blocks a top-up and
+     * survives it. (The chunk-load flow clears wild fauna before calling this on a qualifying visit; that
+     * clear is exercised by the clearWild/reset tests above, not here.)
      */
     @GameTest(template = "arena")
     public void repopulateLeavesExistingWildUntouched(GameTestHelper helper) {
@@ -473,6 +595,206 @@ public class NewHavenCoreGameTests {
     }
 
     /** A cod added without GameTestHelper.spawn's persistence flag — i.e. genuinely wild. */
+    // ------------------------------------------------------------------ water pass
+
+    /**
+     * The water seed pass places a marked, category-countable fish in a real pool. The registered
+     * static rule (sea-level depth band) can never pass at the arena's Y, so it is force-passed via
+     * the same NeoForge placement hook the land test uses — everything else (water column descent,
+     * position validity, obstruction, finalize) runs for real.
+     */
+    @GameTest(template = "arena")
+    public void waterSeedPlacesMarkedFishInPool(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        layWaterPool(helper, new BlockPos(4, 1, 4));
+        BlockPos absolute = helper.absolutePos(new BlockPos(4, 1, 4));
+        ChunkPos chunk = new ChunkPos(absolute);
+        int before = WildlifeRepopulation.countCategory(level, chunk, MobCategory.WATER_AMBIENT);
+
+        Object force = new Object() {
+            @SubscribeEvent
+            public void passCod(MobSpawnEvent.SpawnPlacementCheck event) {
+                if (event.getEntityType() == EntityType.COD
+                        && event.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) {
+                    event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
+                }
+            }
+        };
+        NeoForge.EVENT_BUS.register(force);
+        try {
+            helper.assertTrue(WildlifeRepopulation.trySpawnWaterAt(
+                            level, chunk, EntityType.COD, absolute.getX(), absolute.getZ()),
+                    "the water pass must place a cod in a valid pool column");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(force);
+        }
+
+        helper.assertValueEqual(
+                WildlifeRepopulation.countCategory(level, chunk, MobCategory.WATER_AMBIENT), before + 1,
+                "the seeded fish must count in the WATER_AMBIENT census");
+        List<Cod> cods = level.getEntitiesOfClass(Cod.class,
+                new net.minecraft.world.phys.AABB(absolute).inflate(4.0));
+        helper.assertFalse(cods.isEmpty(), "the seeded cod must exist near the pool");
+        helper.assertTrue(cods.stream().anyMatch(c -> c.getData(NewHavenCoreAttachments.REPOP_SEEDED)),
+                "the seeded cod must carry the REPOP_SEEDED marker");
+        helper.succeed();
+    }
+
+    /** The despawn veto engages for marked fish and stays out of the way for unmarked ones. */
+    @GameTest(template = "arena")
+    public void seededFishNeverNaturallyDespawns(GameTestHelper helper) {
+        Cod seeded = addPlainCod(helper, new BlockPos(2, 2, 2));
+        seeded.setData(NewHavenCoreAttachments.REPOP_SEEDED, true);
+        Cod plain = addPlainCod(helper, new BlockPos(3, 2, 3));
+
+        helper.assertTrue(net.neoforged.neoforge.event.EventHooks.checkMobDespawn(seeded),
+                "a seeded fish's despawn check must be decided by the veto (DENY), not vanilla logic");
+        helper.assertFalse(seeded.isRemoved(), "the vetoed seeded fish must not be removed");
+        helper.assertFalse(net.neoforged.neoforge.event.EventHooks.checkMobDespawn(plain),
+                "an unmarked fish must fall through to vanilla despawn logic (DEFAULT)");
+        helper.succeed();
+    }
+
+    /**
+     * The seeded marker is not ownership: clearWildWater removes seeded fish (the marker only
+     * suppresses natural despawn), while a player-released bucketed fish is spared.
+     */
+    @GameTest(template = "arena")
+    public void clearWildStillPurgesSeededFish(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Cod seeded = addPlainCod(helper, new BlockPos(2, 2, 2));
+        seeded.setData(NewHavenCoreAttachments.REPOP_SEEDED, true);
+        Cod bucketed = addPlainCod(helper, new BlockPos(3, 2, 3));
+        bucketed.setFromBucket(true);
+
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(new BlockPos(2, 2, 2)));
+        RepopCalibrationCommands.clearWildWater(level, chunk, 0);
+
+        helper.assertTrue(seeded.isRemoved(), "a seeded (wild) fish must be removed by clearWildWater");
+        helper.assertFalse(bucketed.isRemoved(), "a bucketed (player-released) fish must be spared");
+        helper.succeed();
+    }
+
+    /** Guard the invariant that seeding never uses PersistenceRequired or reads as owned. */
+    @GameTest(template = "arena")
+    public void seededMarkerIsNotOwnership(GameTestHelper helper) {
+        Cod seeded = addPlainCod(helper, new BlockPos(2, 2, 2));
+        seeded.setData(NewHavenCoreAttachments.REPOP_SEEDED, true);
+        helper.assertFalse(seeded.isPersistenceRequired(),
+                "seeding must not set PersistenceRequired");
+        helper.assertFalse(RepopCalibrationCommands.isHardOwned(seeded),
+                "a seeded fish must not read as hard-owned");
+        helper.assertTrue(RepopCalibrationCommands.isWild(seeded),
+                "a seeded fish must remain wild (purgeable)");
+        seeded.discard();
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ night wolf pack
+
+    /**
+     * A pack wolf spawns already angry at the player, marked for the dawn cull, and never owned. Pack
+     * size and distance are shrunk to fit the 9x9 arena (the cluster mechanics mirror the land family
+     * loop already covered above); the per-wolf semantics are what this guards.
+     */
+    @GameTest(template = "arena")
+    public void wolfSpawnsAngryAtPlayer(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos ground = helper.absolutePos(new BlockPos(4, 1, 4));
+        layAnimalPlatform(level, ground, Blocks.GRASS_BLOCK.defaultBlockState());
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dy = 4; dy <= 8; dy++) { // punch through the framework's arena barrier lid
+                    level.setBlockAndUpdate(ground.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        ServerPlayer player = fakePlayer(helper, "hiker");
+        BlockPos center = helper.absolutePos(new BlockPos(4, 2, 4));
+        player.moveTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5, 0.0F, 0.0F);
+
+        int oldMin = NewHavenCoreConfig.WOLF_ENCOUNTER_MIN_DISTANCE.get();
+        int oldMax = NewHavenCoreConfig.WOLF_ENCOUNTER_MAX_DISTANCE.get();
+        int oldPackMin = NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MIN.get();
+        int oldPackMax = NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MAX.get();
+        int placed;
+        try {
+            NewHavenCoreConfig.WOLF_ENCOUNTER_MIN_DISTANCE.set(1);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_MAX_DISTANCE.set(2);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MIN.set(1);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MAX.set(1);
+            placed = NightWolfPackEvents.spawnPack(level, player);
+        } finally {
+            NewHavenCoreConfig.WOLF_ENCOUNTER_MIN_DISTANCE.set(oldMin);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_MAX_DISTANCE.set(oldMax);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MIN.set(oldPackMin);
+            NewHavenCoreConfig.WOLF_ENCOUNTER_PACK_MAX.set(oldPackMax);
+        }
+
+        helper.assertValueEqual(placed, 1, "the shrunk pack must place exactly one wolf");
+        List<Wolf> wolves = level.getEntitiesOfClass(Wolf.class,
+                new net.minecraft.world.phys.AABB(center).inflate(6.0),
+                w -> w.getData(NewHavenCoreAttachments.WOLF_ENCOUNTER));
+        helper.assertValueEqual(wolves.size(), 1, "exactly one marked pack wolf must exist");
+        Wolf wolf = wolves.get(0);
+        helper.assertTrue(wolf.isAngryAt(player), "the pack wolf must spawn angry at the player");
+        helper.assertTrue(player.getUUID().equals(wolf.getPersistentAngerTarget()),
+                "the anger target must be the encountered player");
+        helper.assertFalse(wolf.isPersistenceRequired(), "pack wolves must not be persistent");
+        helper.assertFalse(wolf.getData(NewHavenCoreAttachments.ANIMAL_CLAIMED),
+                "pack wolves must not carry the player-claim marker");
+        wolf.discard();
+        helper.succeed();
+    }
+
+    /** The dawn cull removes unengaged marked wolves and keeps one a player has made theirs. */
+    @GameTest(template = "arena")
+    public void wolfPackDawnCullSparesClaimedWolves(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Wolf wild = addMarkedWolf(helper, new BlockPos(2, 2, 2));
+        Wolf kept = addMarkedWolf(helper, new BlockPos(4, 2, 4));
+        kept.setCustomName(Component.literal("Moon"));
+
+        NightWolfPackEvents.cullAtDawn(level);
+
+        helper.assertTrue(wild.isRemoved(), "an unengaged pack wolf must fade at dawn");
+        helper.assertFalse(kept.isRemoved(), "a named (player-claimed) pack wolf must be kept");
+        kept.discard();
+        helper.succeed();
+    }
+
+    /**
+     * A 5x5, three-deep water pool with a genuinely open column above: the test framework caps
+     * each arena with a barrier lid, which would otherwise be what the heightmap-based water
+     * surface search finds first.
+     */
+    private static void layWaterPool(GameTestHelper helper, BlockPos rel) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(rel);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.setBlockAndUpdate(base.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+                for (int dy = 0; dy <= 2; dy++) {
+                    level.setBlockAndUpdate(base.offset(dx, dy, dz), Blocks.WATER.defaultBlockState());
+                }
+                for (int dy = 3; dy <= 8; dy++) {
+                    level.setBlockAndUpdate(base.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /** A wolf carrying the pack-encounter marker, added without any ownership signals. */
+    private static Wolf addMarkedWolf(GameTestHelper helper, BlockPos rel) {
+        ServerLevel level = helper.getLevel();
+        Wolf wolf = EntityType.WOLF.create(level);
+        BlockPos abs = helper.absolutePos(rel);
+        wolf.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0F, 0.0F);
+        wolf.setData(NewHavenCoreAttachments.WOLF_ENCOUNTER, true);
+        level.addFreshEntity(wolf);
+        return wolf;
+    }
+
     private static Cod addPlainCod(GameTestHelper helper, BlockPos rel) {
         ServerLevel level = helper.getLevel();
         Cod cod = EntityType.COD.create(level);
@@ -494,6 +816,20 @@ public class NewHavenCoreGameTests {
         BlockPos abs = helper.absolutePos(rel);
         cow.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0F, 0.0F);
         level.addFreshEntity(cow);
+        return cow;
+    }
+
+    /** A wild cow carrying the engaged (player-touched) auto-claim marker. */
+    private static Cow engagedCow(GameTestHelper helper, BlockPos rel) {
+        Cow cow = addPlainCow(helper, rel);
+        cow.setData(NewHavenCoreAttachments.ANIMAL_CLAIMED, true);
+        return cow;
+    }
+
+    /** A named cow — a clearly-owned (hard-owned) animal a reset must never remove. */
+    private static Cow namedCow(GameTestHelper helper, BlockPos rel, String name) {
+        Cow cow = addPlainCow(helper, rel);
+        cow.setCustomName(Component.literal(name));
         return cow;
     }
 
