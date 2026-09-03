@@ -525,9 +525,12 @@ services:
       # New Haven catch (#newhaven:{cave,deep,reef,wetland}_fish) alongside its base
       # ingredients. Loads after newhaven-fishing-v1 so the gated fish are catchable.
       - "../pack/datapacks/newhaven-cooking-v1:/datapacks-src/newhaven-cooking-v1:ro"
-      # Xaero's Map Server Utils remains only to clear older fair-play message flags;
-      # granular radar policy now comes from Xaero's server-side profile config.
-      # RCON one-time after deploy: /function xaero:autorun/set/disabled
+      # Xaero's Map Server Utils arms SILENT fair-play (fairxaero) on every join
+      # (function/autorun/onjoin) — this disables the CLIENT's own entity radar, so the
+      # minimap shows only entities the server broadcasts, never client-detected mobs.
+      # WHICH entities the server broadcasts is the profile config below (items only).
+      # Armed by the datapack itself, so no RCON and it survives restarts (a runtime
+      # autorun mode kept regressing to client-side detection).
       - "../pack/datapacks/xaeros_map_server_utils:/datapacks-src/xaeros_map_server_utils:ro"
 
   # Discord word-of-mouth onboarding bot (see server/discord-bot/README.md).
