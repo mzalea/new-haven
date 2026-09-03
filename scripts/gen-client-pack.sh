@@ -246,6 +246,16 @@ check_for_updates = false
 TOML
 echo "  seed config/plasmovoice/client.toml (check_for_updates=false)"
 
+# Traveler's Titles: pack-owned biome-titles-only config (git-tracked seed at
+# client/config/). The dimension title ("Overworld" on every join) is off; biome names
+# show as you explore, caves included. A pack-managed base file so it re-applies on
+# update (packwiz wins the sync race), like DH/Iris. Fail closed if the seed drifts.
+TRAVELERS_TITLES_SOURCE="$REPO/client/config/travelerstitles-neoforge-1_21.toml"
+grep -q '"Enable Dimension Titles" = false' "$TRAVELERS_TITLES_SOURCE" \
+  || { echo "ERROR: $TRAVELERS_TITLES_SOURCE must keep dimension titles OFF" >&2; exit 1; }
+cp "$TRAVELERS_TITLES_SOURCE" config/travelerstitles-neoforge-1_21.toml
+echo "  install config/travelerstitles-neoforge-1_21.toml (biome-titles-only)"
+
 # --- pack-owned resource overrides ---
 # Keep these outside the ignored generated trees, then install and enable them in
 # either channel output. Validation runs before and after the copy so generation

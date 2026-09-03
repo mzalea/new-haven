@@ -144,8 +144,8 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue GRAPPLE_COOLDOWN_ENABLED;
     public static final ModConfigSpec.IntValue GRAPPLE_COOLDOWN_TICKS;
 
-    // Diet: AppleSeed perk feedback (action-bar toast on a nutrient reward-band crossing)
-    public static final ModConfigSpec.BooleanValue DIET_FEEDBACK_ENABLED;
+    // Diet: AppleSeed — zero a player's nutrition on death (respawn)
+    public static final ModConfigSpec.BooleanValue DIET_RESET_ON_DEATH_ENABLED;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -676,18 +676,14 @@ public final class NewHavenCoreConfig {
                 .defineInRange("cooldown_ticks", 40, 0, 12000);
         b.pop();
 
-        b.comment("Diet perk feedback: Diet: AppleSeed grants real bonuses for a well-fed, varied diet, but",
-                "the attribute modifiers are silent and its own panel is buried behind an inventory button,",
-                "so the reward goes unnoticed. New Haven surfaces it as five 'well fed' status icons -- one",
-                "per nutrient group -- shown in the effect tray while that group sits at or above the 60%",
-                "reward floor and cleared when it drops below. The icons carry no modifiers of their own (the",
-                "real bonuses stay in appleseed-common.toml); they are just a glanceable marker of which",
-                "foods are feeding you. A once-a-second reconcile keeps them in step with your nutrition. No",
-                "text, no nagging. No-op unless Diet: AppleSeed is installed.");
-        b.push("diet_feedback");
-        DIET_FEEDBACK_ENABLED = b
-                .comment("Master switch for the per-group well-fed status icons.")
-                .define("enabled", true);
+        b.comment("Diet: AppleSeed nutrition reset on death. When ON, respawning after a death zeroes all",
+                "five nutrient groups, so the well-fed attribute bonuses are lost and the diet must be",
+                "rebuilt (AppleSeed's own keepNutritions gamerule only falls back to its 50% default).",
+                "Returning from the End is not a death and is left alone. No-op unless Diet: AppleSeed is present.");
+        b.push("diet");
+        DIET_RESET_ON_DEATH_ENABLED = b
+                .comment("Master switch for zeroing nutrition on death.")
+                .define("reset_on_death", true);
         b.pop();
 
         SPEC = b.build();
