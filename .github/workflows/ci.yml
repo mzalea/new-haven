@@ -168,7 +168,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install dashboard dependencies
+        working-directory: apps/pipeline-dashboard
+        run: npm ci
+
+      - name: Typecheck the dashboard
+        working-directory: apps/pipeline-dashboard
+        run: npm run typecheck
+
       - name: Run dashboard unit tests
+        working-directory: apps/pipeline-dashboard
+        run: npm test
+
+      # Marker / handoff / pack-baseline unit tests (stdlib-only python).
+      - name: Run marker + handoff unit tests
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
   # --- Single success gate (stable required-check target) ---------------------

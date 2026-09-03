@@ -5,8 +5,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/projects/new-haven
-ExecStart=/usr/bin/env python3 %h/projects/new-haven/scripts/dashboard.py --port 8765
+WorkingDirectory=%h/projects/new-haven/apps/pipeline-dashboard
+ExecStartPre=/usr/bin/env npm run build
+ExecStart=/usr/bin/env node %h/projects/new-haven/apps/pipeline-dashboard/dist/main.js --port 8765
 Restart=on-failure
 RestartSec=5
 

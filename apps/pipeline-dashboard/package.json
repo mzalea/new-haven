@@ -1,0 +1,20 @@
+{
+  "name": "@new-haven/pipeline-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Provider-pluggable delivery pipeline dashboard: stage graph, live console, live server log, and player count over a loopback HTTP/SSE server.",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.server.json && tsc -p tsconfig.web.json",
+    "typecheck": "tsc -p tsconfig.test.json && tsc -p tsconfig.web.json --noEmit",
+    "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
+    "start": "node dist/main.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "@types/node": "^22.7.0"
+  }
+}

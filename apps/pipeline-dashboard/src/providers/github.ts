@@ -1,0 +1,347 @@
+// GitHub Actions provider: wrappers over gh/docker/ssh/mc-monitor via the
+// injected RunFn/FetchFn.
+import type {
+  CommitMeta,
+  Comparison,
+  DockerState,
+  FetchFn,
+  PullRequest,
+  RemoteRead,
+  RunFn,
+  RunHandle,
+  RunRecord,
+  Runner,
+  RuntimeSpec,
+  ServerPerformance,
+} from "../types.ts";
+import type { Provider } from "./provider.ts";
+import { fetchUrl, runCommand } from "../command.ts";
+import {
+  METRIC_MARKERS,
+  isoTimestamp,
+  parseMarker,
+  parseMcStatus,
+  parseServerMetrics,
+  performanceError,
+  rollupPrChecks,
+} from "../evaluate.ts";
+import {
+  CMD_TIMEOUT,
+  GH_REPO,
+  GITHUB_TIMEOUT,
+  LOG_TIMEOUT,
+  METRICS_TIMEOUT,
+  RUN_JSON_FIELDS,
+  SSH_TIMEOUT,
+} from "../config.ts";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- upstream JSON is untyped
+type Json = any;
+
+async function ghJson(args: string[], run: RunFn): Promise<Json> {
+  const result = await run(["gh", ...args], GITHUB_TIMEOUT);
+  if (!result.ok) throw new Error(result.error || result.stderr || "gh command failed");
+  return JSON.parse(result.stdout);
+}
+
+function sshWrap(sshHost: string, remoteCmd: string): string[] {
+  return ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", sshHost, remoteCmd];
+}
+
+async function githubRefSha(ref: string, repo: string, run: RunFn): Promise<string> {
+  const data = (await ghJson(["api", `repos/${repo}/commits?sha=${ref}&per_page=1`], run)) as Array<{ sha: string }>;
+  const first = data[0];
+  if (!first) throw new Error(`no commit found for ${ref}`);
+  return first.sha;
+}
+
+async function githubPackVersion(ref: string, repo: string, run: RunFn): Promise<string> {
+  const data = (await ghJson(["api", `repos/${repo}/contents/pack/version.toml?ref=${ref}`], run)) as { content: string };
+  const content = Buffer.from(data.content, "base64").toString("utf-8");
+  for (const line of content.split("\n")) {
+    const stripped = line.trim();
+    if (stripped.startsWith("version") && stripped.includes('"')) {
+      const parts = stripped.split('"');
+      if (parts[1] !== undefined) return parts[1];
+    }
+  }
+  throw new Error(`no version found for ${ref}`);
+}
+
+async function githubCommitMeta(sha: string, repo: string, run: RunFn): Promise<CommitMeta> {
+  const data = (await ghJson(["api", `repos/${repo}/commits/${sha}`], run)) as {
+    commit?: { message?: string; committer?: { date?: string }; author?: { date?: string } };
+  };
+  const commit = data.commit ?? {};
+  const title = String(commit.message ?? "").split("\n")[0] ?? "";
+  const date = commit.committer?.date ?? commit.author?.date ?? null;
+  return { title, date: isoTimestamp(date) };
+}
+
+async function githubCompare(base: string, head: string, repo: string, run: RunFn): Promise<Comparison> {
+  const data = (await ghJson(["api", `repos/${repo}/compare/${base}...${head}`], run)) as {
+    status?: string;
+    ahead_by?: number;
+    behind_by?: number;
+  };
+  return { status: data.status, aheadBy: data.ahead_by ?? null, behindBy: data.behind_by ?? null };
+}
+
+async function dockerState(container: string, run: RunFn): Promise<[DockerState | null, string | null]> {
+  const result = await run(["docker", "inspect", "-f", "{{json .State}}", container], CMD_TIMEOUT);
+  if (!result.ok) return [null, result.error || result.stderr || "docker inspect failed"];
+  try {
+    return [JSON.parse(result.stdout) as DockerState, null];
+  } catch {
+    return [null, "invalid docker state"];
+  }
+}
+
+async function remoteRead(
+  markerPath: string,
+  failurePath: string,
+  container: string,
+  sshHost: string,
+  run: RunFn,
+): Promise<RemoteRead> {
+  const script =
+    `if [ -f '${markerPath}' ]; then cat '${markerPath}'; else echo null; fi; ` +
+    `printf '\\n__FAILURE__\\n'; ` +
+    `if [ -f '${failurePath}' ]; then cat '${failurePath}'; else echo null; fi; ` +
+    `printf '\\n__STATE__\\n'; ` +
+    `docker inspect -f '{{json .State}}' ${container} 2>/dev/null || echo null`;
+  const result = await run(sshWrap(sshHost, script), SSH_TIMEOUT);
+  if (!result.ok) return [null, null, null, result.error || result.stderr || "ssh failed"];
+  const [markersText = "", stateText = ""] = result.stdout.split("\n__STATE__\n");
+  const [markerText = "", failureText = ""] = markersText.split("\n__FAILURE__\n");
+  const marker = parseMarker(markerText.trim());
+  const failure = parseMarker(failureText.trim());
+  let state: DockerState | null = null;
+  const trimmedState = stateText.trim();
+  if (trimmedState && trimmedState !== "null") {
+    try {
+      state = JSON.parse(trimmedState) as DockerState;
+    } catch {
+      state = null;
+    }
+  }
+  return [marker, failure, state, null];
+}
+
+async function mcPlayerCount(
+  container: string,
+  sshHost: string | null,
+  run: RunFn,
+): Promise<[number | null, number | null, string | null]> {
+  const args = sshHost
+    ? sshWrap(sshHost, `docker exec ${container} mc-monitor status`)
+    : ["docker", "exec", container, "mc-monitor", "status"];
+  const result = await run(args, CMD_TIMEOUT);
+  if (!result.ok) return [null, null, result.error || result.stderr.trim() || "player count unavailable"];
+  return parseMcStatus(result.stdout);
+}
+
+async function serverLogTail(
+  container: string,
+  sshHost: string | null,
+  tail: number,
+  run: RunFn,
+): Promise<[boolean, string]> {
+  const remoteCmd = `docker logs --tail ${Math.trunc(tail)} ${container} 2>&1`;
+  const args = sshHost ? sshWrap(sshHost, remoteCmd) : ["sh", "-c", remoteCmd];
+  const result = await run(args, LOG_TIMEOUT);
+  if (result.ok) return [true, result.stdout || ""];
+  return [false, result.error || result.stderr.trim() || "server log unavailable"];
+}
+
+// One round trip that emits docker stats, `neoforge tps`, `neoforge entity list`,
+// and log-derived stall/far-chunk counts, delimited by METRIC_MARKERS. Each piece
+// falls back to a placeholder so a down RCON (tps/entities) still yields cpu/mem.
+async function serverMetricsFor(
+  container: string,
+  sshHost: string | null,
+  run: RunFn,
+): Promise<ServerPerformance> {
+  const script = [
+    `docker stats --no-stream --format '{{.CPUPerc}} {{.MemUsage}}' ${container} 2>/dev/null || echo '? ?'`,
+    `printf '\\n${METRIC_MARKERS.tps}\\n'`,
+    `docker exec ${container} rcon-cli 'neoforge tps' 2>/dev/null || echo unavailable`,
+    `printf '\\n${METRIC_MARKERS.entities}\\n'`,
+    `docker exec ${container} rcon-cli 'neoforge entity list' 2>/dev/null || echo unavailable`,
+    `printf '\\n${METRIC_MARKERS.stalls}\\n'`,
+    `NHLOG=$(docker logs --tail 800 ${container} 2>&1)`,
+    `printf '%s' "$NHLOG" | grep -cE "Can.t keep up" || true`,
+    `printf '\\n${METRIC_MARKERS.farChunk}\\n'`,
+    `printf '%s' "$NHLOG" | grep -cE "far chunk" || true`,
+  ].join("; ");
+  const args = sshHost ? sshWrap(sshHost, script) : ["sh", "-c", script];
+  const result = await run(args, METRICS_TIMEOUT);
+  if (!result.ok) return performanceError(result.error || result.stderr.trim() || "metrics unavailable");
+  return parseServerMetrics(result.stdout);
+}
+
+export interface GitHubProviderOptions {
+  repo?: string;
+  run?: RunFn;
+  fetch?: FetchFn;
+}
+
+export class GitHubActionsProvider implements Provider {
+  readonly label = "GitHub";
+  readonly repo: string;
+  readonly run: RunFn;
+  fetch: FetchFn;
+
+  constructor(options: GitHubProviderOptions = {}) {
+    this.repo = options.repo ?? GH_REPO;
+    this.run = options.run ?? runCommand;
+    this.fetch = options.fetch ?? fetchUrl;
+  }
+
+  refSha(ref: string): Promise<string> {
+    return githubRefSha(ref, this.repo, this.run);
+  }
+
+  packVersion(ref: string): Promise<string> {
+    return githubPackVersion(ref, this.repo, this.run);
+  }
+
+  commitMeta(sha: string): Promise<CommitMeta> {
+    return githubCommitMeta(sha, this.repo, this.run);
+  }
+
+  async listRuns(limit = 40): Promise<RunRecord[]> {
+    return (await ghJson(
+      ["run", "list", "--repo", this.repo, "--limit", String(limit), "--json", RUN_JSON_FIELDS],
+      this.run,
+    )) as RunRecord[];
+  }
+
+  async listRunners(): Promise<Runner[]> {
+    const payload = (await ghJson(["api", `repos/${this.repo}/actions/runners`], this.run)) as {
+      runners?: Array<{ name?: string; os?: string; status?: string; busy?: boolean; labels?: Array<{ name?: string }> }>;
+    };
+    return (payload.runners ?? []).map((runner) => ({
+      name: runner.name ?? null,
+      os: runner.os ?? null,
+      status: runner.status ?? null,
+      busy: Boolean(runner.busy),
+      labels: (runner.labels ?? []).map((label) => label.name).filter((name): name is string => Boolean(name)),
+    }));
+  }
+
+  runtimeLocal(container: string): Promise<[DockerState | null, string | null]> {
+    return dockerState(container, this.run);
+  }
+
+  runtimeRemote(markerPath: string, failurePath: string, container: string, sshHost: string): Promise<RemoteRead> {
+    return remoteRead(markerPath, failurePath, container, sshHost, this.run);
+  }
+
+  playerCount(runtime: RuntimeSpec): Promise<[number | null, number | null, string | null]> {
+    const sshHost = runtime.kind === "remote" ? runtime.sshHost ?? null : null;
+    return mcPlayerCount(runtime.container, sshHost, this.run);
+  }
+
+  serverLog(runtime: RuntimeSpec, tail = 400): Promise<[boolean, string]> {
+    const sshHost = runtime.kind === "remote" ? runtime.sshHost ?? null : null;
+    return serverLogTail(runtime.container, sshHost, tail, this.run);
+  }
+
+  serverMetrics(runtime: RuntimeSpec): Promise<ServerPerformance> {
+    const sshHost = runtime.kind === "remote" ? runtime.sshHost ?? null : null;
+    return serverMetricsFor(runtime.container, sshHost, this.run);
+  }
+
+  async runLogs(runId: string): Promise<[boolean, string]> {
+    // `gh run view --log` only succeeds once the run has completed. While it is
+    // still running, fall back to the run view (step-level status) so the console
+    // reflects live progress; the log route re-polls until complete.
+    const completed = await this.run(["gh", "run", "view", String(runId), "--repo", this.repo, "--log"], LOG_TIMEOUT);
+    if (completed.ok) return [true, completed.stdout || ""];
+    const view = await this.run(["gh", "run", "view", String(runId), "--repo", this.repo], LOG_TIMEOUT);
+    if (view.ok) return [false, view.stdout || ""];
+    return [false, view.error || view.stderr || completed.error || "no log output"];
+  }
+
+  async rerun(runId: string): Promise<RunHandle> {
+    const result = await this.run(["gh", "run", "rerun", String(runId), "--repo", this.repo], GITHUB_TIMEOUT);
+    if (!result.ok) throw new Error(result.error || result.stderr || "gh run rerun failed");
+    return { runId: String(runId), url: null };
+  }
+
+  async dispatch(workflow: string, ref: string, inputs: Record<string, string>): Promise<RunHandle> {
+    const args = ["workflow", "run", workflow, "--repo", this.repo, "--ref", ref];
+    for (const [key, value] of Object.entries(inputs ?? {})) args.push("-f", `${key}=${value}`);
+    const result = await this.run(["gh", ...args], GITHUB_TIMEOUT);
+    if (!result.ok) throw new Error(result.error || result.stderr || "gh workflow run failed");
+    return { runId: null, url: null };
+  }
+
+  compare(base: string, head: string): Promise<Comparison> {
+    return githubCompare(base, head, this.repo, this.run);
+  }
+
+  async updateRef(branch: string, sha: string, force = false): Promise<void> {
+    // PATCH the ref; GitHub rejects a non fast-forward with 422 when force=false.
+    const result = await this.run(
+      ["gh", "api", "-X", "PATCH", `repos/${this.repo}/git/refs/heads/${branch}`, "-f", `sha=${sha}`, "-F", `force=${force}`],
+      GITHUB_TIMEOUT,
+    );
+    if (!result.ok) throw new Error(result.error || result.stderr || "gh ref update failed");
+  }
+
+  async listOpenPrs(): Promise<PullRequest[]> {
+    const fields =
+      "number,title,author,headRefName,baseRefName,mergeable,reviewDecision,statusCheckRollup,additions,deletions,changedFiles,isDraft,url";
+    const data = (await ghJson(
+      ["pr", "list", "--repo", this.repo, "--state", "open", "--limit", "40", "--json", fields],
+      this.run,
+    )) as Array<{
+      number?: number;
+      title?: string;
+      author?: { login?: string; name?: string };
+      headRefName?: string;
+      baseRefName?: string;
+      mergeable?: string;
+      reviewDecision?: string;
+      statusCheckRollup?: unknown;
+      additions?: number;
+      deletions?: number;
+      changedFiles?: number;
+      isDraft?: boolean;
+      url?: string;
+    }>;
+    return data.map((pr) => ({
+      number: Number(pr.number ?? 0),
+      title: String(pr.title ?? ""),
+      author: String(pr.author?.login ?? pr.author?.name ?? "unknown"),
+      headRef: String(pr.headRefName ?? ""),
+      baseRef: String(pr.baseRefName ?? ""),
+      mergeable: String(pr.mergeable ?? "UNKNOWN"),
+      reviewDecision: String(pr.reviewDecision ?? ""),
+      ciRollup: rollupPrChecks(pr.statusCheckRollup),
+      changedFiles: Number(pr.changedFiles ?? 0),
+      additions: Number(pr.additions ?? 0),
+      deletions: Number(pr.deletions ?? 0),
+      isDraft: Boolean(pr.isDraft),
+      url: String(pr.url ?? ""),
+    }));
+  }
+
+  async approvePr(number: number): Promise<void> {
+    const result = await this.run(
+      ["gh", "pr", "review", String(number), "--repo", this.repo, "--approve"],
+      GITHUB_TIMEOUT,
+    );
+    if (!result.ok) throw new Error(result.error || result.stderr || "gh pr review failed");
+  }
+
+  async mergePr(number: number): Promise<void> {
+    const result = await this.run(
+      ["gh", "pr", "merge", String(number), "--repo", this.repo, "--squash", "--delete-branch"],
+      GITHUB_TIMEOUT,
+    );
+    if (!result.ok) throw new Error(result.error || result.stderr || "gh pr merge failed");
+  }
+}

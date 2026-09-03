@@ -1,0 +1,159 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { DesiredRef, Marker, RunRecord, Runner } from "./types.ts";
+import {
+  classifyFreshness,
+  evaluateClientStatus,
+  evaluatePipelineStage,
+  evaluateRunnerHealth,
+  evaluateServerStatus,
+  freshnessThresholds,
+  healthzPayload,
+  parseMcStatus,
+  parseRunId,
+  selectChecks,
+  summarizeRuntime,
+} from "./evaluate.ts";
+
+const desired = (sha: string, version: string): DesiredRef => ({ sha, version, title: null, committedAt: null });
+const runner = (name: string, labels: string[], status = "online", busy = false): Runner => ({
+  name, labels, status, busy, os: "linux",
+});
+
+// ---- runner health ---------------------------------------------------------
+test("runner health reports available matching runners", () => {
+  const health = evaluateRunnerHealth([runner("a", ["self-hosted", "nh-beta"])], ["self-hosted", "nh-beta"]);
+  assert.equal(health.status, "OK");
+  assert.equal(health.reason, "1 of 1 eligible runners available");
+});
+
+test("runner health fails without a matching runner", () => {
+  const health = evaluateRunnerHealth([runner("a", ["self-hosted", "nh-build"])], ["self-hosted", "nh-prod"]);
+  assert.equal(health.status, "FAIL");
+  assert.equal(health.reason, "no runner has the required labels");
+});
+
+test("runner health treats busy runners as waiting", () => {
+  const health = evaluateRunnerHealth([runner("a", ["self-hosted", "nh-beta"], "online", true)], ["self-hosted", "nh-beta"]);
+  assert.equal(health.status, "WAITING");
+  assert.equal(health.reason, "all eligible runners are busy");
+});
+
+// ---- server ----------------------------------------------------------------
+const healthyRuntime = summarizeRuntime("beta", { Running: true, Status: "running", Health: { Status: "healthy" } }, null);
+
+test("server is OK when the marker matches desired", () => {
+  const marker: Marker = { source: { sha: "abc" }, version: "1.0" };
+  assert.deepEqual(evaluateServerStatus(desired("abc", "1.0"), marker, healthyRuntime), ["OK", "runtime and deployed marker match desired state"]);
+});
+
+test("server warns for a dirty deploy", () => {
+  const marker: Marker = { source: { sha: "abc", dirty: true }, version: "1.0" };
+  assert.deepEqual(evaluateServerStatus(desired("abc", "1.0"), marker, healthyRuntime), ["WARN", "running a dirty deployment"]);
+});
+
+test("server is unknown without a marker", () => {
+  assert.deepEqual(evaluateServerStatus(desired("abc", "1.0"), null, healthyRuntime), ["UNKNOWN", "healthy runtime, exact deployed SHA unknown"]);
+});
+
+test("server fails when the runtime is unhealthy", () => {
+  const downRuntime = summarizeRuntime("beta", { Running: false, Status: "exited" }, null);
+  assert.deepEqual(evaluateServerStatus(desired("abc", "1.0"), { source: { sha: "abc" }, version: "1.0" }, downRuntime), ["FAIL", "runtime unhealthy"]);
+});
+
+test("server surfaces an actionable quarantine state", () => {
+  const failure: Marker = { failure: { stage: "client publish", action: "re-run the publish" } };
+  const [status, reason] = evaluateServerStatus(desired("abc", "1.0"), null, healthyRuntime, failure);
+  assert.equal(status, "FAIL");
+  assert.equal(reason, "quarantined after handoff failure at client publish: re-run the publish");
+});
+
+// ---- client ----------------------------------------------------------------
+test("client is OK when published matches desired", () => {
+  const marker: Marker = { source: { sha: "abc" }, version: "1.0" };
+  assert.deepEqual(evaluateClientStatus(desired("abc", "1.0"), marker, true), ["OK", "published pack matches desired state"]);
+});
+
+test("client is unknown without a marker", () => {
+  assert.deepEqual(evaluateClientStatus(desired("abc", "1.0"), null, true), ["UNKNOWN", "pack reachable, exact published SHA unknown"]);
+});
+
+test("missing marker is an expected unknown", () => {
+  assert.deepEqual(evaluateClientStatus(desired("abc", "1.0"), null, true, true), ["UNKNOWN", "pack reachable, publication marker not written yet"]);
+});
+
+test("client warns when the marker hash does not match the pack", () => {
+  const marker: Marker = { source: { sha: "abc" }, version: "1.0", pack_toml_sha256: "expected" };
+  assert.deepEqual(evaluateClientStatus(desired("abc", "1.0"), marker, true, false, "actual"), ["WARN", "publication marker does not match the reachable pack"]);
+});
+
+// ---- pipeline stage --------------------------------------------------------
+test("stage waits when the desired run has not started", () => {
+  const runs: RunRecord[] = [{ workflowName: "CI", headBranch: "main", headSha: "old", status: "completed", conclusion: "success", url: "u" }];
+  const stage = evaluatePipelineStage("CI", "CI", runs, "main", "new");
+  assert.equal(stage.status, "WAITING");
+  assert.equal(stage.reason, "waiting for run for desired SHA");
+});
+
+test("stage matches a publish workflow by run title", () => {
+  const runs: RunRecord[] = [
+    { workflowName: "Deploy Prod", displayTitle: "Publish Prod Client", event: "workflow_dispatch", headSha: "zzz", status: "completed", conclusion: "success", url: "https://x/runs/9" },
+  ];
+  const stage = evaluatePipelineStage("Publish Prod Client", "Deploy Prod", runs, "release/prod", "abc", "Publish Prod Client");
+  assert.equal(stage.status, "OK");
+  assert.equal(stage.name, "Publish Prod Client");
+});
+
+test("stage marks in-progress runs active but queued runs waiting", () => {
+  const inProgress: RunRecord[] = [{ workflowName: "Deploy Beta", headBranch: "main", headSha: "abc", status: "in_progress", url: "u" }];
+  assert.equal(evaluatePipelineStage("Beta Handoff: Server", "Deploy Beta", inProgress, "main", "abc").active, true);
+  const queued: RunRecord[] = [{ workflowName: "Deploy Beta", headBranch: "main", headSha: "abc", status: "queued", url: "u" }];
+  const stage = evaluatePipelineStage("Beta Handoff: Server", "Deploy Beta", queued, "main", "abc");
+  assert.equal(stage.status, "WAITING");
+  assert.equal(stage.active, false);
+});
+
+// ---- parsers + freshness ---------------------------------------------------
+test("parseMcStatus reads online and max", () => {
+  assert.deepEqual(parseMcStatus("localhost:25565 : version=1.21.1 online=3 max=20 motd='New Haven'"), [3, 20, null]);
+  const [online, , error] = parseMcStatus("server offline");
+  assert.equal(online, null);
+  assert.notEqual(error, null);
+});
+
+test("parseRunId extracts a numeric run id", () => {
+  assert.equal(parseRunId("https://github.com/mzalea/new-haven/actions/runs/98765"), "98765");
+  assert.equal(parseRunId("https://example.test/not-a-run"), null);
+  assert.equal(parseRunId(null), null);
+});
+
+test("selectChecks dedups by branch, excludes delivery, in-progress first", () => {
+  const runs: RunRecord[] = [
+    { workflowName: "CI", headBranch: "main", headSha: "m", status: "completed", conclusion: "success", event: "push", url: "https://x/runs/1", updatedAt: "2026-08-24T02:00:00Z" },
+    { workflowName: "CI", headBranch: "feat-a", headSha: "a2", status: "completed", conclusion: "success", event: "pull_request", url: "https://x/runs/5", updatedAt: "2026-08-24T03:00:00Z" },
+    { workflowName: "CI", headBranch: "feat-a", headSha: "a1", status: "completed", conclusion: "failure", event: "pull_request", url: "https://x/runs/2", updatedAt: "2026-08-24T01:00:00Z" },
+    { workflowName: "CI", headBranch: "feat-b", headSha: "b", status: "in_progress", event: "pull_request", url: "https://x/runs/3", updatedAt: "2026-08-24T00:30:00Z" },
+  ];
+  const checks = selectChecks(runs, new Set(["main", "release/prod"]));
+  assert.equal(checks.length, 2); // main excluded; feat-a collapsed to one
+  assert.equal(checks[0]!.branch, "feat-b"); // in_progress ranks first despite being oldest
+  assert.equal(checks[0]!.runId, "3");
+  assert.equal(checks[1]!.branch, "feat-a");
+  assert.equal(checks[1]!.runId, "5"); // the latest feat-a run (passed), not the older failed one
+});
+
+test("freshness thresholds respect floors and bands", () => {
+  assert.deepEqual(freshnessThresholds(3), [30, 180]);
+  assert.deepEqual(freshnessThresholds(30), [240, 750]);
+  assert.equal(classifyFreshness(5, 3), "live");
+  assert.equal(classifyFreshness(60, 3), "stale");
+  assert.equal(classifyFreshness(300, 3), "dead");
+});
+
+test("healthz is 200 while live and 503 once stale", () => {
+  const [livePayload, liveStatus] = healthzPayload(5, 3, "t");
+  assert.equal(liveStatus, 200);
+  assert.equal(livePayload.ok, true);
+  const [, staleStatus] = healthzPayload(60, 3, "t");
+  assert.equal(staleStatus, 503);
+});

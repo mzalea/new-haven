@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Haven delivery</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main>
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Local release control</div>
+        <h1>New Haven delivery</h1>
+        <div id="summary" class="summary">Loading current state...</div>
+      </div>
+      <div id="updated" class="updated">Connecting</div>
+    </header>
+    <div id="staleness" class="staleness" role="alert" hidden></div>
+    <section id="attention" class="attention"></section>
+    <section id="runners" class="runner-bar"></section>
+    <section id="performance" class="performance"></section>
+    <section class="control-bar">
+      <div><strong>Pipeline controls</strong>Stop blocks new runs; a running deploy still finishes.</div>
+      <button class="refresh-button" data-action="refresh">Refresh</button>
+    </section>
+    <section id="prs" class="prs"></section>
+    <section id="checks" class="checks"></section>
+    <section id="lanes" class="lanes"></section>
+    <details class="diagnostics">
+      <summary>Diagnostics <span class="eyebrow">expand</span></summary>
+      <div id="diagnostics" class="diagnostics-body"></div>
+    </details>
+    <div id="errors" class="footer"></div>
+  </main>
+  <div id="console" class="console-overlay" hidden>
+    <div class="console-panel">
+      <div class="console-head">
+        <strong id="console-title">Run logs</strong>
+        <span id="console-status" class="console-status"></span>
+        <button class="btn" data-action="close-console">Close</button>
+      </div>
+      <div id="console-players" class="console-players" hidden></div>
+      <pre id="console-body" class="console-body"></pre>
+    </div>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

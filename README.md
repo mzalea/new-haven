@@ -51,19 +51,35 @@ the vendored zips in `pack/worldgen/` so it can't drift.
 
 ## Live dashboard
 
-Run the local status dashboard on Arcturus:
+The dashboard lives in [`apps/pipeline-dashboard/`](apps/pipeline-dashboard/) — a
+dependency-light TypeScript app (Node stdlib plus `gh`/`docker`/`ssh`). Run it on
+Arcturus:
 
 ```bash
-python3 scripts/dashboard.py
+cd apps/pipeline-dashboard
+npm ci
+npm run build
+npm start
 ```
 
 Then open `http://127.0.0.1:8765`.
 
-It shows the current pipeline state, desired `main` and `release/prod` SHAs,
-beta/prod runtime health, and the published beta/prod client pack signals in one
-place. It is loopback-only. Runtime and GitHub observations are read-only;
-pipeline block controls write host-local state that self-hosted workflow gates
-enforce.
+It shows each release lane as a stage graph — source, checks, deploy, server, and
+client pack flow along a rail whose colour and commit token track where the latest
+commit is and how each stage is doing. It surfaces the desired `main` and
+`release/prod` SHAs, beta/prod runtime health, live player counts, published client
+pack signals, and the promotion drift between main and prod. Each stage streams its
+live console (logs of the running or last run); the server stage streams the live
+Minecraft server log; and build/beta stages can be re-run from the same commit in
+place. It is loopback-only.
+
+The pipeline is defined by a declarative spec and driven through a pluggable
+provider (GitHub Actions today), so the same dashboard can front other projects
+and hosts. Pipeline block controls write host-local state that self-hosted
+workflow gates enforce. The only path to production is a guarded **Promote**: it
+fast-forwards `release/prod` to `main` (which fires the prod deploy) and refuses
+unless prod is empty and `main` is a clean fast-forward, behind a typed
+confirmation. Prod stage re-runs are never triggerable from the dashboard.
 
 For a persistent local instance:
 
