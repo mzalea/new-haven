@@ -144,6 +144,9 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue GRAPPLE_COOLDOWN_ENABLED;
     public static final ModConfigSpec.IntValue GRAPPLE_COOLDOWN_TICKS;
 
+    // Diet: AppleSeed — zero a player's nutrition on death (respawn)
+    public static final ModConfigSpec.BooleanValue DIET_RESET_ON_DEATH_ENABLED;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -671,6 +674,16 @@ public final class NewHavenCoreConfig {
                         "brief beat between throws so repeated traversal reads as deliberate rather than a",
                         "held-button glide. Reel-in is free. 0 = no delay (effectively disabled).")
                 .defineInRange("cooldown_ticks", 40, 0, 12000);
+        b.pop();
+
+        b.comment("Diet: AppleSeed nutrition reset on death. When ON, respawning after a death zeroes all",
+                "five nutrient groups, so the well-fed attribute bonuses are lost and the diet must be",
+                "rebuilt (AppleSeed's own keepNutritions gamerule only falls back to its 50% default).",
+                "Returning from the End is not a death and is left alone. No-op unless Diet: AppleSeed is present.");
+        b.push("diet");
+        DIET_RESET_ON_DEATH_ENABLED = b
+                .comment("Master switch for zeroing nutrition on death.")
+                .define("reset_on_death", true);
         b.pop();
 
         SPEC = b.build();
