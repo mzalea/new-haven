@@ -1,17 +1,25 @@
 package com.newhaven.tempo;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.goat.Goat;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.block.CropGrowEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
@@ -23,6 +31,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  *   <li>{@link #onCropGrow} scales crop growth via {@code CropGrowEvent.Pre}.</li>
  *   <li>{@link #onEntityTick} scales baby aging and breed cooldown, and spawns due babies.</li>
  *   <li>{@link #onBabySpawn} starts a gestation delay in place of the vanilla instant baby.</li>
+ *   <li>{@link #onMilk} gates repeated milking behind a per-animal cooldown.</li>
  * </ul>
  */
 public final class TempoEvents {
@@ -138,5 +147,52 @@ public final class TempoEvents {
         long due = mother.level().getGameTime() + ticks;
         mother.setData(TempoAttachments.EXPECTING, new Expecting(due, childType));
         event.setCanceled(true);
+    }
+
+    /**
+     * Gate repeated milking behind a per-animal cooldown. Vanilla lets an empty bucket milk a cow,
+     * mooshroom, or goat instantly and infinitely; this makes milk regenerate over the in-world day like
+     * a sheared sheep's wool. Only a bucket-on-cow/goat click is considered — feeding, breeding,
+     * leashing, and a bowl-on-mooshroom for stew pass straight through. The event fires server-side
+     * before the entity's own {@code mobInteract} milks, so cancelling it ({@link InteractionResult#FAIL})
+     * refuses the milk rather than only hiding it on the client. The animal's last-milked time rides the
+     * serialized {@link TempoAttachments#ANIMAL_LAST_MILKED} attachment and is read against the day/night
+     * clock, so "per day" holds under the pack's longer days; the decision itself lives in the
+     * Minecraft-free {@link MilkCooldown}.
+     */
+    @SubscribeEvent
+    public static void onMilk(PlayerInteractEvent.EntityInteract event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide || !(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        if (!event.getItemStack().is(Items.BUCKET)) {
+            return;
+        }
+        Entity target = event.getTarget();
+        if (!(target instanceof Animal animal) || !isMilkable(animal)) {
+            return;
+        }
+
+        long cooldown = TempoTuning.milkCooldownTicks(animal.getType());
+        long lastMilked = animal.getData(TempoAttachments.ANIMAL_LAST_MILKED);
+        long now = animal.level().getDayTime();
+
+        MilkCooldown.Decision decision = MilkCooldown.decide(cooldown, lastMilked, now);
+        if (decision.block) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            serverPlayer.displayClientMessage(
+                    Component.literal("This one is not ready to be milked yet."), true);
+            return;
+        }
+        if (decision.stamp) {
+            animal.setData(TempoAttachments.ANIMAL_LAST_MILKED, now);
+        }
+    }
+
+    /** Cows (and mooshrooms, which extend {@code Cow}) and goats — the vanilla bucket-milkable animals. */
+    private static boolean isMilkable(Animal animal) {
+        return animal instanceof Cow || animal instanceof Goat;
     }
 }

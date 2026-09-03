@@ -37,6 +37,10 @@ public final class TempoConfig {
     public static final ModConfigSpec.DoubleValue GESTATION_DEFAULT;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> GESTATION_OVERRIDES;
 
+    // animals.milking
+    public static final ModConfigSpec.DoubleValue MILK_DEFAULT;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> MILK_OVERRIDES;
+
     private static final double MAX_MULTIPLIER = 1000.0;
     private static final double MAX_GESTATION_TICKS = 24_000_000.0; // ~1000 MC days
 
@@ -89,6 +93,19 @@ public final class TempoConfig {
                 .defineInRange("default_ticks", 0.0, 0.0, MAX_GESTATION_TICKS);
         GESTATION_OVERRIDES = b
                 .comment("Per-entity overrides in ticks, e.g. \"minecraft:cow=1200\".")
+                .defineListAllowEmpty("overrides", List.of(), TempoConfig::isEntry);
+        b.pop();
+
+        b.push("milking");
+        MILK_DEFAULT = b
+                .comment("Cooldown before a cow, mooshroom, or goat can be milked again, in day/night-clock",
+                        "ticks (24000 = one in-world day; measured on the day clock so it holds under the pack's",
+                        "longer days). Vanilla lets a bucket milk an animal instantly and infinitely; this makes",
+                        "milk regenerate over time the way sheep wool regrows after a shear. Default 12000 = twice",
+                        "per in-world day, roughly a real dairy cow's cadence. 0 = vanilla unlimited milking.")
+                .defineInRange("default_ticks", 12000.0, 0.0, MAX_GESTATION_TICKS);
+        MILK_OVERRIDES = b
+                .comment("Per-entity overrides in ticks, e.g. \"minecraft:goat=24000\" or \"#minecraft:cow=6000\".")
                 .defineListAllowEmpty("overrides", List.of(), TempoConfig::isEntry);
         b.pop();
 
