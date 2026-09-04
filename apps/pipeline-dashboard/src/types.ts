@@ -186,9 +186,49 @@ export interface PlayerCount {
   max: number | null;
   error: string | null;
 }
+// Spark's rolling windows, scraped from `spark tps`. Each field is null when
+// spark hasn't reported it yet (fresh boot, insufficient data, or unreachable).
+// These carry native history (5s..15m) so the panel is meaningful without storage.
+export interface SparkWindow {
+  s5: number | null;
+  s10: number | null;
+  m1: number | null;
+  m5: number | null;
+  m15: number | null;
+}
+export interface SparkTick {
+  // ms/tick percentiles over one window
+  min: number | null;
+  med: number | null;
+  p95: number | null;
+  max: number | null;
+}
+export interface SparkCpu {
+  s10: number | null;
+  m1: number | null;
+  m15: number | null;
+}
+export interface SparkMetrics {
+  tps: SparkWindow;
+  tick10s: SparkTick;
+  tick1m: SparkTick;
+  cpuSystem: SparkCpu;
+  cpuProcess: SparkCpu;
+  sampledAt: string | null; // when the store last got a spark reply
+  error: string | null; // set when the scrape failed; other fields null
+}
+// One persisted trail point. Compact on purpose: this is the 24h on-disk history.
+export interface PerfSample {
+  t: string; // ISO timestamp
+  tps: number | null; // 1m TPS (spark) or instant tps fallback
+  med: number | null; // median ms/tick (spark 10s) or instant mspt fallback
+  p95: number | null; // 95%ile ms/tick (spark 10s)
+  cpu: number | null; // process CPU % (spark 1m)
+}
 // Live server-health metrics. All numeric fields are null when their source
-// (RCON for tps/entities, docker for cpu/mem, the log tail for stalls/far-chunk)
-// is unreachable, so a partially-available server still renders what it can.
+// (RCON for tps/entities, docker for cpu/mem, the log tail for stalls/far-chunk,
+// spark console for the rolling windows) is unreachable, so a partially-available
+// server still renders what it can.
 export interface ServerPerformance {
   status: Status;
   reason: string;
@@ -203,6 +243,8 @@ export interface ServerPerformance {
   stalls: number | null; // "Can't keep up" lines in the sampled log window
   farChunk: number | null; // far-chunk worldgen errors in the sampled log window
   msptHistory: number[]; // recent overall-mspt samples (filled by the store)
+  spark?: SparkMetrics | null; // spark rolling windows (filled by the store's slow poll)
+  history?: PerfSample[]; // persisted long-run trail (filled by the store)
   error: string | null;
 }
 export interface ServerSnapshot {

@@ -18,12 +18,21 @@ interface Stage {
 interface ControlledStage extends Stage { runnerReason: string; blocked: boolean }
 interface Runtime { status: string; summary: string; startedAt: string | null; health: string | null }
 interface Players { online: number | null; max: number | null; error: string | null }
+interface SparkWindow { s5: number | null; s10: number | null; m1: number | null; m5: number | null; m15: number | null }
+interface SparkTick { min: number | null; med: number | null; p95: number | null; max: number | null }
+interface SparkCpu { s10: number | null; m1: number | null; m15: number | null }
+interface SparkMetrics {
+  tps: SparkWindow; tick10s: SparkTick; tick1m: SparkTick;
+  cpuSystem: SparkCpu; cpuProcess: SparkCpu; sampledAt: string | null; error: string | null;
+}
+interface PerfSample { t: string; tps: number | null; med: number | null; p95: number | null; cpu: number | null }
 interface ServerPerformance {
   status: Status; reason: string; mspt: number | null; tps: number | null;
   msptByDim: Record<string, number>; cpuPct: number | null;
   memUsedMb: number | null; memLimitMb: number | null; entityCount: number | null;
   topEntities: Array<{ id: string; count: number }>;
-  stalls: number | null; farChunk: number | null; msptHistory: number[]; error: string | null;
+  stalls: number | null; farChunk: number | null; msptHistory: number[];
+  spark?: SparkMetrics | null; history?: PerfSample[]; error: string | null;
 }
 interface Server {
   status?: Status; reason?: string; active?: boolean; desired?: Desired;
@@ -480,6 +489,32 @@ function sparkline(values: number[], warn = 25, fail = 50): string {
   const cls = last > fail ? "spark-fail" : last > warn ? "spark-warn" : "spark-ok";
   return `<svg class="spark ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${esc(points)}"/></svg>`;
 }
+const n1 = (v: number | null | undefined): string => (v === null || v === undefined ? "–" : v.toFixed(1));
+const pct0 = (v: number | null | undefined): string => (v === null || v === undefined ? "–" : `${v.toFixed(0)}%`);
+
+// Series for the sparkline: prefer the persisted 95%ile trail (spikes show), then
+// median, then the in-RAM instant-mspt ring so something draws before spark replies.
+function perfSeries(perf: ServerPerformance): number[] {
+  const history = perf.history ?? [];
+  const p95 = history.map((s) => s.p95).filter((v): v is number => v !== null);
+  if (p95.length >= 2) return p95;
+  const med = history.map((s) => s.med).filter((v): v is number => v !== null);
+  if (med.length >= 2) return med;
+  return perf.msptHistory;
+}
+
+// Spark's rolling windows: the headline row for tick health. Empty when spark
+// hasn't reported (fresh boot / unreachable) so the card still renders the rest.
+function sparkRows(spark: SparkMetrics | null | undefined): string {
+  if (!spark || spark.error) return "";
+  const t = spark.tick10s;
+  return `<div class="spark-rows">
+    <div class="spark-row"><span class="spark-k">TPS</span><span class="spark-v">${n1(spark.tps.m1)} <i>1m</i> &middot; ${n1(spark.tps.m5)} <i>5m</i> &middot; ${n1(spark.tps.m15)} <i>15m</i></span></div>
+    <div class="spark-row"><span class="spark-k">tick ms</span><span class="spark-v">${n1(t.med)} <i>med</i> &middot; ${n1(t.p95)} <i>95%</i> &middot; ${n1(t.max)} <i>max</i> <small>(10s)</small></span></div>
+    <div class="spark-row"><span class="spark-k">CPU</span><span class="spark-v">${pct0(spark.cpuProcess.m1)} <i>proc</i> &middot; ${pct0(spark.cpuSystem.m1)} <i>sys</i> <small>(1m)</small></span></div>
+  </div>`;
+}
+
 function perfCard(title: string, perf: ServerPerformance | undefined): string {
   if (!perf) {
     return `<div class="perf-card"><div class="perf-head"><h3>${esc(title)}</h3>${badge("UNKNOWN")}</div><div class="perf-none">metrics unavailable</div></div>`;
@@ -499,12 +534,14 @@ function perfCard(title: string, perf: ServerPerformance | undefined): string {
     .slice(0, 5)
     .map((e) => `<li><span class="mono">${esc(e.id)}</span><b>${e.count}</b></li>`)
     .join("");
+  const source = perf.spark && !perf.spark.error ? "spark" : "neoforge";
   const headline = perf.mspt !== null
-    ? `<span class="perf-mspt">${perf.mspt.toFixed(1)}<small>ms/tick</small></span><span class="perf-tps">${perf.tps !== null ? perf.tps.toFixed(1) : "-"} TPS</span>`
+    ? `<span class="perf-mspt">${perf.mspt.toFixed(1)}<small>ms/tick</small></span><span class="perf-tps">${perf.tps !== null ? perf.tps.toFixed(1) : "-"} TPS</span><span class="perf-src">${source}</span>`
     : `<span class="perf-none">${esc(perf.error ?? perf.reason)}</span>`;
   return `<div class="perf-card state-${state}">
     <div class="perf-head"><h3>${esc(title)}</h3>${badge(perf.status)}</div>
-    <div class="perf-headline">${headline}${sparkline(perf.msptHistory)}</div>
+    <div class="perf-headline">${headline}${sparkline(perfSeries(perf))}</div>
+    ${sparkRows(perf.spark)}
     ${dims ? `<div class="perf-dims">${dims}</div>` : ""}
     <div class="chips">${chips.join("")}</div>
     ${top ? `<details class="perf-top"><summary>top tickers</summary><ul>${top}</ul></details>` : ""}

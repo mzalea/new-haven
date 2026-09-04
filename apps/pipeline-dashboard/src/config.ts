@@ -8,7 +8,14 @@ export const BETA_CONTAINER = "new-haven-beta";
 export const PROD_CONTAINER = "new-haven";
 export const PROD_SSH_HOST = "mzalea-mc";
 
-export const BLOCKS_PATH = join(homedir(), ".local", "state", "new-haven", "pipeline-blocks.json");
+export const STATE_DIR = join(homedir(), ".local", "state", "new-haven");
+export const BLOCKS_PATH = join(STATE_DIR, "pipeline-blocks.json");
+// Persisted perf trail (per lane): one sample per minute, capped at 24h. Survives
+// dashboard restarts so the sparkline isn't wiped on every redeploy.
+export const PERF_HISTORY_DIR = join(STATE_DIR, "perf-history");
+export const PERF_HISTORY_APPEND_SECONDS = 60;
+export const PERF_HISTORY_CAP = 1_440; // 24h at one sample/min
+export const PERF_HISTORY_SNAPSHOT_WINDOW = 240; // last ~4h attached to each snapshot
 
 // All timeouts in milliseconds.
 export const GITHUB_TIMEOUT = 8_000;
@@ -23,6 +30,13 @@ export const METRICS_TIMEOUT = 15_000;
 // hold the last RCON reading this long and only re-query when it's stale — cpu/mem and
 // the log tail stay live every poll; RCON gets hit ~once per this window instead.
 export const RCON_METRICS_TTL_MS = 30_000;
+// spark: send `spark tps` to the console, wait for its async reply, then scrape
+// the log. ssh + a ~3s settle + docker logs; give it comfortable headroom.
+export const SPARK_TIMEOUT = 15_000;
+export const SPARK_SETTLE_MS = 3_000;
+// How often the store re-polls spark (per lane). Kept well above the 3s snapshot
+// cadence so prod's console log isn't flooded with [⚡] blocks. See store.ts.
+export const SPARK_REFRESH_SECONDS = 25;
 export const LOG_TIMEOUT = 30_000;
 export const LOG_POLL_MS = 3_000;
 export const LOG_STREAM_MAX_MS = 180_000;

@@ -11,6 +11,10 @@ import type {
   Runner,
   RuntimeSummary,
   ServerPerformance,
+  SparkCpu,
+  SparkMetrics,
+  SparkTick,
+  SparkWindow,
   StageHealth,
   Status,
 } from "./types.ts";
@@ -376,8 +380,95 @@ export function performanceError(message: string): ServerPerformance {
     stalls: null,
     farChunk: null,
     msptHistory: [],
+    spark: null,
+    history: [],
     error: message,
   };
+}
+
+// ---- spark rolling windows -------------------------------------------------
+const EMPTY_WINDOW = { s5: null, s10: null, m1: null, m5: null, m15: null };
+const EMPTY_TICK = { min: null, med: null, p95: null, max: null };
+const EMPTY_CPU = { s10: null, m1: null, m15: null };
+
+export function sparkError(message: string): SparkMetrics {
+  return {
+    tps: { ...EMPTY_WINDOW },
+    tick10s: { ...EMPTY_TICK },
+    tick1m: { ...EMPTY_TICK },
+    cpuSystem: { ...EMPTY_CPU },
+    cpuProcess: { ...EMPTY_CPU },
+    sampledAt: null,
+    error: message,
+  };
+}
+
+// Strip the log envelope so a raw `spark tps` line becomes just its payload.
+// Real server lines look like `[16:35:28] [spark-worker.../INFO] [.../...]: [⚡]  19.97, ...`;
+// tests pass already-clean payload lines. Both collapse to the text after `[⚡]`.
+function cleanSparkLine(line: string): string {
+  const noAnsi = stripAnsi(line);
+  const zap = noAnsi.indexOf("⚡");
+  if (zap >= 0) return noAnsi.slice(zap).replace(/^⚡\]?\s*/, "").trim();
+  return noAnsi.replace(/^\[\d{2}:\d{2}:\d{2}\].*?:\s*/, "").trim();
+}
+
+// "19.97, 19.99, 20.0, 20.0, *20.0" -> [19.97, 19.99, 20, 20, 20]. The leading
+// `*` spark prints for a not-yet-full window is dropped; blanks become null.
+function numberList(line: string): Array<number | null> {
+  return line
+    .split(",")
+    .map((cell) => cell.replace(/[*]/g, "").trim())
+    .map((cell) => (/-?\d/.test(cell) ? Number(cell.match(/-?\d+(\.\d+)?/)![0]) : null));
+}
+
+function toWindow(values: Array<number | null>): SparkWindow {
+  return { s5: values[0] ?? null, s10: values[1] ?? null, m1: values[2] ?? null, m5: values[3] ?? null, m15: values[4] ?? null };
+}
+
+// "0.1/1.2/49.9/50.1" -> {min,med,p95,max}. Missing fields stay null.
+function toTick(group: string): SparkTick {
+  const nums = group.split("/").map((cell) => {
+    const m = cell.trim().match(/-?\d+(\.\d+)?/);
+    return m ? Number(m[0]) : null;
+  });
+  return { min: nums[0] ?? null, med: nums[1] ?? null, p95: nums[2] ?? null, max: nums[3] ?? null };
+}
+
+function toCpu(values: Array<number | null>): SparkCpu {
+  return { s10: values[0] ?? null, m1: values[1] ?? null, m15: values[2] ?? null };
+}
+
+/** Parse a scraped `spark tps` block into rolling TPS/tick/CPU windows. */
+export function parseSparkTps(raw: string): SparkMetrics {
+  const lines = raw.split("\n").map(cleanSparkLine);
+  const out = sparkError("no spark data in output");
+  let parsedAny = false;
+  const nextData = (from: number): string => {
+    for (let j = from; j < lines.length; j++) if (/\d/.test(lines[j]!)) return lines[j]!;
+    return "";
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (/TPS from last/i.test(line)) {
+      out.tps = toWindow(numberList(nextData(i + 1)));
+      parsedAny = true;
+    } else if (/Tick durations/i.test(line)) {
+      const [g10 = "", g1 = ""] = nextData(i + 1).split(";");
+      out.tick10s = toTick(g10);
+      out.tick1m = toTick(g1);
+      parsedAny = true;
+    } else if (/\(system\)/i.test(line)) {
+      out.cpuSystem = toCpu(numberList(line.replace(/\(system\)/i, "")));
+      parsedAny = true;
+    } else if (/\(process\)/i.test(line)) {
+      out.cpuProcess = toCpu(numberList(line.replace(/\(process\)/i, "")));
+      parsedAny = true;
+    }
+  }
+  if (!parsedAny) return out;
+  out.error = null;
+  return out;
 }
 
 // ---- pull requests ---------------------------------------------------------

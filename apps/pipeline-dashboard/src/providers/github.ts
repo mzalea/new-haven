@@ -13,6 +13,7 @@ import type {
   Runner,
   RuntimeSpec,
   ServerPerformance,
+  SparkMetrics,
   StagedCommit,
 } from "../types.ts";
 import type { Provider } from "./provider.ts";
@@ -23,8 +24,10 @@ import {
   parseMarker,
   parseMcStatus,
   parseServerMetrics,
+  parseSparkTps,
   performanceError,
   rollupPrChecks,
+  sparkError,
 } from "../evaluate.ts";
 import {
   CMD_TIMEOUT,
@@ -34,6 +37,8 @@ import {
   METRICS_TIMEOUT,
   RCON_METRICS_TTL_MS,
   RUN_JSON_FIELDS,
+  SPARK_SETTLE_MS,
+  SPARK_TIMEOUT,
   SSH_TIMEOUT,
 } from "../config.ts";
 
@@ -252,6 +257,27 @@ async function serverMetricsFor(
   return parseServerMetrics(result.stdout);
 }
 
+// Spark can't reply over RCON (its output is async), so drive it through the
+// console: stamp the clock, send `spark tps`, let its worker thread print the
+// `[⚡]` block (~1s), then scrape the log window we just opened. Grepping for the
+// ⚡ marker isolates the block from interleaved Chunky/RCON log noise. The console
+// write needs uid 1000 (the server user); the whole thing is best-effort.
+async function sparkMetricsFor(container: string, sshHost: string | null, run: RunFn): Promise<SparkMetrics> {
+  const settleSeconds = Math.ceil(SPARK_SETTLE_MS / 1000);
+  const script = [
+    `TS=$(date +%s)`,
+    `docker exec -u 1000 ${container} mc-send-to-console spark tps >/dev/null 2>&1 || true`,
+    `sleep ${settleSeconds}`,
+    `docker logs --since "$TS" ${container} 2>&1 | grep -F "⚡" || true`,
+  ].join("; ");
+  const args = sshHost ? sshWrap(sshHost, script) : ["sh", "-c", script];
+  const result = await run(args, SPARK_TIMEOUT);
+  if (!result.ok) return sparkError(result.error || result.stderr.trim() || "spark unavailable");
+  const block = result.stdout.trim();
+  if (!block) return sparkError("no spark response");
+  return parseSparkTps(block);
+}
+
 export interface GitHubProviderOptions {
   repo?: string;
   run?: RunFn;
@@ -323,6 +349,11 @@ export class GitHubActionsProvider implements Provider {
   // Last RCON-derived reading per container, so metrics can poll fast without opening
   // an RCON connection every time (see RCON_METRICS_TTL_MS). Holds tps/mspt/entities.
   #rconCache = new Map<string, { at: number; rcon: RconMetrics }>();
+
+  sparkMetrics(runtime: RuntimeSpec): Promise<SparkMetrics> {
+    const sshHost = runtime.kind === "remote" ? runtime.sshHost ?? null : null;
+    return sparkMetricsFor(runtime.container, sshHost, this.run);
+  }
 
   async serverMetrics(runtime: RuntimeSpec): Promise<ServerPerformance> {
     const sshHost = runtime.kind === "remote" ? runtime.sshHost ?? null : null;
