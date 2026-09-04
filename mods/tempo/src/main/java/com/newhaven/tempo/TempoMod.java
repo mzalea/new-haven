@@ -8,9 +8,10 @@ import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * Entry point. Tempo is entirely server-side and event-driven: it registers a config, one
- * serialized attachment (gestation), and three game-bus event handlers that scale vanilla
- * timers underneath everything else in the pack. No mixins — every lever is a NeoForge event.
+ * Entry point. Tempo is entirely server-side: it registers a config, one serialized attachment
+ * (gestation), and the game-bus event handlers that scale vanilla timers underneath everything
+ * else in the pack. Most levers are NeoForge events; bamboo/kelp/vine growth fires no event, so
+ * those alone are throttled by the {@code stalk} mixins in {@code com.newhaven.tempo.mixin}.
  */
 @Mod(TempoMod.MOD_ID)
 public final class TempoMod {

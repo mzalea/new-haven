@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.newhaven.tempo.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BambooStalkBlockMixin",
+    "GrowingPlantHeadBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

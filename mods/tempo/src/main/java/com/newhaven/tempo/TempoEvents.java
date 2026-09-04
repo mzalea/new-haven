@@ -20,8 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockGrowFeatureEvent;
 import net.neoforged.neoforge.event.level.block.CropGrowEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraft.core.BlockPos;
 
 /**
  * The three game-bus handlers that carry Tempo's whole behavior. Each is a thin adapter over
@@ -29,10 +31,15 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  *
  * <ul>
  *   <li>{@link #onCropGrow} scales crop growth via {@code CropGrowEvent.Pre}.</li>
+ *   <li>{@link #onTreeGrow} scales sapling→tree growth via {@code BlockGrowFeatureEvent}.</li>
  *   <li>{@link #onEntityTick} scales baby aging and breed cooldown, and spawns due babies.</li>
  *   <li>{@link #onBabySpawn} starts a gestation delay in place of the vanilla instant baby.</li>
  *   <li>{@link #onMilk} gates repeated milking behind a per-animal cooldown.</li>
  * </ul>
+ *
+ * <p>Bamboo, kelp, and twisting/weeping vines grow through their own {@code randomTick} and fire
+ * no event, so they are throttled by the {@code stalk}-tuned mixins in {@code com.newhaven.tempo.mixin}
+ * rather than here.
  */
 public final class TempoEvents {
 
@@ -57,6 +64,30 @@ public final class TempoEvents {
             case FORCE -> event.setResult(CropGrowEvent.Pre.Result.GROW);
             case SUPPRESS -> event.setResult(CropGrowEvent.Pre.Result.DO_NOT_GROW);
             case DEFAULT -> { /* leave vanilla's own roll in charge */ }
+        }
+    }
+
+    /**
+     * Scale sapling→tree growth. {@code BlockGrowFeatureEvent} fires server-side when a sapling
+     * (or fungus/azalea, and modded palm/tropical saplings) has decided, on a random tick, to grow
+     * into its configured feature. We can only slow this: cancelling the event with probability
+     * {@code (1 - M)} leaves the sapling in place, scaling the effective growth rate to {@code M} ×
+     * vanilla. A multiplier &gt;= 1 is left untouched — the event never fires on a tick the sapling
+     * chose <em>not</em> to grow, so there is nothing to force.
+     */
+    @SubscribeEvent
+    public static void onTreeGrow(BlockGrowFeatureEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        BlockPos pos = event.getPos();
+        BlockState state = level.getBlockState(pos);
+        double multiplier = TempoTuning.treeMultiplier(state);
+        if (multiplier >= 1.0) {
+            return;
+        }
+        if (TempoRates.decideCrop(multiplier, event.getRandom().nextDouble()) == TempoRates.Grow.SUPPRESS) {
+            event.setCanceled(true);
         }
     }
 
