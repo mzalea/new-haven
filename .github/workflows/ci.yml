@@ -44,6 +44,7 @@ jobs:
       mods: ${{ steps.set.outputs.mods }}
       datapacks: ${{ steps.set.outputs.datapacks }}
       trees: ${{ steps.set.outputs.trees }}
+      compose: ${{ steps.set.outputs.compose }}
       shared: ${{ steps.set.outputs.shared }}
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +71,7 @@ jobs:
             fi
           fi
 
-          shared=false; datapacks=false; trees=false
+          shared=false; datapacks=false; trees=false; compose=false
           # Fail-safe: if we could not determine the diff, run the FULL suite (never skip silently).
           if [ -z "$changed" ]; then
             echo "could not determine changed files -> running full CI (fail-safe)"
@@ -82,6 +83,7 @@ jobs:
           match '^(\.github/workflows/ci\.yml$|scripts/ci/|mods/manifest\.toml$)' && shared=true
           match '^pack/datapacks/' && datapacks=true
           match '^mods/newhaven-trees/' && trees=true
+          match '^server/(beta/)?compose\.yml$' && compose=true
 
           # The buildable mod set comes from mods/manifest.toml (flag: ci).
           mods=()
@@ -96,9 +98,10 @@ jobs:
             echo "mods=$jm"
             echo "datapacks=$datapacks"
             echo "trees=$trees"
+            echo "compose=$compose"
             echo "shared=$shared"
           } >> "$GITHUB_OUTPUT"
-          echo "-> mods=$jm datapacks=$datapacks trees=$trees shared=$shared"
+          echo "-> mods=$jm datapacks=$datapacks trees=$trees compose=$compose shared=$shared"
 
   # --- Build + GameTest each changed mod in one job ---------------------------
   # Which mods build, and which also run GameTests, is defined by
@@ -162,6 +165,21 @@ jobs:
       - name: Validate datapack JSON + pack.mcmeta
         run: python3 scripts/ci/validate-datapacks.py
 
+  # --- Compose mirror + manifest mount check ----------------------------------
+  # server/beta/compose.yml is a hand-maintained mirror of server/compose.yml;
+  # this enforces the "KEEP IN SYNC" contract (documented deltas only) and
+  # cross-checks both composes' custom-jar mounts against mods/manifest.toml.
+  compose-verify:
+    name: compose verify
+    needs: changes
+    if: needs.changes.outputs.compose == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: [self-hosted, nh-build]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check beta mirrors prod and mounts match the manifest
+        run: python3 scripts/ci/check-compose-mirror.py
+
   # --- Dashboard + marker unit tests -----------------------------------------
   dashboard-tests:
     name: dashboard tests
@@ -190,7 +208,7 @@ jobs:
   # Green when every job that actually ran passed (skipped jobs don't fail it).
   ci-complete:
     name: ci complete
-    needs: [pipeline-block, changes, check-mods, datapack-verify, dashboard-tests]
+    needs: [pipeline-block, changes, check-mods, datapack-verify, compose-verify, dashboard-tests]
     if: always()
     runs-on: [self-hosted, nh-build]
     steps:
