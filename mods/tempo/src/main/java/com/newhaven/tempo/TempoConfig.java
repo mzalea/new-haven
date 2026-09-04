@@ -25,6 +25,14 @@ public final class TempoConfig {
     public static final ModConfigSpec.DoubleValue CROP_DEFAULT;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> CROP_OVERRIDES;
 
+    // trees (saplings growing into features)
+    public static final ModConfigSpec.DoubleValue TREE_DEFAULT;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> TREE_OVERRIDES;
+
+    // stalks (bamboo, kelp, twisting/weeping vines)
+    public static final ModConfigSpec.DoubleValue STALK_DEFAULT;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> STALK_OVERRIDES;
+
     // animals.baby_growth
     public static final ModConfigSpec.DoubleValue BABY_DEFAULT;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> BABY_OVERRIDES;
@@ -61,6 +69,34 @@ public final class TempoConfig {
                 .defineInRange("default_multiplier", 1.0, 0.0, MAX_MULTIPLIER);
         CROP_OVERRIDES = b
                 .comment("Per-block overrides, e.g. \"minecraft:wheat=0.5\" or \"#minecraft:crops=0.75\".")
+                .defineListAllowEmpty("overrides", List.of(), TempoConfig::isEntry);
+        b.pop();
+
+        b.push("trees");
+        TREE_DEFAULT = b
+                .comment("Growth-rate multiplier for saplings growing into trees (any SaplingBlock:",
+                        "vanilla saplings, fungi, azaleas, and modded palm/tropical saplings resolve",
+                        "through the same BlockGrowFeatureEvent). Slowdown only: <1 stretches how long",
+                        "a sapling takes to become a tree; a value >=1 is treated as vanilla because the",
+                        "event fires only when the sapling already decided to grow, so we cannot force",
+                        "extra attempts. Composes with Serene Seasons the same way crops do.")
+                .defineInRange("default_multiplier", 1.0, 0.0, MAX_MULTIPLIER);
+        TREE_OVERRIDES = b
+                .comment("Per-block overrides keyed by the SAPLING block, e.g. \"minecraft:oak_sapling=0.5\"",
+                        "or \"beachparty:palm_sprout=0.1\".")
+                .defineListAllowEmpty("overrides", List.of(), TempoConfig::isEntry);
+        b.pop();
+
+        b.push("stalks");
+        STALK_DEFAULT = b
+                .comment("Growth-rate multiplier for vertical \"stalk\" plants that grow one block taller",
+                        "on a random tick and fire no growth event: bamboo, kelp, and twisting/weeping",
+                        "vines. Slowdown only: <1 stretches how long they take to reach full height; a",
+                        "value >=1 is treated as vanilla (we throttle random-tick growth, we do not add",
+                        "extra ticks).")
+                .defineInRange("default_multiplier", 1.0, 0.0, MAX_MULTIPLIER);
+        STALK_OVERRIDES = b
+                .comment("Per-block overrides, e.g. \"minecraft:bamboo=0.25\" or \"minecraft:kelp=0.5\".")
                 .defineListAllowEmpty("overrides", List.of(), TempoConfig::isEntry);
         b.pop();
 

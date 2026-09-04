@@ -11,6 +11,31 @@
 	default_multiplier = 0.25
 	#Per-block overrides, e.g. "minecraft:wheat=0.5" or "#minecraft:crops=0.75".
 	overrides = []
+[trees]
+	#Growth-rate multiplier for saplings growing into trees (any SaplingBlock:
+	#vanilla saplings, fungi, azaleas, and modded palm/tropical saplings resolve
+	#through the same BlockGrowFeatureEvent). Slowdown only: <1 stretches how long
+	#a sapling takes to become a tree; >=1 is treated as vanilla.
+	# Under current Dynamic Trees the standard saplings are gone (drops stripped +
+	# replaceVanillaSaplings), and the pack palm is a DT species — so this really
+	# only touches leftover real saplings: beachparty palm sprouts + Vinery/Ecologics
+	# fruit trees. Kept slow-life to match crops.
+	# Default: 1.0
+	# Range: 0.0 ~ 1000.0
+	default_multiplier = 0.25
+	#Per-block overrides keyed by the SAPLING block, e.g. "beachparty:palm_sprout=0.1".
+	overrides = []
+[stalks]
+	#Growth-rate multiplier for vertical "stalk" plants that grow one block taller
+	#on a random tick and fire no growth event: bamboo, kelp, twisting/weeping vines.
+	#Slowdown only: <1 stretches how long they take to reach full height; >=1 = vanilla.
+	# Kept moderately fast on purpose — the "eco-friendly" plants grow fast IRL, so a
+	# light touch rather than the deliberate slow-life pacing of crops/trees.
+	# Default: 1.0
+	# Range: 0.0 ~ 1000.0
+	default_multiplier = 0.6
+	#Per-block overrides, e.g. "minecraft:bamboo=0.25" or "minecraft:kelp=0.5".
+	overrides = []
 
 	[animals.baby_growth]
 		#Rate at which baby animals age toward adulthood. <1 = longer childhood.

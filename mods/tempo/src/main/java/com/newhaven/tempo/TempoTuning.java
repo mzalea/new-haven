@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class TempoTuning {
 
     private static volatile BlockTuning crops = BlockTuning.vanilla();
+    private static volatile BlockTuning trees = BlockTuning.vanilla();
+    private static volatile BlockTuning stalks = BlockTuning.vanilla();
     private static volatile EntityTuning baby = EntityTuning.vanilla();
     private static volatile EntityTuning cooldown = EntityTuning.vanilla();
     private static volatile EntityTuning gestation = EntityTuning.vanilla();
@@ -31,6 +33,8 @@ public final class TempoTuning {
     /** Rebuild every resolved lookup from the current config values. */
     public static void reload() {
         crops = BlockTuning.from(TempoOverrides.parse(TempoConfig.CROP_DEFAULT.get(), TempoConfig.CROP_OVERRIDES.get()));
+        trees = BlockTuning.from(TempoOverrides.parse(TempoConfig.TREE_DEFAULT.get(), TempoConfig.TREE_OVERRIDES.get()));
+        stalks = BlockTuning.from(TempoOverrides.parse(TempoConfig.STALK_DEFAULT.get(), TempoConfig.STALK_OVERRIDES.get()));
         baby = EntityTuning.from(TempoOverrides.parse(TempoConfig.BABY_DEFAULT.get(), TempoConfig.BABY_OVERRIDES.get()));
         cooldown = EntityTuning.from(TempoOverrides.parse(TempoConfig.COOLDOWN_DEFAULT.get(), TempoConfig.COOLDOWN_OVERRIDES.get()));
         gestation = EntityTuning.from(TempoOverrides.parse(TempoConfig.GESTATION_DEFAULT.get(), TempoConfig.GESTATION_OVERRIDES.get()));
@@ -39,6 +43,16 @@ public final class TempoTuning {
 
     public static double cropMultiplier(BlockState state) {
         return crops.resolve(state);
+    }
+
+    /** Growth multiplier for a sapling growing into a tree (keyed by the sapling block). */
+    public static double treeMultiplier(BlockState state) {
+        return trees.resolve(state);
+    }
+
+    /** Growth multiplier for a vertical stalk plant (bamboo, kelp, twisting/weeping vines). */
+    public static double stalkMultiplier(BlockState state) {
+        return stalks.resolve(state);
     }
 
     public static double babyGrowthMultiplier(EntityType<?> type) {
