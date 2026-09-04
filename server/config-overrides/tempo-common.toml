@@ -31,9 +31,10 @@
 	#Slowdown only: <1 stretches how long they take to reach full height; >=1 = vanilla.
 	# Kept moderately fast on purpose — the "eco-friendly" plants grow fast IRL, so a
 	# light touch rather than the deliberate slow-life pacing of crops/trees.
+	# Starting deliberately light at 0.8 and ratcheting down over time as it settles.
 	# Default: 1.0
 	# Range: 0.0 ~ 1000.0
-	default_multiplier = 0.6
+	default_multiplier = 0.8
 	#Per-block overrides, e.g. "minecraft:bamboo=0.25" or "minecraft:kelp=0.5".
 	overrides = []
 
