@@ -62,8 +62,32 @@ test("compare returns ahead/behind counts", async () => {
     return ok(JSON.stringify({ status: "ahead", ahead_by: 3, behind_by: 0 }));
   };
   const provider = new GitHubActionsProvider({ run });
-  assert.deepEqual(await provider.compare("base", "head"), { status: "ahead", aheadBy: 3, behindBy: 0 });
+  assert.deepEqual(await provider.compare("base", "head"), { status: "ahead", aheadBy: 3, behindBy: 0, commits: [] });
   assert.deepEqual(calls.at(-1), ["gh", "api", "repos/mzalea/new-haven/compare/base...head"]);
+});
+
+test("compare surfaces staged commits newest-first, one row per PR", async () => {
+  const run = async (): Promise<CommandResult> => ok(JSON.stringify({
+    status: "ahead",
+    ahead_by: 4,
+    behind_by: 0,
+    commits: [
+      // squash merge: single commit tagged with the PR number
+      { sha: "1111111111", commit: { message: "fix(supp): make wicker_fence jumpable (#164)" } },
+      // merge PR: the merge commit + the branch commit it folds in (same title, no PR)
+      { sha: "2222222222", commit: { message: "Merge pull request #165 from mzalea/x\n\nfeat(tempo): slow saplings" } },
+      { sha: "3333333333", commit: { message: "feat(tempo): slow saplings" } },
+      // a genuine direct-to-main commit (no PR, unique title) — must survive
+      { sha: "4444444444", commit: { message: "hotfix: bump heap" } },
+    ],
+  }));
+  const provider = new GitHubActionsProvider({ run });
+  const cmp = await provider.compare("base", "head");
+  assert.deepEqual(cmp.commits, [
+    { sha: "44444444", pr: null, title: "hotfix: bump heap" },
+    { sha: "22222222", pr: 165, title: "feat(tempo): slow saplings" },
+    { sha: "11111111", pr: 164, title: "fix(supp): make wicker_fence jumpable (#164)" },
+  ]);
 });
 
 test("commitMeta returns the title line and normalized date", async () => {

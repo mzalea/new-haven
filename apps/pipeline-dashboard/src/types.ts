@@ -123,6 +123,14 @@ export interface Comparison {
   status?: string;
   aheadBy?: number | null;
   behindBy?: number | null;
+  commits?: StagedCommit[];
+}
+// A commit staged on the upstream lane (main) but not yet promoted downstream
+// (release/prod) — the manifest of what a promote would ship. Newest first.
+export interface StagedCommit {
+  sha: string;
+  pr: number | null;
+  title: string;
 }
 export interface RunHandle {
   runId: string | null;
@@ -228,6 +236,7 @@ export interface Promotion {
   inSync: boolean | null;
   status?: string;
   error?: string | null;
+  staged?: StagedCommit[];
 }
 // A CI run on a non-delivery branch (a pull-request check).
 export interface CheckRun {

@@ -43,7 +43,8 @@ interface Client {
 }
 interface Runner { name: string | null; status: string | null; busy: boolean; labels: string[] }
 interface BlockEntry { blocked: boolean; reason: string }
-interface Promotion { behindBy: number | null; inSync: boolean | null; status?: string; error?: string | null }
+interface StagedCommit { sha: string; pr: number | null; title: string }
+interface Promotion { behindBy: number | null; inSync: boolean | null; status?: string; error?: string | null; staged?: StagedCommit[] }
 interface CheckRun {
   runId: string | null; workflow: string; branch: string; headSha: string | null;
   status: string; conclusion: string | null; event: string; updatedAt: string | null; url: string | null;
@@ -375,7 +376,7 @@ function renderLane(data: Snapshot, lane: ClientLane): string {
   </article>`;
 }
 type GateMode = "promote" | "synced" | "unverified";
-function gate(mode: GateMode, title: string, sub: string): string {
+function gate(mode: GateMode, title: string, sub: string, extra = ""): string {
   const synced = mode === "synced";
   const button = mode === "promote"
     ? `<button class="btn promote" data-action="promote">Promote main to prod</button>`
@@ -384,7 +385,21 @@ function gate(mode: GateMode, title: string, sub: string): string {
     <span class="gate-icon">&darr;</span>
     <div class="gate-body"><div class="gate-title">${title}</div><div class="gate-sub">${sub}</div></div>
     ${button}
-  </div></div>`;
+  </div>${extra}</div>`;
+}
+// The promote manifest: the commits staged on main but not yet on prod.
+function renderStaged(staged: StagedCommit[]): string {
+  if (!staged.length) return "";
+  const rows = staged.map((c) => {
+    const tag = c.pr !== null
+      ? `<a class="staged-pr" href="https://github.com/mzalea/new-haven/pull/${c.pr}">#${c.pr}</a>`
+      : `<span class="staged-pr none">${esc(c.sha)}</span>`;
+    return `<li>${tag}<span class="staged-title">${esc(c.title)}</span></li>`;
+  }).join("");
+  return `<details class="staged" open>
+    <summary>Staged for prod &middot; <b>${staged.length}</b> commit${staged.length === 1 ? "" : "s"}</summary>
+    <ol class="staged-list">${rows}</ol>
+  </details>`;
 }
 function renderPromotion(data: Snapshot): string {
   const promotion = data.promotion;
@@ -395,7 +410,9 @@ function renderPromotion(data: Snapshot): string {
   if (promotion.inSync === true || behind === 0) {
     return gate("synced", "Promotion &mdash; in sync", "prod matches main &middot; <b>0 behind</b>");
   }
-  return gate("promote", "Promotion &mdash; ready", `prod is <b>${behind} behind main</b> &middot; promote when empty`);
+  return gate("promote", "Promotion &mdash; ready",
+    `prod is <b>${behind} behind main</b> &middot; promote when empty`,
+    renderStaged(promotion.staged ?? []));
 }
 
 // ---- pull request checks ---------------------------------------------------
@@ -532,7 +549,10 @@ function attentionSignals(data: Snapshot): Array<[string, { status?: string; act
     laneEntities.push([`${lane.title} client`, eff.client]);
   }
   const stages: Array<[string, ControlledStage]> = collectControlledStages(data).map((s) => [s.name, s]);
-  return [...laneEntities, ...stages].filter(([, entity]) => ["WARN", "UNKNOWN", "FAIL"].includes(displayStatus(entity)));
+  const failedChecks: Array<[string, { status?: string; active?: boolean; reason?: string }]> = (data.checks ?? [])
+    .filter((check) => checkState(check) === "failed")
+    .map((check) => [`${check.branch} CI`, { status: "WARN", reason: `check ${check.conclusion || "failed"}` }]);
+  return [...laneEntities, ...stages, ...failedChecks].filter(([, entity]) => ["WARN", "UNKNOWN", "FAIL"].includes(displayStatus(entity)));
 }
 function renderAttention(data: Snapshot): string {
   const signals = attentionSignals(data);
@@ -541,7 +561,7 @@ function renderAttention(data: Snapshot): string {
   }
   const hasIssue = signals.some(([, entity]) => ["WARN", "FAIL"].includes(displayStatus(entity)));
   const heading = hasIssue
-    ? `${signals.length} issue${signals.length === 1 ? "" : "s"} need attention`
+    ? `${signals.length} issue${signals.length === 1 ? " needs" : "s need"} attention`
     : `${signals.length} signal${signals.length === 1 ? "" : "s"} not verified`;
   const list = signals.map(([name, entity]) =>
     `<li class="attention-item">${badge(displayStatus(entity))}<strong>${esc(name)}</strong><span>${esc(fmt(entity.reason))}</span></li>`).join("");

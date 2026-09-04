@@ -1,12 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { DesiredRef, Marker, RunRecord, Runner } from "./types.ts";
+import type { CheckRun, DesiredRef, Marker, RunRecord, Runner } from "./types.ts";
 import {
   classifyFreshness,
   evaluateClientStatus,
   evaluatePipelineStage,
   evaluateRunnerHealth,
   evaluateServerStatus,
+  failingCheckCandidates,
   freshnessThresholds,
   healthzPayload,
   parseMcStatus,
@@ -156,4 +157,22 @@ test("healthz is 200 while live and 503 once stale", () => {
   assert.equal(livePayload.ok, true);
   const [, staleStatus] = healthzPayload(60, 3, "t");
   assert.equal(staleStatus, 503);
+});
+
+test("failingCheckCandidates flags only completed, non-passing checks as WARN", () => {
+  const mk = (branch: string, status: string, conclusion: string | null): CheckRun => ({
+    runId: null, workflow: "CI", branch, headSha: null, status, conclusion,
+    event: "pull_request", updatedAt: null, url: null,
+  });
+  const checks: CheckRun[] = [
+    mk("feat/a", "completed", "failure"),
+    mk("feat/b", "completed", "success"),   // passing -> ignored
+    mk("feat/c", "in_progress", null),       // running -> ignored
+    mk("feat/d", "completed", "cancelled"),  // cancelled -> ignored
+    mk("feat/e", "completed", "timed_out"),  // non-passing -> flagged
+  ];
+  assert.deepEqual(failingCheckCandidates(checks), [
+    ["WARN", "feat/a: CI failure"],
+    ["WARN", "feat/e: CI timed_out"],
+  ]);
 });

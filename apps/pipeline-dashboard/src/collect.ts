@@ -34,6 +34,7 @@ import {
   evaluatePipelineStage,
   evaluateRunnerHealth,
   evaluateServerStatus,
+  failingCheckCandidates,
   nowUtc,
   parseMarker,
   parseRunId,
@@ -205,7 +206,17 @@ export async function collectSnapshot(
   for (const stage of stages) stage.runId = parseRunId(stage.url);
 
   const deliveryBranches = new Set(spec.lanes.map((lane) => lane.desired.branch));
-  const checks = selectChecks(runs, deliveryBranches);
+  let pulls: PullRequest[] = [];
+  try {
+    pulls = await activeProvider.listOpenPrs();
+  } catch (err) {
+    errors.push(`pulls: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  // Only surface checks for branches that still have an open PR. A merged/closed
+  // branch's last (often failing) run lingers in the recent-runs window otherwise,
+  // leaving a stale check "stuck" on the board.
+  const openBranches = new Set(pulls.map((pr) => pr.headRef));
+  const checks = selectChecks(runs, deliveryBranches).filter((check) => openBranches.has(check.branch));
 
   const servers: Record<string, ServerSnapshot> = {};
   const clients: Record<string, ClientSnapshot> = {};
@@ -246,6 +257,7 @@ export async function collectSnapshot(
           behindBy: ahead,
           inSync: comparison.status === "identical" || ahead === 0,
           error: null,
+          staged: comparison.commits ?? [],
         };
         if (comparison.status !== undefined) promotion.status = comparison.status;
       } catch (err) {
@@ -262,13 +274,6 @@ export async function collectSnapshot(
   } catch (err) {
     errors.push(`controls: ${err instanceof Error ? err.message : String(err)}`);
   }
-  let pulls: PullRequest[] = [];
-  try {
-    pulls = await activeProvider.listOpenPrs();
-  } catch (err) {
-    errors.push(`pulls: ${err instanceof Error ? err.message : String(err)}`);
-  }
-
   const candidates: [Status, string][] = [];
   for (const lane of spec.lanes) candidates.push([servers[lane.id]!.status, `${lane.id}: ${servers[lane.id]!.reason}`]);
   for (const lane of spec.lanes) candidates.push([clients[lane.id]!.status, `${lane.id} client: ${clients[lane.id]!.reason}`]);
@@ -281,6 +286,8 @@ export async function collectSnapshot(
       candidates.push(["BLOCKED", `${controls[control]!.label}: ${entry.reason || "manually blocked"}`]);
     }
   }
+  // A failing PR check is attention-worthy so the banner can't claim "all clear".
+  candidates.push(...failingCheckCandidates(checks));
 
   let overallStatus: Status = "OK";
   let overallReason = "all clear";

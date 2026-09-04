@@ -488,3 +488,12 @@ export function selectChecks(runs: RunRecord[], deliveryBranches: Set<string>, l
       url: run.url ?? null,
     }));
 }
+
+// A completed PR check that didn't pass is attention-worthy (WARN) — not a prod
+// FAIL, but enough to keep the overall banner from claiming all-clear.
+export function failingCheckCandidates(checks: CheckRun[]): [Status, string][] {
+  return checks
+    .filter((c) => c.status === "completed" && c.conclusion !== null &&
+      !["success", "skipped", "cancelled", "neutral"].includes(c.conclusion))
+    .map((c): [Status, string] => ["WARN", `${c.branch}: CI ${c.conclusion}`]);
+}

@@ -13,6 +13,7 @@ import type {
   Runner,
   RuntimeSpec,
   ServerPerformance,
+  StagedCommit,
 } from "../types.ts";
 import type { Provider } from "./provider.ts";
 import { fetchUrl, runCommand } from "../command.ts";
@@ -79,13 +80,46 @@ async function githubCommitMeta(sha: string, repo: string, run: RunFn): Promise<
   return { title, date: isoTimestamp(date) };
 }
 
+// Pull {pr, title} out of a commit message, handling both squash merges
+// ("feat: thing (#123)") and merge commits ("Merge pull request #123 from ...").
+function stagedFromMessage(sha: string, message: string): StagedCommit {
+  const lines = String(message ?? "").split("\n");
+  const first = (lines[0] ?? "").trim();
+  const merge = first.match(/^Merge pull request #(\d+)/);
+  if (merge) {
+    const title = lines.slice(1).map((l) => l.trim()).find(Boolean) ?? first;
+    return { sha: sha.slice(0, 8), pr: Number(merge[1]), title };
+  }
+  const squash = first.match(/\(#(\d+)\)\s*$/);
+  return { sha: sha.slice(0, 8), pr: squash ? Number(squash[1]) : null, title: first };
+}
+
 async function githubCompare(base: string, head: string, repo: string, run: RunFn): Promise<Comparison> {
   const data = (await ghJson(["api", `repos/${repo}/compare/${base}...${head}`], run)) as {
     status?: string;
     ahead_by?: number;
     behind_by?: number;
+    commits?: { sha?: string; commit?: { message?: string } }[];
   };
-  return { status: data.status, aheadBy: data.ahead_by ?? null, behindBy: data.behind_by ?? null };
+  const mapped = (data.commits ?? []).map((c) => stagedFromMessage(String(c.sha ?? ""), c.commit?.message ?? ""));
+  // Collapse to one row per PR: a merge commit ("Merge pull request #N") lists both
+  // itself and the branch commit it brought in (same title, no PR). Keep the PR row,
+  // drop the folded-in child; genuine direct-to-main commits (unique title) survive.
+  const prTitles = new Set(mapped.filter((c) => c.pr !== null).map((c) => c.title));
+  const seenPr = new Set<number>();
+  const deduped: StagedCommit[] = [];
+  for (const c of mapped) {
+    if (c.pr !== null) {
+      if (seenPr.has(c.pr)) continue;
+      seenPr.add(c.pr);
+      deduped.push(c);
+    } else if (!prTitles.has(c.title)) {
+      deduped.push(c);
+    }
+  }
+  // GitHub returns oldest-first; show newest-first (most recently staged on top).
+  const commits = deduped.reverse();
+  return { status: data.status, aheadBy: data.ahead_by ?? null, behindBy: data.behind_by ?? null, commits };
 }
 
 async function dockerState(container: string, run: RunFn): Promise<[DockerState | null, string | null]> {
