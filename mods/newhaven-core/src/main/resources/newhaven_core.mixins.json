@@ -8,6 +8,7 @@
     "EatBlockGoalSheepMixin",
     "ServerLevelHibernationMixin",
     "ServerLevelSnowMixin",
+    "ServerLevelThrasherGhostMixin",
     "SheepGrazeMixin",
     "ZombieReinforcementMixin"
   ],
@@ -16,6 +17,7 @@
     "EatBlockGoalSheepMixin",
     "ServerLevelHibernationMixin",
     "ServerLevelSnowMixin",
+    "ServerLevelThrasherGhostMixin",
     "SheepGrazeMixin",
     "ZombieReinforcementMixin"
   ],
