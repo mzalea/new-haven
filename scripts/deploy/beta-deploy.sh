@@ -142,8 +142,11 @@ if [ "$REPO_ROOT_DEFAULT" != "$NH_BETA_ROOT" ]; then
   cp -f "$REPO_ROOT_DEFAULT/server/server-icon.png" "$NH_BETA_ROOT/server/server-icon.png"
   log "synced beta compose + server icon"
 
-  # Beta's compose bind-mounts the same active custom jars as prod.
-  for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack newhaven-inventory; do
+  # Beta's compose bind-mounts the custom jars named by mods/manifest.toml
+  # (flag: deploy_beta) — the single source of truth for the deploy set.
+  mapfile -t deploy_mods < <(python3 "$REPO_ROOT_DEFAULT/scripts/ci/mod-manifest.py" list deploy_beta)
+  [ ${#deploy_mods[@]} -gt 0 ] || die "mods/manifest.toml lists no deploy_beta mods"
+  for mod in "${deploy_mods[@]}"; do
     src="$REPO_ROOT_DEFAULT/mods/$mod/build/libs"
     dst="$NH_BETA_ROOT/mods/$mod/build/libs"
     if compgen -G "$src/*.jar" >/dev/null; then

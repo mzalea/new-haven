@@ -50,6 +50,9 @@ jobs:
         with:
           fetch-depth: 0 # need history to diff against the base
 
+      - name: Verify the mod manifest (single source of truth for the mod set)
+        run: python3 scripts/ci/mod-manifest.py verify
+
       - id: set
         name: Compute changed paths -> changed-mods matrix (shared change => all)
         run: |
@@ -76,18 +79,17 @@ jobs:
           echo "changed files:"; printf '%s\n' "$changed"
           match() { printf '%s\n' "$changed" | grep -qE "$1"; }
 
-          match '^(\.github/workflows/ci\.yml$|scripts/ci/)' && shared=true
+          match '^(\.github/workflows/ci\.yml$|scripts/ci/|mods/manifest\.toml$)' && shared=true
           match '^pack/datapacks/' && datapacks=true
           match '^mods/newhaven-trees/' && trees=true
 
+          # The buildable mod set comes from mods/manifest.toml (flag: ci).
           mods=()
-          if [ "$shared" = true ]; then
-            mods=(newhaven-core tempo gooddog hearthfolk newhaven-backpack newhaven-villagers newhaven-inventory)
-          else
-            for m in newhaven-core tempo gooddog hearthfolk newhaven-backpack newhaven-villagers newhaven-inventory; do
-              match "^mods/$m/" && mods+=("$m")
-            done
-          fi
+          while IFS= read -r m; do
+            if [ "$shared" = true ] || match "^mods/$m/"; then
+              mods+=("$m")
+            fi
+          done < <(python3 scripts/ci/mod-manifest.py list ci)
           if [ ${#mods[@]} -eq 0 ]; then jm='[]'; else printf -v j '"%s",' "${mods[@]}"; jm="[${j%,}]"; fi
 
           {
@@ -99,9 +101,9 @@ jobs:
           echo "-> mods=$jm datapacks=$datapacks trees=$trees shared=$shared"
 
   # --- Build + GameTest each changed mod in one job ---------------------------
-  # newhaven-inventory has unit tests but no @GameTest. newhaven-trees has no
-  # gradle build (prebuilt jar gated by verify.py in datapack-verify), so it is
-  # not part of this matrix.
+  # Which mods build, and which also run GameTests, is defined by
+  # mods/manifest.toml (flags: ci, gametest). Prebuilt mods (newhaven-trees)
+  # have no gradle build and are gated by verify.py in datapack-verify instead.
   check-mods:
     name: check ${{ matrix.mod }}
     needs: changes
@@ -136,12 +138,12 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew --no-daemon build
-          case "${{ matrix.mod }}" in
-            newhaven-core|tempo|gooddog|hearthfolk|newhaven-villagers)
-              ./gradlew --no-daemon runGameTestServer ;;
-            *)
-              echo "no GameTests for ${{ matrix.mod }} — build only" ;;
-          esac
+          gametest="$(python3 "$GITHUB_WORKSPACE/scripts/ci/mod-manifest.py" get gametest "${{ matrix.mod }}")"
+          if [ "$gametest" = "true" ]; then
+            ./gradlew --no-daemon runGameTestServer
+          else
+            echo "no GameTests for ${{ matrix.mod }} — build only"
+          fi
 
   # --- Datapack validation (only when datapacks / trees / CI change) ----------
   datapack-verify:

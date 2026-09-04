@@ -72,7 +72,20 @@ jobs:
       - name: Build client custom mod jars
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo newhaven-villagers newhaven-backpack newhaven-inventory; do
+          # The client mod set comes from the DEPLOYED revision's manifest so the
+          # recovered pack matches what that server actually shipped. Recovery of
+          # a pre-manifest SHA fails loudly rather than guessing a mod list.
+          manifest="deployed-source/mods/manifest.toml"
+          if [ ! -f "$manifest" ]; then
+            echo "::error::$manifest missing — the deployed revision predates the mod manifest"
+            exit 1
+          fi
+          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py --manifest "$manifest" list client '!prebuilt')
+          if [ ${#mods[@]} -eq 0 ]; then
+            echo "::error::manifest lists no buildable client mods"
+            exit 1
+          fi
+          for mod in "${mods[@]}"; do
             (cd "deployed-source/mods/$mod" && ./gradlew --no-daemon build)
           done
 
