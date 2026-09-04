@@ -1,55 +1,37 @@
 {
   "biome": "still_life:tropical_beach",
-  "creature_probability": 0.1,
+  "creature_probability": 1.0,
   "categories": {
     "creature": [
       {
-        "entity": "minecraft:turtle",
-        "weight": 3,
+        "entity": "friendsandfoes:crab",
+        "weight": 60,
         "min": 2,
-        "max": 5
-      },
-      {
-        "entity": "naturalist:bird",
-        "weight": 10,
-        "min": 3,
-        "max": 4
+        "max": 3
       },
       {
         "entity": "naturalist:crab",
-        "weight": 10,
-        "min": 1,
-        "max": 2
-      },
-      {
-        "entity": "naturalist:crab",
-        "weight": 12,
-        "min": 1,
-        "max": 2
-      },
-      {
-        "entity": "naturalist:duck",
-        "weight": 8,
-        "min": 1,
-        "max": 2
-      },
-      {
-        "entity": "minecraft:turtle",
-        "weight": 8,
+        "weight": 15,
         "min": 1,
         "max": 2
       },
       {
         "entity": "ecologics:coconut_crab",
+        "weight": 10,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "minecraft:turtle",
         "weight": 8,
         "min": 1,
         "max": 2
       },
       {
-        "entity": "friendsandfoes:crab",
-        "weight": 14,
-        "min": 2,
-        "max": 4
+        "entity": "naturalist:bird",
+        "weight": 6,
+        "min": 1,
+        "max": 2
       }
     ],
     "ambient": [
