@@ -26,7 +26,7 @@ are triaged and resolved.
 | `mods/hearthfolk` | Hearthfolk | Villagers with jobs, schedules, and shop stands. Living village economy with fisher, butcher, herbalist, cartographer, and more. |
 | `mods/newhaven-backpack` | New Haven Backpack | Moves Backpacked's backpack into the Curios back slot. Migrates pre-existing equipped backpacks on login. |
 | `mods/newhaven-core` | New Haven Core | Server-side world behavior: crop-growth catch-up on chunk load, empty-server hibernation, snow that only sticks in real snow biomes, lie-down rest (Well Rested buff), zombie reinforcement nerf, mob-cap tuning. |
+| `mods/newhaven-inventory` | New Haven Inventory | Five storage actions (sort container, sort inventory, stow all, stow matching, take all) as buttons on compatible container screens; server validates every move. |
 | `mods/newhaven-trees` | New Haven Trees | Dynamic Trees species matched to Still Life's cypress, cedar, larch, olive, and pine — prevents the DT/SL tree-collision that produced gappy trunks and vanilla leaks. |
 | `mods/newhaven-villagers` | New Haven Villagers | Ambient-only villager stub: gives villagers articulated arms that visibly hold tools; blocks the vanilla trade screen until full Hearthfolk content ships. |
-| `mods/sleepatdusk` | Sleep At Dusk | Passive animals visibly settle at dusk to sell the day/night rhythm. Server-side, event-driven, vanilla-neutral until configured. Soft-deps Naturalist for deer and ducks. |
 | `mods/tempo` | New Haven Tempo | Independently tunable multipliers for crop growth, animal aging, breed cooldown, and gestation delay. Scales vanilla timers without touching other systems. |
