@@ -37,13 +37,18 @@ jobs:
           java-version: "21"
 
       # Build the custom mod jars locally (never on the VPS — this is Arcturus).
-      # This matches prod's active custom set plus New Haven Inventory. Hearthfolk
-      # remains parked; its smaller villager-scenery replacement is active instead.
-      # newhaven-trees has no gradlew and ships as a verified prebuilt jar.
+      # The deploy set comes from mods/manifest.toml (flag: deploy_beta) — the
+      # single source of truth for which mods ship where and why.
       - name: Build mod jars
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack newhaven-inventory; do
+          python3 scripts/ci/mod-manifest.py verify
+          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_beta)
+          if [ ${#mods[@]} -eq 0 ]; then
+            echo "::error::mods/manifest.toml lists no deploy_beta mods — refusing to deploy nothing"
+            exit 1
+          fi
+          for mod in "${mods[@]}"; do
             echo "== building $mod =="
             (cd "mods/$mod" && ./gradlew --no-daemon build)
           done

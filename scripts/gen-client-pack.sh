@@ -72,18 +72,16 @@ packwiz_add() {
 EXCLUDE_SERVER_ONLY="bluemap chunky servercore spark"
 
 # --- custom jars that are ACTIVE both-sided on the server (host as raw files) ---
-#     Only mods the CLIENT actually needs go here. gooddog is active on the server
-#     but SERVER-ONLY (no client render), so it stays out. hearthfolk (parked) and
-#     removed mods (sleepatdusk) stay out too. villagers + backpack render client-
-#     side, so they're hosted here. Add the jar path when a mod goes both-sided.
-CUSTOM_JARS=(
-  "$REPO/mods/tempo/build/libs/tempo-0.1.0.jar"
-  "$REPO/mods/newhaven-core/build/libs/newhaven-core-0.1.0.jar"
-  "$REPO/mods/newhaven-trees/build/libs/newhaven-trees-1.0.0.jar"
-  "$REPO/mods/newhaven-villagers/build/libs/newhaven-villagers-0.1.0.jar"
-  "$REPO/mods/newhaven-backpack/build/libs/newhaven-backpack-0.1.0.jar"
-  "$REPO/mods/newhaven-inventory/build/libs/newhaven-inventory-0.1.0.jar"
-)
+#     The set and the jar filenames come from mods/manifest.toml (flag: client) —
+#     the single source of truth. Server-only (gooddog), parked (hearthfolk), and
+#     removed mods carry client=false there. To take a mod both-sided, flip its
+#     manifest flag; this script follows.
+CUSTOM_JARS=()
+while IFS= read -r mod; do
+  jar="$(python3 "$REPO/scripts/ci/mod-manifest.py" get jar "$mod")"
+  CUSTOM_JARS+=("$REPO/mods/$mod/build/libs/$jar")
+done < <(python3 "$REPO/scripts/ci/mod-manifest.py" list client)
+[ ${#CUSTOM_JARS[@]} -gt 0 ] || { echo "ERROR: mods/manifest.toml lists no client mods" >&2; exit 1; }
 
 # --- vendored CurseForge jars that are both-sided (host as raw files) ---
 #     enhancedmobcap is server-side spawn-caps only -> excluded from the client.

@@ -10,7 +10,10 @@ Custom Minecraft modpack and server rig.
 ## Layout
 
 ```
-mods/          eight custom mods (MIT), each with its own README:
+mods/          eight custom mods (MIT), each with its own README.
+               manifest.toml is the single source of truth for what builds,
+               tests, and ships where — CI and the deploy/client-pack
+               pipelines all read it:
                gooddog, hearthfolk, tempo, newhaven-core, newhaven-backpack,
                newhaven-inventory, newhaven-trees, newhaven-villagers.
                Each builds with ./gradlew jar; newhaven-trees ships a

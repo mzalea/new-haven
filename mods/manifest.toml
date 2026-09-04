@@ -1,0 +1,110 @@
+# mods/manifest.toml — the single source of truth for the custom mod set.
+#
+# Every workflow and script that needs "which mods" reads THIS file through
+# scripts/ci/mod-manifest.py. Edit here, never in the consumers:
+#
+#   .github/workflows/ci.yml                  ci / gametest
+#   .github/workflows/deploy-beta.yml         deploy_beta
+#   .github/workflows/deploy-prod.yml         deploy_prod
+#   .github/workflows/publish-client-pack.yml client (minus prebuilt)
+#   scripts/deploy/beta-deploy.sh             deploy_beta
+#   scripts/gen-client-pack.sh                client (+ jar filenames)
+#
+# Flags:
+#   ci          built + unit-tested in the CI matrix
+#   gametest    CI also runs runGameTestServer
+#   deploy_beta jar built and shipped by the beta deploy
+#   deploy_prod jar built and rsynced to prod
+#   client      both-sided — shipped in the client pack (jar names the artifact)
+#   prebuilt    no gradle build; the tracked jar is the artifact
+#
+# CI runs `mod-manifest.py verify` on every change: flags are cross-checked
+# against the mods/ tree and against each other (see verify() for invariants).
+
+[mods.newhaven-core]
+name = "New Haven Core"
+jar = "newhaven-core-0.1.0.jar"
+ci = true
+gametest = true
+deploy_beta = true
+deploy_prod = true
+client = true
+prebuilt = false
+status = "active"
+
+[mods.tempo]
+name = "New Haven Tempo"
+jar = "tempo-0.1.0.jar"
+ci = true
+gametest = true
+deploy_beta = true
+deploy_prod = true
+client = true
+prebuilt = false
+status = "active"
+
+[mods.gooddog]
+name = "Good Dog"
+jar = "gooddog-0.1.0.jar"
+ci = true
+gametest = true
+deploy_beta = true
+deploy_prod = true
+client = false
+prebuilt = false
+status = "active — server-only, no client render"
+
+[mods.hearthfolk]
+name = "Hearthfolk"
+jar = "hearthfolk-0.1.0.jar"
+ci = true
+gametest = true
+deploy_beta = false
+deploy_prod = false
+client = false
+prebuilt = false
+status = "parked — the newhaven-villagers scenery stub ships in its place"
+
+[mods.newhaven-backpack]
+name = "New Haven Backpack"
+jar = "newhaven-backpack-0.1.0.jar"
+ci = true
+gametest = false
+deploy_beta = true
+deploy_prod = true
+client = true
+prebuilt = false
+status = "active — build-only in CI (no GameTests)"
+
+[mods.newhaven-villagers]
+name = "New Haven Villagers"
+jar = "newhaven-villagers-0.1.0.jar"
+ci = true
+gametest = true
+deploy_beta = true
+deploy_prod = true
+client = true
+prebuilt = false
+status = "active"
+
+[mods.newhaven-inventory]
+name = "New Haven Inventory"
+jar = "newhaven-inventory-0.1.0.jar"
+ci = true
+gametest = false
+deploy_beta = true
+deploy_prod = true
+client = true
+prebuilt = false
+status = "active — build-only in CI (no GameTests)"
+
+[mods.newhaven-trees]
+name = "New Haven Trees"
+jar = "newhaven-trees-1.0.0.jar"
+ci = false
+gametest = false
+deploy_beta = false
+deploy_prod = false
+client = true
+prebuilt = true
+status = "active — prebuilt data-only jar, verified by verify.py (datapack-verify); already lives on the VPS"

@@ -49,13 +49,19 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      # Build the active custom jars on Arcturus. Hearthfolk remains parked; the
-      # smaller villager-scenery mod ships in its place. newhaven-trees has no
-      # gradlew (prebuilt jar) and already lives on the VPS.
+      # Build the active custom jars on Arcturus. The deploy set comes from
+      # mods/manifest.toml (flag: deploy_prod) — the single source of truth for
+      # which mods ship where and why.
       - name: Build mod jars
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack newhaven-inventory; do
+          python3 scripts/ci/mod-manifest.py verify
+          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_prod)
+          if [ ${#mods[@]} -eq 0 ]; then
+            echo "::error::mods/manifest.toml lists no deploy_prod mods — refusing to deploy nothing"
+            exit 1
+          fi
+          for mod in "${mods[@]}"; do
             echo "== building $mod =="
             (cd "mods/$mod" && ./gradlew --no-daemon build)
           done
@@ -132,7 +138,8 @@ jobs:
       - name: Rsync built jars into the prod bind-mount paths
         run: |
           set -euo pipefail
-          for mod in newhaven-core tempo gooddog newhaven-villagers newhaven-backpack newhaven-inventory; do
+          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_prod)
+          for mod in "${mods[@]}"; do
             rsync -az --mkpath \
               -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
               "mods/$mod/build/libs/" \
