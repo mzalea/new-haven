@@ -3,6 +3,7 @@ package com.newhaven.core;
 import com.newhaven.core.wildlife.CrowdCap;
 import com.newhaven.core.wildlife.WildlifeRuleset;
 import com.newhaven.core.wildlife.WildlifeRulesetBridge;
+import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +35,14 @@ import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
  */
 public final class WildlifeSpawnAuthority {
 
+    /**
+     * Overworld monsters that reach the world through a special, non-biome-table spawner yet still
+     * arrive as {@link MobSpawnType#NATURAL}. No biome's mob-spawn list names them, so the composition
+     * allow-list would always cancel them — they must be exempt or they silently stop spawning whenever
+     * authority is armed. Phantoms come from the insomnia {@code PhantomSpawner}, never a biome table.
+     */
+    private static final Set<String> COMPOSITION_EXEMPT = Set.of("minecraft:phantom");
+
     private WildlifeSpawnAuthority() {}
 
     @SubscribeEvent
@@ -59,7 +68,7 @@ public final class WildlifeSpawnAuthority {
             return; // the ruleset makes no claim here — vanilla decides
         }
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        if (!WildlifeRuleset.allows(biomeId, category, id.toString())) {
+        if (vetoesComposition(biomeId, category, id.toString())) {
             event.setSpawnCancelled(true);
             return;
         }
@@ -72,6 +81,18 @@ public final class WildlifeSpawnAuthority {
                 event.setSpawnCancelled(true);
             }
         }
+    }
+
+    /**
+     * Whether composition authority must cancel a governed NATURAL/CHUNK_GENERATION spawn of
+     * {@code entityId} — the caller has already established that {@code biomeId} governs {@code
+     * category}. A species the biome's list does not name is vetoed, EXCEPT the special-spawner
+     * exemptions ({@link #COMPOSITION_EXEMPT}), which never belong to a biome table. Pure and
+     * Minecraft-free so the decision is unit-tested directly.
+     */
+    static boolean vetoesComposition(String biomeId, String category, String entityId) {
+        return !COMPOSITION_EXEMPT.contains(entityId)
+                && !WildlifeRuleset.allows(biomeId, category, entityId);
     }
 
     /**
