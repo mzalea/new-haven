@@ -1,43 +1,25 @@
 {
   "biome": "still_life:tundra_beach",
-  "creature_probability": 0.1,
+  "creature_probability": 1.0,
   "categories": {
     "creature": [
       {
-        "entity": "naturalist:crab",
-        "weight": 10,
-        "min": 1,
-        "max": 2
-      },
-      {
-        "entity": "naturalist:crab",
-        "weight": 12,
-        "min": 1,
-        "max": 2
-      },
-      {
-        "entity": "naturalist:duck",
-        "weight": 8,
-        "min": 1,
-        "max": 2
-      },
-      {
-        "entity": "minecraft:turtle",
-        "weight": 8,
-        "min": 1,
-        "max": 2
-      },
-      {
-        "entity": "ecologics:penguin",
-        "weight": 2,
-        "min": 4,
-        "max": 5
-      },
-      {
         "entity": "friendsandfoes:crab",
-        "weight": 14,
+        "weight": 60,
         "min": 2,
-        "max": 4
+        "max": 3
+      },
+      {
+        "entity": "naturalist:crab",
+        "weight": 15,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "entity": "naturalist:bird",
+        "weight": 6,
+        "min": 1,
+        "max": 2
       }
     ],
     "ambient": [

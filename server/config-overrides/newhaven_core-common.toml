@@ -54,7 +54,9 @@
 	water_spawn_chance = 0.25
 	target_water_ambient_per_chunk = 8
 	target_water_creature_per_chunk = 3
-	reset_version = 0
+	reset_version = 2
+	spawn_authority_enabled = true
+	enforce_density_enabled = true
 	thin_passive_overpopulation = true
 	cap_water_creature_per_chunk = 4
 	cap_water_ambient_per_chunk = 8

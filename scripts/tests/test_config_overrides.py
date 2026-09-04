@@ -30,6 +30,7 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
                 "water_enabled", "water_spawn_chance",
                 "target_water_ambient_per_chunk", "target_water_creature_per_chunk",
                 "reset_version",
+                "spawn_authority_enabled", "enforce_density_enabled",
                 "thin_passive_overpopulation",
                 "cap_water_creature_per_chunk", "cap_water_ambient_per_chunk", "cap_ambient_per_chunk",
             },
