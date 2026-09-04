@@ -100,6 +100,13 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.IntValue WOLF_ENCOUNTER_PACK_MIN;
     public static final ModConfigSpec.IntValue WOLF_ENCOUNTER_PACK_MAX;
 
+    // homestead peace: no illager world-spawns on claimed land
+    public static final ModConfigSpec.BooleanValue HOMESTEAD_ILLAGER_GATE_ENABLED;
+
+    // structure claim guard: refuse OPAC claims on shared/progression structures
+    public static final ModConfigSpec.BooleanValue STRUCTURE_CLAIM_GUARD_ENABLED;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> STRUCTURE_CLAIM_BLOCKLIST;
+
     // chunky auto-pause
     public static final ModConfigSpec.BooleanValue CHUNKY_AUTOPAUSE_ENABLED;
     public static final ModConfigSpec.IntValue CHUNKY_AUTOPAUSE_RESUME_DELAY;
@@ -484,6 +491,65 @@ public final class NewHavenCoreConfig {
         WOLF_ENCOUNTER_PACK_MAX = b
                 .comment("Largest pack size.")
                 .defineInRange("pack_max", 3, 1, 8);
+        b.pop();
+
+        b.comment("Homestead peace: illagers (pillager, vindicator, evoker, illusioner) do not naturally",
+                "spawn inside OPAC-claimed land. Towns & Towers pillager outposts carry vanilla-style",
+                "spawn_overrides that respawn pillagers around the tower indefinitely; claiming those chunks",
+                "with Open Parties and Claims silences the spawner, so a player can take an outpost over as a",
+                "home. The gate is scoped to claimed land, so unclaimed outposts are untouched and stay a",
+                "real fight -- it is per-player, not a server-wide declaw. Only world spawns are gated",
+                "(natural / chunk-gen / structure / patrol); spawn eggs, /summon, spawners, dispensers and",
+                "raids still work on claimed land. No-op when OPAC is absent (every chunk reads unclaimed).");
+        b.push("homestead_peace");
+        HOMESTEAD_ILLAGER_GATE_ENABLED = b
+                .comment("Master switch. When off, illagers spawn on claimed land exactly as vanilla.")
+                .define("illager_gate_enabled", true);
+        b.pop();
+
+        b.comment("Structure claim guard: refuse Open Parties and Claims land claims on chunks that overlap",
+                "a shared, one-time, or progression-critical structure, so no single player can privatize",
+                "content everyone needs to reach (an ocean monument, a woodland mansion, the stronghold's end",
+                "portal, a nether fortress, etc.). Homestead-friendly structures are deliberately NOT listed --",
+                "a pillager outpost (the intended take-over-and-build target), a swamp hut, an igloo, a ruined",
+                "portal, a shipwreck, or a village stay freely claimable. The guard runs only on live claim",
+                "attempts (single or drag-area, from the map GUI or the /openpac command); it never touches",
+                "claims already saved to disk. A blocked chunk is refused with OPAC's no-permission message; in",
+                "a drag-area claim only the structure chunks are refused, the surrounding land still claims.",
+                "No-op when OPAC is absent. Entries are worldgen structure ids (namespace:path); edit freely to",
+                "add modded dungeons or drop one you would rather let players homestead.");
+        b.push("structure_claim_guard");
+        STRUCTURE_CLAIM_GUARD_ENABLED = b
+                .comment("Master switch. When off, OPAC claims behave exactly as vanilla OPAC (any chunk).")
+                .define("enabled", true);
+        STRUCTURE_CLAIM_BLOCKLIST = b
+                .comment("Worldgen structure ids whose chunks cannot be claimed. Default: the shared/",
+                        "progression structures. A claimed chunk is blocked if it overlaps any structure in",
+                        "this list. Pillager outposts are intentionally absent (homesteading them is the point).")
+                .defineListAllowEmpty("blocklist",
+                        java.util.List.of(
+                                // shared / progression-critical vanilla structures (ids are the structure,
+                                // NOT the structure_set: ocean monument = "monument", woodland mansion =
+                                // "mansion", jungle temple = "jungle_pyramid").
+                                "minecraft:monument",
+                                "minecraft:mansion",
+                                "minecraft:stronghold",
+                                "minecraft:fortress",
+                                "minecraft:bastion_remnant",
+                                "minecraft:ancient_city",
+                                "minecraft:end_city",
+                                "minecraft:trial_chambers",
+                                // desert & jungle temples: the pack swaps in modded variants (Better Desert/
+                                // Jungle Temples); the vanilla ids are kept too so either that generates is
+                                // covered.
+                                "minecraft:desert_pyramid",
+                                "betterdeserttemples:desert_temple",
+                                "minecraft:jungle_pyramid",
+                                "betterjungletemples:jungle_temple",
+                                // Friends & Foes nether illager citadel (a dungeon, not a homestead).
+                                "friendsandfoes:citadel"),
+                        () -> "minecraft:stronghold",
+                        o -> o instanceof String s && s.indexOf(':') > 0);
         b.pop();
 
         b.comment("Chunky Auto-Pause: pregeneration runs ONLY while the server is empty. It pauses the",

@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.newhaven.core.AnimalOwnershipEvents;
+import com.newhaven.core.ClaimedLandIllagerEvents;
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
 import com.newhaven.core.NewHavenCoreAttachments;
@@ -12,6 +13,7 @@ import com.newhaven.core.NewHavenCoreMod;
 import com.newhaven.core.NightWolfPackEvents;
 import com.newhaven.core.RepopCalibrationCommands;
 import com.newhaven.core.OpacBridge;
+import com.newhaven.core.StructureClaimGuard;
 import com.newhaven.core.WildlifeRepopulation;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,18 +34,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.monster.Pillager;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
+import java.util.Set;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -375,6 +380,74 @@ public class NewHavenCoreGameTests {
                 OpacBridge.isChunkClaimed(helper.getLevel(),
                         new ChunkPos(helper.absolutePos(new BlockPos(3, 2, 3)))),
                 "with OPAC absent every chunk reports unclaimed");
+        helper.succeed();
+    }
+
+    /**
+     * The claimed-land illager gate keys on both entity type and spawn path: an illager arriving by a
+     * world-spawn route (natural / structure / patrol) is a gate candidate, but the same illager placed
+     * deliberately (spawn egg, command) is not, and a non-illager never is. This is the type/path half
+     * of the rule; the claim lookup is the other half (exercised by the OPAC bridge test above).
+     */
+    @GameTest(template = "arena")
+    public void illagerGateTargetsOnlyWorldSpawnedIllagers(GameTestHelper helper) {
+        Pillager pillager = helper.spawn(EntityType.PILLAGER, new BlockPos(3, 2, 3));
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(5, 2, 3));
+
+        helper.assertTrue(
+                ClaimedLandIllagerEvents.isGatedWorldSpawn(pillager, MobSpawnType.NATURAL),
+                "a naturally-spawned pillager (the outpost path) is a gate candidate");
+        helper.assertTrue(
+                ClaimedLandIllagerEvents.isGatedWorldSpawn(pillager, MobSpawnType.PATROL),
+                "a patrol pillager is a gate candidate");
+        helper.assertFalse(
+                ClaimedLandIllagerEvents.isGatedWorldSpawn(pillager, MobSpawnType.SPAWN_EGG),
+                "a deliberately placed pillager (spawn egg) is never gated");
+        helper.assertFalse(
+                ClaimedLandIllagerEvents.isGatedWorldSpawn(cow, MobSpawnType.NATURAL),
+                "a non-illager is never gated, however it spawned");
+        helper.succeed();
+    }
+
+    /**
+     * The structure claim guard's blocklist parse drops malformed ids and keeps valid ones, and the
+     * shipped default embodies the design line: shared/progression structures (monument, stronghold)
+     * are blocked, but a pillager outpost stays claimable so a player can still homestead one.
+     */
+    @GameTest(template = "arena")
+    public void structureClaimBlocklistParsesAndDrawsTheLine(GameTestHelper helper) {
+        Set<ResourceLocation> parsed = StructureClaimGuard.parseBlocklist(
+                List.of("minecraft:monument", "not a valid id", "betterdeserttemples:desert_temple"));
+        helper.assertTrue(parsed.contains(ResourceLocation.parse("minecraft:monument")),
+                "a well-formed id is kept");
+        helper.assertTrue(parsed.contains(ResourceLocation.parse("betterdeserttemples:desert_temple")),
+                "a modded id is kept");
+        helper.assertValueEqual(parsed.size(), 2, "the malformed id is dropped, not parsed");
+
+        Set<ResourceLocation> shipped =
+                StructureClaimGuard.parseBlocklist(NewHavenCoreConfig.STRUCTURE_CLAIM_BLOCKLIST.get());
+        helper.assertTrue(shipped.contains(ResourceLocation.parse("minecraft:stronghold")),
+                "the shipped default blocks the stronghold (end-portal lockout is the sharp case)");
+        helper.assertTrue(shipped.contains(ResourceLocation.parse("minecraft:monument")),
+                "the shipped default blocks the ocean monument");
+        helper.assertFalse(shipped.contains(ResourceLocation.parse("minecraft:pillager_outpost")),
+                "outposts stay claimable — homesteading one is the whole point");
+        helper.succeed();
+    }
+
+    /**
+     * The guard runs cleanly against a real server level: with no blocked structure at the test chunk it
+     * allows the claim (returns false) rather than throwing, exercising the resolve-level / load-chunk /
+     * scan-structures path. OPAC is absent here, but the guard doesn't depend on it — it keys only on the
+     * server, dimension, and chunk. (The positive block-a-real-monument path needs a live client.)
+     */
+    @GameTest(template = "arena")
+    public void structureClaimGuardAllowsChunkWithNoBlockedStructure(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(new BlockPos(3, 2, 3)));
+        boolean blocked = StructureClaimGuard.isClaimBlocked(
+                level.getServer(), level.dimension().location(), chunk.x, chunk.z);
+        helper.assertFalse(blocked, "an ordinary chunk with no blocked structure is freely claimable");
         helper.succeed();
     }
 
