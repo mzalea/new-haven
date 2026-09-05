@@ -11,6 +11,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Restricts natural thrasher spawns (Upgrade Aquatic thrasher + great_thrasher) to night OR an active
  * thunderstorm, so open water is only dangerous when it should feel dangerous. Upgrade Aquatic's own
@@ -58,10 +61,17 @@ public final class ThrasherSpawnEvents {
             if (level.isNight() || level.isThundering()) {
                 continue; // only clear daytime water is meant to be calm
             }
+            // Collect first, discard after: discard() mutates the level's entity section storage,
+            // and doing that mid-iteration corrupts the getAllEntities() cursor (AIOOBE on the
+            // backing array). Buffer the doomed thrashers, then remove them once the sweep is done.
+            List<Mob> doomed = new ArrayList<>();
             for (Entity entity : level.getAllEntities()) {
                 if (entity instanceof Mob mob && mob.getTarget() == null && isThrasher(mob)) {
-                    mob.discard();
+                    doomed.add(mob);
                 }
+            }
+            for (Mob mob : doomed) {
+                mob.discard();
             }
         }
     }
