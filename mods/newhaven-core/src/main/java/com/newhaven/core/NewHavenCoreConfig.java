@@ -154,6 +154,9 @@ public final class NewHavenCoreConfig {
     // Diet: AppleSeed — zero a player's nutrition on death (respawn)
     public static final ModConfigSpec.BooleanValue DIET_RESET_ON_DEATH_ENABLED;
 
+    // Suppress the vanilla "floating too long" kick (lag/desync false positive)
+    public static final ModConfigSpec.BooleanValue ANTI_FLOAT_KICK_ENABLED;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -750,6 +753,19 @@ public final class NewHavenCoreConfig {
         DIET_RESET_ON_DEATH_ENABLED = b
                 .comment("Master switch for zeroing nutrition on death.")
                 .define("reset_on_death", true);
+        b.pop();
+
+        b.comment("Anti-float-kick. Vanilla boots a player (or their vehicle) that the server thinks has",
+                "been airborne without support for ~80 ticks (\"<name> was kicked for floating too long!\").",
+                "On a laggy tick or a client/server desync — common while sailing a Small Ships boat through",
+                "dense ocean — a grounded player looks airborne to the server and is wrongly kicked. When ON,",
+                "the airborne-tick ceiling is raised to effectively infinite so the false kick never fires;",
+                "genuine flight is still governed by the usual flight checks. This only removes the timed",
+                "disconnect, not the underlying lag.");
+        b.push("anti_float_kick");
+        ANTI_FLOAT_KICK_ENABLED = b
+                .comment("Master switch for suppressing the \"floating too long\" kick.")
+                .define("enabled", true);
         b.pop();
 
         SPEC = b.build();
