@@ -203,6 +203,26 @@ for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do
   fi
 done
 
+# --- FTB stack (Quests / Library / Teams): CurseForge-only, both-sided ---------
+# Pull the pinned URLs from the selected compose so client and server cannot
+# drift. These are both-sided mods, so fail instead of publishing a partial pack.
+echo "== FTB CurseForge jars from $COMPOSE MODS block (raw-hosted, pinned by file id) =="
+mapfile -t ftb_urls < <(grep -oE 'https://mediafilez\.forgecdn\.net/[^ "]*ftb-[^ "]*\.jar' "$COMPOSE" | sort -u)
+if [[ ${#ftb_urls[@]} -lt 3 ]]; then
+  echo "ERROR: expected the FTB Quests/Library/Teams URLs in $COMPOSE MODS block, found ${#ftb_urls[@]}" >&2
+  echo "  The client pack must ship the same FTB jars the server runs; refusing an incomplete pack." >&2
+  exit 1
+fi
+for url in "${ftb_urls[@]}"; do
+  fname="$(basename "$url")"
+  if ! curl --fail --silent --show-error --location --retry 4 --retry-delay 5 --retry-all-errors \
+      -o "mods/$fname" "$url"; then
+    echo "ERROR: failed to download FTB jar $url" >&2
+    exit 1
+  fi
+  echo "  fetch $fname"
+done
+
 # Small Ships reads common movement values on both physical sides. Resolve the
 # config from this channel's compose mount and manage an exact copy through
 # packwiz. Unlike player preferences seeded through Default Options, this

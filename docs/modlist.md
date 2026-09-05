@@ -269,14 +269,15 @@ Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: D
 ### Multiplayer
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
-| FTB Teams | latest | Both | Team formation and shared quest progress |
+| FTB Teams | 2101.1.10 | Both | Team formation and shared quest progress. Pinned by CDN file id in `server/compose.yml` (`MODS`). |
 | Open Parties and Claims | latest | Both | Land claiming; integrates with Xaero's map |
 | Hearthfolk | custom — in development | Both | Server-driven villager economy and player-run shop stands. Registers synced content and ships a client villager renderer, so it must install on both sides. Code in `mods/hearthfolk/`. |
 
 ### Quests
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
-| FTB Quests | 2101.1.27 | Both | Quest framework |
+| FTB Library | 2101.1.32 | Both | Shared library for FTB Quests + FTB Teams. Required dependency; pinned by CDN file id in `server/compose.yml` (`MODS`). |
+| FTB Quests | 2101.1.27 | Both | Quest framework. Pinned by CDN file id in `server/compose.yml` (`MODS`); quest chapters tracked under `pack/config/ftbquests/`. |
 | ExtraQuests | latest | Both | Extra task & reward types for FTB Quests |
 
 ### Custom Mods

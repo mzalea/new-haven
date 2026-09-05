@@ -73,36 +73,6 @@
 			]
 		}
 		{
-			id: "00000052"
-			x: 0.0d
-			y: 3.0d
-			title: "Iron Horse"
-			subtitle: "Post-launch — requires The Network to be complete first."
-			description: [
-				"&cPost-launch: Requires The Network (Engineering) to be complete and two player settlements to be linked by rail.",
-				"",
-				"Complete the first train route connecting two claimed player settlements. Engineer-led — everyone benefits from the connection."
-			]
-			tasks: [
-				{
-					id: "0000011e"
-					type: "checkmark"
-				}
-			]
-			rewards: [
-				{
-					id: "0000022b"
-					type: "command"
-					command: "say The Iron Horse runs! The rail network connects the settlements."
-					player_command: false
-					run_for_each_player: false
-				}
-			]
-			dependencies: [
-				"00000046"
-			]
-		}
-		{
 			id: "00000053"
 			x: 6.0d
 			y: 3.0d

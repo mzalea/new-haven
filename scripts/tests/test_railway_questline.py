@@ -1,0 +1,405 @@
+"""Structural + contract + delivery-parity tests for the railway questline.
+
+Covers the Engineering & Rail FTB Quests chapter, the Create config/recipe
+contracts it depends on, and the reproducible delivery of the FTB mod set +
+tracked quest source to both server environments.
+
+FTB Quests stores chapters as SNBT (JSON-ish, unquoted keys, `d`-suffixed
+doubles, comma-optional). Rather than pull a full SNBT parser into CI, this
+module carries a tiny string-aware block splitter that is sufficient for the
+regular shape these files have (a `quests: [ {...} {...} ]` array of flat quest
+objects). Everything is stdlib-only.
+
+Run just this file:
+    python3 -m unittest scripts.tests.test_railway_questline -v
+"""
+
+import re
+import tomllib
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+QUESTS_DIR = REPO_ROOT / "pack/config/ftbquests/quests/chapters"
+ENGINEERING = QUESTS_DIR / "engineering.snbt"
+SERVER_QUESTS = QUESTS_DIR / "server_quests.snbt"
+CREATE_SERVER_TOML = REPO_ROOT / "server/config-overrides/create-server.toml"
+TRACK_RECIPE = (
+    REPO_ROOT
+    / "pack/datapacks/zz_newhaven_create_tweaks/data/create/recipe/sequenced_assembly/track.json"
+)
+PROD_COMPOSE = REPO_ROOT / "server/compose.yml"
+BETA_COMPOSE = REPO_ROOT / "server/beta/compose.yml"
+MODLIST = REPO_ROOT / "docs/modlist.md"
+GEN_CLIENT_PACK = REPO_ROOT / "scripts/gen-client-pack.sh"
+
+# Same pattern the client-pack generator uses to lift the FTB jars off the
+# compose. Kept in step with scripts/gen-client-pack.sh on purpose.
+FTB_URL_RE = re.compile(r"https://mediafilez\.forgecdn\.net/[^ \"]*ftb-[^ \"]*\.jar")
+
+# The three FTB CurseForge jars that make the questline runtime reproducible.
+FTB_JARS = (
+    "ftb-quests-neoforge-2101.1.27.jar",
+    "ftb-library-neoforge-2101.1.32.jar",
+    "ftb-teams-neoforge-2101.1.10.jar",
+)
+
+# The Engineering & Rail spine, in dependency order (id -> expected title).
+RAIL_SPINE = [
+    ("00000060", "The Workshop"),
+    ("00000061", "First Rotation"),
+    ("00000062", "The Press"),
+    ("00000063", "Material Processing"),
+    ("00000064", "The Track Factory"),
+    ("00000065", "First Fueled Train"),
+    ("00000066", "Scheduled Round Trip"),
+    ("00000067", "Route Survey"),
+    ("00000068", "The Thousandth Block"),
+    ("00000069", "The Midpoint"),
+    ("0000006a", "The Last Spike"),
+    ("0000006b", "Regular Service"),
+]
+
+# Automation/detection milestones use Create's own advancements (verified against
+# create-1.21.1-6.0.10). Physical route milestones use team checkmarks.
+ADVANCEMENT_QUESTS = {
+    "00000064": "create:track_crafting_factory",  # automated track production
+    "00000065": "create:train",  # first fueled train (train detection)
+    "00000066": "create:conductor",  # scheduled round trip
+}
+CHECKMARK_QUESTS = ["00000067", "00000068", "00000069", "0000006a", "0000006b"]
+
+REMOVED_IRON_HORSE_ID = "00000052"  # dedup: rail milestones live only in engineering
+
+
+# --- tiny SNBT block reader ---------------------------------------------------
+
+
+def _balanced(text: str, start: int) -> str:
+    """Return text[start:end] where text[start] opens a { } or [ ] block,
+    respecting quoted strings. `end` is just past the matching close."""
+    opener = text[start]
+    closer = {"{": "}", "[": "]"}[opener]
+    depth = 0
+    in_str = False
+    esc = False
+    for i in range(start, len(text)):
+        c = text[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+            continue
+        if c == '"':
+            in_str = True
+        elif c == opener:
+            depth += 1
+        elif c == closer:
+            depth -= 1
+            if depth == 0:
+                return text[start : i + 1]
+    raise ValueError(f"unbalanced block opened at {start}")
+
+
+def _block_after(text: str, key: str, opener: str) -> str | None:
+    """Inner text of the `key: <opener>...<closer>` block, or None if absent."""
+    m = re.search(re.escape(key) + r"\s*" + re.escape(opener), text)
+    if not m:
+        return None
+    start = m.end() - 1
+    return _balanced(text, start)[1:-1]
+
+
+def _split_objects(array_text: str) -> list[str]:
+    """Split the inside of a [ ... ] array into its top-level { } objects."""
+    objs: list[str] = []
+    depth = 0
+    start = None
+    in_str = False
+    esc = False
+    for i, c in enumerate(array_text):
+        if in_str:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+            continue
+        if c == '"':
+            in_str = True
+        elif c == "{":
+            if depth == 0:
+                start = i
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0 and start is not None:
+                objs.append(array_text[start : i + 1])
+                start = None
+    return objs
+
+
+class Quest:
+    def __init__(self, chunk: str):
+        self.chunk = chunk
+        self.id = _first(chunk, r'id:\s*"([0-9a-fA-F]+)"')
+        self.title = _first(chunk, r'title:\s*"([^"]*)"')
+        self.team_data_only = "team_data_only: true" in chunk
+        tasks = _block_after(chunk, "tasks:", "[") or ""
+        rewards = _block_after(chunk, "rewards:", "[") or ""
+        deps = _block_after(chunk, "dependencies:", "[") or ""
+        self.task_types = re.findall(r'type:\s*"([^"]+)"', tasks)
+        self.task_advancements = re.findall(r'advancement:\s*"([^"]+)"', tasks)
+        self.reward_items = re.findall(r'item:\s*"([^"]+)"', rewards)
+        self.dependencies = re.findall(r'"([0-9a-fA-F]+)"', deps)
+
+
+def _first(text: str, pattern: str) -> str | None:
+    m = re.search(pattern, text)
+    return m.group(1) if m else None
+
+
+def _quests(path: Path) -> list[Quest]:
+    text = path.read_text(encoding="utf-8")
+    array = _block_after(text, "quests:", "[")
+    if array is None:
+        return []
+    return [Quest(c) for c in _split_objects(array)]
+
+
+def _all_chapter_files() -> list[Path]:
+    return sorted(QUESTS_DIR.glob("*.snbt"))
+
+
+# --- structural: SNBT + ids + dependencies ------------------------------------
+
+
+class SnbtStructureTest(unittest.TestCase):
+    def test_every_chapter_parses_into_quests(self):
+        for path in _all_chapter_files():
+            with self.subTest(chapter=path.name):
+                quests = _quests(path)
+                self.assertTrue(quests, f"{path.name}: no quests parsed")
+                for q in quests:
+                    self.assertIsNotNone(q.id, f"{path.name}: quest with no id")
+                    self.assertIsNotNone(q.title, f"{path.name}: quest {q.id} has no title")
+
+    def test_all_object_ids_are_globally_unique(self):
+        """Quest/task/reward ids must not collide across the whole book."""
+        seen: dict[str, str] = {}
+        dupes: list[str] = []
+        for path in _all_chapter_files():
+            for oid in re.findall(r'id:\s*"([0-9a-fA-F]+)"', path.read_text(encoding="utf-8")):
+                if oid in seen and seen[oid] != path.name:
+                    dupes.append(f"{oid} in {seen[oid]} and {path.name}")
+                elif oid in seen:
+                    dupes.append(f"{oid} twice in {path.name}")
+                seen[oid] = path.name
+        self.assertEqual(dupes, [], f"duplicate ids: {dupes}")
+
+    def test_every_dependency_resolves_to_a_real_quest(self):
+        quest_ids: set[str] = set()
+        deps: list[tuple[str, str, str]] = []
+        for path in _all_chapter_files():
+            for q in _quests(path):
+                quest_ids.add(q.id)
+                for d in q.dependencies:
+                    deps.append((path.name, q.id, d))
+        dangling = [(c, q, d) for c, q, d in deps if d not in quest_ids]
+        self.assertEqual(dangling, [], f"dependencies point at missing quests: {dangling}")
+
+
+# --- engineering rail spine ---------------------------------------------------
+
+
+class RailSpineTest(unittest.TestCase):
+    def setUp(self):
+        self.quests = _quests(ENGINEERING)
+        self.by_id = {q.id: q for q in self.quests}
+        self.order = [q.id for q in self.quests]
+
+    def test_chapter_is_the_twelve_stage_spine(self):
+        ids = [q.id for q in self.quests]
+        self.assertEqual(ids, [qid for qid, _ in RAIL_SPINE], "quest ids/order changed")
+        for qid, title in RAIL_SPINE:
+            self.assertEqual(self.by_id[qid].title, title, f"{qid} title drifted")
+
+    def test_replacement_spine_does_not_reuse_retired_quest_ids(self):
+        retired = {f"0000004{i:x}" for i in range(7)}
+        self.assertTrue(retired.isdisjoint(self.by_id), "new milestones must not inherit old progress")
+
+    def test_dependency_chain_is_linear(self):
+        self.assertEqual(self.by_id["00000060"].dependencies, [], "root must have no deps")
+        for prev, cur in zip(self.order, self.order[1:]):
+            self.assertEqual(
+                self.by_id[cur].dependencies,
+                [prev],
+                f"{cur} should depend only on {prev}",
+            )
+
+    def test_automation_milestones_use_create_advancements(self):
+        for qid, adv in ADVANCEMENT_QUESTS.items():
+            q = self.by_id[qid]
+            self.assertIn("advancement", q.task_types, f"{qid} should be an advancement task")
+            self.assertIn(adv, q.task_advancements, f"{qid} should observe {adv}")
+
+    def test_route_milestones_are_team_checkmarks(self):
+        for qid in CHECKMARK_QUESTS:
+            q = self.by_id[qid]
+            self.assertEqual(q.task_types, ["checkmark"], f"{qid} must be a checkmark")
+            self.assertTrue(q.team_data_only, f"{qid} must be team_data_only (physical milestone)")
+
+    def test_rail_is_not_gated_behind_slice_and_dice(self):
+        text = ENGINEERING.read_text(encoding="utf-8").lower()
+        self.assertNotIn("sliceanddice", text, "rail must not depend on Slice & Dice")
+
+    def test_reward_participation_unlocks_are_ordered(self):
+        """Rewards hand out the expensive part just before the wall that needs it."""
+        idx = {qid: i for i, qid in enumerate(self.order)}
+        factory = idx["00000064"]
+
+        def reward_index(item: str) -> int:
+            hits = [idx[q.id] for q in self.quests if item in q.reward_items]
+            self.assertTrue(hits, f"no quest rewards {item}")
+            return min(hits)
+
+        # Matched crushing wheels arrive before the track-factory / crafter wall.
+        self.assertLess(
+            reward_index("create:crushing_wheel"), factory,
+            "crushing wheels must be rewarded before the track factory",
+        )
+        # Deployers arrive no later than the factory that consumes them.
+        self.assertLessEqual(reward_index("create:deployer"), factory)
+
+        # The factory quest bootstraps the first train: stations, casing, glue, fuel.
+        f = self.by_id["00000064"].reward_items
+        for item in ("create:track_station", "create:railway_casing", "create:super_glue", "create:blaze_cake"):
+            self.assertIn(item, f, f"track factory must reward {item}")
+
+        # The scheduled-trip quest hands out operational signal/switch/display parts.
+        s = self.by_id["00000066"].reward_items
+        self.assertIn("create:track_signal", s, "scheduled trip must reward a signal")
+        self.assertIn("create:track_observer", s, "scheduled trip must reward an observer (switch/detect)")
+        self.assertTrue(
+            {"create:display_board", "create:display_link"} & set(s),
+            "scheduled trip must reward a display",
+        )
+
+    def test_realistic_fuel_is_taught(self):
+        train = self.by_id["00000065"].chunk.lower()
+        self.assertIn("fuel", train, "first-train quest must teach fuel")
+        self.assertIn("blaze", train, "first-train quest should name blaze cake / burner")
+
+
+# --- dedup: no duplicate Network / Iron Horse ---------------------------------
+
+
+class DedupTest(unittest.TestCase):
+    def test_iron_horse_quest_is_gone(self):
+        titles = {q.title for q in _quests(SERVER_QUESTS)}
+        self.assertNotIn("Iron Horse", titles, "duplicate Iron Horse milestone must be removed")
+
+    def test_no_chapter_references_the_removed_iron_horse(self):
+        for path in _all_chapter_files():
+            for q in _quests(path):
+                self.assertNotIn(
+                    REMOVED_IRON_HORSE_ID, q.dependencies,
+                    f"{path.name}:{q.id} still depends on removed Iron Horse",
+                )
+
+    def test_server_chapter_does_not_duplicate_engineering_rail(self):
+        """Rail route milestones live only in the engineering chapter."""
+        eng_ids = {q.id for q in _quests(ENGINEERING)}
+        for q in _quests(SERVER_QUESTS):
+            crossover = set(q.dependencies) & eng_ids
+            self.assertEqual(
+                crossover, set(),
+                f"server quest {q.id} depends on engineering rail {crossover}",
+            )
+
+
+# --- Create config + recipe contracts -----------------------------------------
+
+
+class CreateContractTest(unittest.TestCase):
+    def test_max_track_placement_length_is_64(self):
+        with CREATE_SERVER_TOML.open("rb") as fh:
+            cfg = tomllib.load(fh)
+        self.assertEqual(cfg["trains"]["maxTrackPlacementLength"], 64)
+
+    def test_track_recipe_outputs_four(self):
+        import json
+
+        data = json.loads(TRACK_RECIPE.read_text(encoding="utf-8"))
+        self.assertEqual(data["type"], "create:sequenced_assembly")
+        results = data["results"]
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["id"], "create:track")
+        self.assertEqual(results[0]["count"], 4)
+
+
+# --- delivery parity: FTB mods + quest source reach both environments ---------
+
+
+def _significant(path: Path) -> str:
+    """Compose text minus full-line and trailing comments (what the game sees)."""
+    out = []
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = re.sub(r"\s+#.*$", "", raw.rstrip())
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+class DeliveryParityTest(unittest.TestCase):
+    def test_ftb_jars_active_in_both_composes(self):
+        for compose in (PROD_COMPOSE, BETA_COMPOSE):
+            text = _significant(compose)
+            self.assertRegex(text, r"(?m)^\s*MODS:\s*\|", f"{compose.name}: MODS block not active")
+            for jar in FTB_JARS:
+                self.assertIn(jar, text, f"{compose.name}: {jar} not delivered")
+
+    def test_quest_source_mounted_into_both_composes(self):
+        for compose in (PROD_COMPOSE, BETA_COMPOSE):
+            text = _significant(compose)
+            self.assertRegex(
+                text,
+                r"pack/config/ftbquests:/config/ftbquests:ro",
+                f"{compose.name}: tracked quest source is not mounted",
+            )
+
+    def test_client_pack_ships_the_ftb_stack_from_compose(self):
+        """The client generator must raw-host the same FTB jars the server runs."""
+        script = GEN_CLIENT_PACK.read_text(encoding="utf-8")
+        self.assertIn(
+            "forgecdn", script,
+            "gen-client-pack.sh must pull the FTB CDN jars for the client",
+        )
+        # The generator lifts the URLs off $COMPOSE; the three FTB jars must be
+        # discoverable there by that same pattern (prod compose is the default).
+        found = set(FTB_URL_RE.findall(PROD_COMPOSE.read_text(encoding="utf-8")))
+        self.assertGreaterEqual(
+            len(found), 3, f"client generator would find only {len(found)} FTB jars in compose"
+        )
+        for jar in FTB_JARS:
+            self.assertTrue(any(u.endswith(jar) for u in found), f"{jar} not client-shippable")
+
+    def test_modlist_pins_the_ftb_stack(self):
+        text = MODLIST.read_text(encoding="utf-8")
+        for name, version in (
+            ("FTB Quests", "2101.1.27"),
+            ("FTB Library", "2101.1.32"),
+            ("FTB Teams", "2101.1.10"),
+        ):
+            row = re.search(rf"\|\s*{re.escape(name)}\s*\|\s*([^|]+?)\s*\|", text)
+            self.assertIsNotNone(row, f"{name} missing from docs/modlist.md")
+            self.assertEqual(row.group(1), version, f"{name} version stale in docs/modlist.md")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -542,7 +542,10 @@
 	#Maximum length of track that can be placed as one batch or turn.
 	# Default: 32
 	# Range: 16 ~ 128
-	maxTrackPlacementLength = 32
+	# New Haven: 64 (Default 32) so a stake-to-stake reach lays a full straight in one
+	# drag — halves route-laying tedium without letting one placement span a biome.
+	# Paired with the x4 track sequenced-assembly output (zz_newhaven_create_tweaks).
+	maxTrackPlacementLength = 64
 	#.
 	#Maximum length of a Train Stations' assembly track.
 	# Default: 128

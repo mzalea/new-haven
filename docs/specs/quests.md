@@ -116,6 +116,16 @@ Ships are not gated behind monuments — sail day one if you want. Naval Cargo i
 
 ### Engineering
 
+> **Implemented as *Engineering & Rail*.** The shipped chapter is
+> `pack/config/ftbquests/quests/chapters/engineering.snbt`, with the build/route
+> walkthrough in [`reference/adhoc/train-guide.md`](../../reference/adhoc/train-guide.md).
+> It supersedes the original design in the table below: rail is **not** gated
+> behind Slice & Dice, the spine runs workshop → power → press → processing →
+> automated track factory → first fueled train → scheduled round trip → route
+> survey → 1k service → midpoint → last spike → regular service, and the old
+> *The Network* + Server Quests *Iron Horse* duplicate is collapsed into the
+> engineering route milestones. Treat the source `.snbt` as authoritative.
+
 *Arc: water wheels and windmills are the early power tier. Steam engines unlock with steel — don't rush it.*
 
 | Quest | Trigger | Description | Reward | MVP |
