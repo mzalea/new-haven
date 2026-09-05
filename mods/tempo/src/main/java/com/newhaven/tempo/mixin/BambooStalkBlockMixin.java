@@ -1,5 +1,6 @@
 package com.newhaven.tempo.mixin;
 
+import com.newhaven.tempo.StalkThrottle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
