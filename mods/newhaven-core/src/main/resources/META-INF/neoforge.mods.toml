@@ -17,6 +17,11 @@ config = "newhaven_core.mixins.json"
 [[mixins]]
 config = "newhaven_core.suppress.mixins.json"
 
+# Quest server-firsts client mixin targets FTB Quests' ViewQuestPanel. required:false so an
+# absent FTB (class missing) or a future FTB signature drift degrades to no extra line, never a crash.
+[[mixins]]
+config = "newhaven_core.ftbquests.mixins.json"
+
 [[dependencies.newhaven_core]]
 modId = "neoforge"
 type = "required"
@@ -37,5 +42,14 @@ side = "BOTH"
 modId = "chunky"
 type = "optional"
 versionRange = "[1.4,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Optional: FTB Quests server-firsts tracking. Load AFTER FTB Quests so its completion API and
+# ViewQuestPanel are present for the listener + client mixin; the whole feature no-ops when absent.
+[[dependencies.newhaven_core]]
+modId = "ftbquests"
+type = "optional"
+versionRange = "[2101.1,)"
 ordering = "AFTER"
 side = "BOTH"

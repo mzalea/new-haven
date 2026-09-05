@@ -103,6 +103,10 @@
 	daily_actionbar = true
 	season_announce = true
 
+[quest_firsts]
+	enabled = true
+	show_in_quest_book = true
+
 [feedback]
 	enabled = true
 	max_length = 500

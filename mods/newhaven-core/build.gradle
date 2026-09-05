@@ -10,6 +10,11 @@ repositories {
     mavenCentral()
     // Dynamic Trees (compile-time API for the tree-log migration; provided at runtime by the mod).
     maven { url = 'https://api.modrinth.com/maven' }
+    // FTB Quests/Library (CurseForge-only for players) — compile-time API for the quest server-firsts
+    // integration; provided at runtime by the pack.
+    maven { url = 'https://maven.ftb.dev/releases' }
+    // Architectury — FTB Quests' event bus (ObjectCompletedEvent is an architectury Event).
+    maven { url = 'https://maven.architectury.dev' }
 }
 
 java {
@@ -95,6 +100,16 @@ dependencies {
     // DietHookBridge is loaded only when it is present (see NewHavenCoreMod). Matches the pack's pin
     // (server/compose.yml MODRINTH_PROJECTS diet-appleseed-edition:dLBjP0a3).
     compileOnly 'maven.modrinth:diet-appleseed-edition:dLBjP0a3'
+
+    // FTB Quests + Library + Architectury — compile-time only for the quest server-firsts integration
+    // (QuestFirstsIntegration reads FTB's ObjectCompletedEvent; ViewQuestPanelMixin targets FTB's quest
+    // screen). All three are provided at runtime by the pack's FTB install and loaded only when present
+    // (ModList guard + required:false mixin), so the mod builds and runs with or without FTB. Pins match
+    // server/compose.yml (ftb-quests-neoforge 2101.1.27, ftb-library-neoforge 2101.1.32) and FTB Quests'
+    // declared architectury floor (13.0.8).
+    compileOnly 'dev.ftb.mods:ftb-quests-neoforge:2101.1.27'
+    compileOnly 'dev.ftb.mods:ftb-library-neoforge:2101.1.32'
+    compileOnly 'dev.architectury:architectury-neoforge:13.0.8'
 
     // Fast, Minecraft-free unit tests for the pure catch-up math (see src/test/java).
     testImplementation platform('org.junit:junit-bom:5.11.3')
