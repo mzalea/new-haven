@@ -12,6 +12,7 @@ import type {
   Runner,
   RuntimeSpec,
   ServerPerformance,
+  SparkMetrics,
 } from "../types.ts";
 
 export interface Provider {
@@ -33,6 +34,8 @@ export interface Provider {
   serverLog(runtime: RuntimeSpec, tail?: number): Promise<[boolean, string]>;
   /** Live health metrics (tps/mspt/cpu/entities/log stalls) for one runtime. */
   serverMetrics(runtime: RuntimeSpec): Promise<ServerPerformance>;
+  /** Spark's rolling TPS/tick/CPU windows via the console (slow-polled). */
+  sparkMetrics(runtime: RuntimeSpec): Promise<SparkMetrics>;
   runLogs(runId: string): Promise<[boolean, string]>;
   rerun(runId: string): Promise<RunHandle>;
   dispatch(workflow: string, ref: string, inputs: Record<string, string>): Promise<RunHandle>;

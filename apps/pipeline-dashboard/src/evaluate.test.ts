@@ -1,16 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { DesiredRef, Marker, RunRecord, Runner } from "./types.ts";
+import type { CheckRun, DesiredRef, Marker, RunRecord, Runner } from "./types.ts";
 import {
   classifyFreshness,
   evaluateClientStatus,
   evaluatePipelineStage,
   evaluateRunnerHealth,
   evaluateServerStatus,
+  failingCheckCandidates,
   freshnessThresholds,
   healthzPayload,
   parseMcStatus,
   parseRunId,
+  parseSparkTps,
   selectChecks,
   summarizeRuntime,
 } from "./evaluate.ts";
@@ -156,4 +158,61 @@ test("healthz is 200 while live and 503 once stale", () => {
   assert.equal(livePayload.ok, true);
   const [, staleStatus] = healthzPayload(60, 3, "t");
   assert.equal(staleStatus, 503);
+});
+
+test("failingCheckCandidates flags only completed, non-passing checks as WARN", () => {
+  const mk = (branch: string, status: string, conclusion: string | null): CheckRun => ({
+    runId: null, workflow: "CI", branch, headSha: null, status, conclusion,
+    event: "pull_request", updatedAt: null, url: null,
+  });
+  const checks: CheckRun[] = [
+    mk("feat/a", "completed", "failure"),
+    mk("feat/b", "completed", "success"),   // passing -> ignored
+    mk("feat/c", "in_progress", null),       // running -> ignored
+    mk("feat/d", "completed", "cancelled"),  // cancelled -> ignored
+    mk("feat/e", "completed", "timed_out"),  // non-passing -> flagged
+  ];
+  assert.deepEqual(failingCheckCandidates(checks), [
+    ["WARN", "feat/a: CI failure"],
+    ["WARN", "feat/e: CI timed_out"],
+  ]);
+});
+
+// ---- spark ------------------------------------------------------------------
+// Clean payload form (what tests feed); the leading `*` on a not-yet-full window
+// must be dropped and the tick percentiles split on ';' into two windows.
+const SPARK_TPS = `TPS from last 5s, 10s, 1m, 5m, 15m:
+ 19.97, 19.99, 20.0, 20.0, *20.0
+
+Tick durations (min/med/95%ile/max ms) from last 10s, 1m:
+ 0.1/1.2/49.9/50.1;  0.1/1.1/1.6/50.1
+
+CPU usage from last 10s, 1m, 15m:
+ 32%, 40%, 38%  (system)
+ 30%, 40%, 37%  (process)`;
+
+test("parseSparkTps reads TPS windows, tick percentiles, and CPU", () => {
+  const m = parseSparkTps(SPARK_TPS);
+  assert.equal(m.error, null);
+  assert.deepEqual(m.tps, { s5: 19.97, s10: 19.99, m1: 20, m5: 20, m15: 20 });
+  assert.deepEqual(m.tick10s, { min: 0.1, med: 1.2, p95: 49.9, max: 50.1 });
+  assert.deepEqual(m.tick1m, { min: 0.1, med: 1.1, p95: 1.6, max: 50.1 });
+  assert.deepEqual(m.cpuSystem, { s10: 32, m1: 40, m15: 38 });
+  assert.deepEqual(m.cpuProcess, { s10: 30, m1: 40, m15: 37 });
+});
+
+test("parseSparkTps strips the real server log envelope (timestamp/thread/[zap])", () => {
+  const logged = SPARK_TPS.split("\n")
+    .map((l) => (l.trim() ? `[16:35:28] [spark-worker-pool-1-thread-2/INFO] [minecraft/MinecraftServer]: [⚡] ${l}` : ""))
+    .join("\n");
+  const m = parseSparkTps(logged);
+  assert.equal(m.error, null);
+  assert.deepEqual(m.tps, { s5: 19.97, s10: 19.99, m1: 20, m5: 20, m15: 20 });
+  assert.equal(m.cpuProcess.m1, 40);
+});
+
+test("parseSparkTps returns an error when nothing parses", () => {
+  const m = parseSparkTps("server offline\nno spark here");
+  assert.notEqual(m.error, null);
+  assert.equal(m.tps.m1, null);
 });

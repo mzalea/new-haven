@@ -6,10 +6,10 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import type { Provider } from "./providers/index.ts";
-import type { FetchFn, PullRequest, RemoteRead, RunHandle, ServerPerformance } from "./types.ts";
+import type { FetchFn, PullRequest, RemoteRead, RunHandle, ServerPerformance, SparkMetrics } from "./types.ts";
 import { SnapshotStore } from "./store.ts";
 import { createDashboardServer } from "./server.ts";
-import { performanceError } from "./evaluate.ts";
+import { performanceError, sparkError } from "./evaluate.ts";
 import { PIPELINE_SPEC } from "./spec.ts";
 
 class FakeProvider implements Provider {
@@ -37,6 +37,7 @@ class FakeProvider implements Provider {
     this.updateRefCalls.push([branch, sha, force]);
   }
   async serverMetrics(): Promise<ServerPerformance> { return performanceError("no runtime"); }
+  async sparkMetrics(): Promise<SparkMetrics> { return sparkError("no runtime"); }
   async listOpenPrs(): Promise<PullRequest[]> { return []; }
   async approvePr(): Promise<void> {}
   async mergePr(): Promise<void> {}
