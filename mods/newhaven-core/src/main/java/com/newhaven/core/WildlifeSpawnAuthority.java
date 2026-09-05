@@ -3,7 +3,6 @@ package com.newhaven.core;
 import com.newhaven.core.wildlife.CrowdCap;
 import com.newhaven.core.wildlife.WildlifeRuleset;
 import com.newhaven.core.wildlife.WildlifeRulesetBridge;
-import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -21,8 +20,12 @@ import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
  * The subtractive half of "the ruleset owns wildlife": for a NATURAL or CHUNK_GENERATION spawn in an
  * overworld biome the ruleset governs, if the mob's species is not listed for that biome+category, the
  * spawn is cancelled. So editing {@code wildlife/<biome>.json} to drop a species stops it from spawning
- * naturally too — not just from the reseed — and a species the ruleset never lists never appears.
- * (The reseed remains the additive half; enforcement caps density; this owns composition.)
+ * naturally too — not just from the reseed. Composition ownership is scoped to species the ruleset
+ * curates somewhere: a species listed in some biome but not this one is vetoed here, while a species
+ * listed in NO biome/category is left to vanilla — it reaches the world only through a special spawner
+ * (phantom insomnia, ocean-monument guardians, the village CatSpawner), never a biome mob table, so
+ * vetoing it would silently delete it. (The reseed remains the additive half; enforcement caps
+ * density; this owns composition.)
  *
  * <p>Cheap and event-driven — one check per spawn attempt, no scan loop, mirroring {@link
  * ThrasherSpawnEvents}. Early-outs in cost order (master flag → spawn type → governed category → biome
@@ -34,14 +37,6 @@ import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
  * Off by default (prod-safe); armed by {@code /repopcal authority on} or the config flag.
  */
 public final class WildlifeSpawnAuthority {
-
-    /**
-     * Overworld monsters that reach the world through a special, non-biome-table spawner yet still
-     * arrive as {@link MobSpawnType#NATURAL}. No biome's mob-spawn list names them, so the composition
-     * allow-list would always cancel them — they must be exempt or they silently stop spawning whenever
-     * authority is armed. Phantoms come from the insomnia {@code PhantomSpawner}, never a biome table.
-     */
-    private static final Set<String> COMPOSITION_EXEMPT = Set.of("minecraft:phantom");
 
     private WildlifeSpawnAuthority() {}
 
@@ -86,12 +81,14 @@ public final class WildlifeSpawnAuthority {
     /**
      * Whether composition authority must cancel a governed NATURAL/CHUNK_GENERATION spawn of
      * {@code entityId} — the caller has already established that {@code biomeId} governs {@code
-     * category}. A species the biome's list does not name is vetoed, EXCEPT the special-spawner
-     * exemptions ({@link #COMPOSITION_EXEMPT}), which never belong to a biome table. Pure and
-     * Minecraft-free so the decision is unit-tested directly.
+     * category}. Vetoed when the species is one the ruleset curates somewhere ({@link
+     * WildlifeRuleset#listedAnywhere}) but not in this biome+category. A species listed in no biome is
+     * a special-spawner mob (phantom, ocean-monument guardian, village cat) that never belongs to a
+     * biome table, so it is left to vanilla. Pure and Minecraft-free so the decision is unit-tested
+     * directly.
      */
     static boolean vetoesComposition(String biomeId, String category, String entityId) {
-        return !COMPOSITION_EXEMPT.contains(entityId)
+        return WildlifeRuleset.listedAnywhere(entityId)
                 && !WildlifeRuleset.allows(biomeId, category, entityId);
     }
 

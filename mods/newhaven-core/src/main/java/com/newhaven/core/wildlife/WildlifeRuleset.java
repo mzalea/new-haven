@@ -1,7 +1,9 @@
 package com.newhaven.core.wildlife;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,11 +24,37 @@ public final class WildlifeRuleset {
 
     private static volatile Map<String, BiomeRules> biomes = Map.of();
 
+    /**
+     * Every species named anywhere in {@link #biomes} (any biome, any category), recomputed on each
+     * {@link #replace}. Backs {@link #listedAnywhere} so spawn authority can tell a curated
+     * biome-table species (vetoable where unlisted) from a special-spawner mob it must never touch.
+     */
+    private static volatile Set<String> listedEntities = Set.of();
+
     private WildlifeRuleset() {}
 
     /** Called by the loader with freshly parsed files; tests seed here too. */
     public static void replace(Map<String, BiomeRules> parsedBiomes) {
         biomes = Map.copyOf(parsedBiomes);
+        Set<String> listed = new HashSet<>();
+        for (BiomeRules rules : biomes.values()) {
+            for (List<SpawnEntry> list : rules.categories().values()) {
+                for (SpawnEntry e : list) {
+                    listed.add(e.entity());
+                }
+            }
+        }
+        listedEntities = Set.copyOf(listed);
+    }
+
+    /**
+     * True when {@code entity} is named in at least one biome/category — i.e. the ruleset curates this
+     * species somewhere, so it is a biome-table species. A species listed nowhere reaches the world only
+     * through a special spawner (phantom insomnia, ocean-monument guardians, the village CatSpawner) and
+     * never a biome mob table; spawn authority must leave it to vanilla rather than silently delete it.
+     */
+    public static boolean listedAnywhere(String entity) {
+        return listedEntities.contains(entity);
     }
 
     /** True when the ruleset governs {@code category} in {@code biome} (else fall back to vanilla). */
