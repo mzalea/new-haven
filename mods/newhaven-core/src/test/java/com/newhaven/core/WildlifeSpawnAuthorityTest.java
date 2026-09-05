@@ -11,29 +11,53 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * The composition-veto decision, including the special-spawner exemption: with authority armed over a
- * biome that governs monsters but (like every shipped biome) does not list phantom, an unlisted regular
- * monster is vetoed while a phantom survives — because phantoms come from the insomnia spawner, not a
- * biome mob-spawn table, and the veto would otherwise erase them pack-wide.
+ * The composition-veto decision. Ownership is scoped to species the ruleset curates somewhere: a
+ * species listed in another biome but not this one is vetoed here, a species listed here is allowed,
+ * and a species listed in NO biome is a special-spawner mob (phantom insomnia, ocean-monument
+ * guardians, the village CatSpawner) that never belongs to a biome table — so it is left to vanilla
+ * rather than silently erased pack-wide.
  */
 class WildlifeSpawnAuthorityTest {
 
-    private static void seedPlainsGovernsMonsterZombieOnly() {
+    /**
+     * Plains governs monster (zombie) and creature (cow). Deep ocean also lists creeper, so creeper is
+     * a curated species listed <em>somewhere</em> — but not in plains.
+     */
+    private static void seedRuleset() {
         BiomeRules plains = new BiomeRules("minecraft:plains", 0.2f, Map.of(
-                "monster", List.of(new SpawnEntry("minecraft:zombie", 100, 4, 4))), null);
-        WildlifeRuleset.replace(Map.of("minecraft:plains", plains));
+                "monster", List.of(new SpawnEntry("minecraft:zombie", 100, 4, 4)),
+                "creature", List.of(new SpawnEntry("minecraft:cow", 10, 2, 4))), null);
+        BiomeRules ocean = new BiomeRules("minecraft:deep_ocean", null, Map.of(
+                "monster", List.of(new SpawnEntry("minecraft:zombie", 100, 4, 4),
+                        new SpawnEntry("minecraft:creeper", 100, 4, 4))), null);
+        WildlifeRuleset.replace(Map.of("minecraft:plains", plains, "minecraft:deep_ocean", ocean));
     }
 
     @Test
-    void unlistedMonsterIsVetoedButPhantomIsExempt() {
-        seedPlainsGovernsMonsterZombieOnly();
+    void listedHereIsAllowed() {
+        seedRuleset();
         assertTrue(WildlifeRuleset.governs("minecraft:plains", "monster"), "precondition: biome governs monster");
-
-        assertTrue(WildlifeSpawnAuthority.vetoesComposition("minecraft:plains", "monster", "minecraft:creeper"),
-                "an unlisted, non-exempt monster is vetoed");
-        assertFalse(WildlifeSpawnAuthority.vetoesComposition("minecraft:plains", "monster", "minecraft:phantom"),
-                "phantom is exempt (insomnia spawner, never in a biome table) → survives even when unlisted");
         assertFalse(WildlifeSpawnAuthority.vetoesComposition("minecraft:plains", "monster", "minecraft:zombie"),
-                "a listed monster is allowed");
+                "a species listed for this biome+category is allowed");
+    }
+
+    @Test
+    void curatedElsewhereButNotHereIsVetoed() {
+        seedRuleset();
+        assertTrue(WildlifeSpawnAuthority.vetoesComposition("minecraft:plains", "monster", "minecraft:creeper"),
+                "creeper is curated (listed in deep_ocean) but not in plains → vetoed here");
+    }
+
+    @Test
+    void specialSpawnerMobsListedNowhereAreNeverVetoed() {
+        seedRuleset();
+        // Guardian (ocean-monument NATURAL), phantom (insomnia NATURAL), cat (village CatSpawner NATURAL):
+        // none appear in any biome list, so the ruleset makes no claim on them — vanilla decides.
+        assertFalse(WildlifeSpawnAuthority.vetoesComposition("minecraft:plains", "monster", "minecraft:guardian"),
+                "guardian is listed nowhere → special-spawner mob, never vetoed");
+        assertFalse(WildlifeSpawnAuthority.vetoesComposition("minecraft:plains", "monster", "minecraft:phantom"),
+                "phantom is listed nowhere → special-spawner mob, never vetoed");
+        assertFalse(WildlifeSpawnAuthority.vetoesComposition("minecraft:plains", "creature", "minecraft:cat"),
+                "cat is listed nowhere → special-spawner mob, never vetoed");
     }
 }
