@@ -20,8 +20,82 @@ concurrency:
   cancel-in-progress: false # never interrupt an in-flight save-safe restart
 
 jobs:
+  # GATE: prove the client modpack can actually load + JOIN a server running the
+  # promoted mod set before we touch prod at all. Runs on the nh-beta runner because
+  # that box carries the headless-client toolchain (prismlauncher, the New-Haven-Beta
+  # instance, Xvfb, a GL stack) — the nh-prod deploy job does not. beta is the
+  # CI-enforced mirror of the prod mod set and, at promote time, has already deployed
+  # this same commit, so the client/server pair under test IS what is being promoted.
+  # Fail-closed: deploy-prod `needs` this, so a red or unrunnable smoke blocks the deploy.
+  # Escape hatch: set repo var NH_CLIENT_JOIN_SMOKE=off to skip during an emergency
+  # deploy (mirrors the NH_PREDEPLOY_BACKUP toggle); the job still succeeds so the gate
+  # is satisfied.
+  client-join-smoke:
+    name: client-join smoke (nh-beta, headless Prism)
+    runs-on: [self-hosted, nh-beta]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse manually blocked prod deploy
+        run: python3 scripts/check-pipeline-block.py deploy-prod
+
+      - name: Decide whether the gate is enabled
+        id: gate
+        run: |
+          if [[ "${{ vars.NH_CLIENT_JOIN_SMOKE }}" == "off" ]]; then
+            echo "::warning::client-join smoke gate disabled via NH_CLIENT_JOIN_SMOKE=off — skipping"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify beta published the exact promoted client pack
+        if: steps.gate.outputs.run == 'true'
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          PACK_VERSION=$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' pack/version.toml)
+          python3 scripts/verify-client-pack.py \
+            --base-url https://pack.mzalea.com/beta \
+            --channel beta \
+            --source-sha "$EXPECTED_SOURCE_SHA" \
+            --version "$PACK_VERSION" \
+            --timeout 60
+
+      - name: Set up JDK 21
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Build the custom jars the ephemeral smoke server mounts (same set + paths as
+      # the beta compose it boots). Independent of the deploy job's build — this runs
+      # on a different runner.
+      - name: Build mod jars the smoke server mounts
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/mod-manifest.py verify
+          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_beta)
+          if [ ${#mods[@]} -eq 0 ]; then
+            echo "::error::mods/manifest.toml lists no deploy_beta mods — nothing to mount"
+            exit 1
+          fi
+          for mod in "${mods[@]}"; do
+            echo "== building $mod =="
+            (cd "mods/$mod" && nice -n 10 ./gradlew --no-daemon build)
+          done
+
+      - name: Client-join smoke test
+        if: steps.gate.outputs.run == 'true'
+        run: bash scripts/ci/client-join-smoke.sh
+
   deploy-prod:
     name: deploy prod (Arcturus runner -> VPS over ssh)
+    needs: client-join-smoke
     runs-on: [self-hosted, nh-prod]
     env:
       # Non-secret prod coordinates come from repo/runner vars; the SSH key and
