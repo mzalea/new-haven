@@ -13,7 +13,10 @@ services:
       # Plasmo Voice UDP — shares the game port (Plasmo server config port=0 binds
       # the MC port for voice); publishing it exposes voice through the firewall.
       - "25565:25565/udp"
-      - "25575:25575"
+      # RCON — loopback-only. Public exposure invites brute-force + log spam; nothing
+      # off-box needs it (the dashboard runs `docker exec … rcon-cli` inside the
+      # container). Reach it from another machine over SSH: `ssh -L 25575:127.0.0.1:25575 <host>`.
+      - "127.0.0.1:25575:25575"
       - "8100:8100"
     environment:
       EULA: "TRUE"
