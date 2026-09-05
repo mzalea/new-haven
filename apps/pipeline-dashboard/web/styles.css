@@ -209,6 +209,21 @@ body.stale .updated { color: var(--fail); }
 .console-players b { color: var(--ok); }
 .console-body { margin: 0; padding: 16px 18px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.55 var(--mono); color: #b9c5d1; }
 
+/* In-page dialog — replaces native confirm/prompt/alert (which the browser can
+   suppress via "don't allow this page to prompt you again", silently killing the
+   prod-safety gates). Sits above the console overlay (z-index 30). */
+.modal-overlay { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(3,5,9,.72); }
+.modal-overlay[hidden] { display: none; }
+.modal-panel { display: flex; flex-direction: column; gap: 14px; width: min(460px, 100%); border: 1px solid var(--border-2); border-radius: 14px; background: #05080d; box-shadow: 0 30px 90px -20px rgba(0,0,0,.8); padding: 20px 22px; }
+.modal-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.modal-message { font-size: 12.5px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+.modal-input { font: 12px/1 var(--mono); color: var(--text); background: var(--panel); border: 1px solid var(--border-2); border-radius: 6px; padding: 10px 11px; outline: none; }
+.modal-input:focus { border-color: var(--run-dim); }
+.modal-input[hidden] { display: none; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.modal-actions .btn { padding: 7px 14px; }
+.modal-actions .btn[hidden] { display: none; }
+
 @media (max-width: 760px) {
   main { padding: 22px 14px 40px; }
   .page-head, .lane-head { align-items: start; flex-direction: column; }

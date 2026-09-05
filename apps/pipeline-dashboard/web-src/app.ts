@@ -623,18 +623,96 @@ function renderFreshness(): void {
   }
 }
 
+// ---- in-page dialog (replaces window.confirm/prompt/alert) -----------------
+// The native dialogs offer "don't allow this page to prompt you again", which
+// then silently swallows every confirm — including the prod-safety "type PROMOTE
+// PROD" gate, turning a guarded button into a one-click deploy. This modal can't
+// be suppressed and keeps the same drop-in semantics (prompt → string|null,
+// confirm → boolean, alert → void).
+interface ModalSpec {
+  title: string; message: string; okLabel: string;
+  showCancel: boolean; danger: boolean;
+  input: { value: string; placeholder: string } | null;
+}
+let modalResolve: ((value: string | null) => void) | null = null;
+
+function closeModal(value: string | null): void {
+  el("modal").hidden = true;
+  const resolve = modalResolve;
+  modalResolve = null;
+  if (resolve) resolve(value);
+}
+function submitModal(): void {
+  const input = el("modal-input") as HTMLInputElement;
+  closeModal(input.hidden ? "" : input.value);
+}
+function openModal(spec: ModalSpec): Promise<string | null> {
+  if (modalResolve) closeModal(null); // resolve any stray open modal as cancelled
+  el("modal-title").textContent = spec.title;
+  el("modal-message").textContent = spec.message;
+  const input = el("modal-input") as HTMLInputElement;
+  input.hidden = spec.input === null;
+  input.value = spec.input?.value ?? "";
+  input.placeholder = spec.input?.placeholder ?? "";
+  const ok = el("modal-ok");
+  ok.textContent = spec.okLabel;
+  ok.classList.toggle("danger", spec.danger);
+  ok.classList.toggle("primary", !spec.danger);
+  el("modal-cancel").hidden = !spec.showCancel;
+  el("modal").hidden = false;
+  (spec.input ? input : ok).focus();
+  return new Promise((resolve) => { modalResolve = resolve; });
+}
+function wireModal(): void {
+  el("modal-ok").addEventListener("click", submitModal);
+  el("modal-cancel").addEventListener("click", () => closeModal(null));
+  el("modal").addEventListener("click", (event) => {
+    if ((event.target as HTMLElement).id === "modal") closeModal(null);
+  });
+  el("modal-input").addEventListener("keydown", (event) => {
+    if ((event as KeyboardEvent).key === "Enter") { event.preventDefault(); submitModal(); }
+  });
+}
+
+type ConfirmOpts = { title?: string; okLabel?: string; danger?: boolean };
+type PromptOpts = ConfirmOpts & { value?: string; placeholder?: string };
+async function modalConfirm(message: string, opts: ConfirmOpts = {}): Promise<boolean> {
+  const value = await openModal({
+    title: opts.title ?? "Confirm", message, okLabel: opts.okLabel ?? "OK",
+    showCancel: true, danger: opts.danger ?? false, input: null,
+  });
+  return value !== null;
+}
+async function modalPrompt(message: string, opts: PromptOpts = {}): Promise<string | null> {
+  return openModal({
+    title: opts.title ?? "Confirm", message, okLabel: opts.okLabel ?? "OK",
+    showCancel: true, danger: opts.danger ?? false,
+    input: { value: opts.value ?? "", placeholder: opts.placeholder ?? "" },
+  });
+}
+async function modalAlert(message: string, opts: { title?: string } = {}): Promise<void> {
+  await openModal({
+    title: opts.title ?? "Notice", message, okLabel: "OK",
+    showCancel: false, danger: false, input: null,
+  });
+}
+
 // ---- write actions ---------------------------------------------------------
 async function toggleBlock(stage: string, currentlyBlocked: boolean): Promise<void> {
   const blocked = !currentlyBlocked;
   let reason = "";
   if (blocked) {
-    const answer = window.prompt("Reason for stopping this stage?", "stopped from dashboard");
+    const answer = await modalPrompt("Reason for stopping this stage?", {
+      title: "Stop stage", okLabel: "Stop", danger: true, value: "stopped from dashboard",
+    });
     if (answer === null) return;
     reason = answer;
   } else if (stage.includes("prod")) {
-    const confirmation = window.prompt(`Start ${stage}? Removes the prod safety block. Type START PROD.`);
+    const confirmation = await modalPrompt(`Start ${stage}? Removes the prod safety block. Type START PROD.`, {
+      title: "Start prod stage", okLabel: "Start", danger: true, placeholder: "START PROD",
+    });
     if (confirmation !== "START PROD") return;
-  } else if (!window.confirm(`Start ${stage}?`)) {
+  } else if (!(await modalConfirm(`Start ${stage}?`, { title: "Start stage", okLabel: "Start" }))) {
     return;
   }
   const response = await fetch(`/api/blocks/${stage}`, {
@@ -643,7 +721,7 @@ async function toggleBlock(stage: string, currentlyBlocked: boolean): Promise<vo
     body: JSON.stringify({ blocked, reason }),
   });
   if (!response.ok) {
-    window.alert(`Could not update block: ${response.status}`);
+    await modalAlert(`Could not update block: ${response.status}`, { title: "Block failed" });
     return;
   }
   const entry = (await response.json()) as BlockEntry;
@@ -659,8 +737,8 @@ async function refreshDashboard(): Promise<void> {
   if (button) { button.disabled = false; button.textContent = "Refresh"; }
 }
 async function triggerRerun(control: string, runId: string): Promise<void> {
-  if (!canTrigger(control)) { window.alert(`${control} cannot be triggered from here.`); return; }
-  if (!window.confirm(`Re-run ${control} at the same commit?`)) return;
+  if (!canTrigger(control)) { await modalAlert(`${control} cannot be triggered from here.`, { title: "Re-run" }); return; }
+  if (!(await modalConfirm(`Re-run ${control} at the same commit?`, { title: "Re-run", okLabel: "Re-run" }))) return;
   try {
     const response = await fetch(`/api/trigger/${control}`, {
       method: "POST",
@@ -668,14 +746,16 @@ async function triggerRerun(control: string, runId: string): Promise<void> {
       body: JSON.stringify({ action: "rerun", run_id: runId }),
     });
     const body = (await response.json().catch(() => ({}))) as { error?: string };
-    if (!response.ok) { window.alert(`Trigger failed: ${body.error ?? response.status}`); return; }
-    window.alert("Re-run started.");
+    if (!response.ok) { await modalAlert(`Trigger failed: ${body.error ?? response.status}`, { title: "Re-run failed" }); return; }
+    await modalAlert("Re-run started.", { title: "Re-run" });
   } catch (err) {
-    window.alert(`Trigger failed: ${err instanceof Error ? err.message : String(err)}`);
+    await modalAlert(`Trigger failed: ${err instanceof Error ? err.message : String(err)}`, { title: "Re-run failed" });
   }
 }
 async function promoteProd(): Promise<void> {
-  const confirmation = window.prompt("Promote main to prod? Deploys prod, only if empty. Type PROMOTE PROD.");
+  const confirmation = await modalPrompt("Promote main to prod? Deploys prod, only if empty. Type PROMOTE PROD.", {
+    title: "Promote to production", okLabel: "Promote", danger: true, placeholder: "PROMOTE PROD",
+  });
   if (confirmation !== "PROMOTE PROD") return;
   try {
     const response = await fetch("/api/promote", {
@@ -685,16 +765,16 @@ async function promoteProd(): Promise<void> {
     });
     const body = (await response.json().catch(() => ({}))) as { error?: string; sha?: string };
     if (!response.ok) {
-      window.alert(`Promote blocked: ${body.error ?? response.status}`);
+      await modalAlert(`Promote blocked: ${body.error ?? response.status}`, { title: "Promote blocked" });
       return;
     }
-    window.alert(`Promoting at ${(body.sha ?? "").slice(0, 7)}. Watch the Production lane.`);
+    await modalAlert(`Promoting at ${(body.sha ?? "").slice(0, 7)}. Watch the Production lane.`, { title: "Promoting" });
   } catch (err) {
-    window.alert(`Promote failed: ${err instanceof Error ? err.message : String(err)}`);
+    await modalAlert(`Promote failed: ${err instanceof Error ? err.message : String(err)}`, { title: "Promote failed" });
   }
 }
 async function approvePr(prNumber: number): Promise<void> {
-  if (!window.confirm(`Approve PR #${prNumber}?`)) return;
+  if (!(await modalConfirm(`Approve PR #${prNumber}?`, { title: `Approve #${prNumber}`, okLabel: "Approve" }))) return;
   try {
     const response = await fetch(`/api/pr/${prNumber}/approve`, {
       method: "POST",
@@ -702,14 +782,16 @@ async function approvePr(prNumber: number): Promise<void> {
       body: JSON.stringify({ confirm: "APPROVE" }),
     });
     const body = (await response.json().catch(() => ({}))) as { error?: string };
-    if (!response.ok) { window.alert(`Approve failed: ${body.error ?? response.status}`); return; }
-    window.alert(`Approved #${prNumber}.`);
+    if (!response.ok) { await modalAlert(`Approve failed: ${body.error ?? response.status}`, { title: "Approve failed" }); return; }
+    await modalAlert(`Approved #${prNumber}.`, { title: "Approved" });
   } catch (err) {
-    window.alert(`Approve failed: ${err instanceof Error ? err.message : String(err)}`);
+    await modalAlert(`Approve failed: ${err instanceof Error ? err.message : String(err)}`, { title: "Approve failed" });
   }
 }
 async function mergePr(prNumber: number): Promise<void> {
-  const confirmation = window.prompt(`Merge PR #${prNumber} into main? CI must be green. Type MERGE ${prNumber}.`);
+  const confirmation = await modalPrompt(`Merge PR #${prNumber} into main? CI must be green. Type MERGE ${prNumber}.`, {
+    title: `Merge #${prNumber}`, okLabel: "Merge", danger: true, placeholder: `MERGE ${prNumber}`,
+  });
   if (confirmation !== `MERGE ${prNumber}`) return;
   try {
     const response = await fetch(`/api/pr/${prNumber}/merge`, {
@@ -718,10 +800,10 @@ async function mergePr(prNumber: number): Promise<void> {
       body: JSON.stringify({ confirm: confirmation }),
     });
     const body = (await response.json().catch(() => ({}))) as { error?: string };
-    if (!response.ok) { window.alert(`Merge blocked: ${body.error ?? response.status}`); return; }
-    window.alert(`Merged #${prNumber}. Beta will redeploy from main.`);
+    if (!response.ok) { await modalAlert(`Merge blocked: ${body.error ?? response.status}`, { title: "Merge blocked" }); return; }
+    await modalAlert(`Merged #${prNumber}. Beta will redeploy from main.`, { title: "Merged" });
   } catch (err) {
-    window.alert(`Merge failed: ${err instanceof Error ? err.message : String(err)}`);
+    await modalAlert(`Merge failed: ${err instanceof Error ? err.message : String(err)}`, { title: "Merge failed" });
   }
 }
 
@@ -841,8 +923,13 @@ function wireEvents(): void {
       case "pr-merge": if (pr) void mergePr(Number(pr)); break;
     }
   });
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeConsole(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!el("modal").hidden) { closeModal(null); return; }
+    closeConsole();
+  });
   el("console").addEventListener("click", (event) => { if ((event.target as HTMLElement).id === "console") closeConsole(); });
+  wireModal();
 }
 
 async function main(): Promise<void> {

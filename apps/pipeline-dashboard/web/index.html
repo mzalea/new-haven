@@ -44,6 +44,17 @@
       <pre id="console-body" class="console-body"></pre>
     </div>
   </div>
+  <div id="modal" class="modal-overlay" hidden>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div id="modal-title" class="modal-title">Confirm</div>
+      <div id="modal-message" class="modal-message"></div>
+      <input id="modal-input" class="modal-input" type="text" autocomplete="off" spellcheck="false" hidden>
+      <div class="modal-actions">
+        <button class="btn" id="modal-cancel">Cancel</button>
+        <button class="btn primary" id="modal-ok">OK</button>
+      </div>
+    </div>
+  </div>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
