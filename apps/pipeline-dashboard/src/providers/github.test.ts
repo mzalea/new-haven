@@ -72,3 +72,26 @@ test("commitMeta returns the title line and normalized date", async () => {
   const provider = new GitHubActionsProvider({ run });
   assert.deepEqual(await provider.commitMeta("abc"), { title: "fix: thing", date: "2026-08-24T02:50:40Z" });
 });
+
+test("serverMetrics throttles RCON: a second poll within TTL skips rcon-cli and reuses the cached reading", async () => {
+  const scripts: string[] = [];
+  const metricsOut =
+    "50.00% 1.5GiB / 10GiB\n__NHTPS__\nOverall: 20.0 TPS (6.3 ms/tick)\n__NHENT__\nTotal: 254\n__NHSTALL__\n0\n__NHFAR__\n0\n";
+  const run = async (args: string[]): Promise<CommandResult> => {
+    if (args[0] === "sh" && args[1] === "-c" && (args[2] ?? "").includes("docker stats")) {
+      scripts.push(args[2]!);
+      return ok(metricsOut);
+    }
+    return { ok: false, stdout: "", stderr: "", error: "unexpected" };
+  };
+  const provider = new GitHubActionsProvider({ run });
+  const first = await provider.serverMetrics(local("c"));
+  const second = await provider.serverMetrics(local("c"));
+
+  assert.equal(scripts.length, 2);
+  assert.ok(scripts[0]!.includes("rcon-cli"), "first poll queries RCON");
+  assert.ok(!scripts[1]!.includes("rcon-cli"), "second poll within TTL skips RCON");
+  assert.equal(first.tps, 20);
+  assert.equal(second.tps, 20, "cached tps is reused when RCON is skipped");
+  assert.equal(second.entityCount, 254, "cached entity count is reused when RCON is skipped");
+});

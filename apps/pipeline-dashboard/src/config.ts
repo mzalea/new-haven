@@ -18,6 +18,11 @@ export const SSH_TIMEOUT = 8_000;
 // Metrics bundle several docker/rcon/log commands into one round trip; give it
 // more headroom than a single command (docker stats --no-stream alone is ~2s).
 export const METRICS_TIMEOUT = 15_000;
+// tps/entities come from RCON (`docker exec … rcon-cli`), and each call opens+closes
+// a connection the server logs. Metrics poll far faster than those numbers move, so
+// hold the last RCON reading this long and only re-query when it's stale — cpu/mem and
+// the log tail stay live every poll; RCON gets hit ~once per this window instead.
+export const RCON_METRICS_TTL_MS = 30_000;
 export const LOG_TIMEOUT = 30_000;
 export const LOG_POLL_MS = 3_000;
 export const LOG_STREAM_MAX_MS = 180_000;

@@ -31,6 +31,7 @@ import {
   GITHUB_TIMEOUT,
   LOG_TIMEOUT,
   METRICS_TIMEOUT,
+  RCON_METRICS_TTL_MS,
   RUN_JSON_FIELDS,
   SSH_TIMEOUT,
 } from "../config.ts";
@@ -154,6 +155,32 @@ async function serverLogTail(
   return [false, result.error || result.stderr.trim() || "server log unavailable"];
 }
 
+// The RCON-derived slice of a metrics reading — everything `neoforge tps` and
+// `neoforge entity list` supply. Cached between polls so metrics can refresh fast
+// without reopening an RCON connection each time.
+type RconMetrics = Pick<
+  ServerPerformance,
+  "mspt" | "tps" | "msptByDim" | "entityCount" | "topEntities"
+>;
+
+function pickRcon(p: ServerPerformance): RconMetrics {
+  return {
+    mspt: p.mspt,
+    tps: p.tps,
+    msptByDim: p.msptByDim,
+    entityCount: p.entityCount,
+    topEntities: p.topEntities,
+  };
+}
+
+function applyRcon(p: ServerPerformance, r: RconMetrics): void {
+  p.mspt = r.mspt;
+  p.tps = r.tps;
+  p.msptByDim = r.msptByDim;
+  p.entityCount = r.entityCount;
+  p.topEntities = r.topEntities;
+}
+
 // One round trip that emits docker stats, `neoforge tps`, `neoforge entity list`,
 // and log-derived stall/far-chunk counts, delimited by METRIC_MARKERS. Each piece
 // falls back to a placeholder so a down RCON (tps/entities) still yields cpu/mem.
@@ -161,13 +188,24 @@ async function serverMetricsFor(
   container: string,
   sshHost: string | null,
   run: RunFn,
+  includeRcon = true,
 ): Promise<ServerPerformance> {
+  // RCON (tps/entities) is the only part that opens a logged connection. When the
+  // caller is serving a cached RCON reading, skip both rcon-cli calls (emit the
+  // "unavailable" placeholder the parser already tolerates) so this round trip stays
+  // pure docker/log and the server sees no RCON connection at all.
+  const tpsCmd = includeRcon
+    ? `docker exec ${container} rcon-cli 'neoforge tps' 2>/dev/null || echo unavailable`
+    : "echo unavailable";
+  const entitiesCmd = includeRcon
+    ? `docker exec ${container} rcon-cli 'neoforge entity list' 2>/dev/null || echo unavailable`
+    : "echo unavailable";
   const script = [
     `docker stats --no-stream --format '{{.CPUPerc}} {{.MemUsage}}' ${container} 2>/dev/null || echo '? ?'`,
     `printf '\\n${METRIC_MARKERS.tps}\\n'`,
-    `docker exec ${container} rcon-cli 'neoforge tps' 2>/dev/null || echo unavailable`,
+    tpsCmd,
     `printf '\\n${METRIC_MARKERS.entities}\\n'`,
-    `docker exec ${container} rcon-cli 'neoforge entity list' 2>/dev/null || echo unavailable`,
+    entitiesCmd,
     `printf '\\n${METRIC_MARKERS.stalls}\\n'`,
     `NHLOG=$(docker logs --tail 800 ${container} 2>&1)`,
     `printf '%s' "$NHLOG" | grep -cE "Can.t keep up" || true`,
@@ -248,9 +286,28 @@ export class GitHubActionsProvider implements Provider {
     return serverLogTail(runtime.container, sshHost, tail, this.run);
   }
 
-  serverMetrics(runtime: RuntimeSpec): Promise<ServerPerformance> {
+  // Last RCON-derived reading per container, so metrics can poll fast without opening
+  // an RCON connection every time (see RCON_METRICS_TTL_MS). Holds tps/mspt/entities.
+  #rconCache = new Map<string, { at: number; rcon: RconMetrics }>();
+
+  async serverMetrics(runtime: RuntimeSpec): Promise<ServerPerformance> {
     const sshHost = runtime.kind === "remote" ? runtime.sshHost ?? null : null;
-    return serverMetricsFor(runtime.container, sshHost, this.run);
+    const now = Date.now();
+    const cached = this.#rconCache.get(runtime.container);
+    const includeRcon = !cached || now - cached.at >= RCON_METRICS_TTL_MS;
+    const perf = await serverMetricsFor(runtime.container, sshHost, this.run, includeRcon);
+    if (includeRcon) {
+      // Only refresh the cache when the read actually succeeded; a transient RCON miss
+      // shouldn't blank a good reading — keep serving the last one until it recovers.
+      if (perf.tps !== null || perf.entityCount !== null) {
+        this.#rconCache.set(runtime.container, { at: now, rcon: pickRcon(perf) });
+      } else if (cached) {
+        applyRcon(perf, cached.rcon);
+      }
+    } else if (cached) {
+      applyRcon(perf, cached.rcon);
+    }
+    return perf;
   }
 
   async runLogs(runId: string): Promise<[boolean, string]> {
