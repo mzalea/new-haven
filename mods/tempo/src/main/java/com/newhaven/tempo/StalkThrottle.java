@@ -1,7 +1,5 @@
-package com.newhaven.tempo.mixin;
+package com.newhaven.tempo;
 
-import com.newhaven.tempo.TempoRates;
-import com.newhaven.tempo.TempoTuning;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -14,12 +12,12 @@ import net.minecraft.world.level.block.state.BlockState;
  * a {@code stalk} multiplier {@code M < 1}. This is slowdown only: we throttle the block's own
  * growth ticks, we never add extra ones.
  */
-final class StalkThrottle {
+public final class StalkThrottle {
 
     private StalkThrottle() {}
 
     /** True if this growth tick should be dropped for the given stalk block. */
-    static boolean suppress(BlockState state, RandomSource random) {
+    public static boolean suppress(BlockState state, RandomSource random) {
         double multiplier = TempoTuning.stalkMultiplier(state);
         if (multiplier >= 1.0) {
             return false;
