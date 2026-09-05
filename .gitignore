@@ -24,8 +24,16 @@ mods/*/runs/
 # Server runtime world data (itzg-managed, disposable)
 server/data/
 
+# Server world backups — large runtime tarballs (e.g. 13GB prod-map snapshots),
+# reproducible from the live server; never track. Leaked into the tree once.
+server/*/backups/
+
 # Transient test-server data
 .run/
+
+# Gradle/NeoForge decompiled-source leak — build tooling drops a top-level net/
+# tree (e.g. net/neoforged/...) into whatever dir it runs from. Never source.
+/net/
 
 # Generated client packwiz trees — staging output of scripts/gen-client-pack.sh.
 # Their published home is the public new-haven-pack repo (GitHub Pages); not tracked here.

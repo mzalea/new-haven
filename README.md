@@ -27,7 +27,9 @@ server/        compose rig — prod compose.yml, beta/compose.yml,
 client/        mod lists (client-side and shared) + client settings.
 scripts/       CI validation, deploy, client-pack generation.
 apps/          pipeline-dashboard (see its README).
-reference/     operator reference notes.
+docs/          operator + pack docs: modlist.md (mod-set source, generated
+               views in client/ + docs/modlists/), pack-visual-quirks.md,
+               specs/ (design-era references).
 systemd/       dashboard user service.
 LICENSE        MIT (covers the custom mods).
 ```

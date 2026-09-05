@@ -18,3 +18,67 @@ MIT. Built for NeoForge 21.1.235 / Minecraft 1.21.1 / Java 21.
 ```sh
 ./gradlew jar
 ```
+
+## Chat presentation
+
+- `/help` shows the curated, permission-aware server command list. Vanilla `/help <command>` lookup remains available.
+- `/color` previews clickable suggestions; `/color <name>` sets only the caller's public-chat name color.
+  Choices: `white`, `gray`, `aqua`, `green`, `yellow`, `gold`, `light_purple`; `/color default` restores
+  your stable UUID-derived color. Everyone gets a readable color from `floorMod(UUID.hashCode(), 7)`
+  over that fixed ordered palette; colors are not unique and never randomized per session.
+  Color arguments are case-insensitive. Only explicit preferences persist by UUID in overworld
+  `data/newhaven_chat_colors.dat`; viewing/using the UUID default creates no saved preference entry.
+- Normal public player chat uses vanilla `<name> message` and narration, with gray body text and a
+  UUID-derived or explicitly chosen name color. Tabs, nameplates, teams, private
+  messages, `/say`, and external mod messages are not themed. Explicit body styles such as links survive.
+- The server changes only the `ChatType.Bound` argument at the normal chat broadcast call. The original
+  `PlayerChatMessage`, signature, filtering, recipients and reportable player-chat packet path remain intact.
+  The tiny `data/newhaven_core/chat_type/chat.json` is bundled in the existing core jar and synced through
+  Minecraft's chat-type registry. No new client mod, font asset, resource pack, or standalone datapack install.
+  Core already ships on both sides for other pack features; keep the normal pack distribution process.
+
+### Deferred presentation choices
+
+**Font recommendation:** retain vanilla's font. No tracked font overrides were found in the pack; this
+slice uses ordinary text components and restrained color. A datapack can define chat decoration but
+cannot replace glyphs. Strongest dissent: a small client resource pack could improve glyph legibility,
+but needs an approved font/license and client delivery, affects text beyond chat if it overrides the
+default font, and is not justified by an in-game visual comparison yet.
+
+**Zeno starvation messages:** deferred, with vanilla behavior intact. No verified target UUID or approved
+message list is present in the inspected project evidence. Existing death hooks handle drops and diet,
+not player death-message substitution. A later bounded slice should target the death-message component
+inside `ServerPlayer.die` only when its actual `DamageSource.is(DamageTypes.STARVE)` and configured UUID
+match, using an empty-by-default approved list. Preserve vanilla death packets, gamerules, team visibility,
+and combat tracking; do not cancel death or broadcast a second system message from `LivingDeathEvent`.
+That needs focused death-packet/filter tests, so no inert hook or speculative joke list is added here.
+
+Verification: core unit tests plus `ChatPresentationGameTests` cover the live registered `/help` replacement,
+lookup retention, permissions, self-only color commands, unsafe input rejection, saved-data NBT round trips,
+registry decoration and identity/link preservation. A signed, two-client in-game visual/reporting smoke
+test remains a coordinator follow-up after review; headless GameTests do not establish visual contrast.
+
+## Ambient bird companions
+
+Registered, standing Naturalist birds fly locally and report visible threats to their owner's minimap.
+Head perches last at most 100 ticks, followed by at least 300 ticks before another perch attempt.
+Movement uses the bird's flying navigation, with bounded path retries; blocked terrain can prevent flight.
+The pinned Naturalist 2.0.2 `BirdWanderGoal` excludes tame birds, and its head mount has no expiry,
+so `BirdAmbientGoal` supplies those two missing behaviors. Parking stops both flight and detection.
+
+GoodDog sends optional v2 payloads with bird UUID, dimension, and lifetime. Each bird owns one temporary
+Xaero waypoint, with at most 16 markers per client. Cleanup uses exact object references in the previous
+waypoint set, including on set/world changes, disconnect, and expiry. The JXvcT1hp pin is Xaero 26.4.2
+(`xaerominimap`); its constructor's first boolean is `temporary`, its save loop skips temporary markers,
+and `getList()` is the live set. Markers bypass waypoint-creation events and carry a third-party origin.
+
+Build `../gooddog` first, then run `./gradlew test build runGameTestServer` here. The native-bird rig uses
+an externally supplied current pack jar, without changing a running world:
+
+```sh
+./gradlew runBirdTestServer -PnaturalistTestJar=/path/to/naturalist-2.0.2-neoforge-1.21.1.jar
+```
+
+`BirdAmbientGameTests` checks actual perch expiry, flight, park/stop, and outgoing detection/clear packets.
+GoodDog's unit tests round-trip those codecs and drive the production marker state with pinned Xaero
+objects. These headless checks do not establish minimap rendering or the visual feel of flight.
