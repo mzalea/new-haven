@@ -204,6 +204,10 @@ jobs:
       - name: Run marker + handoff unit tests
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
+      # Generated modlist views must match their source (docs/modlist.md).
+      - name: Check generated modlists are in sync
+        run: python3 scripts/gen-modlists.py --check
+
   # --- Single success gate (stable required-check target) ---------------------
   # Green when every job that actually ran passed (skipped jobs don't fail it).
   ci-complete:
