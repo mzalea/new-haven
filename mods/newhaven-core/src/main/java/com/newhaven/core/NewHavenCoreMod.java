@@ -1,5 +1,7 @@
 package com.newhaven.core;
 
+import com.newhaven.core.quests.QuestFirstsIntegration;
+import com.newhaven.core.quests.QuestFirstsSyncPayload;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
@@ -7,6 +9,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
  * Entry point for New Haven Core — the pack's server-side world-behavior mod. Config-gated features:
@@ -47,12 +50,29 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(CalendarEvents.class);
         NeoForge.EVENT_BUS.register(GrappleCooldownEvents.class);
 
+        // Client sync for quest server-firsts. Registered unconditionally (harmless without FTB — the
+        // client mirror it fills is only read by the FTB quest-screen mixin) and optional() so a peer
+        // that lacks the channel still connects.
+        modBus.addListener(NewHavenCoreMod::registerPayloads);
+
         // DietDeathReset references the AppleSeed API, so register it only when the mod is present —
         // keeps the AppleSeed-free GameTest server and any pack without it free of NoClassDefFoundError.
+        // QuestFirstsIntegration references the FTB Quests + Architectury APIs, so it is likewise only
+        // touched when FTB Quests is loaded; absent it, startup is completely unaffected.
         modBus.addListener((FMLCommonSetupEvent event) -> {
             if (ModList.get().isLoaded("appleseed")) {
                 event.enqueueWork(() -> NeoForge.EVENT_BUS.register(DietDeathReset.class));
             }
+            if (ModList.get().isLoaded("ftbquests")) {
+                event.enqueueWork(QuestFirstsIntegration::install);
+            }
         });
+    }
+
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        event.registrar("1")
+                .optional()
+                .playToClient(QuestFirstsSyncPayload.TYPE, QuestFirstsSyncPayload.STREAM_CODEC,
+                        QuestFirstsSyncPayload::handle);
     }
 }
