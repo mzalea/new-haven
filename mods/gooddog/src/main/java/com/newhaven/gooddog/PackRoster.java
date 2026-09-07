@@ -31,6 +31,7 @@ public final class PackRoster {
         DogSlot slot = DogSlot.fresh(dogId, name, Optional.of(homeAt(dog)), dog.getUUID());
         owner.setData(ModAttachments.DOG_ROSTER, roster.withSlot(slot));
         dog.setData(ModAttachments.DOG_ID, Optional.of(dogId));
+        FollowBehavior.tune(dog);
         return Register.REGISTERED;
     }
 
@@ -62,6 +63,7 @@ public final class PackRoster {
         dog.getData(ModAttachments.DOG_ID).ifPresent(id ->
                 owner.setData(ModAttachments.DOG_ROSTER,
                         owner.getData(ModAttachments.DOG_ROSTER).without(id)));
+        FollowBehavior.restore(dog);
         dog.setData(ModAttachments.DOG_ID, Optional.empty());
         dog.setOrderedToSit(false);
         dog.setTame(false, true);
