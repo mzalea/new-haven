@@ -22,7 +22,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QUESTS_DIR = REPO_ROOT / "pack/config/ftbquests/quests/chapters"
 ENGINEERING = QUESTS_DIR / "engineering.snbt"
-SERVER_QUESTS = QUESTS_DIR / "server_quests.snbt"
 CREATE_SERVER_TOML = REPO_ROOT / "server/config-overrides/create-server.toml"
 TRACK_RECIPE = (
     REPO_ROOT
@@ -30,6 +29,9 @@ TRACK_RECIPE = (
 )
 PROD_COMPOSE = REPO_ROOT / "server/compose.yml"
 BETA_COMPOSE = REPO_ROOT / "server/beta/compose.yml"
+PROD_DEPLOY = REPO_ROOT / "scripts/deploy/prod-deploy.sh"
+BETA_DEPLOY = REPO_ROOT / "scripts/deploy/beta-deploy.sh"
+PROD_WORKFLOW = REPO_ROOT / ".github/workflows/deploy-prod.yml"
 MODLIST = REPO_ROOT / "docs/modlist.md"
 GEN_CLIENT_PACK = REPO_ROOT / "scripts/gen-client-pack.sh"
 
@@ -60,16 +62,17 @@ RAIL_SPINE = [
     ("0000006b", "Regular Service"),
 ]
 
-# Automation/detection milestones use Create's own advancements (verified against
-# create-1.21.1-6.0.10). Physical route milestones use team checkmarks.
-ADVANCEMENT_QUESTS = {
-    "00000064": "create:track_crafting_factory",  # automated track production
-    "00000065": "create:train",  # first fueled train (train detection)
-    "00000066": "create:conductor",  # scheduled round trip
-}
-CHECKMARK_QUESTS = ["00000067", "00000068", "00000069", "0000006a", "0000006b"]
-
-REMOVED_IRON_HORSE_ID = "00000052"  # dedup: rail milestones live only in engineering
+CHECKMARK_QUESTS = [
+    "00000064",
+    "00000065",
+    "00000066",
+    "00000067",
+    "00000068",
+    "00000069",
+    "0000006a",
+    "0000006b",
+]
+TEAM_MILESTONES = ["00000067", "00000068", "00000069", "0000006a", "0000006b"]
 
 
 # --- tiny SNBT block reader ---------------------------------------------------
@@ -148,13 +151,13 @@ class Quest:
         self.chunk = chunk
         self.id = _first(chunk, r'id:\s*"([0-9a-fA-F]+)"')
         self.title = _first(chunk, r'title:\s*"([^"]*)"')
-        self.team_data_only = "team_data_only: true" in chunk
         tasks = _block_after(chunk, "tasks:", "[") or ""
         rewards = _block_after(chunk, "rewards:", "[") or ""
         deps = _block_after(chunk, "dependencies:", "[") or ""
         self.task_types = re.findall(r'type:\s*"([^"]+)"', tasks)
         self.task_advancements = re.findall(r'advancement:\s*"([^"]+)"', tasks)
         self.reward_items = re.findall(r'item:\s*"([^"]+)"', rewards)
+        self.reward_chunks = _split_objects(rewards)
         self.dependencies = re.findall(r'"([0-9a-fA-F]+)"', deps)
 
 
@@ -179,6 +182,9 @@ def _all_chapter_files() -> list[Path]:
 
 
 class SnbtStructureTest(unittest.TestCase):
+    def test_engineering_is_the_only_shipped_chapter(self):
+        self.assertEqual([path.name for path in _all_chapter_files()], ["engineering.snbt"])
+
     def test_every_chapter_parses_into_quests(self):
         for path in _all_chapter_files():
             with self.subTest(chapter=path.name):
@@ -241,17 +247,27 @@ class RailSpineTest(unittest.TestCase):
                 f"{cur} should depend only on {prev}",
             )
 
-    def test_automation_milestones_use_create_advancements(self):
-        for qid, adv in ADVANCEMENT_QUESTS.items():
-            q = self.by_id[qid]
-            self.assertIn("advancement", q.task_types, f"{qid} should be an advancement task")
-            self.assertIn(adv, q.task_advancements, f"{qid} should observe {adv}")
-
-    def test_route_milestones_are_team_checkmarks(self):
+    def test_build_and_route_milestones_use_honest_checkmarks(self):
         for qid in CHECKMARK_QUESTS:
             q = self.by_id[qid]
             self.assertEqual(q.task_types, ["checkmark"], f"{qid} must be a checkmark")
-            self.assertTrue(q.team_data_only, f"{qid} must be team_data_only (physical milestone)")
+
+    def test_every_reward_has_explicit_scope(self):
+        for qid in self.order:
+            q = self.by_id[qid]
+            expected = "true" if qid in TEAM_MILESTONES else "false"
+            self.assertTrue(q.reward_chunks, f"{qid} should motivate the next step")
+            for reward in q.reward_chunks:
+                self.assertIn(
+                    f"team_reward: {expected}",
+                    reward,
+                    f"{qid} rewards must have explicit {expected} team scope",
+                )
+
+    def test_chapter_has_no_unsupported_team_scope_keys(self):
+        text = ENGINEERING.read_text(encoding="utf-8")
+        self.assertNotIn("team_data_only", text)
+        self.assertNotIn("default_reward_team", text)
 
     def test_rail_is_not_gated_behind_slice_and_dice(self):
         text = ENGINEERING.read_text(encoding="utf-8").lower()
@@ -293,33 +309,6 @@ class RailSpineTest(unittest.TestCase):
         train = self.by_id["00000065"].chunk.lower()
         self.assertIn("fuel", train, "first-train quest must teach fuel")
         self.assertIn("blaze", train, "first-train quest should name blaze cake / burner")
-
-
-# --- dedup: no duplicate Network / Iron Horse ---------------------------------
-
-
-class DedupTest(unittest.TestCase):
-    def test_iron_horse_quest_is_gone(self):
-        titles = {q.title for q in _quests(SERVER_QUESTS)}
-        self.assertNotIn("Iron Horse", titles, "duplicate Iron Horse milestone must be removed")
-
-    def test_no_chapter_references_the_removed_iron_horse(self):
-        for path in _all_chapter_files():
-            for q in _quests(path):
-                self.assertNotIn(
-                    REMOVED_IRON_HORSE_ID, q.dependencies,
-                    f"{path.name}:{q.id} still depends on removed Iron Horse",
-                )
-
-    def test_server_chapter_does_not_duplicate_engineering_rail(self):
-        """Rail route milestones live only in the engineering chapter."""
-        eng_ids = {q.id for q in _quests(ENGINEERING)}
-        for q in _quests(SERVER_QUESTS):
-            crossover = set(q.dependencies) & eng_ids
-            self.assertEqual(
-                crossover, set(),
-                f"server quest {q.id} depends on engineering rail {crossover}",
-            )
 
 
 # --- Create config + recipe contracts -----------------------------------------
@@ -372,6 +361,36 @@ class DeliveryParityTest(unittest.TestCase):
                 r"pack/config/ftbquests:/config/ftbquests:ro",
                 f"{compose.name}: tracked quest source is not mounted",
             )
+
+    def test_deploys_delete_retired_chapters_from_runtime_copy(self):
+        cases = (
+            (
+                BETA_DEPLOY,
+                '$REPO_ROOT_DEFAULT/pack/config/ftbquests/quests/chapters',
+                '$NH_BETA_ROOT/server/beta/data/config/ftbquests/quests/chapters',
+            ),
+            (
+                PROD_DEPLOY,
+                '$NH_PROD_ROOT/pack/config/ftbquests/quests/chapters',
+                '$NH_PROD_ROOT/server/data/config/ftbquests/quests/chapters',
+            ),
+        )
+        for script, source, destination in cases:
+            with self.subTest(script=script.name):
+                text = script.read_text(encoding="utf-8")
+                block = text[text.index('quest_chapters_src=') : text.index('# Hearthfolk')]
+                self.assertIn(f'quest_chapters_src="{source}"', block)
+                self.assertIn(f'quest_chapters_dst="{destination}"', block)
+                self.assertIn('rsync -a --delete "$quest_chapters_src/" "$quest_chapters_dst/"', block)
+                self.assertLess(text.index('nh_handoff_phase "runtime-swap"'), text.index(block))
+                self.assertLess(text.index(block), text.index("nh_start"))
+
+    def test_prod_workflow_ships_authored_quest_source(self):
+        workflow = PROD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn(
+            "for tree in server/config-overrides pack/config pack/datapacks; do",
+            workflow,
+        )
 
     def test_client_pack_ships_the_ftb_stack_from_compose(self):
         """The client generator must raw-host the same FTB jars the server runs."""
