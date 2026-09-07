@@ -140,6 +140,10 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue CALENDAR_DAILY_ACTIONBAR;
     public static final ModConfigSpec.BooleanValue CALENDAR_SEASON_ANNOUNCE;
 
+    // quest server-firsts: record + surface the first completion of each FTB quest
+    public static final ModConfigSpec.BooleanValue QUEST_FIRSTS_ENABLED;
+    public static final ModConfigSpec.BooleanValue QUEST_FIRSTS_SHOW_LINE;
+
     // pack event channel: in-game commands -> events.jsonl -> sidecar handlers (master switch)
     public static final ModConfigSpec.BooleanValue EVENTS_ENABLED;
 
@@ -694,6 +698,22 @@ public final class NewHavenCoreConfig {
         CALENDAR_SEASON_ANNOUNCE = b
                 .comment("Broadcast a chat line the moment the sub-season changes (~every 16 in-game days).")
                 .define("season_announce", true);
+        b.pop();
+
+        b.comment("Quest server-firsts: record the first time each FTB quest is completed on this server and",
+                "show it in the quest book — 'Server first not yet claimed', 'First completed by NAME -",
+                "Sub Season, Year N, Day D', or 'Completed before records began' for quests already done when",
+                "tracking began. Records live in New Haven's own save file, independent of FTB, so they survive",
+                "restarts and ordinary FTB resets. Integrates only when FTB Quests is present; a complete no-op",
+                "otherwise. All read-only bookkeeping — it never changes quest logic, progress, or rewards.");
+        b.push("quest_firsts");
+        QUEST_FIRSTS_ENABLED = b
+                .comment("Master switch for recording and syncing quest server-firsts.")
+                .define("enabled", true);
+        QUEST_FIRSTS_SHOW_LINE = b
+                .comment("Show the server-first line in the quest-detail panel. Turn off to keep recording",
+                        "silently without the extra line of text.")
+                .define("show_in_quest_book", true);
         b.pop();
 
         b.comment("Pack event channel: in-game commands (currently /feedback) each append one JSON line to",

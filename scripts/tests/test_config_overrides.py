@@ -48,6 +48,7 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
                 "yield_divisor", "leaf_spread_chance",
             },
             "calendar": {"enabled", "join_message", "daily_actionbar", "season_announce"},
+            "quest_firsts": {"enabled", "show_in_quest_book"},
             "feedback": {"enabled", "max_length"},
         }
 

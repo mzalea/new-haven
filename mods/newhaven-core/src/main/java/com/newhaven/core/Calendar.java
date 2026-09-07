@@ -32,7 +32,7 @@ public final class Calendar {
      * or the reflective read fails. Reflective so the pack builds and runs with or without the mod,
      * mirroring {@code hearthfolk}'s SeasonBridge.
      */
-    static String subSeasonKey(Level level, long totalDays) {
+    public static String subSeasonKey(Level level, long totalDays) {
         if (!ModList.get().isLoaded(SERENE_SEASONS)) {
             return CalendarMath.computedSubSeasonKey(totalDays);
         }
