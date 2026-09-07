@@ -7,9 +7,10 @@ Locks the two contracts the fishing baseline must never regress:
       the lockbox), matching zz_newhaven_loot_cleanup + aquaculture-common.toml.
 
   (b) There is exactly ONE canonical chef/rare-fish tag contract. The datapack
-      defines #newhaven:rare_fish, the FTB "Rare Catch" quest consumes that same
-      tag, every fish it lists is actually catchable from fish.json, and the
-      rival name (#newhaven:chef_fish) appears nowhere in the tree.
+      defines #newhaven:rare_fish, every fish it lists is actually catchable from
+      fish.json, and the rival name (#newhaven:chef_fish) appears nowhere in the
+      tree. (The retired FTB fishing chapter that once consumed this tag is no
+      longer shipped; see docs/specs/quests.md.)
 
 It also asserts every JSON file the datapack ships parses.
 """
@@ -22,9 +23,7 @@ FISHING_PACK = REPO_ROOT / "pack/datapacks/newhaven-fishing-v1"
 LOOT_DIR = FISHING_PACK / "data/aquaculture/loot_table"
 RARE_FISH_TAG = FISHING_PACK / "data/newhaven/tags/item/rare_fish.json"
 FISH_TABLE = LOOT_DIR / "gameplay/fishing/fish.json"
-FTB_FISHING_QUEST = REPO_ROOT / "pack/config/ftbquests/quests/chapters/fishing.snbt"
 
-CANONICAL_TAG = "#newhaven:rare_fish"
 REJECTED_TAG = "#newhaven:chef_fish"
 
 
@@ -118,14 +117,6 @@ class FishingBaselineTest(unittest.TestCase):
         missing = tag_values - catchable
         self.assertEqual(
             missing, set(), f"rare_fish tag lists fish not catchable in fish.json: {missing}"
-        )
-
-    def test_ftb_quest_consumes_canonical_tag(self):
-        text = FTB_FISHING_QUEST.read_text(encoding="utf-8")
-        self.assertIn(
-            CANONICAL_TAG,
-            text,
-            f"FTB fishing quest must consume {CANONICAL_TAG}",
         )
 
     def test_no_rival_chef_fish_tag_contract(self):

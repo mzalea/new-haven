@@ -1,16 +1,45 @@
 # Quests
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-09-05: Reset the shipped quest book to Engineering & Rail only. Added the common progression, reward, team, trigger, and server-first contract for future chapters. Earlier fishing, ocean, cooking, and server-wide designs remain below as backlog, not shipped content.
 > 2026-07-14: Lane 08 — upgraded from chapter outline to full first-session spec. Added: first-session walkthrough (first-30-minutes narrative), per-quest specs (trigger/description/reward/notes) for all 26 quests, FTBQuests structure notes (.snbt layout, AND/OR dependency patterns, seasonal flavor text placement), and MVP vs post-launch polish call. Status advances to Authored (docs).
 > 2026-07-05: Removed stale fishing-minigame and Neptune quest wording; aligned fishing quests with relaxed catch and treasure direction.
 
-Four chapters plus server-wide collaborative quests. All chapters are open to all players from the start — no role assignments. Season tags are narrative cues in flavor text only; FTB Quests can't gate on season state, so the game never locks you out.
+The shipped quest book currently contains one chapter: **Engineering & Rail**. The fishing, ocean, cooking, and server-wide material below is retained as future design only and must not be restored to `pack/config/ftbquests/quests/chapters/` without the same implementation and balance review as Engineering & Rail.
+
+## Chapter Contract
+
+Future chapters should share one recognizable progression rather than becoming unrelated checklists:
+
+1. **Invitation:** one low-friction task demonstrates the activity and gives only the pieces needed for the next attempt.
+2. **Practice:** a short sequence teaches the real mechanic. Rewards remove setup friction but do not reimburse the whole build or skip the lesson.
+3. **Proof:** the player completes a working loop. The task text must describe exactly what the trigger can prove.
+4. **Project:** physical or social milestones become team progress. Gifts are shared construction inputs for the next stage.
+5. **Identity:** the ending rewards a visible keepsake, announcement, or convenience rather than best-in-slot power.
+
+Reward review rules:
+
+- Every gift must answer "what does this motivate the player to do next?"
+- Prefer enabling parts, consumables, signs, displays, and construction top-ups over finished systems or raw wealth.
+- Do not reward the same expensive input repeatedly unless the next project genuinely consumes it.
+- Individual learning rewards set `team_reward: false`. Shared milestone rewards set `team_reward: true` so one completion cannot multiply with team size. Do not rely on the mutable quest-file default.
+- Command announcements are team rewards and run once, never once per online member.
+- Compare each reward against recipe cost and expected team size before shipping.
+
+Trigger and server-first rules:
+
+- Verify advancement semantics against the pinned mod artifact; names and descriptions are not evidence of what an advancement measures.
+- Use a checkmark when no available task can truthfully prove the authored milestone. Say explicitly when the player should check it off.
+- Quest descriptions must not claim stronger automation than the configured task detects.
+- Quest, task, and reward IDs are stable persisted data. Allocate fresh IDs for genuinely new milestones and never reuse retired IDs.
+- Server-first attribution records meaningful completion, including checkmarks, and survives ordinary FTB progress resets. Pre-existing completion migrates to "Completed before records began" rather than inventing a winner.
+- Avoid repeatable quests in the authored book unless quest-first and reward-reset behavior has an explicit test.
 
 ---
 
-## First-Session Walkthrough (first 30 minutes)
+## Backlog: First-Session Walkthrough (first 30 minutes)
 
-This is the narrative designers write spawn around, and what the quest book's opening chapter must support. It is not a forced tutorial — it is the natural path a curious new player will take if the spawn area is built well.
+This retired walkthrough is retained as design history only. It does not describe the shipped Engineering & Rail quest book and must be reworked before any part of it returns.
 
 **Spawn.** The player arrives at the market hub on a good coast (Lane 01 will choose this deliberately — spawn is not at world origin). Immediately visible: a fishing dock ten blocks downhill, a market stall with a Hearthfolk villager already trading, a Small Ships cog at the dock, and a few signs. Signs say: "Quest book — the chest at the corner of the market"; "Fishing dock — five blocks that way"; "The sea is always open."
 
@@ -116,6 +145,16 @@ Ships are not gated behind monuments — sail day one if you want. Naval Cargo i
 
 ### Engineering
 
+> **Implemented as *Engineering & Rail*.** The shipped chapter is
+> `pack/config/ftbquests/quests/chapters/engineering.snbt`, with the build/route
+> walkthrough in [`reference/adhoc/train-guide.md`](../../reference/adhoc/train-guide.md).
+> It supersedes the original design in the table below: rail is **not** gated
+> behind Slice & Dice, the spine runs workshop → power → press → processing →
+> automated track factory → first fueled train → scheduled round trip → route
+> survey → 1k service → midpoint → last spike → regular service, and the old
+> *The Network* + Server Quests *Iron Horse* duplicate is collapsed into the
+> engineering route milestones. Treat the source `.snbt` as authoritative.
+
 *Arc: water wheels and windmills are the early power tier. Steam engines unlock with steel — don't rush it.*
 
 | Quest | Trigger | Description | Reward | MVP |
@@ -164,18 +203,14 @@ How to organize the `.snbt` chapter files. Do not write actual `.snbt` JSON yet 
 
 ### Chapter files
 
-One file per chapter under `config/ftbquests/quests/chapters/`:
+One file per shipped chapter under `pack/config/ftbquests/quests/chapters/`. Initially:
 
 ```
 chapters/
-  fishing.snbt
-  ocean.snbt
-  cooking_growing.snbt
   engineering.snbt
-  server_quests.snbt
 ```
 
-Each file is a chapter object with `title`, `icon`, `quests: [...]`, and `default_reward_team`: false (individual rewards except where noted). Use `group: ""` (root group) so all chapters appear in the same top-level quest book with a custom tab per chapter.
+Each file is a chapter object with `title`, `icon`, and `quests: [...]`. Set `team_reward` explicitly on every reward; `default_reward_team` is a quest-file setting, not a chapter setting. Use `group: ""` (root group) so all chapters appear in the same top-level quest book with a custom tab per chapter.
 
 ### Quest layout within a chapter
 
@@ -197,7 +232,7 @@ Each quest entry needs:
 
 ### Team / shared progress tasks
 
-Server quests use `team_data_only: true` on the quest object. This means the quest tracks against the team's combined progress, not any individual player. ExtraQuests adds `type: "extraquests:item_tag"` task types for per-species tracking if needed for *The Full Catalog*.
+FTB Quests stores task progress against the player's FTB Team, so no quest-level flag is needed for shared milestones. Progress sharing does not determine reward claims: every shared reward must set `team_reward: true` to prevent one payout per team member.
 
 Shared delivery tasks (The Harvest Feast) use FTBQuests' item delivery to a named chest with a `ftbquests:item` task and the `consume_items: true` flag.
 
@@ -212,35 +247,8 @@ Do not use FTBQuests `visibility_condition` to hide seasonal quests by date or d
 
 ---
 
-## Minimal Launch Set (MVP Call)
+## Initial Rollout
 
-"Smallest useful launch quest book" — the quests where their absence makes the pack noticeably worse on day one. Everything else is post-launch polish or requires game-state (settlements, full seasonal year, live rail route) that doesn't exist at launch.
+Ship only the 12-quest Engineering & Rail spine. Add later chapters one at a time after their triggers, reward budget, team behavior, server-first display, existing-world migration, and client/server delivery pass the chapter contract above.
 
-### MVP — ship at launch
-
-| Chapter | MVP Quests |
-|---------|------------|
-| Fishing | First Cast, The Tackle Box, Reel It In, Passive Provider, Crate Hauler, Rare Catch |
-| Ocean | Gear Down, Monument Diver, Heart of the Sea, Into the Caves, Set Sail, Naval Cargo |
-| Cooking & Growing | Break Ground, The Cooking Pot, Sea to Plate |
-| Engineering | First Wheel, The Press, Slice & Dice, Steam & Iron, Laying Track |
-| Server Quests | The Harvest Feast, The Full Catalog |
-
-**19 quests** across five chapters. This covers the full first-session arc (fishing, cooking, sailing, ocean exploration, early Create) and gives the server two shared milestones. Every MVP quest is either completable in the first session or naturally falls within the first week of play without requiring the full seasonal cycle or live player settlements.
-
-### Post-launch polish
-
-| Chapter | Post-launch Quests | Why deferred |
-|---------|--------------------|--------------|
-| Fishing | Spring Run | Seasonal — flavor, not teaching |
-| Cooking & Growing | Spring Planting, Summer Harvest, Autumn Stores, Winter Table | Require a full seasonal year to reach naturally; Winter Table also requires a harsh winter to have meaning |
-| Engineering | Full Steam Ahead, The Network | Full Steam Ahead requires Steam 'n' Rails live route gate (open); The Network requires two player settlements |
-| Server Quests | Iron Horse, Winter's Bounty, The Deep Charter | Iron Horse requires The Network; Winter's Bounty is honor-system and low-priority; The Deep Charter requires final seed + structure configs |
-
-**7 quests** deferred. None of these block the launch experience. Add them when the conditions exist (seasonal year reached, Rail route tested, final seed confirmed, player settlements established).
-
-### Notes on launch scope
-
-- **The Deep Catalog** (Ocean) is listed as NO above but may be partially shipped at launch as a stub with placeholder text; confirm once Lane 01 seed and Lane 05 structure configs are locked.
-- **Server quests stub approach:** all five server quests should appear in the book at launch, even the NO ones, as stubs with `visibility: LOCKED` and a note "Coming after launch." This prevents players from wondering why the chapter feels incomplete.
-- **FTBQuests auto-open:** configure FTBQuests to auto-open the quest book on first join (`open_book_on_new_player: true` in `ftbquests-common.toml`). The Fishing chapter should be the default view.
+Do not ship locked stubs or "coming soon" chapters. A smaller complete book is preferable to visible promises that cannot yet be completed.

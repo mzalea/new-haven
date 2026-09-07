@@ -103,10 +103,11 @@ Create: Central Kitchen,2.5.0,Both,Engineering,"Automates cooking-pot / Farmer's
 Create Railways Navigator,beta-0.9.1-C6,Both,Engineering,"Optional train timetables/navigation. Beta jar; upstream docs say `0.9+` also needs DragonLib, so treat as a live-smoke gate, not a launch assumption."
 Create: Connected,1.3.2,Both,Engineering,QoL blocks for building contraptions
 Create: Power Loader,2.0.5,Both,Engineering,Chunk loaders to keep routes and mills running when players scatter; prefer admin gating or recipe disable until live cap testing.
-FTB Teams,latest,Both,Multiplayer,Team formation and shared quest progress
+FTB Teams,2101.1.10,Both,Multiplayer,Team formation and shared quest progress. Pinned by CDN file id in `server/compose.yml` (`MODS`).
 Open Parties and Claims,latest,Both,Multiplayer,Land claiming; integrates with Xaero's map
 Hearthfolk,custom — in development,Both,Multiplayer,"Server-driven villager economy and player-run shop stands. Registers synced content and ships a client villager renderer, so it must install on both sides. Code in `mods/hearthfolk/`."
-FTB Quests,2101.1.27,Both,Quests,Quest framework
+FTB Library,2101.1.32,Both,Quests,Shared library for FTB Quests + FTB Teams. Required dependency; pinned by CDN file id in `server/compose.yml` (`MODS`).
+FTB Quests,2101.1.27,Both,Quests,Quest framework. Pinned by CDN file id in `server/compose.yml` (`MODS`); quest chapters tracked under `pack/config/ftbquests/`.
 ExtraQuests,latest,Both,Quests,Extra task & reward types for FTB Quests
 GoodDog,0.1.0,Server,Custom Mods,"Server-only never-die dog rules: capped pack, runaway handling, and homecoming. Registers no client content. Code in `mods/gooddog/`."
 Tempo,,Both,Custom Mods,"Registers 1 block + 3 entity types (plus an attachment) — synced registries the client must have or it disconnects on join. Behavior (crop/animal/breed timer scaling via game-bus handlers) is server-side, but the registry entries force client install. Code in `mods/tempo/`."

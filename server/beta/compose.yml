@@ -142,13 +142,11 @@ services:
       # Allow beta releases — several mods (DH, Open Parties, Steam 'n' Rails) ship beta-only
       MODRINTH_ALLOWED_VERSION_TYPE: beta
 
-      # ===== DEFERRED: re-add AFTER launch-world generation (no regen needed) =====
-      # FTB mods — CurseForge-only, pulled via direct CDN URL. Quests/Library/Teams
-      # are gameplay (no worldgen); parked for post-gen re-add. Uncomment to restore.
-      # MODS: |
-      #   https://mediafilez.forgecdn.net/files/8253/474/ftb-quests-neoforge-2101.1.27.jar
-      #   https://mediafilez.forgecdn.net/files/8226/923/ftb-library-neoforge-2101.1.32.jar
-      #   https://mediafilez.forgecdn.net/files/7878/281/ftb-teams-neoforge-2101.1.10.jar
+      # FTB quest runtime, pinned by CurseForge file ID. Mirrors production.
+      MODS: |
+        https://mediafilez.forgecdn.net/files/8253/474/ftb-quests-neoforge-2101.1.27.jar
+        https://mediafilez.forgecdn.net/files/8226/923/ftb-library-neoforge-2101.1.32.jar
+        https://mediafilez.forgecdn.net/files/7878/281/ftb-teams-neoforge-2101.1.10.jar
 
       # Mods — auto-downloaded from Modrinth on startup
       # itzg picks the correct NeoForge 1.21.1 build for each slug.
@@ -436,6 +434,8 @@ services:
       - "../config-overrides/create-server.toml:/config/create-server.toml:ro"
       - "../config-overrides/create_connected-server.toml:/config/create_connected-server.toml:ro"
       - "../config-overrides/createrailwaysnavigator-common.toml:/config/createrailwaysnavigator-common.toml:ro"
+      # COPY_CONFIG syncs the tracked chapters into writable /data/config files.
+      - "../../pack/config/ftbquests:/config/ftbquests:ro"
       - "../config-overrides/cookingforblockheads-common.toml:/config/cookingforblockheads-common.toml:ro"
       - "../config-overrides/carryon-common.toml:/config/carryon-common.toml:ro"
       - "../config-overrides/realisticbees.json5:/config/realisticbees.json5:ro"

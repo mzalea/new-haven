@@ -14,7 +14,8 @@
 # ephemeral workspace, but beta actually runs from a permanent checkout), the
 # repository-owned runtime inputs and freshly built custom-mod jars are synced
 # into NH_BETA_ROOT before the restart. The persistent server/beta/data tree is
-# untouched except for the exact repository-owned mob-biome datapack destination.
+# untouched except for the exact repository-owned datapack and quest destinations
+# mirrored after the server stops.
 #
 # Env (with defaults suitable for the Arcturus checkout layout):
 #   NH_BETA_ROOT      repo/checkout root that holds server/beta/compose.yml AND the
@@ -125,6 +126,7 @@ nh_handoff_phase "runtime-swap"
 if [ "$REPO_ROOT_DEFAULT" != "$NH_BETA_ROOT" ]; then
   for tree in \
     server/config-overrides \
+    pack/config \
     pack/datapacks \
     pack/worldgen \
     mods-vendored \
@@ -170,6 +172,16 @@ mob_biomes_dst="$NH_BETA_ROOT/server/beta/data/world/datapacks/zz_newhaven_mob_b
 mkdir -p "$mob_biomes_dst"
 rsync -a --delete "$mob_biomes_src/" "$mob_biomes_dst/"
 log "mirrored zz_newhaven_mob_biomes -> $mob_biomes_dst"
+
+# FTB Quests rewrites its writable runtime copy, and COPY_CONFIG does not delete
+# removed source files. Mirror only the authored chapters while the server is
+# stopped so retired questlines cannot linger or override this revision.
+quest_chapters_src="$REPO_ROOT_DEFAULT/pack/config/ftbquests/quests/chapters"
+quest_chapters_dst="$NH_BETA_ROOT/server/beta/data/config/ftbquests/quests/chapters"
+[ -d "$quest_chapters_src" ] || die "expected FTB quest chapters at $quest_chapters_src"
+mkdir -p "$quest_chapters_dst"
+rsync -a --delete "$quest_chapters_src/" "$quest_chapters_dst/"
+log "mirrored FTB quest chapters -> $quest_chapters_dst"
 
 # Hearthfolk is parked, but its old bind-mount target can survive in persistent
 # /data after the mount is removed. Purge that exact retired artifact while the
