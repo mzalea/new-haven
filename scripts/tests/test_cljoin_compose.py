@@ -12,10 +12,13 @@ fails here instead of at deploy time.
 from __future__ import annotations
 
 import importlib.util
+import json
+import os
 import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
@@ -58,7 +61,21 @@ class RewriteTest(unittest.TestCase):
 
     def test_world_mount_redirected(self) -> None:
         self.assertNotIn("      - ./data:/data\n", self.out)
-        self.assertIn(f"      - {DATA_DIR}:/data\n", self.out)
+        self.assertIn(
+            f'      - type: bind\n        source: "{DATA_DIR}"\n        target: /data\n',
+            self.out,
+        )
+
+    def test_world_mount_uses_absolute_long_syntax_for_special_paths(self) -> None:
+        path = "/cache/with:colon/space and #hash"
+        out = cc.rewrite(BETA_TEXT, path, "25599", "25699")
+        self.assertIn("      - type: bind\n", out)
+        self.assertIn('source: "/cache/with:colon/space and #hash"', out)
+        self.assertNotIn(f"- {path}:/data", out)
+
+    def test_world_mount_rejects_compose_interpolation(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Compose interpolates"):
+            cc.rewrite(BETA_TEXT, "/cache/$literal", "25599", "25699")
 
     def test_mod_set_preserved(self) -> None:
         # The whole point: the mod set is inherited unchanged. Every custom jar mount
@@ -103,19 +120,139 @@ class RewriteTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "escapes smoke data root"):
                 cc.precreate_mounts(text, f"{tempdir}/data", tempdir)
 
+    def test_mount_target_cannot_resolve_through_symlink(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            root = Path(tempdir)
+            source = root / "source.jar"
+            source.touch()
+            data = root / "data"
+            data.mkdir()
+            (data / "mods").symlink_to(root)
+            text = f"      - {source}:/data/mods/source.jar:ro\n"
+            with self.assertRaisesRegex(ValueError, "resolves through a symlink"):
+                cc.precreate_mounts(text, str(data), tempdir)
+
+
+class PlaceholderCleanupTest(unittest.TestCase):
+    """A file placeholder created for a mount in one run must be removed on a later
+    run whose compose no longer mounts it — the cached /data is reused, so a delisted
+    jar would otherwise linger as a 0-byte stub and break the next boot."""
+
+    def _compose(self, jars):
+        lines = [f"      - {src}:/data/mods/{name}:ro" for name, src in jars]
+        lines.append("      - {cfg}:/data/config/foo:ro".format(cfg=self.cfgdir))
+        return "\n".join(lines) + "\n"
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        base = Path(self.tmp.name)
+        self.data = base / "data"
+        self.data.mkdir()
+        self.a = base / "a.jar"
+        self.a.touch()
+        self.b = base / "b.jar"
+        self.b.touch()
+        self.cfgdir = base / "cfgdir"
+        self.cfgdir.mkdir()
+        self.mods = self.data / "mods"
+
+    def test_delisted_mount_placeholder_is_removed_next_run(self) -> None:
+        cc.precreate_mounts(self._compose([("a.jar", self.a), ("b.jar", self.b)]),
+                            str(self.data), self.tmp.name)
+        self.assertTrue((self.mods / "a.jar").is_file())
+        self.assertTrue((self.mods / "b.jar").is_file())
+
+        # Second run: b.jar is no longer mounted.
+        cc.precreate_mounts(self._compose([("a.jar", self.a)]), str(self.data), self.tmp.name)
+        self.assertTrue((self.mods / "a.jar").is_file(), "still-mounted placeholder must survive")
+        self.assertFalse((self.mods / "b.jar").exists(), "delisted placeholder must be pruned")
+
+    def test_manifest_tracks_current_placeholders(self) -> None:
+        cc.precreate_mounts(self._compose([("a.jar", self.a)]), str(self.data), self.tmp.name)
+        manifest = json.loads((self.data / cc.PLACEHOLDER_MANIFEST).read_text())
+        self.assertEqual(manifest, ["mods/a.jar"])
+
+    def test_manifest_rejects_absolute_paths(self) -> None:
+        manifest = self.data / cc.PLACEHOLDER_MANIFEST
+        manifest.write_text(json.dumps([os.path.abspath(self.mods / "a.jar")]))
+        self.mods.mkdir()
+        (self.mods / "a.jar").touch()
+
+        with self.assertRaisesRegex(ValueError, "must be relative"):
+            cc.precreate_mounts(self._compose([("a.jar", self.a)]),
+                                str(self.data), self.tmp.name)
+
+    def test_manifest_cannot_delete_outside_cache(self) -> None:
+        outside = Path(self.tmp.name) / "outside.jar"
+        outside.touch()
+        (self.data / cc.PLACEHOLDER_MANIFEST).write_text(json.dumps(["../outside.jar"]))
+
+        with self.assertRaisesRegex(ValueError, "escapes smoke data root"):
+            cc.precreate_mounts(self._compose([("a.jar", self.a)]), str(self.data), self.tmp.name)
+
+        self.assertTrue(outside.exists())
+
+    def test_malformed_manifest_fails_loud(self) -> None:
+        (self.data / cc.PLACEHOLDER_MANIFEST).write_text("not json")
+        with self.assertRaisesRegex(ValueError, "cannot read placeholder manifest"):
+            cc.precreate_mounts(self._compose([("a.jar", self.a)]), str(self.data), self.tmp.name)
+
+    def test_placeholder_delete_error_fails_loud(self) -> None:
+        cc.precreate_mounts(self._compose([("a.jar", self.a), ("b.jar", self.b)]),
+                            str(self.data), self.tmp.name)
+        with mock.patch.object(cc.os, "remove", side_effect=PermissionError("denied")):
+            with self.assertRaises(PermissionError):
+                cc.precreate_mounts(self._compose([("a.jar", self.a)]),
+                                    str(self.data), self.tmp.name)
+
+    def test_non_empty_stub_is_never_deleted(self) -> None:
+        # Guard: only truly-empty stubs are pruned. A real file at the path (e.g. an
+        # itzg-written jar that ended up there) must be left alone.
+        cc.precreate_mounts(self._compose([("a.jar", self.a), ("b.jar", self.b)]),
+                            str(self.data), self.tmp.name)
+        (self.mods / "b.jar").write_text("not empty")
+        cc.precreate_mounts(self._compose([("a.jar", self.a)]), str(self.data), self.tmp.name)
+        self.assertTrue((self.mods / "b.jar").exists(), "non-empty file must not be pruned")
+
+
+class OverrideRestartPolicyTest(unittest.TestCase):
+    def test_smoke_forces_restart_no(self) -> None:
+        # beta compose is restart: unless-stopped; the ephemeral override must pin no.
+        self.assertIn('restart: "no"', SMOKE_SCRIPT)
+
+    def test_fixed_compose_identity_is_process_locked(self) -> None:
+        lock = SMOKE_SCRIPT.index("flock -n 9")
+        work = SMOKE_SCRIPT.index("WORK=\"")
+        self.assertLess(lock, work)
+
 
 class LauncherIsolationTest(unittest.TestCase):
     def test_prism_state_is_reflinked_not_symlinked(self) -> None:
         self.assertIn("cp -a --reflink=always", SMOKE_SCRIPT)
         self.assertNotIn("ln -sfn", SMOKE_SCRIPT)
 
+    def test_clone_lives_on_prism_root_filesystem(self) -> None:
+        # Reflinks are intra-filesystem: cloning into $WORK (which may be tmpfs /tmp)
+        # can fail with "Invalid cross-device link". Nesting under PRISM_ROOT also works
+        # when PRISM_ROOT itself is a mount point; placing it beside the root does not.
+        self.assertIn('mktemp -d "$PRISM_ROOT/.nh-cljoin-prism.XXXXXX"', SMOKE_SCRIPT)
+        self.assertNotIn('PRISM_APPDIR="$WORK/prism"', SMOKE_SCRIPT)
+        self.assertIn(".nh-cljoin-prism.*", SMOKE_SCRIPT)
+
     def test_cleanup_does_not_match_the_real_instance(self) -> None:
         self.assertNotIn('pkill -9 -f "instances/$PRISM_INSTANCE/natives"', SMOKE_SCRIPT)
-        self.assertIn('pkill -9 -f -- "$PRISM_APPDIR"', SMOKE_SCRIPT)
+        self.assertNotIn('pkill -9 -f -- "$PRISM_APPDIR"', SMOKE_SCRIPT)
+        self.assertIn('[[ "$arg" == *"$PRISM_APPDIR"* ]]', SMOKE_SCRIPT)
 
     def test_client_log_is_inside_the_cloned_root(self) -> None:
         assignment = 'CLIENT_LOG="$CLIENT_INSTANCE_DIR/.minecraft/logs/latest.log"'
         self.assertIn(assignment, SMOKE_SCRIPT)
+
+    def test_pack_hash_is_reset_before_client_launch(self) -> None:
+        reset = SMOKE_SCRIPT.index('reset-pack-hash "$PACKWIZ_JSON"')
+        launch = SMOKE_SCRIPT.index("setsid bash -c")
+        self.assertLess(reset, launch)
 
 
 class WorkflowGateTest(unittest.TestCase):
@@ -128,6 +265,29 @@ class WorkflowGateTest(unittest.TestCase):
     def test_prod_deploy_needs_smoke(self) -> None:
         deploy = PROD_WORKFLOW.index("  deploy-prod:")
         self.assertIn("    needs: client-join-smoke", PROD_WORKFLOW[deploy:])
+
+    def test_disabled_gate_does_not_require_the_beta_runner(self) -> None:
+        smoke = PROD_WORKFLOW.index("  client-join-smoke:")
+        deploy = PROD_WORKFLOW.index("  deploy-prod:")
+        smoke_job = PROD_WORKFLOW[smoke:deploy]
+        deploy_job = PROD_WORKFLOW[deploy:]
+        self.assertIn("if: ${{ vars.NH_CLIENT_JOIN_SMOKE != 'off' }}", smoke_job)
+        self.assertNotIn("steps.gate.outputs", smoke_job)
+        self.assertIn("needs.client-join-smoke.result == 'success'", deploy_job)
+        self.assertIn(
+            "needs.client-join-smoke.result == 'skipped' && vars.NH_CLIENT_JOIN_SMOKE == 'off'",
+            deploy_job,
+        )
+
+    def test_verified_pack_sha_is_handed_to_the_smoke(self) -> None:
+        # The verify step must emit the pack sha and export it; the smoke step must
+        # receive it, so the join gate can prove exact-pack identity, not just compat.
+        self.assertIn("--emit-pack-sha", PROD_WORKFLOW)
+        self.assertIn('echo "NH_EXPECTED_PACK_SHA256=$PACK_SHA256" >> "$GITHUB_ENV"', PROD_WORKFLOW)
+        smoke = PROD_WORKFLOW.index("Client-join smoke test")
+        smoke_step = PROD_WORKFLOW[smoke:]
+        self.assertNotIn("NH_EXPECTED_PACK_SHA256: ${{ env.NH_EXPECTED_PACK_SHA256 }}", smoke_step)
+        self.assertIn('"${NH_EXPECTED_PACK_SHA256:-}" =~ ^[0-9a-f]{64}$', smoke_step)
 
 
 if __name__ == "__main__":

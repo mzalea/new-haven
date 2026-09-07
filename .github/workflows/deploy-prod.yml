@@ -28,10 +28,11 @@ jobs:
   # this same commit, so the client/server pair under test IS what is being promoted.
   # Fail-closed: deploy-prod `needs` this, so a red or unrunnable smoke blocks the deploy.
   # Escape hatch: set repo var NH_CLIENT_JOIN_SMOKE=off to skip during an emergency
-  # deploy (mirrors the NH_PREDEPLOY_BACKUP toggle); the job still succeeds so the gate
-  # is satisfied.
+  # deploy (mirrors the NH_PREDEPLOY_BACKUP toggle). This is a job-level condition so
+  # it still works when the nh-beta runner itself is unavailable.
   client-join-smoke:
     name: client-join smoke (nh-beta, headless Prism)
+    if: ${{ vars.NH_CLIENT_JOIN_SMOKE != 'off' }}
     runs-on: [self-hosted, nh-beta]
     timeout-minutes: 25
     steps:
@@ -40,18 +41,7 @@ jobs:
       - name: Refuse manually blocked prod deploy
         run: python3 scripts/check-pipeline-block.py deploy-prod
 
-      - name: Decide whether the gate is enabled
-        id: gate
-        run: |
-          if [[ "${{ vars.NH_CLIENT_JOIN_SMOKE }}" == "off" ]]; then
-            echo "::warning::client-join smoke gate disabled via NH_CLIENT_JOIN_SMOKE=off — skipping"
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Verify beta published the exact promoted client pack
-        if: steps.gate.outputs.run == 'true'
         env:
           EXPECTED_SOURCE_SHA: ${{ github.sha }}
         run: |
@@ -62,10 +52,18 @@ jobs:
             --channel beta \
             --source-sha "$EXPECTED_SOURCE_SHA" \
             --version "$PACK_VERSION" \
-            --timeout 60
+            --timeout 60 \
+            --emit-pack-sha "$RUNNER_TEMP/nh_pack_sha256"
+          PACK_SHA256=$(cat "$RUNNER_TEMP/nh_pack_sha256")
+          if [ -z "$PACK_SHA256" ]; then
+            echo "::error::verify-client-pack.py did not emit a pack sha256"
+            exit 1
+          fi
+          # Hand the verified pack hash to the smoke so it can prove the launched client
+          # applied THIS exact pack, not a mod-compatible cache it already held.
+          echo "NH_EXPECTED_PACK_SHA256=$PACK_SHA256" >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
-        if: steps.gate.outputs.run == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -75,7 +73,6 @@ jobs:
       # the beta compose it boots). Independent of the deploy job's build — this runs
       # on a different runner.
       - name: Build mod jars the smoke server mounts
-        if: steps.gate.outputs.run == 'true'
         run: |
           set -euo pipefail
           python3 scripts/ci/mod-manifest.py verify
@@ -90,12 +87,21 @@ jobs:
           done
 
       - name: Client-join smoke test
-        if: steps.gate.outputs.run == 'true'
-        run: bash scripts/ci/client-join-smoke.sh
+        run: |
+          set -euo pipefail
+          if [[ ! "${NH_EXPECTED_PACK_SHA256:-}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::verified beta pack sha256 is missing or malformed"
+            exit 1
+          fi
+          bash scripts/ci/client-join-smoke.sh
 
   deploy-prod:
     name: deploy prod (Arcturus runner -> VPS over ssh)
     needs: client-join-smoke
+    if: >-
+      ${{ always() &&
+          (needs.client-join-smoke.result == 'success' ||
+           (needs.client-join-smoke.result == 'skipped' && vars.NH_CLIENT_JOIN_SMOKE == 'off')) }}
     runs-on: [self-hosted, nh-prod]
     env:
       # Non-secret prod coordinates come from repo/runner vars; the SSH key and

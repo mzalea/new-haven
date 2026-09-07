@@ -67,7 +67,7 @@ def wait_for_publication(
     expected_version: str,
     timeout: int,
     interval: int,
-) -> None:
+) -> dict[str, Any]:
     deadline = time.monotonic() + timeout
     last_error = "publication has not been checked"
     attempt = 0
@@ -80,7 +80,7 @@ def wait_for_publication(
                 raise ValueError("publication marker is not a JSON object")
             errors = validate_publication(marker, pack_toml, expected_channel, expected_sha, expected_version)
             if not errors:
-                return
+                return marker
             last_error = "; ".join(errors)
         except (OSError, urllib.error.URLError, json.JSONDecodeError, ValueError) as exc:
             last_error = str(exc)
@@ -99,6 +99,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--version", required=True)
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--interval", type=int, default=5)
+    parser.add_argument(
+        "--emit-pack-sha",
+        help="on success, write the verified pack.toml sha256 here (for the join gate)",
+    )
     return parser.parse_args()
 
 
@@ -120,7 +124,7 @@ def main() -> int:
         if errors:
             raise SystemExit("; ".join(errors))
     else:
-        wait_for_publication(
+        marker = wait_for_publication(
             args.base_url.rstrip("/"),
             args.channel,
             args.source_sha,
@@ -128,6 +132,10 @@ def main() -> int:
             args.timeout,
             args.interval,
         )
+    if args.emit_pack_sha:
+        # Validation above guarantees pack_toml_sha256 is a 64-hex digest equal to the
+        # sha256 of the public pack.toml — the exact hash packwiz-installer will compute.
+        Path(args.emit_pack_sha).write_text(f"{marker['pack_toml_sha256']}\n", encoding="utf-8")
     print(f"client pack verified for {args.source_sha} ({args.version})")
     return 0
 

@@ -1,7 +1,11 @@
 import hashlib
 import importlib.util
+import json
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 MODULE_PATH = Path(__file__).parents[1] / "verify-client-pack.py"
@@ -76,6 +80,34 @@ class VerifyClientPackTests(unittest.TestCase):
         }
         errors = verify_client_pack.validate_publication(marker, pack, "beta", "abc", "new")
         self.assertTrue(any("pack.toml version" in error for error in errors))
+
+    def test_emits_the_validated_pack_hash(self) -> None:
+        pack = b'version = "test"\n'
+        digest = hashlib.sha256(pack).hexdigest()
+        marker = {
+            "schema_version": 1,
+            "kind": "client_publish",
+            "channel": "beta",
+            "version": "test",
+            "source": {"sha": "abc"},
+            "pack_toml_sha256": digest,
+        }
+        with tempfile.TemporaryDirectory() as tempdir:
+            root = Path(tempdir)
+            marker_path = root / "status.json"
+            pack_path = root / "pack.toml"
+            output_path = root / "pack.sha256"
+            marker_path.write_text(json.dumps(marker), encoding="utf-8")
+            pack_path.write_bytes(pack)
+            argv = [
+                "verify-client-pack.py", "--marker-file", str(marker_path),
+                "--pack-file", str(pack_path), "--channel", "beta",
+                "--source-sha", "abc", "--version", "test",
+                "--emit-pack-sha", str(output_path),
+            ]
+            with mock.patch.object(sys, "argv", argv):
+                self.assertEqual(verify_client_pack.main(), 0)
+            self.assertEqual(output_path.read_text(encoding="utf-8"), f"{digest}\n")
 
 
 if __name__ == "__main__":
