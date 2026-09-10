@@ -40,6 +40,13 @@
 [fish_predator_peace]
 	enabled = true
 
+[bird_scout]
+	enabled = true
+	detection_range = 24.0
+	scan_interval_ticks = 20
+	alert_cooldown_ticks = 200
+	deploy_duration_ticks = 1200
+
 [repopulation]
 	enabled = true
 	ruleset_version = 1
