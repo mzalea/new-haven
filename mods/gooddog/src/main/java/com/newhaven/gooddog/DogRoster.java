@@ -20,9 +20,14 @@ public record DogRoster(List<DogSlot> slots) {
     public static final Codec<DogRoster> CODEC =
             DogSlot.CODEC.listOf().xmap(DogRoster::new, DogRoster::slots);
 
-    /** Total slots = HOME + AWAY. This is what the cap limits. */
+    /** Total registered dogs (HOME + AWAY). */
     public int count() {
         return slots.size();
+    }
+
+    /** Count of dogs actively following (HOME and not parked/sitting). */
+    public long countActive() {
+        return slots.stream().filter(s -> s.isHome() && s.active()).count();
     }
 
     public long homeCount() {

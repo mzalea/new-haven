@@ -13,7 +13,8 @@ public final class QuestFirstsPolicy {
 
     public static final Set<String> EXCLUDED_CHAPTER_FILENAMES = Set.of(
             "getting_settled",
-            "field_guide"
+            "field_guide",
+            "companions"
     );
 
     private QuestFirstsPolicy() {}

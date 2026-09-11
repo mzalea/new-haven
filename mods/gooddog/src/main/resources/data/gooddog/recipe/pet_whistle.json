@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {"item": "minecraft:bone"},
+    {"item": "minecraft:string"}
+  ],
+  "result": {
+    "id": "gooddog:pet_whistle",
+    "count": 1
+  }
+}

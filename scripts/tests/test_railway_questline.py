@@ -185,7 +185,7 @@ def _all_chapter_files() -> list[Path]:
 class SnbtStructureTest(unittest.TestCase):
     def test_only_engineering_and_short_onboarding_are_shipped(self):
         self.assertEqual([path.name for path in _all_chapter_files()], [
-            "engineering.snbt", "field_guide.snbt", "getting_settled.snbt",
+            "companions.snbt", "engineering.snbt", "field_guide.snbt", "getting_settled.snbt",
         ])
 
     def test_no_chapter_title_contains_ampersand_space(self):
@@ -244,7 +244,6 @@ class GettingSettledTest(unittest.TestCase):
 
     def test_stable_manual_entries_need_no_items_or_waiting(self):
         self.assertEqual([q.id for q in self.quests], [f"2000010{i}" for i in range(1, 6)])
-        # Quest 3 (rest) uses a real stat trigger; all others are manual checkmarks.
         REST_QUEST_ID = "20000103"
         for index, quest in enumerate(self.quests, 1):
             if quest.id == REST_QUEST_ID:
@@ -389,6 +388,44 @@ class GettingSettledTest(unittest.TestCase):
                       "mixin must target sendChatMessage to keep whispers private")
 
 
+# --- companion chapter (pet Whistle / Home Marker) ------------------------------
+
+
+COMPANIONS = QUESTS_DIR / "companions.snbt"
+
+
+class CompanionsChapterTest(unittest.TestCase):
+    def setUp(self):
+        self.path = COMPANIONS
+        self.text = self.path.read_text(encoding="utf-8")
+        self.quests = _quests(self.path)
+
+    def test_three_companion_quests_with_real_triggers(self):
+        self.assertEqual(len(self.quests), 3)
+        tame, whistle, home = self.quests
+        self.assertEqual(tame.id, "40000101")
+        self.assertEqual(tame.task_types, ["ftbquests:advancement"])
+        self.assertIn("tame_an_animal", tame.chunk)
+        self.assertEqual(whistle.id, "40000102")
+        self.assertEqual(whistle.task_types, ["ftbquests:item"])
+        self.assertIn("gooddog:pet_whistle", whistle.chunk)
+        self.assertIn("consume_items: false", whistle.chunk)
+        self.assertEqual(home.id, "40000103")
+        self.assertEqual(home.task_types, ["ftbquests:item"])
+        self.assertIn("gooddog:home_marker", home.chunk)
+        self.assertIn("consume_items: false", home.chunk)
+
+    def test_no_dependencies_between_companion_quests(self):
+        for q in self.quests:
+            self.assertEqual(q.dependencies, [], "companion quests must be visible without prerequisites")
+
+    def test_chapter_is_excluded_from_firsts_policy(self):
+        policy_src = (REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/quests"
+                      "/QuestFirstsPolicy.java").read_text()
+        self.assertIn('"companions"', policy_src,
+                      "companions chapter must be in the exclusion policy")
+
+
 # --- field guide reference pages -----------------------------------------------
 
 
@@ -531,16 +568,20 @@ class FieldGuideTest(unittest.TestCase):
         self.assertIn("half-day", animals_text, "guide must describe milk as a per-animal cooldown")
 
     def test_companion_facts_match_current_commands(self):
-        """Companion page must document /scout and /gooddog dismiss as they appear in HelpEntries."""
+        """Companion page must reflect the Pet Whistle UX and current command set (PR211+)."""
         help_src = (REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/HelpEntries.java").read_text()
         pets_text = self.by_id["30000105"].chunk
 
-        self.assertIn("/scout", help_src, "HelpEntries must register /scout as a player command")
-        self.assertIn("/gooddog dismiss", help_src, "HelpEntries must register /gooddog dismiss")
+        # gooddog and scout are registered in HelpEntries (op-level since PR211).
+        self.assertIn("/gooddog ...", help_src, "HelpEntries must register /gooddog ...")
+        self.assertIn("/scout ...", help_src, "HelpEntries must register /scout ...")
 
-        self.assertIn("/scout", pets_text)
-        self.assertIn("/scout recall", pets_text)
-        self.assertIn("/gooddog dismiss", pets_text)
+        # Field guide must describe Pet Whistle as the primary companion control.
+        self.assertIn("Pet Whistle", pets_text, "companion page must mention Pet Whistle")
+        # Three-species shared cap.
+        self.assertIn("wolves, cats", pets_text, "companion page must describe wolves+cats+birds in cap")
+        # Gooddog dismiss command (op-only since PR211 but still the dismiss path).
+        self.assertIn("/gooddog dismiss confirm", pets_text, "companion page must document wolf dismiss command")
 
 
 # --- engineering rail spine ---------------------------------------------------

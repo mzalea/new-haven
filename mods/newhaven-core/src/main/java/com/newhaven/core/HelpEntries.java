@@ -10,16 +10,15 @@ public final class HelpEntries {
     public record Entry(String usage, String summary, int requiredPermissionLevel) {}
 
     // Ordered player-first so the everyday commands lead. Keep in sync with the command registrations:
-    // HelpCommand, ColorCommand, FeedbackCommand, ScoutCommand, GoodDogCommands, RepopCalibrationCommands.
+    // HelpCommand, ColorCommand, FeedbackCommand, GoodDogCommands, RepopCalibrationCommands.
+    // /scout is now op-only (players use the Pet Whistle item instead).
     private static final List<Entry> ALL = List.of(
             new Entry("/help", "List the server commands you can use", 0),
             new Entry("/help <command>", "Look up a command's usage", 0),
             new Entry("/color [name|default]", "Choose a chat-name color; default restores your stable UUID color", 0),
             new Entry("/feedback <message>", "Send a note to the New Haven crew (opens a tracked issue)", 0),
-            new Entry("/scout", "Send your tamed Naturalist bird to watch for visible threats for 60 seconds", 0),
-            new Entry("/scout recall", "Stop your bird's threat alerts (does not teleport it)", 0),
-            new Entry("/gooddog dismiss <confirm|keep>", "Answer the shear-dismiss prompt for a tamed dog", 0),
-            new Entry("/gooddog ...", "Manage never-die dogs: register, list, bring home, reconcile", 2),
+            new Entry("/gooddog ...", "Manage companions: list, bring home, dismiss, reconcile", 2),
+            new Entry("/scout ...", "Admin: deploy or recall a bird scout (players use the Pet Whistle item)", 2),
             new Entry("/repopcal ...", "Tune wildlife repopulation, spawn caps, and the spawn authority", 2));
 
     /** The entries a source at {@code permissionLevel} may run, in registry order. */
