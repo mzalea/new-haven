@@ -34,8 +34,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * (canceled events are not delivered to LOW listeners at default receiveCanceled=false).
  *
  * <p>Feeding and utility items (lead, name tag) are passed through to vanilla handling only
- * when the pet will actually eat (not at full health). Wolf/Cat.mobInteract falls through to
- * the sit-toggle when the pet is at full health, so we must NOT pass through food in that case.
+ * when the pet will actually eat (health &lt; max). Wolf/Cat.mobInteract falls through to
+ * the sit-toggle when health is already at max, so we must NOT pass through food in that case.
  * Companions not tracked in either roster pass through unchanged.
  *
  * <p>OFF_HAND events are canceled (suppressed) for tracked companions to prevent vanilla from
@@ -73,14 +73,14 @@ public final class SitSyncEvents {
             return;
         }
 
-        // Pass through food only when the pet will actually eat (not at full health).
+        // Pass through food only when the pet will actually eat (health < max).
         // Wolf/Cat.mobInteract falls through to the sit-toggle when the pet is at full health,
         // so we must NOT return early in that case — we handle the sit-toggle ourselves.
         ItemStack held = event.getItemStack();
-        if (pet instanceof Wolf wolf && wolf.isFood(held) && !wolf.isFullHealth()) {
+        if (pet instanceof Wolf wolf && wolf.isFood(held) && wolf.getHealth() < wolf.getMaxHealth()) {
             return;
         }
-        if (pet instanceof Cat cat && cat.isFood(held) && !cat.isFullHealth()) {
+        if (pet instanceof Cat cat && cat.isFood(held) && cat.getHealth() < cat.getMaxHealth()) {
             return;
         }
         if (held.is(Items.LEAD) || held.is(Items.NAME_TAG)) {
