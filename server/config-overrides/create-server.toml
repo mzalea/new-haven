@@ -560,7 +560,8 @@
 	#Relative speed of a manually controlled Train compared to a Scheduled one.
 	# Default: 0.75
 	# Range: 0.0 ~ 3.4028234663852886E38
-	manualTrainSpeedModifier = 0.75
+	# New Haven: manual and scheduled trains use the same speed modifier.
+	manualTrainSpeedModifier = 1.0
 
 	#.
 	#Standard Trains
