@@ -183,8 +183,10 @@ def _all_chapter_files() -> list[Path]:
 
 
 class SnbtStructureTest(unittest.TestCase):
-    def test_engineering_is_the_only_shipped_chapter(self):
-        self.assertEqual([path.name for path in _all_chapter_files()], ["engineering.snbt"])
+    def test_only_engineering_and_short_onboarding_are_shipped(self):
+        self.assertEqual([path.name for path in _all_chapter_files()], [
+            "engineering.snbt", "getting_settled.snbt",
+        ])
 
     def test_every_chapter_parses_into_quests(self):
         for path in _all_chapter_files():
@@ -218,6 +220,75 @@ class SnbtStructureTest(unittest.TestCase):
                     deps.append((path.name, q.id, d))
         dangling = [(c, q, d) for c, q, d in deps if d not in quest_ids]
         self.assertEqual(dangling, [], f"dependencies point at missing quests: {dangling}")
+
+
+# --- short onboarding ---------------------------------------------------------
+
+
+class GettingSettledTest(unittest.TestCase):
+    def setUp(self):
+        self.path = QUESTS_DIR / "getting_settled.snbt"
+        self.text = self.path.read_text()
+        self.quests = _quests(self.path)
+
+    def test_stable_manual_entries_need_no_items_or_waiting(self):
+        self.assertEqual([q.id for q in self.quests], [f"2000010{i}" for i in range(1, 6)])
+        for index, quest in enumerate(self.quests, 1):
+            self.assertEqual(quest.task_types, ["checkmark"])
+            self.assertEqual(quest.dependencies, [], "onboarding must be readable in any order")
+            self.assertEqual(
+                re.findall(r'id:\s*"([0-9a-fA-F]+)"', _block_after(quest.chunk, "tasks:", "[")),
+                [f"2000110{index}"],
+            )
+            self.assertIn("Check this off", quest.chunk)
+        self.assertNotRegex(self.text, r'(?m)^\s*(?:repeatable|invisible|always_invisible):\s*true')
+        self.assertNotRegex(self.text, r'(?m)^\s*(?:command|advancement|consume_items):')
+
+    def test_information_is_visible_without_completing_other_entries(self):
+        self.assertIn('group: ""', self.text)
+        for key in (
+            "hide_quest_details_until_startable", "hide_quest_until_deps_visible",
+            "hide_quest_until_deps_complete", "hide_text_until_complete",
+        ):
+            self.assertIn(f"{key}: false", self.text)
+        positions = [(_first(q.chunk, r'x:\s*(-?[\d.]+)d'),
+                      _first(q.chunk, r'y:\s*(-?[\d.]+)d')) for q in self.quests]
+        self.assertEqual(len(positions), len(set(positions)))
+
+    def test_timing_and_rest_text_match_target_config(self):
+        configs = REPO_ROOT / "server/config-overrides"
+        with (configs / "betterdays-common.toml").open("rb") as fh:
+            days = tomllib.load(fh)
+        with (configs / "sereneseasons/seasons.toml").open("rb") as fh:
+            seasons = tomllib.load(fh)
+        with (configs / "newhaven_core-common.toml").open("rb") as fh:
+            core = tomllib.load(fh)
+        self.assertEqual(days["time"]["speedMethod"], "MINUTES")
+        self.assertFalse(days["time"]["enableInterpolatedTime"])
+        self.assertFalse(days["sleep"]["enableSleepFeature"])
+        day, night = (days["time"][key] for key in ("daySpeedMinutes", "nightSpeedMinutes"))
+        self.assertIn(f"{day:g} real minutes of day and {night:g} of night", self.text)
+        self.assertIn(f"{day + night:g} minutes", self.text)
+        sub = seasons["time_settings"]["sub_season_duration"]
+        self.assertEqual(seasons["time_settings"]["day_duration"], 24000)
+        self.assertIn(f"{sub * 3} in-game days", self.text)
+        self.assertIn(f"stretches of {sub} days", self.text)
+        self.assertIn(f"year is {sub * 12} days", self.text)
+        self.assertIn(f"{sub * 3 * (day + night) / 60:g} real hours per season", self.text)
+        self.assertIn(f"{sub * 12 * (day + night) / 60:g} per year", self.text)
+        self.assertFalse(seasons["time_settings"]["progress_season_while_offline"])
+        self.assertTrue(core["hibernation"]["enabled"])
+        self.assertTrue(core["rest"]["enabled"])
+        self.assertIn(f'{core["rest"]["well_rested_seconds"]} seconds of Regeneration I', self.text)
+        rest = (REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/RestEvents.java").read_text()
+        self.assertIn("MobEffects.REGENERATION, duration, 0", rest)
+        self.assertIn("PLAYER_LAST_RESTED) == today", rest)
+        self.assertIn("NIGHT_START = 12542L", rest)
+        self.assertIn("NIGHT_END = 23458L", rest)
+
+    def test_waypoint_instructions_include_actual_controls_and_rebind_fallback(self):
+        for text in ("B for Xaero's New Waypoint", "Confirm", "U opens", "M opens", "Key Binds"):
+            self.assertIn(text, self.text)
 
 
 # --- engineering rail spine ---------------------------------------------------
