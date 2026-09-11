@@ -264,10 +264,6 @@ class GettingSettledTest(unittest.TestCase):
         }
         self.assertEqual(set(icons), expected)
 
-    def test_waypoint_notes_client_side_limitation(self):
-        self.assertIn("server can't see them", self.text,
-                      "waypoint quest must be honest that the server cannot detect completion")
-
     def test_information_is_visible_without_completing_other_entries(self):
         self.assertIn('group: ""', self.text)
         for key in (

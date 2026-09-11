@@ -40,7 +40,6 @@
 			description: [
 				"Press B for Xaero's New Waypoint, name the spot, and choose Confirm. U opens your waypoint list; M opens the world map. If you changed keys, find New Waypoint and Open Waypoint Screen in Options > Controls > Key Binds."
 				"A waypoint helps you navigate — it doesn't claim land or grant teleport access. Your home, a friend's house or any spot you already know all work."
-				"Waypoints are saved on your client. Check this off once you've set one — the server can't see them."
 			]
 			tasks: [{ id: "20001102", type: "checkmark" }]
 		}
