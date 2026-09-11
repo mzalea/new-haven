@@ -185,7 +185,7 @@ def _all_chapter_files() -> list[Path]:
 class SnbtStructureTest(unittest.TestCase):
     def test_only_engineering_and_short_onboarding_are_shipped(self):
         self.assertEqual([path.name for path in _all_chapter_files()], [
-            "engineering.snbt", "field_guide.snbt", "getting_settled.snbt",
+            "companions.snbt", "engineering.snbt", "field_guide.snbt", "getting_settled.snbt",
         ])
 
     def test_no_chapter_title_contains_ampersand_space(self):
@@ -243,12 +243,9 @@ class GettingSettledTest(unittest.TestCase):
         self.quests = _quests(self.path)
 
     def test_stable_manual_entries_need_no_items_or_waiting(self):
-        INFO_IDS = [f"2000010{i}" for i in range(1, 6)]
-        COMPANION_IDS = ["20000106", "20000107", "20000108"]
-        self.assertEqual([q.id for q in self.quests], INFO_IDS + COMPANION_IDS)
-        # Info quests 1-5: checkmark or stat; no advancement or item triggers.
+        self.assertEqual([q.id for q in self.quests], [f"2000010{i}" for i in range(1, 6)])
         REST_QUEST_ID = "20000103"
-        for index, quest in enumerate(self.quests[:5], 1):
+        for index, quest in enumerate(self.quests, 1):
             if quest.id == REST_QUEST_ID:
                 self.assertEqual(quest.task_types, ["stat"],
                                  "rest quest must use ftbquests:stat to fire on actual bed sleep")
@@ -260,35 +257,16 @@ class GettingSettledTest(unittest.TestCase):
                 [f"2000110{index}"],
             )
         self.assertNotRegex(self.text, r'(?m)^\s*(?:repeatable|invisible|always_invisible):\s*true')
-        # No server-command tasks in any quest.
-        self.assertNotRegex(self.text, r'(?m)^\s*command:')
+        self.assertNotRegex(self.text, r'(?m)^\s*(?:command|advancement|consume_items):')
 
     def test_rest_stat_task_targets_sleep_in_bed(self):
         rest = next(q for q in self.quests if q.id == "20000103")
         self.assertIn('stat: "minecraft:sleep_in_bed"', rest.chunk)
         self.assertIn("value: 1", rest.chunk)
 
-    def test_companion_quests_use_real_triggers(self):
-        companion = self.quests[5:]
-        self.assertEqual(len(companion), 3)
-        for q in companion:
-            self.assertEqual(q.dependencies, [], "companion quests must be visible without prerequisites")
-        tame, whistle, home = companion
-        self.assertEqual(tame.id, "20000106")
-        self.assertEqual(tame.task_types, ["ftbquests:advancement"])
-        self.assertIn("tame_an_animal", tame.chunk)
-        self.assertEqual(whistle.id, "20000107")
-        self.assertEqual(whistle.task_types, ["ftbquests:item"])
-        self.assertIn("gooddog:pet_whistle", whistle.chunk)
-        self.assertIn("consume_items: false", whistle.chunk)
-        self.assertEqual(home.id, "20000108")
-        self.assertEqual(home.task_types, ["ftbquests:item"])
-        self.assertIn("gooddog:home_marker", home.chunk)
-        self.assertIn("consume_items: false", home.chunk)
-
     def test_each_quest_has_a_distinct_icon(self):
         icons = re.findall(r'(?m)^\t\t\ticon:\s*"([^"]+)"', self.text)
-        self.assertEqual(len(icons), 5, "info quests need an explicit icon; companion quests omit icons")
+        self.assertEqual(len(icons), 5, "all 5 onboarding quests need an explicit icon")
         self.assertEqual(len(set(icons)), 5, "each quest icon must be distinct")
         expected = {
             "minecraft:bread", "minecraft:compass", "minecraft:red_bed",
@@ -359,6 +337,44 @@ class GettingSettledTest(unittest.TestCase):
         src = mixin_src.read_text()
         self.assertIn("mergeClaimedRewards", src, "mixin must target mergeClaimedRewards")
         self.assertIn("markDirty", src, "mixin must call markDirty after the merge")
+
+
+# --- companion chapter (pet Whistle / Home Marker) ------------------------------
+
+
+COMPANIONS = QUESTS_DIR / "companions.snbt"
+
+
+class CompanionsChapterTest(unittest.TestCase):
+    def setUp(self):
+        self.path = COMPANIONS
+        self.text = self.path.read_text(encoding="utf-8")
+        self.quests = _quests(self.path)
+
+    def test_three_companion_quests_with_real_triggers(self):
+        self.assertEqual(len(self.quests), 3)
+        tame, whistle, home = self.quests
+        self.assertEqual(tame.id, "40000101")
+        self.assertEqual(tame.task_types, ["ftbquests:advancement"])
+        self.assertIn("tame_an_animal", tame.chunk)
+        self.assertEqual(whistle.id, "40000102")
+        self.assertEqual(whistle.task_types, ["ftbquests:item"])
+        self.assertIn("gooddog:pet_whistle", whistle.chunk)
+        self.assertIn("consume_items: false", whistle.chunk)
+        self.assertEqual(home.id, "40000103")
+        self.assertEqual(home.task_types, ["ftbquests:item"])
+        self.assertIn("gooddog:home_marker", home.chunk)
+        self.assertIn("consume_items: false", home.chunk)
+
+    def test_no_dependencies_between_companion_quests(self):
+        for q in self.quests:
+            self.assertEqual(q.dependencies, [], "companion quests must be visible without prerequisites")
+
+    def test_chapter_is_excluded_from_firsts_policy(self):
+        policy_src = (REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/quests"
+                      "/QuestFirstsPolicy.java").read_text()
+        self.assertIn('"companions"', policy_src,
+                      "companions chapter must be in the exclusion policy")
 
 
 # --- field guide reference pages -----------------------------------------------
