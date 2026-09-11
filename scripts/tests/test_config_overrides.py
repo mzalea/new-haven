@@ -22,6 +22,7 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
             "thrasher_spawn": {"weather_gate"},
             "predator_aggro": {"enabled", "follow_range"},
             "fish_predator_peace": {"enabled"},
+            "bird_scout": {"enabled", "detection_range", "scan_interval_ticks", "alert_cooldown_ticks", "deploy_duration_ticks"},
             "repopulation": {
                 "enabled", "ruleset_version", "spawn_chance", "target_creatures_per_chunk",
                 "archetype_solo_weight", "archetype_parent_weight", "archetype_family_weight",

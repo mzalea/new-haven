@@ -29,26 +29,39 @@ set -euo pipefail
 NH_STOP_GRACE="${NH_STOP_GRACE:-120}"
 NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
 NH_HEALTH_STABILITY_SECONDS="${NH_HEALTH_STABILITY_SECONDS:-30}"
+NH_RELOAD_CONFIRM_DELAY="${NH_RELOAD_CONFIRM_DELAY:-5}"
+NH_RELOAD_CONFIRM_TIMEOUT="${NH_RELOAD_CONFIRM_TIMEOUT:-120}"
+# Hard deadline for every console round-trip. `docker compose exec` into a wedged
+# container blocks forever otherwise, hanging a deploy or a rollback with no
+# timeout of their own. Sized against the slowest legitimate console op — the
+# pre-stop `save-all flush` — and kept in line with NH_STOP_GRACE so it only
+# trips on a genuinely stuck container. 0 disables it (hermetic tests only).
+NH_CONSOLE_TIMEOUT="${NH_CONSOLE_TIMEOUT:-120}"
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 die() { echo "[$(date -u +%H:%M:%S)] FATAL: $*" >&2; exit 1; }
 
 _compose() { docker compose -f "$NH_COMPOSE_FILE" "$@"; }
 
-# Send one Minecraft server console command into the running container.
+# Send one Minecraft server console command into the running container. Every
+# call is bounded by NH_CONSOLE_TIMEOUT: `timeout` execs `docker` directly (a
+# shell function is not a real command it can supervise), so the compose
+# invocation is spelled out here rather than going through `_compose`.
 nh_console() {
   local cmd="$1"
   # Optional `-u <user>` for the exec (beta's pipe console needs uid 1000).
   local u=()
   [ -n "${NH_EXEC_USER:-}" ] && u=(-u "$NH_EXEC_USER")
+  local guard=()
+  [ "${NH_CONSOLE_TIMEOUT:-60}" = "0" ] || guard=(timeout "${NH_CONSOLE_TIMEOUT:-60}")
   case "$NH_CONSOLE" in
     rcon)
       # RCON stays loopback-only inside the container; rcon-cli reads the
       # password from the container env (RCON_PASSWORD), never from us.
-      _compose exec "${u[@]}" -T "$NH_SERVICE" rcon-cli "$cmd"
+      "${guard[@]}" docker compose -f "$NH_COMPOSE_FILE" exec "${u[@]}" -T "$NH_SERVICE" rcon-cli "$cmd"
       ;;
     pipe)
-      _compose exec "${u[@]}" -T "$NH_SERVICE" mc-send-to-console "$cmd"
+      "${guard[@]}" docker compose -f "$NH_COMPOSE_FILE" exec "${u[@]}" -T "$NH_SERVICE" mc-send-to-console "$cmd"
       ;;
     *)
       die "NH_CONSOLE must be rcon|pipe, got '${NH_CONSOLE:-}'"
@@ -154,6 +167,359 @@ nh_post_start_save_on() {
   log "save-on (re-enable autosave)"
   nh_console "save-on" || log "WARN: save-on failed; autosave may be off — check the server"
 }
+
+# --- Silent reload (datapack-only, no kick) --------------------------------
+#
+# A full deploy kicks everyone for a restart. But a change confined to
+# server-data datapacks (recipes, loot, tags, advancements, functions,
+# predicates, item modifiers) can be applied to the LIVE world with `/reload` —
+# players stay connected and never see a countdown. This is the "silent reload"
+# path. It is NOT for mod jars, mod/compose config, or worldgen: `/reload` never
+# re-runs worldgen for chunks that already exist, so applying a worldgen edit
+# this way would silently do nothing — those still need a full restart.
+
+# Print the basenames from the compose service's literal DATAPACKS block. The
+# repository compose files use this block as the channel-specific pack allowlist.
+nh_configured_datapacks() {
+  awk '
+    /^[[:space:]]*DATAPACKS:[[:space:]]*\|[[:space:]]*$/ {
+      in_datapacks = 1
+      block_indent = match($0, /[^[:space:]]/) - 1
+      next
+    }
+    in_datapacks && /^[[:space:]]*$/ { next }
+    in_datapacks {
+      line_indent = match($0, /[^[:space:]]/) - 1
+      if (line_indent <= block_indent) exit
+      path = $0
+      sub(/^[[:space:]]*/, "", path)
+      sub(/[[:space:]]*#.*/, "", path)
+      sub(/^.*\//, "", path)
+      if (path != "") print path
+    }
+  ' "$1"
+}
+
+nh_pack_is_configured() {
+  local name="$1" configured="$2" candidate
+  while IFS= read -r candidate; do
+    [ "$candidate" = "$name" ] && return 0
+  done <<<"$configured"
+  return 1
+}
+
+# List changes to configured repository packs that already exist in the live
+# world. Requiring all three prevents a stale live directory from crossing the
+# beta/prod DATAPACKS boundary.
+nh_datapack_changes() {
+  local src="$1" dst="$2" configured="$3" pack name
+  for pack in "$src"/*/; do
+    [ -d "$pack" ] || continue
+    name="$(basename "$pack")"
+    nh_pack_is_configured "$name" "$configured" || continue
+    [ -e "$dst/$name" ] || continue
+    [ ! -L "$pack" ] || die "refusing symlinked datapack source: $pack"
+    [ -d "$dst/$name" ] && [ ! -L "$dst/$name" ] \
+      || die "live datapack must be a real directory: $dst/$name"
+    [ -f "$pack/pack.mcmeta" ] || die "datapack source has no pack.mcmeta: $pack"
+    [ -z "$(find "$pack" -type l -print -quit)" ] \
+      || die "refusing datapack source containing a symlink: $pack"
+    [ -z "$(find "$dst/$name" -type l -print -quit)" ] \
+      || die "refusing live datapack containing a symlink: $dst/$name"
+
+    # -c avoids the size+mtime quick check, which can miss same-size edits. Do
+    # not preserve live ownership, permissions, or mtimes.
+    rsync -rlcni --delete --out-format='%i|%n' "$pack" "$dst/$name/" \
+      | awk -F '|' -v prefix="$name/" '$1 ~ /^\*deleting/ { print prefix $2; next } substr($1, 2, 1) == "f" { print prefix $2 }'
+  done
+}
+
+# A datapack-relative path is a worldgen definition that `/reload` cannot apply
+# to existing chunks when its registry directory (the segment after the
+# namespace, data/<ns>/<registry>/...) is worldgen, dimension, dimension_type,
+# or a structure template, or when it is a Neo/Forge biome modifier. Anchoring
+# to the registry segment is deliberate: `data/<ns>/tags/worldgen/biome/...` is
+# a biome *tag* — ordinary reloadable data — and must NOT be mistaken for a
+# worldgen definition.
+NH_WORLDGEN_PATTERN='(^|/)data/[^/]+/(worldgen|dimension|dimension_type|structures?)/|/(biome|structure)_modifier/'
+
+# True if any change path in $1 (a newline-separated list) is such a worldgen
+# definition. Fed from a here-string, NOT a `printf | grep -q` pipe: grep -q
+# exits on the first match and SIGPIPEs the upstream printf, and under
+# `set -o pipefail` that turns the pipeline's status into failure precisely when
+# a match is found — silently skipping the caller's refusal for any change set
+# large enough that printf cannot finish before grep exits. A here-string has no
+# upstream process to signal, so the early exit is harmless.
+nh_changes_touch_worldgen() {
+  grep -Eq "$NH_WORLDGEN_PATTERN" <<<"$1"
+}
+
+# `/reload` is asynchronous: the pipe console returns nothing and RCON only
+# echoes the immediate "Reloading!" acknowledgement, neither of which proves the
+# datapacks parsed. The evidence is in the server log. These two seams isolate
+# the only container-log reads in the silent-reload path so tests can stub them.
+nh_log_cursor() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+nh_container_log_since() { docker logs "$NH_CONTAINER" --since "$1" 2>&1; }
+
+# Wait for the server's asynchronous resource reload to finish. An empty log or
+# an unavailable log source is not evidence that a change loaded successfully.
+nh_confirm_reload() {
+  local cursor="$1" changes="$2" deadline=$((SECONDS + NH_RELOAD_CONFIRM_TIMEOUT))
+  local text failures
+  while :; do
+    text="$(nh_container_log_since "$cursor")" || return 1
+    failures="$(nh_reload_failure_lines "$text" "$changes")"
+    if [ -n "$failures" ]; then
+      printf '%s\n' "$failures" >&2
+      return 1
+    fi
+    if grep -Eq 'Loaded [0-9]+ advancements' <<<"$text"; then
+      return 0
+    fi
+    [ "$SECONDS" -lt "$deadline" ] || return 1
+    sleep 1
+  done
+}
+
+# Datapack load-failure signatures Minecraft/NeoForge emit during a reload.
+NH_RELOAD_ERROR_PATTERN="Couldn't parse|Couldn't load|Couldn't read|Failed to load|Failed to parse|Error while loading|Parsing error|Failed to reload|failed to reload"
+
+# Print the load-failure log lines that are ATTRIBUTABLE to the packs we just
+# changed. A `/reload` re-parses every datapack, so it re-emits pre-existing
+# warnings for packs we never touched (e.g. the wildlife weight=0 codec spam);
+# those must not trigger a rollback. Attribution keeps only failure lines that
+# name a changed pack directory or a changed leaf filename. $1 = new log text,
+# $2 = the newline-separated change list. Empty output => no attributable
+# failure (the caller treats that as "reload parsed our change cleanly").
+nh_reload_failure_lines() {
+  local logtext="$1" changes="$2" refs
+  refs="$(awk -F/ 'NF { print $1; print $NF }
+    $2 == "data" && NF >= 5 {
+      id = $5; for (i = 6; i <= NF; i++) id = id "/" $i
+      sub(/\.[^.]+$/, "", id); print $3 ":" id
+    }' <<<"$changes" \
+    | sed '/^$/d; s/[][\.^$*+?(){}|]/\\&/g' | sort -u | paste -sd'|' -)"
+  [ -n "$refs" ] || return 0
+  grep -Ei "$NH_RELOAD_ERROR_PATTERN" <<<"$logtext" | grep -Ei "$refs|failed to reload" || true
+}
+
+nh_pack_has_changes() {
+  local name="$1" changes="$2" change
+  while IFS= read -r change; do
+    [[ "$change" == "$name/"* ]] && return 0
+  done <<<"$changes"
+  return 1
+}
+
+nh_restore_datapacks() {
+  local backup="$1" dst="$2" pack name failed=0
+  for pack in "$backup"/*/; do
+    [ -d "$pack" ] || continue
+    name="$(basename "$pack")"
+    rsync -rlc --delete "$pack" "$dst/$name/" || failed=1
+  done
+  return "$failed"
+}
+
+nh_remove_reload_backup() {
+  local backup="$1" parent="$2"
+  [ "$(dirname "$backup")" = "$parent" ] \
+    && [[ "$(basename "$backup")" == new-haven-silent-reload.?????? ]] \
+    || die "refusing to remove unexpected reload backup path: $backup"
+  rm -rf -- "$backup"
+}
+
+# Mirror the repository-owned server-data datapacks into the running world and
+# `/reload` — no countdown, no save-off, no kick, no restart. Fails closed if the
+# server is down or if a worldgen datapack changed, and verifies that the
+# container and configured console remain available after the reload.
+#
+# Caller-set:
+#   NH_DATAPACKS_SRC    dir of repo-owned datapack directories (pack/datapacks)
+#   NH_WORLD_DATAPACKS  the live world datapacks dir (.../data/world/datapacks)
+#   NH_CONFIGURED_DATAPACKS optional newline-separated allowlist override for
+#                           tests; production reads NH_COMPOSE_FILE
+nh_silent_reload() (
+  local src="${NH_DATAPACKS_SRC:?NH_DATAPACKS_SRC must point to the repo datapacks dir}"
+  local dst="${NH_WORLD_DATAPACKS:?NH_WORLD_DATAPACKS must point to the live world datapacks dir}"
+  local backup="" backup_parent="" live_modified=0
+
+  # Keep transaction traps local to this call. Any unexpected error or signal
+  # after the first live write restores every affected pack from the complete
+  # backup assembled below.
+  _reload_exit() {
+    local status="$1"
+    trap - EXIT INT TERM
+    if [ -n "$backup" ] && [ -d "$backup" ]; then
+      if [ "$live_modified" = "1" ]; then
+        if nh_restore_datapacks "$backup" "$dst"; then
+          log "rollback restored the previous live datapack files"
+          # The files on disk are back, but the live world still has the broken
+          # data loaded until a compensating /reload re-reads the restored packs.
+          # Verify that reload the same way as the forward path, and if it cannot
+          # be confirmed, KEEP the backup and log where it is — a bare "could not
+          # reload" warning is not enough for an operator to recover from.
+          if ! nh_is_running; then
+            log "ERROR: $NH_CONTAINER is not running after rollback restore; the restored datapacks are on disk but not loaded. Backup retained at $backup"
+          else
+            local rb_cursor
+            rb_cursor="$(nh_log_cursor)"
+            if ! nh_console "reload" >/dev/null 2>&1; then
+              log "ERROR: compensating /reload command failed; restored files are on disk but not loaded. Backup retained at $backup"
+            else
+              [ "$NH_RELOAD_CONFIRM_DELAY" = "0" ] || sleep "$NH_RELOAD_CONFIRM_DELAY"
+              if nh_confirm_reload "$rb_cursor" "$changes" && nh_is_running && nh_console "list" >/dev/null 2>&1; then
+                log "compensating reload re-read the restored datapacks cleanly; live world is back to the previous state"
+                nh_remove_reload_backup "$backup" "$backup_parent"
+              else
+                log "ERROR: compensating reload did not verify clean; the restored datapacks may not be loaded. Backup retained at $backup"
+              fi
+            fi
+          fi
+        else
+          log "ERROR: datapack rollback failed; backup retained at $backup"
+        fi
+      else
+        nh_remove_reload_backup "$backup" "$backup_parent"
+      fi
+    fi
+    exit "$status"
+  }
+  trap '_reload_exit "$?"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+
+  # Serialize against a concurrent full deploy or another silent reload. A deploy
+  # swaps datapacks and restarts under the same per-channel handoff lock
+  # (client-server-handoff.sh); silent reload takes that lock too so the two can
+  # never interleave a mirror with a restart. The fd lives in this subshell, so
+  # the lock releases the moment the reload transaction ends (including on
+  # rollback). Held before any live read, so change detection sees a stable tree.
+  if [ -n "${NH_RELOAD_LOCK:-}" ]; then
+    exec {_reload_lock_fd}>"$NH_RELOAD_LOCK" \
+      || die "cannot open reload lock: $NH_RELOAD_LOCK"
+    if ! flock -w "${NH_RELOAD_LOCK_TIMEOUT:-1800}" "$_reload_lock_fd"; then
+      die "another deploy or reload holds the $NH_CONTAINER lock ($NH_RELOAD_LOCK); refusing to run concurrently"
+    fi
+  fi
+
+  nh_is_running || die "silent reload needs a live server, but $NH_CONTAINER is not running"
+  [ -d "$src" ] || die "datapack source not found: $src"
+  [ -d "$dst" ] || die "live world datapacks dir not found: $dst (is the world initialized?)"
+
+  [ ! -L "$src" ] || die "refusing symlinked datapack source root: $src"
+  [ ! -L "$dst" ] || die "refusing symlinked live datapack root: $dst"
+  [[ "$NH_RELOAD_CONFIRM_DELAY" =~ ^[0-9]+$ ]] \
+    || die "NH_RELOAD_CONFIRM_DELAY must be a non-negative integer"
+  [[ "$NH_RELOAD_CONFIRM_TIMEOUT" =~ ^[0-9]+$ ]] \
+    || die "NH_RELOAD_CONFIRM_TIMEOUT must be a non-negative integer"
+  src="$(realpath -e "$src")"
+  dst="$(realpath -e "$dst")"
+  case "$src/" in
+    "$dst/"* ) die "datapack source must not be inside the live datapack directory" ;;
+  esac
+  case "$dst/" in
+    "$src/"* ) die "live datapack directory must not be inside the source" ;;
+  esac
+
+  local configured="${NH_CONFIGURED_DATAPACKS:-}"
+  if [ -z "$configured" ]; then
+    [ -f "${NH_COMPOSE_FILE:-}" ] || die "compose file not found: ${NH_COMPOSE_FILE:-unset}"
+    configured="$(nh_configured_datapacks "$NH_COMPOSE_FILE")"
+  fi
+  [ -n "$configured" ] || die "no DATAPACKS entries found for $NH_SERVICE in $NH_COMPOSE_FILE"
+
+  local active=0 pack name
+  for pack in "$src"/*/; do
+    [ -d "$pack" ] || continue
+    name="$(basename "$pack")"
+    if nh_pack_is_configured "$name" "$configured" && [ -e "$dst/$name" ]; then
+      active=$((active + 1))
+    fi
+  done
+  [ "$active" -gt 0 ] || die "no configured repository datapacks are deployed in $dst; refusing to reload the wrong world"
+
+  # Do not touch disk unless the selected channel's console is usable.
+  nh_console "list" >/dev/null 2>&1 || die "server console is not responding; refusing to modify live datapacks"
+
+  # Refuse worldgen changes up front: /reload cannot apply them to existing
+  # chunks, so a "silent" reload of one would be a lie. Full restart required.
+  # Here-strings throughout — see nh_changes_touch_worldgen for why a
+  # `printf | grep` pipe would fail open on large change sets under pipefail.
+  local changes
+  changes="$(nh_datapack_changes "$src" "$dst" "$configured")"
+  if [ -n "$changes" ] && nh_changes_touch_worldgen "$changes"; then
+    log "worldgen datapack change detected — /reload cannot apply it to existing chunks:"
+    grep -E "$NH_WORLDGEN_PATTERN" <<<"$changes" | sed 's/^/  /' >&2
+    die "use a full restart deploy (beta-deploy.sh / prod-deploy.sh) for worldgen changes"
+  fi
+
+  if [ -z "$changes" ]; then
+    log "no repository datapack changes vs the live world; nothing to reload"
+    return 0
+  fi
+
+  local count
+  count="$(grep -c . <<<"$changes")"
+  log "mirroring $count changed datapack file(s) into the live world (no kick); first 20:"
+  head -n 20 <<<"$changes" | sed 's/^/  /'
+  [ "$count" -gt 20 ] && log "  ... and $((count - 20)) more"
+
+  backup_parent="$(realpath -e "${TMPDIR:-/tmp}")"
+  backup="$(mktemp -d "$backup_parent/new-haven-silent-reload.XXXXXX")"
+
+  # Build every backup before the first live write.
+  for pack in "$src"/*/; do
+    [ -d "$pack" ] || continue
+    name="$(basename "$pack")"
+    nh_pack_has_changes "$name" "$changes" || continue
+    mkdir "$backup/$name"
+    rsync -rlc "$dst/$name/" "$backup/$name/" \
+      || die "failed backing up live datapack $name"
+  done
+
+  live_modified=1
+  for pack in "$src"/*/; do
+    [ -d "$pack" ] || continue
+    name="$(basename "$pack")"
+    nh_pack_has_changes "$name" "$changes" || continue
+    rsync -rlc --delete "$pack" "$dst/$name/" \
+      || die "failed mirroring $name; rolling back live datapacks"
+  done
+
+  log "/reload (applying datapacks to the live world)"
+  local reload_cursor
+  reload_cursor="$(nh_log_cursor)"
+  local reload_output
+  reload_output="$(nh_console "reload")" \
+    || die "/reload command failed; rolling back live datapacks"
+  [ -z "$reload_output" ] || printf '%s\n' "$reload_output"
+  if grep -Eqi 'reload (command )?failed|failed to (execute )?reload' <<<"$reload_output"; then
+    die "/reload reported failure; rolling back live datapacks"
+  fi
+
+  # The pipe console cannot return Minecraft's async reload result, so give the
+  # reload time to settle, then read the server log emitted since we sent the
+  # command. A parse failure that names one of the packs we just changed is
+  # proof the change broke; unrelated warnings that /reload re-emits for
+  # untouched packs are filtered out by attribution. Do this BEFORE deleting the
+  # backup so a broken change rolls back instead of silently loading.
+  [ "$NH_RELOAD_CONFIRM_DELAY" = "0" ] || sleep "$NH_RELOAD_CONFIRM_DELAY"
+  if ! nh_confirm_reload "$reload_cursor" "$changes"; then
+    die "changed datapacks failed to parse or reload completion could not be verified; rolling back live datapacks"
+  fi
+
+  # Liveness backstop: the change parsed clean, so confirm the container and the
+  # configured console are still answering before we call this a success.
+  if nh_is_running && nh_console "list" >/dev/null 2>&1; then
+    nh_remove_reload_backup "$backup" "$backup_parent"
+    backup=""
+    live_modified=0
+    log "reload was accepted, parsed with no failures attributable to the change, and the console stayed live; players were not disconnected"
+  else
+    die "container or console became unavailable after /reload; rolling back live datapacks"
+  fi
+)
 
 # Once the target client is public, a failed or cancelled server handoff must not
 # expose an old joinable server. Stop whatever is running and atomically leave an
