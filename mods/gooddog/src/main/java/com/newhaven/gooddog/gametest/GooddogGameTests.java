@@ -184,6 +184,45 @@ public class GooddogGameTests {
         helper.succeed();
     }
 
+    /**
+     * After the dog reaches the predicted aim point its navigation finishes, but it
+     * should not exit the follow goal until it is actually within stopDistance of
+     * the owner. Simulate by starting the goal (no active path → isDone() true) and
+     * verifying canContinueToUse still returns true while far from the owner.
+     */
+    @GameTest(template = "arena")
+    public void followGoalDoesNotStopWhenNavigationIdle(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        Wolf dog = tamed(helper, owner, 8, 8);
+        dog.setOrderedToSit(false);
+        PackRoster.registerOnTame(owner, dog);
+
+        AnticipatingFollowOwnerGoal goal = dog.goalSelector.getAvailableGoals().stream()
+                .filter(wrapped -> wrapped.getGoal() instanceof AnticipatingFollowOwnerGoal)
+                .map(wrapped -> (AnticipatingFollowOwnerGoal) wrapped.getGoal())
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("anticipating follow goal not installed"));
+
+        // canUse() sets the owner reference; it must return true to proceed.
+        helper.assertTrue(goal.canUse(), "dog at (8,8) must be beyond startDistance from owner");
+        goal.start();
+
+        // Navigation has no active path yet (isDone() == true). Before this fix,
+        // canContinueToUse() returned false here, stopping the goal prematurely.
+        // After the fix it checks only distance and unableToMoveToOwner.
+        helper.assertTrue(goal.canContinueToUse(),
+                "goal must stay active when navigation idle and dog is still far from owner");
+
+        // With no live path started (pathIsLive = false after start()), the
+        // force-recalc branch must NOT fire even though isDone() is true —
+        // timeToRecalcPath should not be reset to 0 by the isDone check.
+        // Verify by checking that the next tick() won't bypass the countdown on a
+        // fresh goal: pathIsLive starts false, so the busy-retry guard is inactive.
+        // (We can't call tick() here without a running level, but canContinueToUse
+        // returning true and goal not stopping is the observable contract.)
+        helper.succeed();
+    }
+
     /** An ambiguous vanilla-priority slot is left untouched rather than removing another mod's goal. */
     @GameTest(template = "arena")
     public void duplicateVanillaFollowSlotIsPreserved(GameTestHelper helper) {
