@@ -1,12 +1,68 @@
 # Quests
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-09-11: Welcome food grant enabled (4 bread, ID 20002101, quest 20000101). FTB mergeClaimedRewards persistence fix shipped via TeamDataMergeClaimsMixin. Quest voice pass applied — removed meta-tutorial language; text now reads as plain server guidance.
+> 2026-09-11: Reduced new scope to five Getting Settled acknowledgements only; existing Engineering & Rail is unchanged. Broad chapter drafts and community imports are not included.
 > 2026-09-11: Quests are reward-free guidance, progress, milestones and server-first history. Stock Create track crafting is restored. Historical backlog reward ideas below are superseded and are not authorization to ship grants.
 > 2026-09-05: Reset the shipped quest book to Engineering & Rail only. Added the common progression, reward, team, trigger, and server-first contract for future chapters. Earlier fishing, ocean, cooking, and server-wide designs remain below as backlog, not shipped content.
 > 2026-07-14: Lane 08 — upgraded from chapter outline to full first-session spec. Added: first-session walkthrough (first-30-minutes narrative), per-quest specs (trigger/description/reward/notes) for all 26 quests, FTBQuests structure notes (.snbt layout, AND/OR dependency patterns, seasonal flavor text placement), and MVP vs post-launch polish call. Status advances to Authored (docs).
 > 2026-07-05: Removed stale fishing-minigame and Neptune quest wording; aligned fishing quests with relaxed catch and treasure direction.
 
-The shipped quest book currently contains one chapter: **Engineering & Rail**. The fishing, ocean, cooking, and server-wide material below is retained as future design only and must not be restored to `pack/config/ftbquests/quests/chapters/` without the same implementation and balance review as Engineering & Rail.
+The quest book contains **Getting Settled** (five short onboarding entries) and the existing **Engineering & Rail** (12 quests). The fishing, ocean, cooking, and server-wide material below is retained as future design only and must not be restored to `pack/config/ftbquests/quests/chapters/` without implementation and balance review.
+
+## Getting Settled
+
+An original, local server guide: arrival and `/help`, saving/finding a Xaero
+waypoint, nightly bed rest, day/night timing, and the seasonal calendar. Every
+entry is a manual acknowledgement with no prerequisites. All information remains
+visible. Existing knowledge, a friend's bed or an existing waypoint count; no
+crafting, inventory task, forced travel, damage, or waiting for night/a season.
+Checkmarks acknowledge understanding; they do not detect client UI actions or sleep.
+
+Verified against target source and beta runtime on 2026-09-11:
+
+- Better Days 3.3.6.3: `MINUTES`, 25-minute day + 5-minute night, interpolation off,
+  Better Days sleep acceleration off. Approximate real-time values assume normal
+  server tick speed. Core hibernation pauses world simulation when the whole
+  server is empty; an online player elsewhere keeps time advancing.
+- Core `RestEvents`: sleeping permitted only at time-of-day 12542–23458; first
+  sleep tick grants **Regeneration I for 30 seconds**, once per `dayTime / 24000`.
+  This is one eligible night per in-game day, not a rolling real-time cooldown.
+  It does not restore hunger or guarantee full health. `PLAYER_LAST_RESTED` is
+  serialized and copied on death. Ordinary bed/spawn checks remain. Installed
+  No Night Skip 1.0.0 sets sleeping percentage to 101 and also heals sleeping
+  players every tick after time-of-day 13000 by missing health / ticks to dawn.
+  That ongoing healing is separate from the once-nightly timed buff; the guide
+  distinguishes them. Daytime thunderstorms do not bypass the core restriction.
+- Serene Seasons 10.1.0.3: 16 days per early/mid/late subseason, **48 days per
+  season, 192 per year**. At 30 minutes/day this is about **24/96 real hours** of
+  occupied-server time. SeasonHandler advances by world `dayTime` delta, with
+  offline season progression disabled. Core CalendarMath uses the same 192-day
+  year; calendar is shown on join and at dawn.
+- Foliage/weather/fertility are seasonal. Crop tooltips are enabled;
+  out-of-season crop behavior is stop-growing, not a universal winter food ban.
+- Actual beta client's Xaero bindings: **B** New Waypoint, **U** Open Waypoint
+  Screen, **M** world map. Minimap 26.4.2's UI uses **Confirm** to save. No pack
+  keybind override found; the guide includes Controls/Key Binds for remapped keys.
+
+Identity: chapter `20000001`, quests `20000101`–`20000105`, tasks
+`20001101`–`20001105`. No existing chapter, rail quest/task/dependency or world
+save is modified. The normal stopped-runtime definition sync preserves separate
+team/player/Firsts data.
+
+### Welcome food
+
+Quest `20000101` ("Make Yourself at Home") carries one reward: four bread,
+reward ID `20002101`. It is non-repeatable; FTB Quests' `(player UUID, reward ID)`
+key blocks a second claim.
+
+**Persistence fix** — `TeamDataMergeClaimsMixin` (server section,
+`newhaven_core.ftbquests.mixins.json`, `required: false`) patches
+`TeamData.mergeClaimedRewards` with a tail-inject that calls `markDirty()` after
+every merge. FTB Quests 2101.1.27 copies claims correctly but does not schedule the
+destination for persistence; the mixin closes that gap. `TeamDataPersistenceTest`
+documents the upstream bug and validates the fix's logic. Deliberate admin reward
+resets can re-enable a claim by design.
 
 ## Chapter Contract
 
@@ -18,9 +74,9 @@ Future chapters should share one recognizable progression rather than becoming u
 4. **Project:** physical or social milestones become team progress.
 5. **Identity:** the ending records the team's achievement and server-first history.
 
-Reward-free contract:
+Reward contract:
 
-- Omit reward objects entirely: no items, XP, currency, command rewards, random tables, loot crates or emergency-item grants. Autoclaim is disabled and loot-crate drops are off in authored defaults.
+- The one authorized reward is the welcome bread in quest `20000101` (four bread, ID `20002101`). All other quests omit reward objects: no items, XP, currency, command rewards, random tables, loot crates or emergency-item grants. Autoclaim is disabled and loot-crate drops are off in authored defaults.
 - Preserve quest/task IDs, dependencies and completion history. Removing rewards does not revoke already earned items or XP.
 - Beta deployment mirrors `config/ftbquests/quests/` with deletion while stopped, removing stale chapters, reward tables and generated text. Team progress remains in `world/ftbquests/`, teams in `world/ftbteams/`, and server-first history in `world/data/`; none is a definition-sync destination.
 - Track crafting inherits installed Create 6.0.10: one sleeper, two iron or zinc nuggets, two deploying steps and a press yield one track. Placement reach 64 and manual train speed parity are separate settings.
@@ -206,6 +262,7 @@ One file per shipped chapter under `pack/config/ftbquests/quests/chapters/`. Ini
 
 ```
 chapters/
+  getting_settled.snbt
   engineering.snbt
 ```
 
@@ -220,7 +277,7 @@ Each quest entry needs:
 - `subtitle`: brief one-line hook (appears under the title in the quest list)
 - `description`: array of strings — flavor text + what to do. Seasonal quests put their season note here: `["&eSoft: spring — this quest is available all year, but spring is when it makes sense.", ""]`. No gate language; just guidance.
 - `tasks`: one or more task objects (item delivery, advancement, custom criterion)
-- No `rewards` field: quests do not grant anything
+- `rewards`: omit for all quests except the one authorized welcome reward in `20000101`
 - `dependencies`: array of quest IDs this quest requires before it unlocks
 
 ### AND vs OR dependencies
@@ -248,6 +305,6 @@ Do not use FTBQuests `visibility_condition` to hide seasonal quests by date or d
 
 ## Initial Rollout
 
-Ship only the 12-quest Engineering & Rail spine. Add later chapters one at a time after their triggers, reward-free definitions, team behavior, server-first display, existing-world migration, and client/server delivery pass the chapter contract above.
+Ship the five-entry Getting Settled guide alongside the unchanged 12-quest Engineering & Rail spine. Later activity chapters remain deferred.
 
 Do not ship locked stubs or "coming soon" chapters. A smaller complete book is preferable to visible promises that cannot yet be completed.
