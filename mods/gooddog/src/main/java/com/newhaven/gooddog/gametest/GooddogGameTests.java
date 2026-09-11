@@ -8,6 +8,7 @@ import com.newhaven.gooddog.GoodDogConfig;
 import com.newhaven.gooddog.Homecoming;
 import com.newhaven.gooddog.ModAttachments;
 import com.newhaven.gooddog.PackRoster;
+import java.lang.reflect.Field;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -212,14 +213,58 @@ public class GooddogGameTests {
         // After the fix it checks only distance and unableToMoveToOwner.
         helper.assertTrue(goal.canContinueToUse(),
                 "goal must stay active when navigation idle and dog is still far from owner");
+        helper.succeed();
+    }
 
-        // With no live path started (pathIsLive = false after start()), the
-        // force-recalc branch must NOT fire even though isDone() is true —
-        // timeToRecalcPath should not be reset to 0 by the isDone check.
-        // Verify by checking that the next tick() won't bypass the countdown on a
-        // fresh goal: pathIsLive starts false, so the busy-retry guard is inactive.
-        // (We can't call tick() here without a running level, but canContinueToUse
-        // returning true and goal not stopping is the observable contract.)
+    /**
+     * Exercises the pathIsLive guard via reflection on the private timer and flag.
+     *
+     * <p>Sub-test A: when no live path was started (pathIsLive=false) the timer
+     * decrements normally even if navigation.isDone() is true — no busy retry.
+     *
+     * <p>Sub-test B: when a live path finishes (pathIsLive=true, isDone()=true) the
+     * timer is bypassed and reset for an immediate repath — not just decremented.
+     */
+    @GameTest(template = "arena")
+    public void followGoalRetryBehaviorBounded(GameTestHelper helper) throws Exception {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        Wolf dog = tamed(helper, owner, 8, 8);
+        dog.setOrderedToSit(false);
+        PackRoster.registerOnTame(owner, dog);
+
+        AnticipatingFollowOwnerGoal goal = dog.goalSelector.getAvailableGoals().stream()
+                .filter(w -> w.getGoal() instanceof AnticipatingFollowOwnerGoal)
+                .map(w -> (AnticipatingFollowOwnerGoal) w.getGoal())
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("goal not installed"));
+
+        Field fTimer = AnticipatingFollowOwnerGoal.class.getDeclaredField("timeToRecalcPath");
+        fTimer.setAccessible(true);
+        Field fLive = AnticipatingFollowOwnerGoal.class.getDeclaredField("pathIsLive");
+        fLive.setAccessible(true);
+
+        goal.canUse();   // sets owner reference
+        goal.start();    // pathIsLive=false, timeToRecalcPath=0
+        dog.getNavigation().stop(); // isDone()=true for both sub-tests
+
+        // Sub-test A: no live path + isDone() → normal 1-tick decrement, not reset to 0.
+        // This is the busy-retry guard: a failed moveTo must not spin every tick.
+        fLive.setBoolean(goal, false);
+        fTimer.setInt(goal, 10);
+        goal.tick();
+        helper.assertValueEqual(fTimer.getInt(goal), 9,
+                "failed-path: timer decrements 10→9 with no busy retry when pathIsLive=false");
+
+        // Sub-test B: live path completed (pathIsLive=true) + isDone() → force recalc.
+        // Timer must NOT just decrement (10→9); the guard fires, resets it for a repath.
+        dog.getNavigation().stop();
+        fLive.setBoolean(goal, true);
+        fTimer.setInt(goal, 10);
+        goal.tick();
+        int timerAfter = fTimer.getInt(goal);
+        helper.assertTrue(timerAfter > 0 && timerAfter != 9,
+                "completed live path: timer is reset for immediate repath, not decremented 10→9");
+
         helper.succeed();
     }
 
