@@ -40,6 +40,13 @@ public final class AnticipatingFollowOwnerGoal extends Goal {
     private Vec3 lastOwnerPos;
     private long lastRecalcTime;
 
+    /**
+     * True while the navigation holds a path this goal actually started. Used to
+     * distinguish "path followed to completion" (force quick recalc) from "moveTo
+     * failed immediately" (use normal countdown to avoid per-tick busy retry).
+     */
+    private boolean pathIsLive;
+
     public AnticipatingFollowOwnerGoal(TamableAnimal tamable, double speedModifier,
                                        float startDistance, float stopDistance,
                                        FollowOwnerGoal replacedGoal) {
@@ -73,7 +80,11 @@ public final class AnticipatingFollowOwnerGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (this.navigation.isDone() || this.tamable.unableToMoveToOwner()) {
+        // Do NOT check navigation.isDone() here. The dog arrives at the predicted aim
+        // point (ahead of the owner) before the owner catches up; if we stop then,
+        // canUse() won't restart until the owner is startDistance away again, producing
+        // the burst-pause-burst pattern. Let tick() handle the next repath instead.
+        if (this.tamable.unableToMoveToOwner()) {
             return false;
         }
         return this.tamable.distanceToSqr(this.owner) > (double) (this.stopDistance * this.stopDistance);
@@ -84,7 +95,8 @@ public final class AnticipatingFollowOwnerGoal extends Goal {
         this.timeToRecalcPath = 0;
         this.oldWaterCost = this.tamable.getPathfindingMalus(PathType.WATER);
         this.tamable.setPathfindingMalus(PathType.WATER, 0.0F);
-        this.lastOwnerPos = null; // re-seed the velocity estimate on each follow
+        this.lastOwnerPos = null;
+        this.pathIsLive = false;
     }
 
     @Override
@@ -100,13 +112,23 @@ public final class AnticipatingFollowOwnerGoal extends Goal {
         if (!teleport) {
             this.tamable.getLookControl().setLookAt(this.owner, 10.0F, (float) this.tamable.getMaxHeadXRot());
         }
+        // A live path that finished means the dog reached the aim point; repath
+        // immediately so it tracks the owner continuously rather than waiting out the
+        // remaining countdown. But when moveTo fails (no path found), isDone() is
+        // also true — in that case use the normal countdown to avoid a per-tick retry
+        // loop against unreachable terrain.
+        if (this.pathIsLive && this.navigation.isDone()) {
+            this.timeToRecalcPath = 0;
+            this.pathIsLive = false;
+        }
         if (--this.timeToRecalcPath > 0) {
             return;
         }
-        this.timeToRecalcPath = this.adjustedTickDelay(10);
+        this.timeToRecalcPath = this.adjustedTickDelay(5);
         if (teleport) {
             this.tamable.tryToTeleportToOwner(); // vanilla-safe fallback, unchanged
             this.lastOwnerPos = null;            // don't count the jump as owner motion
+            this.pathIsLive = false;
             return;
         }
         Vec3 pos = this.owner.position();
@@ -127,11 +149,11 @@ public final class AnticipatingFollowOwnerGoal extends Goal {
                 new FollowPathing.Tuning(GoodDogConfig.LOOKAHEAD_TICKS.get(),
                         this.stopDistance, GoodDogConfig.MAX_PREDICT.get()));
         if (aim.move()) {
-            if (!this.navigation.moveTo(aim.x(), aim.y(), aim.z(), this.speedModifier)) {
-                this.navigation.moveTo(this.owner, this.speedModifier);
-            }
+            this.pathIsLive = this.navigation.moveTo(aim.x(), aim.y(), aim.z(), this.speedModifier)
+                    || this.navigation.moveTo(this.owner, this.speedModifier);
         } else {
             this.navigation.stop();
+            this.pathIsLive = false;
         }
     }
 }

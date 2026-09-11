@@ -89,6 +89,9 @@ public final class QuestFirstsIntegration {
                 return EventResult.pass();
             }
             Quest quest = event.getQuest();
+            if (QuestFirstsPolicy.EXCLUDED_CHAPTER_FILENAMES.contains(quest.getChapter().getFilename())) {
+                return EventResult.pass();
+            }
             String questId = quest.getCodeString();
             ensureMigrated(server, questId);
             ServerLevel overworld = server.overworld();
@@ -166,6 +169,9 @@ public final class QuestFirstsIntegration {
         List<TeamData> teams = new ArrayList<>(file.getAllTeamData());
         boolean[] changed = {false};
         file.forAllQuests(quest -> {
+            if (QuestFirstsPolicy.EXCLUDED_CHAPTER_FILENAMES.contains(quest.getChapter().getFilename())) {
+                return;
+            }
             String questId = quest.getCodeString();
             if (questId.equals(completingQuestId) || data.ledger().contains(questId)) {
                 return;

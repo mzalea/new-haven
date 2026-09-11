@@ -1,0 +1,87 @@
+{
+	id: "30000001"
+	group: ""
+	order_index: 1
+	filename: "field_guide"
+	title: "Field Guide"
+	icon: "minecraft:book"
+	hide_quest_details_until_startable: false
+	hide_quest_until_deps_visible: false
+	hide_quest_until_deps_complete: false
+	hide_text_until_complete: false
+	quests: [
+		{
+			id: "30000101"
+			x: 0.0d
+			y: 0.0d
+			title: "The Field Guide"
+			subtitle: "Server-specific facts you can check back on."
+			description: [
+				"This guide covers what works differently on New Haven: commands and shortcuts, how seasons affect crops, farm animal timings, and companions. Each page is a reference — read in any order, come back whenever."
+				"Getting Settled covers the basics of starting out. These pages go deeper on specifics."
+			]
+			tasks: []
+		}
+		{
+			id: "30000102"
+			x: -3.0d
+			y: 2.0d
+			title: "Life Here"
+			subtitle: "Commands, shortcuts, and private messages."
+			description: [
+				"/help lists the server commands. /help <command> gives usage for a single command. /color [name] sets a chat name color — the options are white, gray, aqua, green, yellow, gold, and light_purple; /color default returns to the stable UUID-assigned color. /feedback <message> sends a note to the server crew as a tracked issue."
+				"Private messages: /tell <player> <message>, /msg <player> <message>, or /w <player> <message> opens a private conversation. Both you and the recipient see the exchange."
+				"Xaero's Minimap: B creates a waypoint at your position, U opens your waypoint list, M opens the full world map. If those keys conflict, look for New Waypoint and Open Waypoint Screen in Options > Controls > Key Binds."
+				"Rest and time are covered in Getting Settled: A Little Nightly Rest and Time to Do Your Own Thing."
+			]
+			tasks: []
+		}
+		{
+			id: "30000103"
+			x: -1.0d
+			y: 2.0d
+			title: "Crops and Seasons"
+			subtitle: "What grows when, and how fast."
+			description: [
+				"Serene Seasons stops out-of-season crops from growing. Crops in all four season lists grow year-round."
+				"Year-round (listed in all four seasons): carrot, beetroot."
+				"Spring and summer: wheat, onion, flax. Stops in autumn and winter."
+				"Spring, summer, and autumn: potato. Grape bushes and grapevines also grow spring through autumn."
+				"Summer and autumn: pumpkin, melon, sweet berry, mulberry vine."
+				"Summer only: tomato, rice."
+				"Spring, autumn, and winter: cabbage. One of the few crops that keeps growing through winter."
+				"Crop growth is slowed to about a quarter of vanilla speed by the Tempo multiplier. Plan for longer growing seasons."
+				"Bonemeal: on standard CropBlock crops (wheat, carrots, potatoes, etc.) it advances one growth stage per use instead of the vanilla random 2-5 jump. Sweet berry bushes and fruit stems use vanilla bonemeal."
+			]
+			tasks: []
+		}
+		{
+			id: "30000104"
+			x: 1.0d
+			y: 2.0d
+			title: "Farm Animals"
+			subtitle: "Breeding, growth, and produce timings."
+			description: [
+				"Breeding foods: cows and mooshrooms eat wheat; sheep eat wheat; pigs eat carrot, potato, or beetroot; chickens eat wheat seeds, melon seeds, pumpkin seeds, or beetroot seeds; rabbits eat dandelion, carrot, or golden carrot."
+				"Baby to adult: about 2 in-game weeks (14 days) while the server has players loaded. The Tempo multiplier is 0.0476x vanilla, which is 20 min / (14 days x 30 min/day). Hibernation pauses this like everything else."
+				"Breed cooldown: also about 2 in-game weeks between breedings (0.0119x vanilla 5-minute cooldown). No gestation delay — the baby appears right away when breeding succeeds."
+				"Milk: cows, mooshrooms, and goats have a half-day cooldown between milkings — 12000 day-clock ticks (half of the 24000-tick day). This is a per-animal cooldown, not a daily quota."
+				"Wool regrows via random ticks at vanilla rate. No Tempo multiplier applies."
+			]
+			tasks: []
+		}
+		{
+			id: "30000105"
+			x: 3.0d
+			y: 2.0d
+			title: "Companions"
+			subtitle: "Dogs and birds and what they can do."
+			description: [
+				"Dogs: tamed wolves are managed by the Good Dog system. You can have up to 3 registered dogs. Registered wolves do not permanently die — a wolf at zero health becomes a runaway and finds its way back to your bed. To dismiss a dog, shear it (a prompt appears); respond with /gooddog dismiss confirm to release it or /gooddog dismiss keep to cancel."
+				"Birds: tame a Naturalist bird (blue jay, cardinal, etc.). Use /scout to deploy it — it watches for monsters in its line of sight and pings their position in your action bar for 60 seconds. Use /scout recall to end alerts early without moving the bird."
+				"Both the dog cap and bird deployment are independent systems. The 3-dog limit is for registered wolves only."
+			]
+			tasks: []
+		}
+	]
+}
