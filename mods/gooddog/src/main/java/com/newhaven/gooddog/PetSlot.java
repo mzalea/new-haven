@@ -41,8 +41,9 @@ public record PetSlot(UUID petId, String entityType, String name,
         return new PetSlot(petId, entityType, name, Optional.of(pos), entityUuid, active);
     }
 
+    /** Clear the live entity back-pointer; also marks inactive since a dead pet holds no active slot. */
     public PetSlot cleared() {
-        return new PetSlot(petId, entityType, name, home, Optional.empty(), active);
+        return new PetSlot(petId, entityType, name, home, Optional.empty(), false);
     }
 
     /** Mark as actively following (not sitting). */

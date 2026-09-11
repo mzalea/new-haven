@@ -1,5 +1,17 @@
 package com.newhaven.core;
 
+import com.newhaven.gooddog.DogRoster;
+import com.newhaven.gooddog.DogSlot;
+import com.newhaven.gooddog.GoodDogConfig;
+import com.newhaven.gooddog.HomeMarkerInteractions;
+import com.newhaven.gooddog.ModAttachments;
+import com.newhaven.gooddog.PackRoster;
+import com.newhaven.gooddog.PetCapRules;
+import com.newhaven.gooddog.PetRoster;
+import com.newhaven.gooddog.PetSlot;
+import com.newhaven.gooddog.TameEvents;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -10,31 +22,37 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * Handles right-clicking the Pet Whistle ({@code gooddog:pet_whistle}) on a tamed companion.
- * Registered by {@link NewHavenCoreMod}. Identified by resource key string — no compile-time
- * dependency on the gooddog mod.
+ * Handles right-clicking the Pet Whistle ({@code gooddog:pet_whistle}).
+ * Two event handlers are registered via {@link NewHavenCoreMod}:
  *
  * <ul>
- *   <li><b>Naturalist bird</b> — deploys the bird scout (replaces {@code /scout}). Launches
- *       the bird off the owner's head if it is perched there, then arms a scan window in
- *       {@link BirdScoutRegistry}.</li>
- *   <li><b>Wolf / Good Dog</b> — stands the wolf up and plays a bark, calling it to follow.</li>
- *   <li><b>Cat</b> — stands the cat up and plays a purr, calling it to follow.</li>
- *   <li><b>Unknown species</b> — gives actionbar feedback; no effect.</li>
- *   <li><b>Not the owner</b> — refused with a message, no effect.</li>
+ *   <li>{@link #onEntityInteract} — whistle aimed directly at an owned tame animal.</li>
+ *   <li>{@link #onRightClickItem} — whistle right-click-air when a bird is perched on
+ *       the player's head (targeting a passenger is unreliable in first-person).</li>
  * </ul>
  *
- * The event is always canceled (SUCCESS) when the whistle fires, so vanilla item use and
- * vanilla entity interaction do not also run. Interaction failures (wrong owner, unknown)
- * are also canceled to prevent feeding/interaction side-effects.
+ * <h3>Toggle semantics</h3>
+ * <ul>
+ *   <li><b>Wolf / cat standing</b> → park (sit); slot marked inactive; sound plays.</li>
+ *   <li><b>Wolf / cat sitting</b> → cap check; if cap free: activate (stand) + slot marked active.</li>
+ *   <li><b>Bird scouting</b> → clear {@link BirdScoutRegistry}; bird remains active.</li>
+ *   <li><b>Bird active (not scouting)</b> → deploy scout immediately.</li>
+ *   <li><b>Bird sitting</b> → cap check; if cap free: activate + deploy scout.</li>
+ * </ul>
+ *
+ * <h3>Adoption</h3>
+ * Whistling an owned tame animal that has no roster entry (tamed before the mod was
+ * installed) registers it first, then applies the toggle above.
  */
 public final class PetWhistleEvents {
 
@@ -43,6 +61,7 @@ public final class PetWhistleEvents {
 
     private PetWhistleEvents() {}
 
+    @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) {
             return;
@@ -58,7 +77,6 @@ public final class PetWhistleEvents {
             return;
         }
 
-        // Always cancel when whistle is aimed at a tame animal — prevent vanilla interaction.
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
 
@@ -69,60 +87,220 @@ public final class PetWhistleEvents {
         }
 
         if (BirdScoutEvents.BIRD.equals(BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()))) {
-            deployBirdScout(player, pet);
+            handleBirdWhistle(player, pet);
         } else if (pet instanceof Wolf wolf) {
-            callWolf(player, wolf);
+            handleWolfWhistle(player, wolf);
         } else if (pet instanceof Cat cat) {
-            callCat(player, cat);
+            handleCatWhistle(player, cat);
         } else {
             player.displayClientMessage(
                     Component.translatable("gooddog.whistle_no_trick").withStyle(ChatFormatting.GRAY), true);
         }
     }
 
-    private static void deployBirdScout(ServerPlayer player, TamableAnimal bird) {
+    /**
+     * Right-click-air fallback: fires when the player clicks without hitting any entity.
+     * If a Naturalist bird owned by the player is riding their head, treat it as a whistle target.
+     */
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND) {
+            return;
+        }
+        ItemStack held = event.getItemStack();
+        if (held.isEmpty() || !PET_WHISTLE.equals(BuiltInRegistries.ITEM.getKey(held.getItem()))) {
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        TamableAnimal bird = perchedBird(player);
+        if (bird == null) {
+            return;
+        }
+        event.setCanceled(true);
+        handleBirdWhistle(player, bird);
+    }
+
+    // ── Wolf ──────────────────────────────────────────────────────────────────
+
+    private static void handleWolfWhistle(ServerPlayer player, Wolf wolf) {
+        // Adopt if the wolf predates the mod.
+        if (wolf.getData(ModAttachments.DOG_ID).isEmpty()) {
+            PackRoster.registerOnTame(player, wolf);
+            player.displayClientMessage(
+                    Component.translatable("gooddog.adopted", wolfLabel(wolf))
+                            .withStyle(ChatFormatting.GREEN), true);
+            return;
+        }
+
+        Optional<UUID> dogId = wolf.getData(ModAttachments.DOG_ID);
+        DogRoster dogs = player.getData(ModAttachments.DOG_ROSTER);
+
+        if (!wolf.isOrderedToSit()) {
+            // Standing → park.
+            wolf.setOrderedToSit(true);
+            wolf.setTarget(null);
+            dogId.ifPresent(id -> dogs.byId(id).ifPresent(slot ->
+                    player.setData(ModAttachments.DOG_ROSTER, dogs.withSlot(slot.parked()))));
+            playWolfSound(wolf, 0.5F, 1.0F);
+            player.displayClientMessage(
+                    Component.translatable("gooddog.whistle_parked", wolfLabel(wolf))
+                            .withStyle(ChatFormatting.GRAY), true);
+        } else {
+            // Sitting → activate (cap-gated).
+            PetRoster pets = player.getData(ModAttachments.PET_ROSTER);
+            if (PetCapRules.atActiveCap((int) dogs.countActive(), pets.countActive(),
+                    GoodDogConfig.MAX_DOGS.get())) {
+                player.displayClientMessage(
+                        Component.translatable("gooddog.active_cap_full", GoodDogConfig.MAX_DOGS.get())
+                                .withStyle(ChatFormatting.RED), true);
+                return;
+            }
+            wolf.setOrderedToSit(false);
+            wolf.setTarget(null);
+            dogId.ifPresent(id -> dogs.byId(id).ifPresent(slot ->
+                    player.setData(ModAttachments.DOG_ROSTER, dogs.withSlot(slot.activated()))));
+            playWolfSound(wolf, 0.8F, 1.2F);
+            player.displayClientMessage(
+                    Component.translatable("gooddog.whistle_called", wolfLabel(wolf))
+                            .withStyle(ChatFormatting.GREEN), true);
+        }
+    }
+
+    private static void playWolfSound(Wolf wolf, float volume, float pitch) {
+        if (wolf.level() instanceof ServerLevel level) {
+            level.playSound(null, wolf.getX(), wolf.getY(), wolf.getZ(),
+                    SoundEvents.WOLF_WHINE, SoundSource.NEUTRAL, volume, pitch);
+        }
+    }
+
+    // ── Cat ───────────────────────────────────────────────────────────────────
+
+    private static void handleCatWhistle(ServerPlayer player, Cat cat) {
+        // Adopt if the cat predates the mod.
+        if (cat.getData(ModAttachments.PET_ID).isEmpty()) {
+            HomeMarkerInteractions.adoptPet(player, cat);
+            player.displayClientMessage(
+                    Component.translatable("gooddog.adopted", catLabel(cat))
+                            .withStyle(ChatFormatting.GREEN), true);
+            return;
+        }
+
+        Optional<UUID> petId = cat.getData(ModAttachments.PET_ID);
+        PetRoster pets = player.getData(ModAttachments.PET_ROSTER);
+
+        if (!cat.isOrderedToSit()) {
+            // Standing → park.
+            cat.setOrderedToSit(true);
+            cat.setTarget(null);
+            petId.ifPresent(id -> pets.byId(id).ifPresent(slot ->
+                    player.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.parked()))));
+            playCatSound(cat, 0.5F, 1.0F);
+            player.displayClientMessage(
+                    Component.translatable("gooddog.whistle_parked", catLabel(cat))
+                            .withStyle(ChatFormatting.GRAY), true);
+        } else {
+            // Sitting → activate (cap-gated).
+            DogRoster dogs = player.getData(ModAttachments.DOG_ROSTER);
+            if (PetCapRules.atActiveCap((int) dogs.countActive(), pets.countActive(),
+                    GoodDogConfig.MAX_DOGS.get())) {
+                player.displayClientMessage(
+                        Component.translatable("gooddog.active_cap_full", GoodDogConfig.MAX_DOGS.get())
+                                .withStyle(ChatFormatting.RED), true);
+                return;
+            }
+            cat.setOrderedToSit(false);
+            cat.setTarget(null);
+            petId.ifPresent(id -> pets.byId(id).ifPresent(slot ->
+                    player.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.activated()))));
+            playCatSound(cat, 0.8F, 1.2F);
+            player.displayClientMessage(
+                    Component.translatable("gooddog.whistle_called", catLabel(cat))
+                            .withStyle(ChatFormatting.GREEN), true);
+        }
+    }
+
+    private static void playCatSound(Cat cat, float volume, float pitch) {
+        if (cat.level() instanceof ServerLevel level) {
+            level.playSound(null, cat.getX(), cat.getY(), cat.getZ(),
+                    SoundEvents.CAT_PURR, SoundSource.NEUTRAL, volume, pitch);
+        }
+    }
+
+    // ── Bird ──────────────────────────────────────────────────────────────────
+
+    private static void handleBirdWhistle(ServerPlayer player, TamableAnimal bird) {
         if (!NewHavenCoreConfig.BIRD_SCOUT_ENABLED.get()) {
             player.displayClientMessage(
                     Component.literal("Bird scouting is disabled.").withStyle(ChatFormatting.GRAY), true);
             return;
         }
 
-        // If the bird is perched on the owner's head, launch it off first.
+        // Adopt if the bird predates the mod.
+        if (bird.getData(ModAttachments.PET_ID).isEmpty()) {
+            HomeMarkerInteractions.adoptPet(player, bird);
+            player.displayClientMessage(
+                    Component.translatable("gooddog.adopted", birdLabel(bird))
+                            .withStyle(ChatFormatting.GREEN), true);
+            return;
+        }
+
+        // If perched on owner's head, launch first so it can move freely.
         if (bird.getVehicle() == player) {
             bird.stopRiding();
+            Vec3 look = player.getLookAngle();
+            bird.setDeltaMovement(look.x * 0.6, 0.3, look.z * 0.6);
+            bird.hasImpulse = true;
         }
-        bird.setOrderedToSit(false);
-        Vec3 look = player.getLookAngle();
-        bird.setDeltaMovement(look.x * 0.6, 0.3, look.z * 0.6);
-        bird.hasImpulse = true;
 
-        long until = bird.level().getGameTime()
-                + NewHavenCoreConfig.BIRD_SCOUT_DEPLOY_DURATION_TICKS.get();
-        BirdScoutRegistry.deploy(bird.getUUID(), player.getUUID(), until);
-        player.displayClientMessage(
-                Component.translatable("gooddog.whistle_bird_scouting").withStyle(ChatFormatting.GREEN), true);
+        boolean scouting = BirdScoutRegistry.activeOwner(bird.getUUID(),
+                bird.level().getGameTime()) != null;
+
+        if (scouting) {
+            // Recall: stop the scout, bird stays active (standing).
+            BirdScoutRegistry.clear(bird.getUUID());
+            player.displayClientMessage(
+                    Component.translatable("gooddog.whistle_bird_parked", birdLabel(bird))
+                            .withStyle(ChatFormatting.GRAY), true);
+        } else {
+            // Deploy: if sitting, activate first (cap-gated).
+            if (bird.isOrderedToSit()) {
+                DogRoster dogs = player.getData(ModAttachments.DOG_ROSTER);
+                PetRoster pets = player.getData(ModAttachments.PET_ROSTER);
+                if (PetCapRules.atActiveCap((int) dogs.countActive(), pets.countActive(),
+                        GoodDogConfig.MAX_DOGS.get())) {
+                    player.displayClientMessage(
+                            Component.translatable("gooddog.active_cap_full", GoodDogConfig.MAX_DOGS.get())
+                                    .withStyle(ChatFormatting.RED), true);
+                    return;
+                }
+                bird.setOrderedToSit(false);
+                // Sync slot active flag.
+                Optional<UUID> petId = bird.getData(ModAttachments.PET_ID);
+                petId.ifPresent(id -> pets.byId(id).ifPresent(slot ->
+                        player.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.activated()))));
+            }
+            long until = bird.level().getGameTime()
+                    + NewHavenCoreConfig.BIRD_SCOUT_DEPLOY_DURATION_TICKS.get();
+            BirdScoutRegistry.deploy(bird.getUUID(), player.getUUID(), until);
+            player.displayClientMessage(
+                    Component.translatable("gooddog.whistle_bird_scouting").withStyle(ChatFormatting.GREEN), true);
+        }
     }
 
-    private static void callWolf(ServerPlayer player, Wolf wolf) {
-        wolf.setOrderedToSit(false);
-        if (wolf.level() instanceof ServerLevel level) {
-            level.playSound(null, wolf.getX(), wolf.getY(), wolf.getZ(),
-                    SoundEvents.WOLF_WHINE, SoundSource.NEUTRAL, 0.8F, 1.0F);
-        }
-        player.displayClientMessage(
-                Component.translatable("gooddog.whistle_called", wolfLabel(wolf))
-                        .withStyle(ChatFormatting.GREEN), true);
-    }
+    // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private static void callCat(ServerPlayer player, Cat cat) {
-        cat.setOrderedToSit(false);
-        if (cat.level() instanceof ServerLevel level) {
-            level.playSound(null, cat.getX(), cat.getY(), cat.getZ(),
-                    SoundEvents.CAT_PURR, SoundSource.NEUTRAL, 0.8F, 1.0F);
+    /** Find a Naturalist bird riding the player's head. Returns null if none found. */
+    private static TamableAnimal perchedBird(ServerPlayer player) {
+        for (Entity passenger : player.getPassengers()) {
+            if (passenger instanceof TamableAnimal ta
+                    && ta.isOwnedBy(player)
+                    && BirdScoutEvents.BIRD.equals(BuiltInRegistries.ENTITY_TYPE.getKey(ta.getType()))) {
+                return ta;
+            }
         }
-        player.displayClientMessage(
-                Component.translatable("gooddog.whistle_called", catLabel(cat))
-                        .withStyle(ChatFormatting.GREEN), true);
+        return null;
     }
 
     private static String wolfLabel(Wolf wolf) {
@@ -131,5 +309,9 @@ public final class PetWhistleEvents {
 
     private static String catLabel(Cat cat) {
         return cat.hasCustomName() ? cat.getCustomName().getString() : "your cat";
+    }
+
+    private static String birdLabel(TamableAnimal bird) {
+        return bird.hasCustomName() ? bird.getCustomName().getString() : "your bird";
     }
 }

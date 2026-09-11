@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -41,12 +42,16 @@ public final class BirdScoutGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return activeOwner() != null;
+        return !isSitting() && activeOwner() != null;
     }
 
     @Override
     public boolean canContinueToUse() {
-        return activeOwner() != null;
+        return !isSitting() && activeOwner() != null;
+    }
+
+    private boolean isSitting() {
+        return bird instanceof TamableAnimal ta && ta.isOrderedToSit();
     }
 
     @Override

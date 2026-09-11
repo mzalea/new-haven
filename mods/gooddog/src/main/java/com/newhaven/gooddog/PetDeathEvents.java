@@ -13,16 +13,12 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 /**
  * Clears a companion's entity UUID in the owner's PET_ROSTER when the pet dies, so dead
  * pets don't permanently block the companion cap. The slot remains in the roster (as a
- * tombstone) until the owner dismisses it; this preserves the cap count until explicitly
- * released, matching the AWAY-dog semantics for wolves.
+ * tombstone) until the owner dismisses it.
  *
  * <p>Wolves are handled by {@link RunawayEvents} (they never die — they run off instead).
- * This handler ignores wolves.
  *
- * <p>If the owner is offline, the tombstone is written on their next login by the entity-UUID
- * mismatch during roster reconciliation. For now, offline deaths leave the slot with a stale
- * entityUuid (UUID still present, entity gone); the coordinator may add a PackPending-style
- * queue in a follow-up.
+ * <p>If the owner is offline, the death is queued in {@link PetPending} and drained into
+ * the roster by {@link Homecoming#reconcile} on the owner's next login.
  */
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class PetDeathEvents {
@@ -47,7 +43,9 @@ public final class PetDeathEvents {
         }
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(ownerUuid);
         if (owner == null) {
-            return; // offline — stale slot, handled at next login by coordinator decision
+            // Owner offline — queue the death for reconciliation on their next login.
+            PetPending.get(level.getServer()).enqueue(ownerUuid, petId.get());
+            return;
         }
         PetRoster roster = owner.getData(ModAttachments.PET_ROSTER);
         Optional<PetSlot> slot = roster.byId(petId.get());

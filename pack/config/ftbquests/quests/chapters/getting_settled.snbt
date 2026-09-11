@@ -78,5 +78,58 @@
 			]
 			tasks: [{ id: "20001105", type: "checkmark" }]
 		}
+		{
+			id: "20000106"
+			x: 0.0d
+			y: 6.0d
+			title: "A Companion"
+			subtitle: "Tame a wolf, cat, or Naturalist bird."
+			description: [
+				"Up to three companions can follow you at once — wolves, cats, and Naturalist birds all count toward the same cap. Tame as many as you like; the cap is about how many are actively following, not how many you own."
+				"A sitting companion does not count toward the three. Right-click a follower with an empty hand (or use the Pet Whistle) to sit it down and free a slot."
+			]
+			tasks: [{
+				id: "20001106"
+				type: "ftbquests:advancement"
+				advancement: "minecraft:adventure/tame_an_animal"
+				criterion: ""
+			}]
+		}
+		{
+			id: "20000107"
+			x: -2.0d
+			y: 6.0d
+			title: "Pet Whistle"
+			subtitle: "Craft a Pet Whistle to call or park a companion."
+			description: [
+				"Craft a Pet Whistle from a bone and a string. Right-click your companion with it to toggle its state: a follower sits down, a sitter stands up (if there is a free active slot)."
+				"Naturalist birds do double duty: whistling a perched or sitting bird deploys it as a scout. While scouting it pings nearby threats on your action bar. Whistle it again to recall."
+			]
+			tasks: [{
+				id: "20001107"
+				type: "ftbquests:item"
+				item: "gooddog:pet_whistle"
+				count: 1L
+				consume_items: false
+			}]
+		}
+		{
+			id: "20000108"
+			x: 2.0d
+			y: 6.0d
+			title: "Home Ground"
+			subtitle: "Set a companion's home with a Home Marker."
+			description: [
+				"Craft a Home Marker from a bone and a feather. Right-click your companion with it to bind its home to that spot. Wolves use the stored position to return after running off; you get two markers per craft."
+				"Without a Home Marker, a wolf returns to your bed position. The marker overrides that default. Cats and birds store the home for your reference — they do not have an automatic homecoming mechanic."
+			]
+			tasks: [{
+				id: "20001108"
+				type: "ftbquests:item"
+				item: "gooddog:home_marker"
+				count: 1L
+				consume_items: false
+			}]
+		}
 	]
 }

@@ -66,6 +66,10 @@ neoForge {
 }
 
 dependencies {
+    // gooddog — compile-time only for PetWhistleEvents cap/roster integration; provided at runtime
+    // by the pack. CI pre-builds gooddog before newhaven-core (see .github/workflows/ci.yml).
+    compileOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
+
     // Dynamic Trees API — compile-time only; DT (a required pack mod) provides it at runtime.
     // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).
     compileOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'

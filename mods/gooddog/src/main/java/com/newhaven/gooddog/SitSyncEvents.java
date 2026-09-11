@@ -8,37 +8,40 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * Intercepts the vanilla right-click sit-toggle (empty main hand on an owned tame animal)
- * for registered companions. Responsibilities:
+ * Intercepts the vanilla right-click sit-toggle on an owned registered companion.
+ * Responsibilities:
  * <ul>
  *   <li><b>Park (stand → sit)</b>: always allowed; updates the slot's {@code active} flag to
  *       false, freeing an active-follower slot.</li>
- *   <li><b>Activate (sit → stand)</b>: cap-gated; if all active slots are full, cancels the
+ *   <li><b>Activate (sit → stand)</b>: cap-gated; if the active cap is full, cancels the
  *       toggle and shows a message. Otherwise toggles and sets {@code active=true}.</li>
  * </ul>
  * We cancel the vanilla interaction and drive the sit-state ourselves to keep the entity's
  * sit flag and the roster's {@code active} field in sync.
  *
- * <p>Companions not tracked in either roster pass through to vanilla handling unchanged.
+ * <p>Runs at {@link EventPriority#LOW} so the Pet Whistle (newhaven-core) and Home Marker
+ * handlers fire first at NORMAL priority. If they cancel the event, this listener never fires
+ * (canceled events are not delivered to LOW listeners at default receiveCanceled=false).
+ *
+ * <p>Feeding and utility items (lead, name tag) are passed through to vanilla handling.
+ * Companions not tracked in either roster pass through unchanged.
  */
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class SitSyncEvents {
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) {
-            return;
-        }
-        ItemStack held = event.getItemStack();
-        // Our item handlers (Home Marker, Pet Whistle in core) take priority — don't interfere.
-        if (!held.isEmpty()) {
             return;
         }
         if (!(event.getTarget() instanceof TamableAnimal pet) || !pet.isTame()) {
@@ -50,14 +53,25 @@ public final class SitSyncEvents {
         if (!pet.isOwnedBy(player)) {
             return;
         }
-        // Sneak right-click has different vanilla semantics; don't intercept.
         if (player.isShiftKeyDown()) {
+            return; // vanilla sneak semantics; don't intercept
+        }
+
+        // Pass through interactions that vanilla consumes (feeding, leashing, naming).
+        // These are species-specific; an item that is not food for this species falls through.
+        ItemStack held = event.getItemStack();
+        if (pet instanceof Wolf wolf && wolf.isFood(held)) {
+            return;
+        }
+        if (pet instanceof Cat cat && cat.isFood(held)) {
+            return;
+        }
+        if (held.is(Items.LEAD) || held.is(Items.NAME_TAG)) {
             return;
         }
 
         // Check if this companion is tracked by us.
-        boolean isWolf = pet instanceof Wolf;
-        boolean tracked = isWolf
+        boolean tracked = pet instanceof Wolf
                 ? pet.getData(ModAttachments.DOG_ID).isPresent()
                 : pet.getData(ModAttachments.PET_ID).isPresent();
         if (!tracked) {
