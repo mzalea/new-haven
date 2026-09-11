@@ -8,6 +8,7 @@ import com.newhaven.gooddog.GoodDogConfig;
 import com.newhaven.gooddog.Homecoming;
 import com.newhaven.gooddog.ModAttachments;
 import com.newhaven.gooddog.PackRoster;
+import java.lang.reflect.Field;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -181,6 +182,89 @@ public class GooddogGameTests {
         helper.assertTrue(dog.goalSelector.getAvailableGoals().stream()
                 .anyMatch(wrapped -> wrapped.getGoal() == customFollow),
                 "custom follow goal still preserved after restore");
+        helper.succeed();
+    }
+
+    /**
+     * After the dog reaches the predicted aim point its navigation finishes, but it
+     * should not exit the follow goal until it is actually within stopDistance of
+     * the owner. Simulate by starting the goal (no active path → isDone() true) and
+     * verifying canContinueToUse still returns true while far from the owner.
+     */
+    @GameTest(template = "arena")
+    public void followGoalDoesNotStopWhenNavigationIdle(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        Wolf dog = tamed(helper, owner, 8, 8);
+        dog.setOrderedToSit(false);
+        PackRoster.registerOnTame(owner, dog);
+
+        AnticipatingFollowOwnerGoal goal = dog.goalSelector.getAvailableGoals().stream()
+                .filter(wrapped -> wrapped.getGoal() instanceof AnticipatingFollowOwnerGoal)
+                .map(wrapped -> (AnticipatingFollowOwnerGoal) wrapped.getGoal())
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("anticipating follow goal not installed"));
+
+        // canUse() sets the owner reference; it must return true to proceed.
+        helper.assertTrue(goal.canUse(), "dog at (8,8) must be beyond startDistance from owner");
+        goal.start();
+
+        // Navigation has no active path yet (isDone() == true). Before this fix,
+        // canContinueToUse() returned false here, stopping the goal prematurely.
+        // After the fix it checks only distance and unableToMoveToOwner.
+        helper.assertTrue(goal.canContinueToUse(),
+                "goal must stay active when navigation idle and dog is still far from owner");
+        helper.succeed();
+    }
+
+    /**
+     * Exercises the pathIsLive guard via reflection on the private timer and flag.
+     *
+     * <p>Sub-test A: when no live path was started (pathIsLive=false) the timer
+     * decrements normally even if navigation.isDone() is true — no busy retry.
+     *
+     * <p>Sub-test B: when a live path finishes (pathIsLive=true, isDone()=true) the
+     * timer is bypassed and reset for an immediate repath — not just decremented.
+     */
+    @GameTest(template = "arena")
+    public void followGoalRetryBehaviorBounded(GameTestHelper helper) throws Exception {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        Wolf dog = tamed(helper, owner, 8, 8);
+        dog.setOrderedToSit(false);
+        PackRoster.registerOnTame(owner, dog);
+
+        AnticipatingFollowOwnerGoal goal = dog.goalSelector.getAvailableGoals().stream()
+                .filter(w -> w.getGoal() instanceof AnticipatingFollowOwnerGoal)
+                .map(w -> (AnticipatingFollowOwnerGoal) w.getGoal())
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("goal not installed"));
+
+        Field fTimer = AnticipatingFollowOwnerGoal.class.getDeclaredField("timeToRecalcPath");
+        fTimer.setAccessible(true);
+        Field fLive = AnticipatingFollowOwnerGoal.class.getDeclaredField("pathIsLive");
+        fLive.setAccessible(true);
+
+        goal.canUse();   // sets owner reference
+        goal.start();    // pathIsLive=false, timeToRecalcPath=0
+        dog.getNavigation().stop(); // isDone()=true for both sub-tests
+
+        // Sub-test A: no live path + isDone() → normal 1-tick decrement, not reset to 0.
+        // This is the busy-retry guard: a failed moveTo must not spin every tick.
+        fLive.setBoolean(goal, false);
+        fTimer.setInt(goal, 10);
+        goal.tick();
+        helper.assertValueEqual(fTimer.getInt(goal), 9,
+                "failed-path: timer decrements 10→9 with no busy retry when pathIsLive=false");
+
+        // Sub-test B: live path completed (pathIsLive=true) + isDone() → force recalc.
+        // Timer must NOT just decrement (10→9); the guard fires, resets it for a repath.
+        dog.getNavigation().stop();
+        fLive.setBoolean(goal, true);
+        fTimer.setInt(goal, 10);
+        goal.tick();
+        int timerAfter = fTimer.getInt(goal);
+        helper.assertTrue(timerAfter > 0 && timerAfter != 9,
+                "completed live path: timer is reset for immediate repath, not decremented 10→9");
+
         helper.succeed();
     }
 
