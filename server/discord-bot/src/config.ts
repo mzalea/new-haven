@@ -31,6 +31,12 @@ export interface Config {
 export interface EventsConfig {
   /** The outbox file newhaven-core writes, as seen inside the sidecar (shared ./data mount). */
   outboxPath: string;
+  /**
+   * Where the sidecar writes the feedback status projection JSON; read by newhaven-core for
+   * /feedback status. Must be on the shared ./data volume so both containers see it.
+   * Defaults to feedback-status.json next to the outbox.
+   */
+  statusPath: string;
 }
 
 /**
@@ -101,10 +107,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 }
 
 function loadEvents(env: NodeJS.ProcessEnv): EventsConfig {
+  // EVENTS_OUTBOX supersedes the legacy FEEDBACK_OUTBOX; the latter is still honored so an existing
+  // deployment keeps working until its compose/.env is updated to the typed events.jsonl file.
+  const outboxPath =
+    env.EVENTS_OUTBOX?.trim() || env.FEEDBACK_OUTBOX?.trim() || '/mcdata/events.jsonl';
+  // statusPath defaults to feedback-status.json in the same directory as the outbox.
+  const defaultStatusPath = outboxPath.replace(/[^/\\]+$/, 'feedback-status.json');
   return {
-    // EVENTS_OUTBOX supersedes the legacy FEEDBACK_OUTBOX; the latter is still honored so an existing
-    // deployment keeps working until its compose/.env is updated to the typed events.jsonl file.
-    outboxPath: env.EVENTS_OUTBOX?.trim() || env.FEEDBACK_OUTBOX?.trim() || '/mcdata/events.jsonl',
+    outboxPath,
+    statusPath: env.FEEDBACK_STATUS_PATH?.trim() || defaultStatusPath,
   };
 }
 

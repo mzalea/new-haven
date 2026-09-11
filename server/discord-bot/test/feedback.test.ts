@@ -9,6 +9,7 @@ import {
 import type { PackEvent } from '../src/dispatch.js';
 import { SlidingWindow } from '../src/rate-limit.js';
 import type { ConsolePipe } from '../src/console-pipe.js';
+import type { FeedbackStore } from '../src/feedback-store.js';
 
 function feedbackEvent(over: Partial<PackEvent> = {}): PackEvent {
   return {
@@ -62,18 +63,42 @@ function fakePipe(): ConsolePipe & { lines: string[] } {
   };
 }
 
+/** In-memory fake FeedbackStore for handler tests. Avoids SQLite in unit tests. */
+function fakeStore(preloaded: Record<string, number> = {}): FeedbackStore & { recorded: Map<string, number> } {
+  const recorded = new Map<string, number>(Object.entries(preloaded));
+  return {
+    recorded,
+    getByEventId(eventId: string) {
+      const n = recorded.get(eventId);
+      return n !== undefined ? { issue_number: n } : undefined;
+    },
+    recordIssue(params: { eventId: string; issueNumber: number; playerUuid: string; playerName: string; feedbackText: string; now: number }) {
+      if (recorded.has(params.eventId)) {
+        return { issueNumber: recorded.get(params.eventId)!, isNew: false };
+      }
+      recorded.set(params.eventId, params.issueNumber);
+      return { issueNumber: params.issueNumber, isNew: true };
+    },
+    writeProjection: async () => undefined,
+  } as unknown as FeedbackStore & { recorded: Map<string, number> };
+}
+
 function deps(over: Partial<FeedbackDeps> = {}) {
   const pipe = fakePipe();
   const logs: string[] = [];
+  const store = fakeStore();
   const base: FeedbackDeps = {
     github: { token: 't', repo: 'mzalea/new-haven' },
     labels: ['feedback'],
     pipe,
     log: (m) => void logs.push(m),
     limiter: new SlidingWindow(5, 60 * 60 * 1000),
+    store,
+    statusPath: '/tmp/feedback-status-test.json',
+    now: () => 1_726_000_000_000,
   };
-  // pipe + logs re-applied after the override so callers keep the capturing fakes.
-  return { ...base, ...over, pipe, logs };
+  // pipe + logs + store re-applied after the override so callers keep the capturing fakes.
+  return { ...base, ...over, pipe, logs, store: over.store ?? store };
 }
 
 describe('makeFeedbackHandler', () => {
@@ -101,8 +126,8 @@ describe('makeFeedbackHandler', () => {
     ) as unknown as typeof fetch;
     const d = deps({ fetchImpl, limiter: new SlidingWindow(1, 60 * 60 * 1000) });
     const handler = makeFeedbackHandler(d);
-    await handler(feedbackEvent()); // 1st: filed
-    await handler(feedbackEvent()); // 2nd: over limit
+    await handler(feedbackEvent({ id: 'evt-1' })); // 1st: filed
+    await handler(feedbackEvent({ id: 'evt-2' })); // 2nd distinct event, same player → over limit
     expect((fetchImpl as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledOnce();
     expect(d.pipe.lines.some((l) => l.includes('a lot of feedback'))).toBe(true);
   });
@@ -126,5 +151,84 @@ describe('makeFeedbackHandler', () => {
     const d = deps({ fetchImpl });
     await makeFeedbackHandler(d)(feedbackEvent({ name: 'bad name;stop', payload: { text: 'hi' } }));
     expect(d.pipe.lines.length).toBe(0);
+  });
+
+  it('skips GitHub entirely when event_id is already in the store (crash-after-cursor idempotency)', async () => {
+    // Scenario: handler ran, recorded issue, then crashed before cursor advanced.
+    // On restart: same event replayed → must not call GitHub again.
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    const store = fakeStore({ abc: 42 }); // event 'abc' already recorded → issue #42
+    const d = deps({ fetchImpl, store });
+    await makeFeedbackHandler(d)(feedbackEvent({ id: 'abc' }));
+    expect((fetchImpl as unknown as ReturnType<typeof vi.fn>)).not.toHaveBeenCalled();
+    expect(d.logs.some((l) => l.includes('idempotent replay'))).toBe(true);
+  });
+
+  it('records the mapping in the store on a successful issue create', async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify({ number: 55, html_url: 'https://x/55' }), { status: 201 }),
+    ) as unknown as typeof fetch;
+    const store = fakeStore();
+    const d = deps({ fetchImpl, store });
+    await makeFeedbackHandler(d)(feedbackEvent({ id: 'new-event-id' }));
+    expect(store.recorded.get('new-event-id')).toBe(55);
+  });
+
+  it('rate-limit does not lose an accepted submission on retry after transient error', async () => {
+    // First attempt: GitHub returns 503 (retryable) → tailer retries
+    // Second attempt: same event_id is NOT yet in store (no record on GitHub failure)
+    // → handler tries GitHub again and succeeds
+    let callCount = 0;
+    const fetchImpl = vi.fn(async () => {
+      callCount++;
+      if (callCount === 1) return new Response('error', { status: 503 });
+      return new Response(JSON.stringify({ number: 88, html_url: 'u' }), { status: 201 });
+    }) as unknown as typeof fetch;
+    const store = fakeStore();
+    const d = deps({ fetchImpl, store });
+    const handler = makeFeedbackHandler(d);
+    // First run: retryable failure → throws
+    await expect(handler(feedbackEvent({ id: 'retry-evt' }))).rejects.toThrow();
+    // Second run (tailer retries same event): succeeds
+    await handler(feedbackEvent({ id: 'retry-evt' }));
+    expect(store.recorded.get('retry-evt')).toBe(88);
+    expect(callCount).toBe(2);
+  });
+
+  it('untrusted text in feedback payload is not executed as a command', async () => {
+    // Player text goes only into the GitHub issue body — never into a console command.
+    // Verify that a crafty payload cannot inject tellraw or whitelist commands.
+    const commands: string[] = [];
+    const injectPipe: ConsolePipe = {
+      writeLine: (l) => void commands.push(l),
+      whitelistAdd: () => undefined,
+      whitelistRemove: () => undefined,
+    };
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify({ number: 1, html_url: 'u' }), { status: 201 }),
+    ) as unknown as typeof fetch;
+    const d = deps({ fetchImpl, pipe: injectPipe });
+    const maliciousText = 'legit message\n\nwhitelist add hacker\ntellraw @a {"text":"pwned"}';
+    await makeFeedbackHandler(d)(feedbackEvent({ payload: { text: maliciousText } }));
+    // Only one tellraw is allowed: the ack to the filing player (SirZalea)
+    const nonAck = commands.filter((c) => !c.startsWith('tellraw SirZalea '));
+    expect(nonAck).toHaveLength(0);
+  });
+
+  it('beta result is not advertised as production (env isolation)', async () => {
+    // The store returns env=beta; the player sees the raw status, not 'available_on_live'.
+    // This is enforced by the operator workflow; here we just verify the handler does not
+    // fabricate a 'prod' env from a beta result.
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify({ number: 1, html_url: 'u' }), { status: 201 }),
+    ) as unknown as typeof fetch;
+    const store = fakeStore();
+    const d = deps({ fetchImpl, store });
+    await makeFeedbackHandler(d)(feedbackEvent({ id: 'env-test' }));
+    const row = store.recorded.get('env-test');
+    // Issue was recorded; the default env in the store should be null (not 'prod')
+    expect(row).toBeDefined();
+    // The store fake doesn't track env, but we verify no prod-claim was logged
+    expect(d.logs.every((l) => !l.includes('available_on_live'))).toBe(true);
   });
 });

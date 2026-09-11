@@ -6,14 +6,20 @@
  * Failure policy mirrors the tailer's retry contract:
  *  - no usable text    → log + return (consume; a malformed event never fixes itself)
  *  - rate-limited      → tell the player + return (consume; they're spamming)
+ *  - event already in store → return without calling GitHub (crash-after-cursor idempotency)
  *  - GitHub, retryable → throw (tailer keeps the line and retries when GitHub is back)
  *  - GitHub, permanent → alert admin + tell the player + return (consume; don't wedge the queue)
+ *
+ * After a successful issue creation the event_id→issue_number mapping is recorded in SQLite
+ * and the status projection file is rewritten atomically (best-effort; a write failure is
+ * logged but never stalls the cursor advance).
  */
 import type { ConsolePipe } from './console-pipe.js';
 import type { PackEvent } from './dispatch.js';
 import { createIssue, GithubError, type GithubConfig } from './github.js';
 import { isPlausibleName } from './mojang.js';
 import type { SlidingWindow } from './rate-limit.js';
+import type { FeedbackStore } from './feedback-store.js';
 
 export interface FeedbackRecord {
   id: string;
@@ -64,14 +70,28 @@ export interface FeedbackDeps {
   /** Admin-channel + console logger (index.ts `log`). */
   log: (msg: string) => void;
   limiter: SlidingWindow;
+  store: FeedbackStore;
+  statusPath: string;
+  now?: () => number;
   fetchImpl?: typeof fetch;
 }
 
 export function makeFeedbackHandler(deps: FeedbackDeps): (ev: PackEvent) => Promise<void> {
+  const nowMs = deps.now ?? (() => Date.now());
   return async (ev: PackEvent): Promise<void> => {
     const rec = feedbackFromEvent(ev);
     if (!rec) {
       deps.log('feedback: skipped an event with no text');
+      return;
+    }
+
+    // Idempotency: if this event_id was already processed in a prior run (handler completed
+    // but cursor save was interrupted), skip GitHub entirely.
+    const cached = deps.store.getByEventId(rec.id);
+    if (cached) {
+      deps.log(
+        `feedback: event ${rec.id} already mapped to #${cached.issue_number} — skipping (idempotent replay)`,
+      );
       return;
     }
 
@@ -87,8 +107,22 @@ export function makeFeedbackHandler(deps: FeedbackDeps): (ev: PackEvent) => Prom
         { title: issueTitle(rec), body: issueBody(rec), labels: deps.labels },
         deps.fetchImpl,
       );
+      // Record mapping now, before returning, so a cursor-advance crash leaves the record
+      // in place and the next restart skips GitHub (idempotent).
+      deps.store.recordIssue({
+        eventId: rec.id,
+        issueNumber: issue.number,
+        playerUuid: rec.uuid,
+        playerName: rec.name,
+        feedbackText: rec.text,
+        now: nowMs(),
+      });
       deps.log(`feedback: filed #${issue.number} from ${rec.name} — ${issue.url}`);
       notify(deps.pipe, rec.name, `Thanks! Your feedback is logged as #${issue.number}. ✔`, 'green');
+      // Best-effort projection update — never stalls the cursor advance.
+      void deps.store.writeProjection(deps.statusPath).catch((e: unknown) => {
+        console.error(`feedback-store: projection write failed: ${(e as Error).message}`);
+      });
     } catch (err) {
       const retryable = err instanceof GithubError ? err.retryable : true;
       if (retryable) {

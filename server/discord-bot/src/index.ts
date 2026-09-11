@@ -28,6 +28,8 @@ import { readWhitelist } from './whitelist.js';
 import { OutboxTail } from './outbox-tail.js';
 import { makeDispatcher, type HandlerRegistry } from './dispatch.js';
 import { makeFeedbackHandler } from './feedback.js';
+import { FeedbackStore } from './feedback-store.js';
+import { PlayerDelivery } from './player-delivery.js';
 
 async function main(): Promise<void> {
   const cfg = loadConfig();
@@ -35,6 +37,8 @@ async function main(): Promise<void> {
   const pipe = createConsolePipe(cfg.consolePipe);
   const linkService = new LinkService(cfg, db, pipe);
   const relinkLimiter = new SlidingWindow(cfg.relinkRatePerHour, 60 * 60 * 1000);
+  const feedbackStore = new FeedbackStore(db);
+  const playerDelivery = new PlayerDelivery(db);
   let eventsTail: OutboxTail | null = null;
 
   const client = new Client({
@@ -84,7 +88,7 @@ async function main(): Promise<void> {
     await step('link-prompt', () => ensureLinkPrompt(cfg.channels.start, client));
     await step('reconcile', () => startupReconcile(ctx, log));
     await step('events-tail', async () => {
-      eventsTail = startEventsTail(ctx);
+      eventsTail = startEventsTail(ctx, feedbackStore, playerDelivery);
     });
     log('Bot ready.');
   });
@@ -163,14 +167,18 @@ async function ensureLinkPrompt(startChannelId: string, client: Client): Promise
 
 /**
  * Start tailing newhaven-core's event outbox (events.jsonl) and dispatching each line by its type to a
- * handler. Today the only handler is `feedback` → GitHub issue; a new event type is a new entry in the
- * registry below, deployable without a Minecraft restart.
+ * handler. Handlers:
+ *   feedback    → GitHub issue + store mapping + projection write
+ *   player_join → flush pending delivery_queue for that player
  *
- * Returns null (channel off) when no handler is available — currently that means no GITHUB_TOKEN, so
- * feedback is dormant and the rest of the bot runs unaffected. When more handlers exist that do not
- * need the token, this gate widens to "any handler enabled".
+ * The tail always starts when feedback is enabled; player_join is registered unconditionally
+ * (zero cost when there are no deliveries queued).
  */
-function startEventsTail(ctx: AppContext): OutboxTail | null {
+function startEventsTail(
+  ctx: AppContext,
+  feedbackStore: FeedbackStore,
+  playerDelivery: PlayerDelivery,
+): OutboxTail | null {
   const fb = ctx.cfg.feedback;
   const registry: HandlerRegistry = {};
 
@@ -182,10 +190,18 @@ function startEventsTail(ctx: AppContext): OutboxTail | null {
       pipe: ctx.pipe,
       log: ctx.log,
       limiter,
+      store: feedbackStore,
+      statusPath: ctx.cfg.events.statusPath,
     });
   } else {
     console.log('feedback: disabled (no GITHUB_TOKEN set)');
   }
+
+  // player_join: flush pending delivery queue. Always registered so players receive updates
+  // even when the feedback handler is disabled.
+  registry.player_join = async (ev) => {
+    playerDelivery.flush(ev.uuid, ev.name, ctx.pipe);
+  };
 
   if (Object.keys(registry).length === 0) {
     console.log('events: no handlers enabled — event channel idle');
