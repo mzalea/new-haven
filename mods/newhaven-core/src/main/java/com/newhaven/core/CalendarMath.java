@@ -8,7 +8,7 @@ import javax.annotation.Nullable;
  * the "how long you were away" sentence are computed here too. The Minecraft-facing side (live season
  * read, chat/action-bar Components) lives in {@link Calendar}, which delegates to this class.
  */
-final class CalendarMath {
+public final class CalendarMath {
 
     static final long TICKS_PER_DAY = 24000L;
     static final long TICKS_PER_HOUR = 1000L; // a Minecraft hour
@@ -28,17 +28,17 @@ final class CalendarMath {
     private CalendarMath() {}
 
     /** Total in-game days elapsed since world creation. */
-    static long totalDays(long dayTime) {
+    public static long totalDays(long dayTime) {
         return dayTime / TICKS_PER_DAY;
     }
 
     /** 1-indexed year (Year 1 is the first 192 days). */
-    static int yearOf(long totalDays) {
+    public static int yearOf(long totalDays) {
         return (int) (totalDays / DAYS_PER_YEAR) + 1;
     }
 
     /** 1-indexed day within the current year (Day 1..192). */
-    static int dayOfYear(long totalDays) {
+    public static int dayOfYear(long totalDays) {
         return (int) (totalDays % DAYS_PER_YEAR) + 1;
     }
 
@@ -62,7 +62,7 @@ final class CalendarMath {
     }
 
     /** "LATE_SPRING" -> "Late Spring". Unknown/blank keys resolve to "Spring". */
-    static String displaySubSeason(@Nullable String subSeasonKey) {
+    public static String displaySubSeason(@Nullable String subSeasonKey) {
         if (subSeasonKey == null || subSeasonKey.isBlank()) {
             return "Spring";
         }

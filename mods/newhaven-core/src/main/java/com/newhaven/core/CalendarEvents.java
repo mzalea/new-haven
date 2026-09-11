@@ -54,6 +54,7 @@ public final class CalendarEvents {
             player.sendSystemMessage(Component.literal(" "));
             player.sendSystemMessage(Calendar.calendarCore(
                     key, CalendarMath.dayOfYear(totalDays), CalendarMath.yearOf(totalDays)));
+            OnboardingStats.observe(player, OnboardingStats.CALENDAR_SEEN);
 
             long lastSeen = player.getData(NewHavenCoreAttachments.PLAYER_LAST_SEEN_TICKS);
             if (lastSeen != NewHavenCoreAttachments.UNSTAMPED) {
@@ -102,6 +103,7 @@ public final class CalendarEvents {
                         key, CalendarMath.dayOfYear(totalDays), CalendarMath.yearOf(totalDays));
                 for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                     player.displayClientMessage(bar, true);
+                    OnboardingStats.observe(player, OnboardingStats.CALENDAR_SEEN);
                 }
             }
         }

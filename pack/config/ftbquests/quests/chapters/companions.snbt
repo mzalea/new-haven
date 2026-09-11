@@ -1,0 +1,65 @@
+{
+	id: "40000001"
+	group: ""
+	order_index: 3
+	filename: "companions"
+	title: "Companions"
+	icon: "minecraft:bone"
+	hide_quest_details_until_startable: false
+	hide_quest_until_deps_visible: false
+	hide_quest_until_deps_complete: false
+	hide_text_until_complete: false
+	quests: [
+		{
+			id: "40000101"
+			x: 0.0d
+			y: 0.0d
+			title: "A Companion"
+			subtitle: "Tame a wolf, cat, or Naturalist bird."
+			description: [
+				"Up to three companions can follow you at once — wolves, cats, and Naturalist birds share one cap. Tame all you like; only active followers count."
+				"Sit a companion down (right-click it with an empty hand) and it stops counting, freeing a slot."
+			]
+			tasks: [{
+				id: "40001101"
+				type: "ftbquests:advancement"
+				advancement: "minecraft:adventure/tame_an_animal"
+				criterion: ""
+			}]
+		}
+		{
+			id: "40000102"
+			x: -2.0d
+			y: 2.0d
+			icon: "minecraft:lead"
+			title: "Call and Park"
+			subtitle: "Right-click a companion with an empty hand to call or park it."
+			description: [
+				"$(bold)Right-click your companion with an empty hand$() to toggle its state: a follower sits down, a sitter stands up (if there is a free active slot)."
+				"Naturalist birds work the same way: right-click a sitting bird to send it flying around you, and right-click it again to park it. If a bird is perched on your head, right-click the air instead."
+			]
+			tasks: [{
+				id: "40001102"
+				type: "checkmark"
+			}]
+		}
+		{
+			id: "40000103"
+			x: 2.0d
+			y: 2.0d
+			title: "Home Ground"
+			subtitle: "Set a companion's home with a Home Marker."
+			description: [
+				"Craft a Home Marker from a bone and a feather (two per craft). Right-click a companion to bind its home to that spot. Wolves use it to find their way back after wandering off."
+				"Without a marker, a wolf returns to your bed. Cats and birds just store the home for reference — no auto-return."
+			]
+			tasks: [{
+				id: "40001103"
+				type: "ftbquests:item"
+				item: "gooddog:home_marker"
+				count: 1L
+				consume_items: false
+			}]
+		}
+	]
+}

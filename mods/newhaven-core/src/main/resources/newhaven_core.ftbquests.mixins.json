@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "package": "com.newhaven.core.mixin.ftbquests",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ViewQuestPanelMixin"
+  ],
+  "server": [
+    "TeamDataMergeClaimsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
