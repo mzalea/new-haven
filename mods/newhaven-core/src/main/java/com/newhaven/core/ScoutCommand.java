@@ -17,10 +17,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /scout} sends the owner's trained bird ahead; {@code /scout recall} stands it down. A command, not
- * a right-click, because Naturalist perches a tamed bird on the owner's head — there is nothing in the world
- * to click. Picks the bird riding you, else the nearest you own within {@link #FIND_RADIUS}, unsits and
- * launches it, then arms a window in {@link BirdScoutRegistry}. Level 0; any player, own bird only.
+ * Admin-only fallback for the bird scout. Players use the Pet Whistle item ({@code gooddog:pet_whistle})
+ * instead; {@code /scout} deploy is now op-level. {@code /scout recall} (admin) stands any bird down.
  */
 @EventBusSubscriber(modid = NewHavenCoreMod.MOD_ID)
 public final class ScoutCommand {
@@ -32,8 +30,11 @@ public final class ScoutCommand {
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("scout")
+                .requires(source -> source.hasPermission(2))
                 .executes(ScoutCommand::deploy)
-                .then(Commands.literal("recall").executes(ScoutCommand::recall)));
+                .then(Commands.literal("recall")
+                        .requires(source -> source.hasPermission(2))
+                        .executes(ScoutCommand::recall)));
     }
 
     private static int deploy(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

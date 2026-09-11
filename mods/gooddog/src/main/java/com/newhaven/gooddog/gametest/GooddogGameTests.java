@@ -35,21 +35,26 @@ public class GooddogGameTests {
         return wolf;
     }
 
-    /** Taming registers dogs up to the cap; an over-cap tame is refused. */
+    /** Dogs can always be tamed; a dog tamed while the active cap is full starts parked. */
     @GameTest(template = "arena")
-    public void capBlocksOverTheLimit(GameTestHelper helper) {
+    public void overCapTameStartsParked(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         int cap = GoodDogConfig.MAX_DOGS.get();
         for (int i = 0; i < cap; i++) {
             Wolf dog = tamed(helper, owner, 2 + i, 2);
-            helper.assertTrue(PackRoster.registerOnTame(owner, dog) == PackRoster.Register.REGISTERED,
-                    "dog " + i + " should register");
+            PackRoster.Register r = PackRoster.registerOnTame(owner, dog);
+            helper.assertTrue(r == PackRoster.Register.REGISTERED,
+                    "dog " + i + " should register as active while under cap");
         }
-        Wolf overflow = tamed(helper, owner, 2 + cap, 2);
-        helper.assertTrue(PackRoster.registerOnTame(owner, overflow) == PackRoster.Register.PACK_FULL,
-                "the over-cap dog must be refused");
-        helper.assertValueEqual(owner.getData(ModAttachments.DOG_ROSTER).count(), cap,
-                "roster count equals the cap");
+        // Cap is now full — taming a new dog registers it parked, not refused.
+        Wolf extra = tamed(helper, owner, 2 + cap, 2);
+        PackRoster.Register r = PackRoster.registerOnTame(owner, extra);
+        helper.assertTrue(r == PackRoster.Register.REGISTERED_PARKED,
+                "dog tamed while active cap is full must register as PARKED");
+        DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
+        helper.assertValueEqual(roster.count(), cap + 1, "total roster grows past the cap");
+        helper.assertValueEqual((int) roster.countActive(), cap, "active count stays at cap");
+        helper.assertTrue(extra.isOrderedToSit(), "parked dog must be sitting");
         helper.succeed();
     }
 

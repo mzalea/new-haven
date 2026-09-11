@@ -18,8 +18,9 @@ class HelpEntriesTest {
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/help")));
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/color [name|default]")));
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/feedback <message>")));
-        assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/scout")));
-        assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/scout recall")));
+        // /scout and /gooddog are op-level (2); players use the Pet Whistle item instead
+        assertTrue(visible.stream().noneMatch(entry -> entry.usage().startsWith("/scout")));
+        assertTrue(visible.stream().noneMatch(entry -> entry.usage().startsWith("/gooddog")));
     }
 
     @Test
@@ -27,6 +28,8 @@ class HelpEntriesTest {
         List<HelpEntries.Entry> forOp = HelpEntries.visibleTo(2);
         List<HelpEntries.Entry> forPlayer = HelpEntries.visibleTo(0);
         assertTrue(forOp.size() > forPlayer.size(), "operators must see more than plain players");
+        assertTrue(forOp.stream().anyMatch(entry -> entry.usage().equals("/scout ...")));
+        assertTrue(forOp.stream().anyMatch(entry -> entry.usage().equals("/gooddog ...")));
         assertTrue(forOp.stream().anyMatch(entry -> entry.usage().equals("/repopcal ...")));
         assertTrue(forOp.stream().noneMatch(entry -> entry.usage().startsWith("/hearthfolk")));
     }

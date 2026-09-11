@@ -14,6 +14,7 @@ public final class GoodDogMod {
 
     public GoodDogMod(IEventBus modBus, ModContainer container) {
         ModAttachments.ATTACHMENTS.register(modBus);
+        ModItems.ITEMS.register(modBus);
         container.registerConfig(ModConfig.Type.SERVER, GoodDogConfig.SPEC);
     }
 

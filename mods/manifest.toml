@@ -50,9 +50,9 @@ ci = true
 gametest = true
 deploy_beta = true
 deploy_prod = true
-client = false
+client = true
 prebuilt = false
-status = "active — server-only, no client render"
+status = "active — both-sided; registers Pet Whistle + Home Marker items"
 
 [mods.hearthfolk]
 name = "Hearthfolk"
