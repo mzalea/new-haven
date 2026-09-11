@@ -375,17 +375,14 @@ public class NewHavenCoreGameTests {
         helper.succeed();
     }
 
-    /**
-     * OPAC is not on the GameTest classpath, so the bridge must fail closed to "unclaimed" — otherwise
-     * the reset would be silently blocked in a claimless test world.
-     */
+    /** The real OPAC bridge must still recognize ordinary unclaimed terrain after the upgrade. */
     @GameTest(template = "arena")
-    public void opacBridgeReportsUnclaimedWhenModAbsent(GameTestHelper helper) {
-        helper.assertFalse(OpacBridge.isLoaded(), "OPAC is absent in the GameTest");
+    public void opacBridgeReportsUnclaimedTerrain(GameTestHelper helper) {
+        helper.assertTrue(OpacBridge.isLoaded(), "the pinned OPAC is loaded in the GameTest");
         helper.assertFalse(
                 OpacBridge.isChunkClaimed(helper.getLevel(),
                         new ChunkPos(helper.absolutePos(new BlockPos(3, 2, 3)))),
-                "with OPAC absent every chunk reports unclaimed");
+                "ordinary test terrain reports unclaimed");
         helper.succeed();
     }
 
@@ -444,8 +441,7 @@ public class NewHavenCoreGameTests {
     /**
      * The guard runs cleanly against a real server level: with no blocked structure at the test chunk it
      * allows the claim (returns false) rather than throwing, exercising the resolve-level / load-chunk /
-     * scan-structures path. OPAC is absent here, but the guard doesn't depend on it — it keys only on the
-     * server, dimension, and chunk. (The positive block-a-real-monument path needs a live client.)
+     * scan-structures path. The next test exercises the real OPAC mixin with a structure reference.
      */
     @GameTest(template = "arena")
     public void structureClaimGuardAllowsChunkWithNoBlockedStructure(GameTestHelper helper) {
@@ -454,6 +450,47 @@ public class NewHavenCoreGameTests {
         boolean blocked = StructureClaimGuard.isClaimBlocked(
                 level.getServer(), level.dimension().location(), chunk.x, chunk.z);
         helper.assertFalse(blocked, "an ordinary chunk with no blocked structure is freely claimable");
+        helper.succeed();
+    }
+
+    /** The actual OPAC call must guard the target, not the distant claim origin, and leave saved claims alone. */
+    @GameTest(template = "arena")
+    public void opacUpgradePreservesClaimsAndGuardsTargetChunk(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var chunk = level.getChunkAt(helper.absolutePos(new BlockPos(3, 2, 3)));
+        ChunkPos pos = chunk.getPos();
+        var dimension = level.dimension().location();
+        var structure = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .get(ResourceLocation.withDefaultNamespace("monument"));
+        var originalReferences = new java.util.HashMap<>(chunk.getAllReferences());
+        var references = new java.util.HashMap<>(originalReferences);
+        references.put(structure, new it.unimi.dsi.fastutil.longs.LongOpenHashSet(new long[] {pos.toLong()}));
+        var claims = xaero.pac.common.server.ServerData.from(level.getServer()).getServerClaimsManager();
+        UUID owner = xaero.pac.common.server.player.config.PlayerConfig.SERVER_CLAIM_UUID;
+        helper.assertTrue(claims.get(dimension, pos.x, pos.z) == null, "test chunk starts unclaimed");
+        chunk.setAllReferences(references);
+        try {
+            helper.assertTrue(StructureClaimGuard.isClaimBlocked(level.getServer(), dimension, pos.x, pos.z),
+                    "fixture must expose a protected monument reference");
+            var result = claims.tryToClaimHelper(dimension, owner, -1, pos.x + 100, pos.z + 100,
+                    pos.x, pos.z, false, true, true, Integer.MAX_VALUE,
+                    xaero.pac.common.claims.action.api.ClaimingAction.CLAIM);
+            helper.assertTrue(result.getResultType() == xaero.pac.common.claims.result.api.ClaimResult.Type.NO_SERVER_PERMISSION,
+                    "0.31.6 mixin must reject the target even when the origin is elsewhere");
+            helper.assertTrue(claims.get(dimension, pos.x, pos.z) == null, "rejection must not create a claim");
+            // Disk loading uses claim directly; it must remain allowed in a protected structure.
+            claims.claim(dimension, owner, -1, pos.x, pos.z, false);
+            helper.assertTrue(claims.get(dimension, pos.x, pos.z) != null, "existing saved claims remain loadable");
+            helper.assertTrue(OpacBridge.isChunkClaimed(level, pos), "wildlife reset still recognizes claimed land");
+            var unforce = claims.tryToClaimHelper(dimension, owner, -1, pos.x + 100, pos.z + 100,
+                    pos.x, pos.z, false, true, true, Integer.MAX_VALUE,
+                    xaero.pac.common.claims.action.api.ClaimingAction.UNFORCELOAD);
+            helper.assertTrue(unforce.getResultType() != xaero.pac.common.claims.result.api.ClaimResult.Type.NO_SERVER_PERMISSION,
+                    "guard must not obstruct non-claim actions on existing claims");
+        } finally {
+            claims.unclaim(dimension, pos.x, pos.z);
+            chunk.setAllReferences(originalReferences);
+        }
         helper.succeed();
     }
 

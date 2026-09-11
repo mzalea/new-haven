@@ -82,10 +82,10 @@ dependencies {
     runtimeOnly 'maven.modrinth:geckolib:tPkJmim6'
 
     // Open Parties and Claims — the wildlife auto-reset reads chunk claim state so claimed land is
-    // never purged. compile-time API only; OPAC (a pack mod) provides it at runtime. Absent in the
-    // GameTest, where OpacBridge then reports every chunk unclaimed — correct for a claimless test world.
-    // Pinned to the exact build server/compose.yml runs (open-parties-and-claims:h4aUy171).
-    compileOnly 'maven.modrinth:open-parties-and-claims:h4aUy171'
+    // never purged. Load the real mod in GameTests too: its claim guard mixin must match the
+    // runtime method signature, which changed in 0.30.0. Matches both compose files.
+    compileOnly 'maven.modrinth:open-parties-and-claims:3i48dTzz'
+    runtimeOnly 'maven.modrinth:open-parties-and-claims:3i48dTzz'
 
     // Serene Seasons (+ its GlitchCore dep) — the pack's season provider — loaded ONLY at runtime
     // for the DT season-measurement rig (DynamicTreesSeasonMeasurementGameTests, newhaven_measure

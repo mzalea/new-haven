@@ -4,7 +4,7 @@
 # Why a generator: the client must run the SAME mod versions as the server or it
 # can't join. server/compose.yml (MODRINTH_PROJECTS) is the source of truth for the
 # both-sided set; we mirror its exact slug:VERSION_ID pins. Client-only render/UI
-# mods (Sodium, Iris, JEI, minimap, atmosphere) are NOT on the server, so latest is
+# mods (Sodium, Iris, JEI, atmosphere) are NOT on the server, so latest is
 # fine for those. Vendored (CurseForge) + active custom jars are hosted as raw files.
 #
 # Update flow: change the server mod set -> re-run this -> publish client/modpack/.
@@ -103,9 +103,10 @@ CLIENT_ONLY=(
   # by newhaven-core's WinemakerTooltipCleanup (a tooltip event), so no resource pack is needed.
   lets-do-vinery=ZywXpLC6
   sodium iris immediatelyfast entityculling jei=zHNxmOqp appleskin jade
-  # Xaero World Map 1.45.0 requires Open Parties and Claims 0.30.0+, while the
-  # server is pinned to OPAC 0.29.3. Keep the last compatible map release.
-  xaeros-minimap xaeros-world-map=55gtOc9Y
+  # Minimap comes from compose above; adding it here overwrote the exact server
+  # pin with latest and shipped 26.5.0 with incompatible OPAC 0.29.3. Keep World
+  # Map reproducible too; 1.44.2 accepts the pinned Minimap / OPAC pair.
+  xaeros-world-map=55gtOc9Y
   ambientsounds sound-physics-remastered cool-rain-reforged
   not-enough-animations 3dskinlayers subtle-effects travelers-titles particle-rain
   # client settings/keybind profile (Default Options) + its config-screen lib; pinned to
@@ -301,5 +302,6 @@ cp "$JEI_BLACKLIST_SOURCE" config/jei/blacklist.json
 python3 "$REPO/scripts/ci/validate-client-jei.py" --pack-dir "$PACK"
 
 echo "== refresh index =="
+python3 "$REPO/scripts/verify-map-compat.py" --compose "$COMPOSE" --pack "$PACK"
 $PACKWIZ refresh
 echo "== done: $($PACKWIZ list | wc -l) metafile mods + $(ls mods/*.jar 2>/dev/null | wc -l) raw jars =="

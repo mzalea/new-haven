@@ -63,8 +63,8 @@ Trash Cans,1.0.18c-neoforge-mc1.21,Both,Building & Decoration,Block for voiding 
 Just Enough Items (JEI),latest,Client,Interface,Recipe viewer; essential with FD addon recipes
 AppleSkin,latest,Client,Interface,Food saturation and hunger on HUD
 Jade,latest,Client,Interface,Block and mob info tooltips
-Xaero's Minimap,latest,Client,Interface,Minimap with death waypoints
-Xaero's World Map,latest,Client,Interface,Full-screen map; pairs with Minimap
+Xaero's Minimap,26.5.0,Both,Interface,"Minimap with death waypoints; compose pin Q1tuMQBB, requires OPAC 0.31.6+"
+Xaero's World Map,1.44.2,Client,Interface,"Full-screen map; generator pin 55gtOc9Y, pairs with Minimap"
 Aileron,1.1.4,Both,QoL,Elytra rebalance. Disable firework boosting and Cloudskipper; retain ordinary and weather-assisted gliding.
 Right Click Harvest,latest,Both,QoL,Harvest and replant with right-click
 Universal Bone Meal,latest,Both,QoL,Bone meal works on modded crops
@@ -104,7 +104,7 @@ Create Railways Navigator,beta-0.9.1-C6,Both,Engineering,"Optional train timetab
 Create: Connected,1.3.2,Both,Engineering,QoL blocks for building contraptions
 Create: Power Loader,2.0.5,Both,Engineering,Chunk loaders to keep routes and mills running when players scatter; prefer admin gating or recipe disable until live cap testing.
 FTB Teams,2101.1.10,Both,Multiplayer,Team formation and shared quest progress. Pinned by CDN file id in `server/compose.yml` (`MODS`).
-Open Parties and Claims,latest,Both,Multiplayer,Land claiming; integrates with Xaero's map
+Open Parties and Claims,0.31.6,Both,Multiplayer,"Land claiming; compose pin 3i48dTzz, paired with Xaero's Minimap 26.5.0"
 Hearthfolk,custom — in development,Both,Multiplayer,"Server-driven villager economy and player-run shop stands. Registers synced content and ships a client villager renderer, so it must install on both sides. Code in `mods/hearthfolk/`."
 FTB Library,2101.1.32,Both,Quests,Shared library for FTB Quests + FTB Teams. Required dependency; pinned by CDN file id in `server/compose.yml` (`MODS`).
 FTB Quests,2101.1.27,Both,Quests,Quest framework. Pinned by CDN file id in `server/compose.yml` (`MODS`); quest chapters tracked under `pack/config/ftbquests/`.

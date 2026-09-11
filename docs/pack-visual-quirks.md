@@ -30,3 +30,32 @@ are triaged and resolved.
 | `mods/newhaven-trees` | New Haven Trees | Dynamic Trees species matched to Still Life's cypress, cedar, larch, olive, and pine — prevents the DT/SL tree-collision that produced gappy trunks and vanilla leaks. |
 | `mods/newhaven-villagers` | New Haven Villagers | Ambient-only villager stub: gives villagers articulated arms that visibly hold tools; blocks the vanilla trade screen until full Hearthfolk content ships. |
 | `mods/tempo` | New Haven Tempo | Independently tunable multipliers for crop growth, animal aging, breed cooldown, and gestation delay. Scales vanilla timers without touching other systems. |
+
+## Xaero / OPAC compatibility pins
+
+The compose files own both OPAC and Minimap versions. Do not also list Minimap
+in `CLIENT_ONLY` in `scripts/gen-client-pack.sh`: that second pass used to
+overwrite the server pin with latest. The initial generator (`4ef20014`) already
+pinned World Map to avoid an OPAC conflict, but left this Minimap override in
+place. OPAC itself had stayed at 0.29.3 since the initial compose (`c7c46ddf`).
+
+The corrected NeoForge 1.21.1 set is OPAC **0.31.6** (`3i48dTzz`), Minimap
+**26.5.0** (`Q1tuMQBB`), and World Map **1.44.2** (`55gtOc9Y`). Their actual
+`META-INF/neoforge.mods.toml` declarations accept Minecraft 1.21.1 and NeoForge
+21.1.235. Minimap requires installed OPAC >=0.31.6; World Map accepts this pair.
+The generator checks the downloaded jar hashes, shared pin parity, and these
+dependency ranges before publication (`scripts/verify-map-compat.py`).
+
+OPAC's [upstream changes](https://modrinth.com/mod/open-parties-and-claims/versions)
+include new dimension sub-configs and shorter commands: `/opac`, `/oclaims`,
+`/oparties`. No save-directory rename or reset is called for. Claims, parties,
+and player configs remain under `world/data/openpartiesandclaims/`; the main
+server config remains `config/openpartiesandclaims-server.toml`. Use the existing
+backup and save-safe handoff, retaining the pre-upgrade snapshot. The core claim
+guard matches the new helper signature and target-coordinate order; its
+GameTest exercises claim refusal, the disk-load insertion path, and recognition
+of claimed land by the wildlife-reset bridge.
+
+Existing Prism instances update their managed mod jars on the next launch.
+Preserve their Xaero maps, waypoints, configs, and all account/instance data;
+reimporting the instance or clearing caches is unnecessary.
