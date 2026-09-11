@@ -15,6 +15,11 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  * {@code active} flag. This corrects saves that predate the {@code active} field: the
  * codec default of {@code true} may be wrong if the entity was actually sitting when
  * it last saved. Idempotent — only writes the roster when the flags disagree.
+ *
+ * <p>Activation (standing entity, parked slot) is cap-gated: if the owner already has
+ * the maximum active followers, the entity is forced to sit and the slot stays parked.
+ * This prevents loading a parked companion while the cap is full from silently giving
+ * a fourth active follower.
  */
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class RosterSyncEvents {
@@ -45,8 +50,19 @@ public final class RosterSyncEvents {
                 DogRoster dogs = owner.getData(ModAttachments.DOG_ROSTER);
                 dogs.byId(id).ifPresent(slot -> {
                     if (slot.isHome() && slot.active() == sitting) {
-                        DogSlot synced = sitting ? slot.parked() : slot.activated();
-                        owner.setData(ModAttachments.DOG_ROSTER, dogs.withSlot(synced));
+                        if (sitting) {
+                            // Entity sitting, slot says active → park the slot.
+                            owner.setData(ModAttachments.DOG_ROSTER, dogs.withSlot(slot.parked()));
+                        } else {
+                            // Entity standing, slot says parked → activate, but only if cap allows.
+                            PetRoster pets = owner.getData(ModAttachments.PET_ROSTER);
+                            if (PetCapRules.atActiveCap((int) dogs.countActive(),
+                                    pets.countActive(), GoodDogConfig.MAX_DOGS.get())) {
+                                wolf.setOrderedToSit(true); // cap full: force sit, slot stays parked
+                                return;
+                            }
+                            owner.setData(ModAttachments.DOG_ROSTER, dogs.withSlot(slot.activated()));
+                        }
                     }
                 });
             });
@@ -56,12 +72,28 @@ public final class RosterSyncEvents {
                 PetRoster pets = owner.getData(ModAttachments.PET_ROSTER);
                 pets.byId(id).ifPresent(slot -> {
                     if (slot.active() == sitting) {
-                        PetSlot synced = sitting ? slot.parked() : slot.activated();
-                        owner.setData(ModAttachments.PET_ROSTER, pets.withSlot(synced));
+                        if (sitting) {
+                            // Entity sitting, slot says active → park the slot.
+                            owner.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.parked()));
+                        } else {
+                            // Entity standing, slot says parked → activate, but only if cap allows.
+                            DogRoster dogs = owner.getData(ModAttachments.DOG_ROSTER);
+                            if (PetCapRules.atActiveCap((int) dogs.countActive(),
+                                    pets.countActive(), GoodDogConfig.MAX_DOGS.get())) {
+                                pet.setOrderedToSit(true); // cap full: force sit, slot stays parked
+                                return;
+                            }
+                            owner.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.activated()));
+                        }
                     }
                 });
             });
         }
+    }
+
+    /** Package-private: the activation decision used by reconcile, exposed for unit testing. */
+    static boolean canReconcileActivate(DogRoster dogs, PetRoster pets, int cap) {
+        return PetCapRules.canActivate((int) dogs.countActive(), pets.countActive(), cap);
     }
 
     private RosterSyncEvents() {}

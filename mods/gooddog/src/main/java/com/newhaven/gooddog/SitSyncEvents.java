@@ -33,17 +33,19 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * handlers fire first at NORMAL priority. If they cancel the event, this listener never fires
  * (canceled events are not delivered to LOW listeners at default receiveCanceled=false).
  *
- * <p>Feeding and utility items (lead, name tag) are passed through to vanilla handling.
+ * <p>Feeding and utility items (lead, name tag) are passed through to vanilla handling only
+ * when the pet will actually eat (not at full health). Wolf/Cat.mobInteract falls through to
+ * the sit-toggle when the pet is at full health, so we must NOT pass through food in that case.
  * Companions not tracked in either roster pass through unchanged.
+ *
+ * <p>OFF_HAND events are canceled (suppressed) for tracked companions to prevent vanilla from
+ * applying a second sit-toggle independently of the MAIN_HAND toggle we control.
  */
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class SitSyncEvents {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (event.getHand() != InteractionHand.MAIN_HAND) {
-            return;
-        }
         if (!(event.getTarget() instanceof TamableAnimal pet) || !pet.isTame()) {
             return;
         }
@@ -53,29 +55,36 @@ public final class SitSyncEvents {
         if (!pet.isOwnedBy(player)) {
             return;
         }
-        if (player.isShiftKeyDown()) {
-            return; // vanilla sneak semantics; don't intercept
-        }
 
-        // Pass through interactions that vanilla consumes (feeding, leashing, naming).
-        // These are species-specific; an item that is not food for this species falls through.
-        ItemStack held = event.getItemStack();
-        if (pet instanceof Wolf wolf && wolf.isFood(held)) {
-            return;
-        }
-        if (pet instanceof Cat cat && cat.isFood(held)) {
-            return;
-        }
-        if (held.is(Items.LEAD) || held.is(Items.NAME_TAG)) {
-            return;
-        }
-
-        // Check if this companion is tracked by us.
+        // Check if this companion is tracked by us. Must happen before the hand check so
+        // OFF_HAND suppression only fires for companions we manage.
         boolean tracked = pet instanceof Wolf
                 ? pet.getData(ModAttachments.DOG_ID).isPresent()
                 : pet.getData(ModAttachments.PET_ID).isPresent();
         if (!tracked) {
-            return; // untracked tame animal — let vanilla handle
+            return; // untracked tame animal — let vanilla handle both hands
+        }
+
+        // OFF_HAND: suppress vanilla so it cannot toggle sit independently.
+        // The actual toggle happens in the MAIN_HAND branch below.
+        if (event.getHand() != InteractionHand.MAIN_HAND) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
+
+        // Pass through food only when the pet will actually eat (not at full health).
+        // Wolf/Cat.mobInteract falls through to the sit-toggle when the pet is at full health,
+        // so we must NOT return early in that case — we handle the sit-toggle ourselves.
+        ItemStack held = event.getItemStack();
+        if (pet instanceof Wolf wolf && wolf.isFood(held) && !wolf.isFullHealth()) {
+            return;
+        }
+        if (pet instanceof Cat cat && cat.isFood(held) && !cat.isFullHealth()) {
+            return;
+        }
+        if (held.is(Items.LEAD) || held.is(Items.NAME_TAG)) {
+            return;
         }
 
         // Determine which way the toggle goes.
