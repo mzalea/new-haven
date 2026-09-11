@@ -78,10 +78,15 @@ public class ChatPresentationGameTests {
         helper.assertTrue(data.isDirty(), "changes must schedule world persistence");
         helper.assertTrue(restored.get(alice.getUUID()).equals("aqua")
                 && restored.get(bob.getUUID()).equals("gold"), "NBT round trip must preserve UUID isolation");
+        helper.assertTrue(restored.effectiveColor(alice.getUUID()).equals("aqua"), "explicit choice overrides UUID default");
         helper.assertTrue(dispatcher.execute("color DEFAULT", source) == 1, "reset is case insensitive");
         var reset = ChatColorsSavedData.load(data.save(new CompoundTag(), helper.getLevel().registryAccess()),
                 helper.getLevel().registryAccess());
         helper.assertTrue(reset.get(alice.getUUID()).equals("default"), "reset must survive serialization");
+        helper.assertTrue(reset.effectiveColor(alice.getUUID()).equals(ChatColors.defaultColor(alice.getUUID())),
+                "reset restores UUID color after serialization");
+        helper.assertFalse(data.save(new CompoundTag(), helper.getLevel().registryAccess()).getCompound("colors")
+                .contains(alice.getUUID().toString()), "reset removes explicit entry rather than saving a default");
         data.set(bob.getUUID(), "default");
         helper.succeed();
     }
@@ -124,7 +129,33 @@ public class ChatPresentationGameTests {
                 "narration wording must remain vanilla");
         data.set(player.getUUID(), "default");
         helper.assertTrue(ChatPresentation.decorate(player, original).name().getStyle().getColor()
-                .equals(TextColor.fromLegacyFormat(ChatFormatting.WHITE)), "default plain name stays white");
+                .equals(TextColor.fromLegacyFormat(ChatColors.formatting(ChatColors.defaultColor(player.getUUID())))),
+                "default renders the UUID color");
+        helper.succeed();
+    }
+
+    @GameTest(template = "newhavencoregametests.arena")
+    public void uuidDefaultsAreStableReadableAndUnsaved(GameTestHelper helper) throws CommandSyntaxException {
+        var preferences = new ChatColorsSavedData();
+        var seen = new java.util.HashSet<String>();
+        for (long bits : new long[] {0, 1, 2, 3, 4, 5, 6, -1, Integer.MIN_VALUE, Long.MIN_VALUE, Long.MAX_VALUE}) {
+            UUID uuid = new UUID(0, bits);
+            String color = preferences.effectiveColor(uuid);
+            helper.assertTrue(ChatColors.CHOICES.contains(color) && !color.equals("default"), "default must be an actual readable color");
+            helper.assertTrue(color.equals(new ChatColorsSavedData().effectiveColor(UUID.fromString(uuid.toString()))),
+                    "fresh storage/session and reconstructed UUID must give the same color");
+            seen.add(color);
+        }
+        helper.assertTrue(seen.size() == 7, "defaults must distribute across the palette, not collapse to one color");
+        helper.assertFalse(preferences.isDirty(), "default reads must not schedule saves");
+        helper.assertTrue(preferences.save(new CompoundTag(), helper.getLevel().registryAccess()).getCompound("colors").isEmpty(),
+                "default reads must not create persisted entries");
+        var player = player(helper, "uuid-preview");
+        Capture capture = new Capture();
+        helper.getLevel().getServer().getCommands().getDispatcher().execute("color",
+                player.createCommandSourceStack().withPermission(0).withSource(capture));
+        helper.assertTrue(capture.text().contains(ChatColors.defaultColor(player.getUUID()) + " (UUID default)"),
+                "preview must identify the effective UUID color");
         helper.succeed();
     }
 

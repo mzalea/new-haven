@@ -31,16 +31,23 @@ public final class ColorCommand {
 
     private static int show(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
+        var preferences = ChatColorsSavedData.get(player.serverLevel());
+        String effective = preferences.effectiveColor(player.getUUID());
         MutableComponent line = Component.literal("Chat name color: ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(ChatColorsSavedData.get(player.serverLevel()).get(player.getUUID())));
+                .append(Component.literal(effective).withStyle(ChatColors.formatting(effective)))
+                .append(Component.literal(preferences.get(player.getUUID()).equals("default")
+                        ? " (UUID default)" : " (chosen)").withStyle(ChatFormatting.GRAY));
         ctx.getSource().sendSuccess(() -> line, false);
         MutableComponent choices = Component.literal("Choose: ").withStyle(ChatFormatting.GRAY);
         for (String color : ChatColors.CHOICES) {
             choices.append(Component.literal(color + "  ").withStyle(style -> style
-                    .withColor(color.equals("default") ? ChatFormatting.WHITE : ChatColors.formatting(color))
+                    .withColor(ChatColors.formatting(color.equals("default")
+                            ? ChatColors.defaultColor(player.getUUID()) : color))
                     .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/color " + color))));
         }
         ctx.getSource().sendSuccess(() -> choices, false);
+        ctx.getSource().sendSuccess(() -> Component.literal("/color default restores your stable UUID color.")
+                .withStyle(ChatFormatting.GRAY), false);
         return 1;
     }
 
@@ -52,9 +59,11 @@ public final class ColorCommand {
             return 0;
         }
         ChatColorsSavedData.get(player.serverLevel()).set(player.getUUID(), color.get());
+        String effective = ChatColorsSavedData.get(player.serverLevel()).effectiveColor(player.getUUID());
         ctx.getSource().sendSuccess(() -> Component.literal("Chat name color: ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(color.get()).withStyle(color.get().equals("default")
-                        ? ChatFormatting.WHITE : ChatColors.formatting(color.get()))), false);
+                .append(Component.literal(effective).withStyle(ChatColors.formatting(effective)))
+                .append(Component.literal(color.get().equals("default") ? " (UUID default)" : " (chosen)")
+                        .withStyle(ChatFormatting.GRAY)), false);
         return 1;
     }
 }

@@ -23,10 +23,13 @@ MIT. Built for NeoForge 21.1.235 / Minecraft 1.21.1 / Java 21.
 
 - `/help` shows the curated, permission-aware server command list. Vanilla `/help <command>` lookup remains available.
 - `/color` previews clickable suggestions; `/color <name>` sets only the caller's public-chat name color.
-  Choices: `white`, `gray`, `aqua`, `green`, `yellow`, `gold`, `light_purple`; `/color default` resets.
-  Color arguments are case-insensitive. Preferences persist by UUID in overworld `data/newhaven_chat_colors.dat`.
-- Normal public player chat uses vanilla `<name> message` and narration, with gray body text and a white
-  default name (existing explicitly styled names retain their style). Tabs, nameplates, teams, private
+  Choices: `white`, `gray`, `aqua`, `green`, `yellow`, `gold`, `light_purple`; `/color default` restores
+  your stable UUID-derived color. Everyone gets a readable color from `floorMod(UUID.hashCode(), 7)`
+  over that fixed ordered palette; colors are not unique and never randomized per session.
+  Color arguments are case-insensitive. Only explicit preferences persist by UUID in overworld
+  `data/newhaven_chat_colors.dat`; viewing/using the UUID default creates no saved preference entry.
+- Normal public player chat uses vanilla `<name> message` and narration, with gray body text and a
+  UUID-derived or explicitly chosen name color. Tabs, nameplates, teams, private
   messages, `/say`, and external mod messages are not themed. Explicit body styles such as links survive.
 - The server changes only the `ChatType.Bound` argument at the normal chat broadcast call. The original
   `PlayerChatMessage`, signature, filtering, recipients and reportable player-chat packet path remain intact.

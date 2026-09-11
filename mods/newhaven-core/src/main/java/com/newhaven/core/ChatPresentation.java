@@ -17,12 +17,8 @@ public final class ChatPresentation {
     private ChatPresentation() {}
 
     public static ChatType.Bound decorate(ServerPlayer player, ChatType.Bound original) {
-        String color = ChatColorsSavedData.get(player.serverLevel()).get(player.getUUID());
-        var name = color.equals("default") ? original.name().copy()
-                : colorName(original.name(), ChatColors.formatting(color));
-        // A plain default name stays white rather than inheriting the gray body. Existing team/name
-        // style, identity hover and insertion/click actions remain attached to the copied component.
-        if (name.getStyle().getColor() == null) name.withStyle(ChatFormatting.WHITE);
+        String color = ChatColorsSavedData.get(player.serverLevel()).effectiveColor(player.getUUID());
+        var name = colorName(original.name(), ChatColors.formatting(color));
         return new ChatType.Bound(player.registryAccess().registryOrThrow(Registries.CHAT_TYPE)
                 .getHolderOrThrow(CHAT), name, original.targetName());
     }

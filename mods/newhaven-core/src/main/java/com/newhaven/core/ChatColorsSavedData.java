@@ -22,6 +22,11 @@ public final class ChatColorsSavedData extends SavedData {
         return colors.getOrDefault(player, "default");
     }
 
+    public String effectiveColor(UUID player) {
+        String preference = get(player);
+        return preference.equals("default") ? ChatColors.defaultColor(player) : preference;
+    }
+
     public void set(UUID player, String input) {
         String color = ChatColors.parse(input).orElseThrow(() -> new IllegalArgumentException("Invalid chat color"));
         if (get(player).equals(color)) return;
