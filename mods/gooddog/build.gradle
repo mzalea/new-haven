@@ -8,6 +8,7 @@ version = '0.1.0'
 
 repositories {
     mavenCentral()
+    maven { url = 'https://api.modrinth.com/maven' }
 }
 
 java {
@@ -51,6 +52,10 @@ neoForge {
 }
 
 dependencies {
+    // Xaero's Minimap — compile-time only for the client-side bird-detection waypoint handler
+    // (BirdMinimapHandler). Provided at runtime by the pack (server/compose.yml: xaeros-minimap:JXvcT1hp).
+    compileOnly 'maven.modrinth:xaeros-minimap:JXvcT1hp'
+
     // Fast, Minecraft-free unit tests for pure logic (see src/test/java).
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
