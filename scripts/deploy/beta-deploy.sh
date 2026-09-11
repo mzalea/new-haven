@@ -173,15 +173,25 @@ mkdir -p "$mob_biomes_dst"
 rsync -a --delete "$mob_biomes_src/" "$mob_biomes_dst/"
 log "mirrored zz_newhaven_mob_biomes -> $mob_biomes_dst"
 
+# Remove retired recipe overrides from this exact authored overlay. The itzg
+# startup copy alone would leave the old four-track recipe in the live world.
+create_tweaks_src="$REPO_ROOT_DEFAULT/pack/datapacks/zz_newhaven_create_tweaks"
+create_tweaks_dst="$NH_BETA_ROOT/server/beta/data/world/datapacks/zz_newhaven_create_tweaks"
+[ -d "$create_tweaks_src" ] || die "expected Create tweaks at $create_tweaks_src"
+mkdir -p "$create_tweaks_dst"
+rsync -a --delete "$create_tweaks_src/" "$create_tweaks_dst/"
+log "mirrored zz_newhaven_create_tweaks -> $create_tweaks_dst"
+
 # FTB Quests rewrites its writable runtime copy, and COPY_CONFIG does not delete
-# removed source files. Mirror only the authored chapters while the server is
-# stopped so retired questlines cannot linger or override this revision.
-quest_chapters_src="$REPO_ROOT_DEFAULT/pack/config/ftbquests/quests/chapters"
-quest_chapters_dst="$NH_BETA_ROOT/server/beta/data/config/ftbquests/quests/chapters"
-[ -d "$quest_chapters_src" ] || die "expected FTB quest chapters at $quest_chapters_src"
-mkdir -p "$quest_chapters_dst"
-rsync -a --delete "$quest_chapters_src/" "$quest_chapters_dst/"
-log "mirrored FTB quest chapters -> $quest_chapters_dst"
+# removed source files. Mirror authored definitions, including defaults and
+# reward tables, while stopped. Progress lives separately in world/ftbquests;
+# world/ftbteams and world/data server-first history are never sync destinations.
+quest_definitions_src="$REPO_ROOT_DEFAULT/pack/config/ftbquests/quests"
+quest_definitions_dst="$NH_BETA_ROOT/server/beta/data/config/ftbquests/quests"
+[ -d "$quest_definitions_src/chapters" ] || die "expected FTB quest chapters at $quest_definitions_src"
+mkdir -p "$quest_definitions_dst"
+rsync -a --delete "$quest_definitions_src/" "$quest_definitions_dst/"
+log "mirrored FTB quest definitions -> $quest_definitions_dst"
 
 # Hearthfolk is parked, but its old bind-mount target can survive in persistent
 # /data after the mount is removed. Purge that exact retired artifact while the

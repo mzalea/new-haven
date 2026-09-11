@@ -1,6 +1,7 @@
 # Quests
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-09-11: Quests are reward-free guidance, progress, milestones and server-first history. Stock Create track crafting is restored. Historical backlog reward ideas below are superseded and are not authorization to ship grants.
 > 2026-09-05: Reset the shipped quest book to Engineering & Rail only. Added the common progression, reward, team, trigger, and server-first contract for future chapters. Earlier fishing, ocean, cooking, and server-wide designs remain below as backlog, not shipped content.
 > 2026-07-14: Lane 08 — upgraded from chapter outline to full first-session spec. Added: first-session walkthrough (first-30-minutes narrative), per-quest specs (trigger/description/reward/notes) for all 26 quests, FTBQuests structure notes (.snbt layout, AND/OR dependency patterns, seasonal flavor text placement), and MVP vs post-launch polish call. Status advances to Authored (docs).
 > 2026-07-05: Removed stale fishing-minigame and Neptune quest wording; aligned fishing quests with relaxed catch and treasure direction.
@@ -11,20 +12,18 @@ The shipped quest book currently contains one chapter: **Engineering & Rail**. T
 
 Future chapters should share one recognizable progression rather than becoming unrelated checklists:
 
-1. **Invitation:** one low-friction task demonstrates the activity and gives only the pieces needed for the next attempt.
-2. **Practice:** a short sequence teaches the real mechanic. Rewards remove setup friction but do not reimburse the whole build or skip the lesson.
+1. **Invitation:** one low-friction task demonstrates the activity and points to the next attempt.
+2. **Practice:** a short sequence teaches the real mechanic and how to make its parts.
 3. **Proof:** the player completes a working loop. The task text must describe exactly what the trigger can prove.
-4. **Project:** physical or social milestones become team progress. Gifts are shared construction inputs for the next stage.
-5. **Identity:** the ending rewards a visible keepsake, announcement, or convenience rather than best-in-slot power.
+4. **Project:** physical or social milestones become team progress.
+5. **Identity:** the ending records the team's achievement and server-first history.
 
-Reward review rules:
+Reward-free contract:
 
-- Every gift must answer "what does this motivate the player to do next?"
-- Prefer enabling parts, consumables, signs, displays, and construction top-ups over finished systems or raw wealth.
-- Do not reward the same expensive input repeatedly unless the next project genuinely consumes it.
-- Individual learning rewards set `team_reward: false`. Shared milestone rewards set `team_reward: true` so one completion cannot multiply with team size. Do not rely on the mutable quest-file default.
-- Command announcements are team rewards and run once, never once per online member.
-- Compare each reward against recipe cost and expected team size before shipping.
+- Omit reward objects entirely: no items, XP, currency, command rewards, random tables, loot crates or emergency-item grants. Autoclaim is disabled and loot-crate drops are off in authored defaults.
+- Preserve quest/task IDs, dependencies and completion history. Removing rewards does not revoke already earned items or XP.
+- Beta deployment mirrors `config/ftbquests/quests/` with deletion while stopped, removing stale chapters, reward tables and generated text. Team progress remains in `world/ftbquests/`, teams in `world/ftbteams/`, and server-first history in `world/data/`; none is a definition-sync destination.
+- Track crafting inherits installed Create 6.0.10: one sleeper, two iron or zinc nuggets, two deploying steps and a press yield one track. Placement reach 64 and manual train speed parity are separate settings.
 
 Trigger and server-first rules:
 
@@ -210,7 +209,7 @@ chapters/
   engineering.snbt
 ```
 
-Each file is a chapter object with `title`, `icon`, and `quests: [...]`. Set `team_reward` explicitly on every reward; `default_reward_team` is a quest-file setting, not a chapter setting. Use `group: ""` (root group) so all chapters appear in the same top-level quest book with a custom tab per chapter.
+Each file is a chapter object with `title`, `icon`, and `quests: [...]`. Omit reward objects. Use `group: ""` (root group) so all chapters appear in the same top-level quest book with a custom tab per chapter.
 
 ### Quest layout within a chapter
 
@@ -221,7 +220,7 @@ Each quest entry needs:
 - `subtitle`: brief one-line hook (appears under the title in the quest list)
 - `description`: array of strings — flavor text + what to do. Seasonal quests put their season note here: `["&eSoft: spring — this quest is available all year, but spring is when it makes sense.", ""]`. No gate language; just guidance.
 - `tasks`: one or more task objects (item delivery, advancement, custom criterion)
-- `rewards`: item rewards, XP, or FTBQuests command rewards
+- No `rewards` field: quests do not grant anything
 - `dependencies`: array of quest IDs this quest requires before it unlocks
 
 ### AND vs OR dependencies
@@ -232,7 +231,7 @@ Each quest entry needs:
 
 ### Team / shared progress tasks
 
-FTB Quests stores task progress against the player's FTB Team, so no quest-level flag is needed for shared milestones. Progress sharing does not determine reward claims: every shared reward must set `team_reward: true` to prevent one payout per team member.
+FTB Quests stores task progress against the player's FTB Team, so no quest-level flag is needed for shared milestones. There are no reward claims.
 
 Shared delivery tasks (The Harvest Feast) use FTBQuests' item delivery to a named chest with a `ftbquests:item` task and the `consume_items: true` flag.
 
@@ -249,6 +248,6 @@ Do not use FTBQuests `visibility_condition` to hide seasonal quests by date or d
 
 ## Initial Rollout
 
-Ship only the 12-quest Engineering & Rail spine. Add later chapters one at a time after their triggers, reward budget, team behavior, server-first display, existing-world migration, and client/server delivery pass the chapter contract above.
+Ship only the 12-quest Engineering & Rail spine. Add later chapters one at a time after their triggers, reward-free definitions, team behavior, server-first display, existing-world migration, and client/server delivery pass the chapter contract above.
 
 Do not ship locked stubs or "coming soon" chapters. A smaller complete book is preferable to visible promises that cannot yet be completed.
