@@ -1,0 +1,20 @@
+{
+  "name": "Dogs",
+  "category": "newhaven:field_guide/companions",
+  "icon": "minecraft:bone",
+  "sortnum": 0,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Good Dog",
+      "text": "Tame a wolf with bones. Tamed wolves are managed by the $(bold)Good Dog$() system. Each player can have up to $(bold)3 registered dogs$() at a time. Registered wolves do not permanently die — a wolf at zero health becomes a runaway and finds its way home to your bed."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "gooddog:pet_whistle",
+      "title": "Pet Whistle",
+      "text": "Hold the $(bold)Pet Whistle$() and right-click your dog to toggle it: a standing dog parks (sits in place), a sitting dog activates (follows you again).$(br2)To $(bold)dismiss$() a dog from your roster, right-click it while it is active and select Dismiss from the prompt."
+    }
+  ]
+}

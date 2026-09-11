@@ -1,0 +1,15 @@
+{
+  "name": "Growth Timing",
+  "category": "newhaven:field_guide/crops_and_seasons",
+  "icon": "minecraft:bone_meal",
+  "sortnum": 1,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:bone_meal",
+      "title": "Tempo and Bonemeal",
+      "text": "Crop growth runs at about a quarter of vanilla speed. Plan for longer growing seasons.$(br2)$(bold)Bonemeal$() on standard crops (wheat, carrots, potatoes, and similar CropBlock types) advances one growth stage per use, not the usual 2-5 stage jump. Sweet berry bushes and fruit stems behave normally."
+    }
+  ]
+}

@@ -109,6 +109,7 @@ services:
         /datapacks-src/newhaven-fishing-v1
         /datapacks-src/newhaven-cooking-v1
         /datapacks-src/xaeros_map_server_utils
+        /datapacks-src/newhaven_field_guide
 
       # Copy the Naturalist config-override (mounted at /config, read-only) into
       # /data/config as a real writable file so FML can atomically rewrite it.
@@ -170,6 +171,7 @@ services:
       MODRINTH_PROJECTS: |
         # --- libraries required by GEN mods ---
         architectury-api:1IiqEQGl
+        patchouli:nU0bVIaL
         moonlight:Gh4IJiwq
         geckolib:tPkJmim6
         balm:KgypwTqX
@@ -539,6 +541,9 @@ services:
       # Armed by the datapack itself, so no RCON and it survives restarts (a runtime
       # autorun mode kept regressing to client-side detection).
       - "../pack/datapacks/xaeros_map_server_utils:/datapacks-src/xaeros_map_server_utils:ro"
+      # New Haven Field Guide — Patchouli book datapack (categories, entries, recipe).
+      # Requires patchouli mod (both server and client, see MODRINTH_PROJECTS above).
+      - "../pack/datapacks/newhaven_field_guide:/datapacks-src/newhaven_field_guide:ro"
 
   # Discord word-of-mouth onboarding bot (see server/discord-bot/README.md).
   # Outbound-only: no ports, no RCON, no docker socket. Shares ./data so it can

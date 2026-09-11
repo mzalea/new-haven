@@ -1,0 +1,19 @@
+{
+  "name": "What Grows When",
+  "category": "newhaven:field_guide/crops_and_seasons",
+  "icon": "minecraft:wheat",
+  "sortnum": 0,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Year-Round and Spring",
+      "text": "$(bold)Serene Seasons$() stops out-of-season crops from growing. Each crop's season list is set by the server's block tags.$(br2)$(bold)Year-round:$() carrot, beetroot.$(br2)$(bold)Spring and summer:$() wheat, onion, flax. These stop in autumn and winter.$(br2)$(bold)Spring through autumn:$() potato, grape bush, grapevine."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Summer Through Winter",
+      "text": "$(bold)Summer and autumn:$() pumpkin, melon, sweet berry, mulberry vine.$(br2)$(bold)Summer only:$() tomato, rice.$(br2)$(bold)Spring, autumn, and winter:$() cabbage. One of the few crops that keeps growing through winter.$(br2)Nether crops — wart, fungus, warped — are unaffected by seasons."
+    }
+  ]
+}

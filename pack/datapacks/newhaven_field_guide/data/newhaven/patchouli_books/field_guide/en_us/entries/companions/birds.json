@@ -1,0 +1,20 @@
+{
+  "name": "Birds",
+  "category": "newhaven:field_guide/companions",
+  "icon": "minecraft:feather",
+  "sortnum": 1,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Tamed Birds",
+      "text": "Tame a $(bold)Naturalist bird$() — blue jay, cardinal, robin, and others — with seeds. Once tamed, the bird flies nearby and occasionally perches on your head.$(br2)Birds share the active-companions cap with dogs. A parked (sitting) bird does not count toward the cap."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "gooddog:pet_whistle",
+      "title": "Whistle and Scout",
+      "text": "Hold the $(bold)Pet Whistle$() and right-click your bird to toggle it between active (flying nearby) and parked (sitting in place).$(br2)A deployed bird scouts for nearby monsters and marks detections on your minimap. Markers clear when you park the bird or log out."
+    }
+  ]
+}

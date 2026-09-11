@@ -1,0 +1,15 @@
+{
+  "name": "Produce",
+  "category": "newhaven:field_guide/farm_animals",
+  "icon": "minecraft:milk_bucket",
+  "sortnum": 1,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:milk_bucket",
+      "title": "Milk and Wool",
+      "text": "$(bold)Milk:$() cows, mooshrooms, and goats have a half-day cooldown between milkings — 12,000 day-clock ticks, or half a full day. This is per animal, not a daily quota across the herd.$(br2)$(bold)Wool:$() regrows at vanilla rate via random ticks. The Tempo multiplier does not affect wool."
+    }
+  ]
+}
