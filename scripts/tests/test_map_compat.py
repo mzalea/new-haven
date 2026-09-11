@@ -41,7 +41,6 @@ class MapCompatTests(unittest.TestCase):
         for channel in ("server/compose.yml", "server/beta/compose.yml"):
             pin = re.search(r"^        open-parties-and-claims:(\w+)$", (root / channel).read_text(), re.M)[1]
             self.assertIn(f"compileOnly 'maven.modrinth:open-parties-and-claims:{pin}'", gradle)
-            self.assertIn(f"runtimeOnly 'maven.modrinth:open-parties-and-claims:{pin}'", gradle)
 
     def test_installed_optional_dependency_rejects_reported_pair(self):
         metadata = [{"mods": [{"modId": "xaerominimap", "version": "26.5.0"}],

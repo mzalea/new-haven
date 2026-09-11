@@ -39,22 +39,20 @@ overwrite the server pin with latest. The initial generator (`4ef20014`) already
 pinned World Map to avoid an OPAC conflict, but left this Minimap override in
 place. OPAC itself had stayed at 0.29.3 since the initial compose (`c7c46ddf`).
 
-The corrected NeoForge 1.21.1 set is OPAC **0.31.6** (`3i48dTzz`), Minimap
-**26.5.0** (`Q1tuMQBB`), and World Map **1.44.2** (`55gtOc9Y`). Their actual
+The known-good NeoForge 1.21.1 set is OPAC **0.29.3** (`h4aUy171`), Minimap
+**26.4.2** (`JXvcT1hp`), and World Map **1.44.2** (`55gtOc9Y`). Their actual
 `META-INF/neoforge.mods.toml` declarations accept Minecraft 1.21.1 and NeoForge
-21.1.235. Minimap requires installed OPAC >=0.31.6; World Map accepts this pair.
+21.1.235. Minimap and World Map accept installed OPAC >=0.27.0. Floating Minimap
+26.5.0 instead requires OPAC >=0.31.6, which caused the beta launch failure.
 The generator checks the downloaded jar hashes, shared pin parity, and these
 dependency ranges before publication (`scripts/verify-map-compat.py`).
 
-OPAC's [upstream changes](https://modrinth.com/mod/open-parties-and-claims/versions)
-include new dimension sub-configs and shorter commands: `/opac`, `/oclaims`,
-`/oparties`. No save-directory rename or reset is called for. Claims, parties,
-and player configs remain under `world/data/openpartiesandclaims/`; the main
-server config remains `config/openpartiesandclaims-server.toml`. Use the existing
-backup and save-safe handoff, retaining the pre-upgrade snapshot. The core claim
-guard matches the new helper signature and target-coordinate order; its
-GameTest exercises claim refusal, the disk-load insertion path, and recognition
-of claimed land by the wildlife-reset bridge.
+The fix restores the existing production-compatible pair without upgrading OPAC
+or changing its core integration. Claims, parties, and player configs remain
+under `world/data/openpartiesandclaims/`; the main server config remains
+`config/openpartiesandclaims-server.toml`. No data migration, save-directory
+rename, or reset is required. Use the existing backup and save-safe handoff,
+retaining snapshots.
 
 Existing Prism instances update their managed mod jars on the next launch.
 Preserve their Xaero maps, waypoints, configs, and all account/instance data;
