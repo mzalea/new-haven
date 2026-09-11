@@ -60,9 +60,12 @@ key blocks a second claim.
 `newhaven_core.ftbquests.mixins.json`, `required: false`) patches
 `TeamData.mergeClaimedRewards` with a tail-inject that calls `markDirty()` after
 every merge. FTB Quests 2101.1.27 copies claims correctly but does not schedule the
-destination for persistence; the mixin closes that gap. `TeamDataPersistenceTest`
-documents the upstream bug and validates the fix's logic. Deliberate admin reward
-resets can re-enable a claim by design.
+destination for persistence; the mixin closes that gap. The upstream bug is
+verified by reflection in `ClaimCopyTest` (scratch probe, not in the repo):
+`mergeClaimedRewards` copies the claim key into `claimedRewards` but leaves
+`shouldSave = false`, so `saveIfChanged` skips the write; our mixin's tail-inject
+sets `shouldSave = true` via `markDirty()`. Deliberate admin reward resets can
+re-enable a claim by design.
 
 ## Chapter Contract
 
