@@ -4,7 +4,7 @@
 	order_index: 0
 	filename: "getting_settled"
 	title: "Getting Settled"
-	icon: "minecraft:map"
+	icon: {id: "minecraft:map", Count: 1b}
 	hide_quest_details_until_startable: false
 	hide_quest_until_deps_visible: false
 	hide_quest_until_deps_complete: false
@@ -14,13 +14,13 @@
 			id: "20000101"
 			x: 0.0d
 			y: 0.0d
-			icon: "minecraft:bread"
+			icon: {id: "minecraft:bread", Count: 1b}
 			title: "Make Yourself at Home"
 			subtitle: "New arrival or already settled in, start here."
 			description: [
 				"Type /help to find the server's useful commands. This guide covers waypoints, rest and the calendar — read in any order, whenever you like."
 			]
-			tasks: [{ id: "20001101", type: "checkmark" }]
+			tasks: [{ id: "20001101", type: "stat", stat: "newhaven_core:help_viewed", value: 1L }]
 			rewards: [
 				{
 					id: "20002101"
@@ -34,7 +34,7 @@
 			id: "20000102"
 			x: -2.0d
 			y: 2.0d
-			icon: "minecraft:compass"
+			icon: {id: "minecraft:compass", Count: 1b}
 			title: "A Way Back"
 			subtitle: "Save a place you would like to return to."
 			description: [
@@ -47,7 +47,7 @@
 			id: "20000103"
 			x: 2.0d
 			y: 2.0d
-			icon: "minecraft:red_bed"
+			icon: {id: "minecraft:red_bed", Count: 1b}
 			title: "A Little Nightly Rest"
 			subtitle: "Rest restores health, not hunger."
 			description: [
@@ -61,27 +61,27 @@
 			id: "20000104"
 			x: -2.0d
 			y: 4.0d
-			icon: "minecraft:clock"
+			icon: {id: "minecraft:clock", Count: 1b}
 			title: "Time to Do Your Own Thing"
 			subtitle: "Long days, short nights."
 			description: [
 				"The Overworld has about 25 real minutes of day and 5 of night — a full in-game day takes about 30 minutes at normal server speed. Sleeping doesn't move everyone to morning."
 				"The world clock pauses when nobody is online or the server is stopped. Other players online keep time moving while you're away."
 			]
-			tasks: [{ id: "20001104", type: "checkmark" }]
+			tasks: [{ id: "20001104", type: "stat", stat: "newhaven_core:calendar_seen", value: 1L }]
 		}
 		{
 			id: "20000105"
 			x: 2.0d
 			y: 4.0d
-			icon: "minecraft:flowering_azalea"
+			icon: {id: "minecraft:flowering_azalea", Count: 1b}
 			title: "The Year Around You"
 			subtitle: "The calendar is shared; your pace is your own."
 			description: [
 				"Each season lasts 48 in-game days, split into early, mid and late stretches of 16 days. A year is 192 days — about 24 real hours per season and 96 per year while the server has players."
 				"The calendar shows on login and at dawn. Seasons shift foliage, weather and crop fertility. Out-of-season crops can stop growing, so keep some food stored. Winter doesn't cut off every food source."
 			]
-			tasks: [{ id: "20001105", type: "checkmark" }]
+			tasks: [{ id: "20001105", type: "stat", stat: "newhaven_core:calendar_seen", value: 1L }]
 		}
 	]
 }

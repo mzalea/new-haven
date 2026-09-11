@@ -18,20 +18,20 @@ class HelpEntriesTest {
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/help")));
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/color [name|default]")));
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/feedback <message>")));
-        // /scout and /gooddog are op-level (2); players use the Pet Whistle item instead
+        // Everyday pet controls use items rather than entries in the root help list.
         assertTrue(visible.stream().noneMatch(entry -> entry.usage().startsWith("/scout")));
         assertTrue(visible.stream().noneMatch(entry -> entry.usage().startsWith("/gooddog")));
     }
 
     @Test
-    void operatorsSeeEveryCommand() {
-        List<HelpEntries.Entry> forOp = HelpEntries.visibleTo(2);
-        List<HelpEntries.Entry> forPlayer = HelpEntries.visibleTo(0);
-        assertTrue(forOp.size() > forPlayer.size(), "operators must see more than plain players");
-        assertTrue(forOp.stream().anyMatch(entry -> entry.usage().equals("/scout ...")));
-        assertTrue(forOp.stream().anyMatch(entry -> entry.usage().equals("/gooddog ...")));
-        assertTrue(forOp.stream().anyMatch(entry -> entry.usage().equals("/repopcal ...")));
-        assertTrue(forOp.stream().noneMatch(entry -> entry.usage().startsWith("/hearthfolk")));
+    void operatorsAndOwnersSeeTheSameFourEverydayEntriesAsPlayers() {
+        List<String> expected = List.of("/help", "/help <command>",
+                "/color [name|default]", "/feedback <message>");
+        for (int level = 0; level <= OWNER_PERMISSION_LEVEL; level++) {
+            assertEquals(expected, HelpEntries.visibleTo(level).stream()
+                    .map(HelpEntries.Entry::usage).toList(),
+                    "root help must stay compact at permission level " + level);
+        }
     }
 
     @Test

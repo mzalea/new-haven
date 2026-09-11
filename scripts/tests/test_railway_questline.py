@@ -244,13 +244,13 @@ class GettingSettledTest(unittest.TestCase):
 
     def test_stable_manual_entries_need_no_items_or_waiting(self):
         self.assertEqual([q.id for q in self.quests], [f"2000010{i}" for i in range(1, 6)])
-        REST_QUEST_ID = "20000103"
+        # Quests that fire automatically from real in-game actions (stat tasks).
+        # 20000102 (waypoint) keeps checkmark — Xaero waypoints are purely client-side.
+        STAT_QUEST_IDS = {"20000101", "20000103", "20000104", "20000105"}
         for index, quest in enumerate(self.quests, 1):
-            if quest.id == REST_QUEST_ID:
-                self.assertEqual(quest.task_types, ["stat"],
-                                 "rest quest must use ftbquests:stat to fire on actual bed sleep")
-            else:
-                self.assertEqual(quest.task_types, ["checkmark"])
+            expected_type = "stat" if quest.id in STAT_QUEST_IDS else "checkmark"
+            self.assertEqual(quest.task_types, [expected_type],
+                             f"quest {quest.id} must use {expected_type} task")
             self.assertEqual(quest.dependencies, [], "onboarding must be readable in any order")
             self.assertEqual(
                 re.findall(r'id:\s*"([0-9a-fA-F]+)"', _block_after(quest.chunk, "tasks:", "[")),
@@ -279,7 +279,12 @@ class GettingSettledTest(unittest.TestCase):
                          "rest task must auto-complete on the first bed sleep")
 
     def test_each_quest_has_a_distinct_icon(self):
-        icons = re.findall(r'(?m)^\t\t\ticon:\s*"([^"]+)"', self.text)
+        # FTB Quests 2101.1.27 reads icons via getCompound("icon") which requires a CompoundTag.
+        # Plain string values are silently ignored — icons must use {id: "...", Count: 1b} form.
+        string_icons = re.findall(r'(?m)^\t\t\ticon:\s*"', self.text)
+        self.assertEqual(string_icons, [],
+                         "quest icons must use {id: ...} compound format, not bare strings")
+        icons = re.findall(r'(?m)^\t\t\ticon:\s*\{id:\s*"([^"]+)"', self.text)
         self.assertEqual(len(icons), 5, "all 5 onboarding quests need an explicit icon")
         self.assertEqual(len(set(icons)), 5, "each quest icon must be distinct")
         expected = {
@@ -287,6 +292,56 @@ class GettingSettledTest(unittest.TestCase):
             "minecraft:clock", "minecraft:flowering_azalea",
         }
         self.assertEqual(set(icons), expected)
+
+    def test_chapter_icon_uses_compound_format(self):
+        """Chapter-level icon must also use compound format — same codec, same requirement."""
+        string_icon = re.search(r'(?m)^\ticon:\s*"', self.text)
+        self.assertIsNone(string_icon,
+                          "chapter icon must use {id: ...} compound format, not a bare string")
+        compound_icon = re.search(r'(?m)^\ticon:\s*\{id:\s*"([^"]+)"', self.text)
+        self.assertIsNotNone(compound_icon, "getting_settled chapter must have a compound icon")
+        self.assertEqual(compound_icon.group(1), "minecraft:map")
+
+    def test_welcome_quest_triggers_on_help_stat(self):
+        """Quest 20000101 auto-completes when the player runs bare /help."""
+        welcome = next(q for q in self.quests if q.id == "20000101")
+        tasks_block = _block_after(welcome.chunk, "tasks:", "[") or ""
+        task_objs = _split_objects(tasks_block)
+        self.assertEqual(len(task_objs), 1, "welcome quest must have exactly one task")
+        stat_name = _first(task_objs[0], r'stat:\s*"([^"]+)"')
+        stat_value = _first(task_objs[0], r'\bvalue:\s*(\d+)')
+        self.assertEqual(stat_name, "newhaven_core:help_viewed",
+                         "welcome task must track the help_viewed custom stat")
+        self.assertEqual(stat_value, "1",
+                         "welcome task must complete on the first /help invocation")
+        help_cmd = (REPO_ROOT /
+                    "mods/newhaven-core/src/main/java/com/newhaven/core/HelpCommand.java"
+                    ).read_text()
+        self.assertIn('"help_viewed"', help_cmd,
+                      "HelpCommand must declare the help_viewed ResourceLocation")
+        self.assertIn("player.awardStat", help_cmd,
+                      "HelpCommand must award the stat when source is a ServerPlayer")
+
+    def test_calendar_quests_trigger_on_first_login(self):
+        """Quests 20000104/20000105 auto-complete on the player's first login."""
+        cal_ids = {"20000104", "20000105"}
+        for quest in self.quests:
+            if quest.id not in cal_ids:
+                continue
+            tasks_block = _block_after(quest.chunk, "tasks:", "[") or ""
+            task_objs = _split_objects(tasks_block)
+            self.assertEqual(len(task_objs), 1,
+                             f"quest {quest.id} must have exactly one task")
+            stat_name = _first(task_objs[0], r'stat:\s*"([^"]+)"')
+            self.assertEqual(stat_name, "newhaven_core:calendar_seen",
+                             f"quest {quest.id} must track the calendar_seen stat")
+        calendar_src = (REPO_ROOT /
+                        "mods/newhaven-core/src/main/java/com/newhaven/core/CalendarEvents.java"
+                        ).read_text()
+        self.assertIn('"calendar_seen"', calendar_src,
+                      "CalendarEvents must declare the calendar_seen ResourceLocation")
+        self.assertIn("player.awardStat", calendar_src,
+                      "CalendarEvents.onLogin must award the stat on each login")
 
     def test_information_is_visible_without_completing_other_entries(self):
         self.assertIn('group: ""', self.text)
@@ -572,9 +627,9 @@ class FieldGuideTest(unittest.TestCase):
         help_src = (REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/HelpEntries.java").read_text()
         pets_text = self.by_id["30000105"].chunk
 
-        # gooddog and scout are registered in HelpEntries (op-level since PR211).
-        self.assertIn("/gooddog ...", help_src, "HelpEntries must register /gooddog ...")
-        self.assertIn("/scout ...", help_src, "HelpEntries must register /scout ...")
+        # Pet commands use items not chat commands — root /help stays compact (4 entries only).
+        self.assertNotIn("/gooddog", help_src, "/gooddog must not appear in compact root help")
+        self.assertNotIn("/scout", help_src, "/scout must not appear in compact root help")
 
         # Field guide must describe Pet Whistle as the primary companion control.
         self.assertIn("Pet Whistle", pets_text, "companion page must mention Pet Whistle")
