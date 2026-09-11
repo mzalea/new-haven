@@ -3,7 +3,7 @@
 	group: ""
 	order_index: 3
 	filename: "engineering"
-	title: "Engineering & Rail"
+	title: "Engineering and Rail"
 	icon: "create:track"
 	quests: [
 		{
