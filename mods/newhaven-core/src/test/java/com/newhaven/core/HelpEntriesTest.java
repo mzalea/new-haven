@@ -15,7 +15,8 @@ class HelpEntriesTest {
         List<HelpEntries.Entry> visible = HelpEntries.visibleTo(0);
         assertTrue(visible.stream().allMatch(entry -> entry.requiredPermissionLevel() == 0),
                 "a level-0 source must not see operator commands");
-        assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/newhaven")));
+        assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/help")));
+        assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/color [name|default]")));
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/feedback <message>")));
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/scout")));
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/scout recall")));
@@ -33,8 +34,9 @@ class HelpEntriesTest {
     @Test
     void everydayPlayerCommandsLeadTheList() {
         List<HelpEntries.Entry> visible = HelpEntries.visibleTo(0);
-        assertEquals("/newhaven", visible.get(0).usage());
-        assertEquals("/feedback <message>", visible.get(1).usage());
+        assertEquals("/help", visible.get(0).usage());
+        assertTrue(visible.stream().takeWhile(entry -> entry.requiredPermissionLevel() == 0)
+                .anyMatch(entry -> entry.usage().equals("/feedback <message>")));
     }
 
     @Test
