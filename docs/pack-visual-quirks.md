@@ -30,3 +30,30 @@ are triaged and resolved.
 | `mods/newhaven-trees` | New Haven Trees | Dynamic Trees species matched to Still Life's cypress, cedar, larch, olive, and pine — prevents the DT/SL tree-collision that produced gappy trunks and vanilla leaks. |
 | `mods/newhaven-villagers` | New Haven Villagers | Ambient-only villager stub: gives villagers articulated arms that visibly hold tools; blocks the vanilla trade screen until full Hearthfolk content ships. |
 | `mods/tempo` | New Haven Tempo | Independently tunable multipliers for crop growth, animal aging, breed cooldown, and gestation delay. Scales vanilla timers without touching other systems. |
+
+## Xaero / OPAC compatibility pins
+
+The compose files own both OPAC and Minimap versions. Do not also list Minimap
+in `CLIENT_ONLY` in `scripts/gen-client-pack.sh`: that second pass used to
+overwrite the server pin with latest. The initial generator (`4ef20014`) already
+pinned World Map to avoid an OPAC conflict, but left this Minimap override in
+place. OPAC itself had stayed at 0.29.3 since the initial compose (`c7c46ddf`).
+
+The known-good NeoForge 1.21.1 set is OPAC **0.29.3** (`h4aUy171`), Minimap
+**26.4.2** (`JXvcT1hp`), and World Map **1.44.2** (`55gtOc9Y`). Their actual
+`META-INF/neoforge.mods.toml` declarations accept Minecraft 1.21.1 and NeoForge
+21.1.235. Minimap and World Map accept installed OPAC >=0.27.0. Floating Minimap
+26.5.0 instead requires OPAC >=0.31.6, which caused the beta launch failure.
+The generator checks the downloaded jar hashes, shared pin parity, and these
+dependency ranges before publication (`scripts/verify-map-compat.py`).
+
+The fix restores the existing production-compatible pair without upgrading OPAC
+or changing its core integration. Claims, parties, and player configs remain
+under `world/data/openpartiesandclaims/`; the main server config remains
+`config/openpartiesandclaims-server.toml`. No data migration, save-directory
+rename, or reset is required. Use the existing backup and save-safe handoff,
+retaining snapshots.
+
+Existing Prism instances update their managed mod jars on the next launch.
+Preserve their Xaero maps, waypoints, configs, and all account/instance data;
+reimporting the instance or clearing caches is unnecessary.

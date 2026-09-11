@@ -177,8 +177,8 @@ Settlement density is tuned down so towns read as landmarks, not clutter — see
 | Just Enough Items (JEI) | latest | Client | Recipe viewer; essential with FD addon recipes |
 | AppleSkin | latest | Client | Food saturation and hunger on HUD |
 | Jade | latest | Client | Block and mob info tooltips |
-| Xaero's Minimap | latest | Client | Minimap with death waypoints |
-| Xaero's World Map | latest | Client | Full-screen map; pairs with Minimap |
+| Xaero's Minimap | 26.4.2 | Both | Minimap with death waypoints; compose pin JXvcT1hp, paired with OPAC 0.29.3 |
+| Xaero's World Map | 1.44.2 | Client | Full-screen map; generator pin 55gtOc9Y, pairs with Minimap |
 
 ### QoL
 
@@ -270,7 +270,7 @@ Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: D
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
 | FTB Teams | 2101.1.10 | Both | Team formation and shared quest progress. Pinned by CDN file id in `server/compose.yml` (`MODS`). |
-| Open Parties and Claims | latest | Both | Land claiming; integrates with Xaero's map |
+| Open Parties and Claims | 0.29.3 | Both | Land claiming; compose pin h4aUy171, paired with Xaero's Minimap 26.4.2 |
 | Hearthfolk | custom — in development | Both | Server-driven villager economy and player-run shop stands. Registers synced content and ships a client villager renderer, so it must install on both sides. Code in `mods/hearthfolk/`. |
 
 ### Quests

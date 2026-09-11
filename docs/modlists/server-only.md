@@ -13,7 +13,7 @@
 ## Reconciliation vs server/compose.yml
 
 - MODRINTH_PROJECTS slugs: 101; CDN jars: 7; custom jar bind-mounts: 7
-- Modlist shipping rows: 117 (server-relevant: 97)
+- Modlist shipping rows: 117 (server-relevant: 98)
 
 ### Compose slugs with no modlist row (libraries are expected here — verify the rest)
 
@@ -48,7 +48,6 @@
 - `supermartijn642s-config-lib`
 - `supermartijn642s-core-lib`
 - `wilder-flowers`
-- `xaeros-minimap`
 - `yungs-api`
 
 ### Shipping Both/Server rows with no compose slug (matching is heuristic — verify before acting)
