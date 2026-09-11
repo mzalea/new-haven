@@ -4,7 +4,7 @@
 	order_index: 0
 	filename: "getting_settled"
 	title: "Getting Settled"
-	icon: "minecraft:bread"
+	icon: "minecraft:map"
 	hide_quest_details_until_startable: false
 	hide_quest_until_deps_visible: false
 	hide_quest_until_deps_complete: false
@@ -14,6 +14,7 @@
 			id: "20000101"
 			x: 0.0d
 			y: 0.0d
+			icon: "minecraft:bread"
 			title: "Make Yourself at Home"
 			subtitle: "New arrival or already settled in, start here."
 			description: [
@@ -33,11 +34,13 @@
 			id: "20000102"
 			x: -2.0d
 			y: 2.0d
+			icon: "minecraft:compass"
 			title: "A Way Back"
 			subtitle: "Save a place you would like to return to."
 			description: [
 				"Press B for Xaero's New Waypoint, name the spot, and choose Confirm. U opens your waypoint list; M opens the world map. If you changed keys, find New Waypoint and Open Waypoint Screen in Options > Controls > Key Binds."
 				"A waypoint helps you navigate — it doesn't claim land or grant teleport access. Your home, a friend's house or any spot you already know all work."
+				"Waypoints are saved on your client. Check this off once you've set one — the server can't see them."
 			]
 			tasks: [{ id: "20001102", type: "checkmark" }]
 		}
@@ -45,6 +48,7 @@
 			id: "20000103"
 			x: 2.0d
 			y: 2.0d
+			icon: "minecraft:red_bed"
 			title: "A Little Nightly Rest"
 			subtitle: "Rest restores health, not hunger."
 			description: [
@@ -52,12 +56,13 @@
 				"Staying in bed also gives gentle ongoing healing through No Night Skip. The timed Regeneration is the once-nightly part; neither effect touches your hunger."
 				"Using a bed sets your respawn point when the confirmation appears, so pick one you can find again. Beds don't skip the night, and daytime sleeping is blocked even in a thunderstorm."
 			]
-			tasks: [{ id: "20001103", type: "checkmark" }]
+			tasks: [{ id: "20001103", type: "stat", stat: "minecraft:sleep_in_bed", value: 1 }]
 		}
 		{
 			id: "20000104"
 			x: -2.0d
 			y: 4.0d
+			icon: "minecraft:clock"
 			title: "Time to Do Your Own Thing"
 			subtitle: "Long days, short nights."
 			description: [
@@ -70,6 +75,7 @@
 			id: "20000105"
 			x: 2.0d
 			y: 4.0d
+			icon: "minecraft:flowering_azalea"
 			title: "The Year Around You"
 			subtitle: "The calendar is shared; your pace is your own."
 			description: [
