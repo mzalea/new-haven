@@ -80,9 +80,9 @@ public final class FeedbackCommand {
             return 0;
         }
 
-        source.sendSuccess(() -> Component.literal(
-                        "Thanks — your feedback was queued for the New Haven crew. ✔")
-                .withStyle(ChatFormatting.GREEN), false);
+        source.sendSuccess(() -> Component.literal("✔ ").withStyle(ChatFormatting.GREEN)
+                .append(Component.literal("Thanks — your feedback was queued for the New Haven crew.")
+                        .withStyle(ChatFormatting.GRAY)), false);
         return 1;
     }
 }

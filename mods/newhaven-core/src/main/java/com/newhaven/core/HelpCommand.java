@@ -9,7 +9,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** Registers {@code /newhaven}, a permission-aware list of the pack's commands. */
+/** Replaces bare {@code /help}; Brigadier retains vanilla's {@code /help <command>} child. */
 @EventBusSubscriber(modid = NewHavenCoreMod.MOD_ID)
 public final class HelpCommand {
 
@@ -17,7 +17,9 @@ public final class HelpCommand {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("newhaven").executes(HelpCommand::show));
+        // RegisterCommandsEvent runs after vanilla registration. addChild merges the existing literal,
+        // replacing its executor while retaining its argument children and permission predicate.
+        event.getDispatcher().register(Commands.literal("help").executes(HelpCommand::show));
     }
 
     private static int show(CommandContext<CommandSourceStack> ctx) {
@@ -25,10 +27,10 @@ public final class HelpCommand {
         int level = permissionLevel(source);
 
         source.sendSuccess(
-                () -> Component.literal("New Haven commands").withStyle(ChatFormatting.GOLD), false);
+                () -> Component.literal("Server commands").withStyle(ChatFormatting.WHITE), false);
         for (HelpEntries.Entry entry : HelpEntries.visibleTo(level)) {
             source.sendSuccess(
-                    () -> Component.literal(entry.usage()).withStyle(ChatFormatting.YELLOW)
+                    () -> Component.literal(entry.usage()).withStyle(ChatFormatting.AQUA)
                             .append(Component.literal("  —  " + entry.summary())
                                     .withStyle(ChatFormatting.GRAY)),
                     false);

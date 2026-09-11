@@ -2,7 +2,7 @@ package com.newhaven.core;
 
 import java.util.List;
 
-/** The command descriptions and permission levels shown by {@code /newhaven}. */
+/** The command descriptions and permission levels shown by {@code /help}. */
 public final class HelpEntries {
 
     private HelpEntries() {}
@@ -10,9 +10,11 @@ public final class HelpEntries {
     public record Entry(String usage, String summary, int requiredPermissionLevel) {}
 
     // Ordered player-first so the everyday commands lead. Keep in sync with the command registrations:
-    // FeedbackCommand, ScoutCommand, GoodDogCommands, RepopCalibrationCommands.
+    // HelpCommand, ColorCommand, FeedbackCommand, ScoutCommand, GoodDogCommands, RepopCalibrationCommands.
     private static final List<Entry> ALL = List.of(
-            new Entry("/newhaven", "List the New Haven commands you can use", 0),
+            new Entry("/help", "List the server commands you can use", 0),
+            new Entry("/help <command>", "Look up a command's usage", 0),
+            new Entry("/color [name|default]", "Preview readable chat-name colors or set your own (reset: default)", 0),
             new Entry("/feedback <message>", "Send a note to the New Haven crew (opens a tracked issue)", 0),
             new Entry("/scout", "Send your tamed Naturalist bird to watch for visible threats for 60 seconds", 0),
             new Entry("/scout recall", "Stop your bird's threat alerts (does not teleport it)", 0),
