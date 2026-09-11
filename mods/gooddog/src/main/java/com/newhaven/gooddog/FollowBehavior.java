@@ -96,9 +96,11 @@ public final class FollowBehavior {
         }
         int priority = vanilla.getPriority();
         dog.goalSelector.removeGoal(vanilla.getGoal());
-        // Match vanilla Wolf.registerGoals: speed 1.0, start 10, stop 2.
+        // speed 1.0, stop 2 match vanilla. startDistance 4 (vs vanilla 10) lets the
+        // goal re-engage once the owner is 4+ blocks away rather than 10, cutting the
+        // dead zone from ~8 blocks to 2.
         dog.goalSelector.addGoal(priority,
-                new AnticipatingFollowOwnerGoal(dog, 1.0, 10.0F, 2.0F,
+                new AnticipatingFollowOwnerGoal(dog, 1.0, 4.0F, 2.0F,
                         (FollowOwnerGoal) vanilla.getGoal()));
     }
 

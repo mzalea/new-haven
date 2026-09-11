@@ -185,8 +185,19 @@ def _all_chapter_files() -> list[Path]:
 class SnbtStructureTest(unittest.TestCase):
     def test_only_engineering_and_short_onboarding_are_shipped(self):
         self.assertEqual([path.name for path in _all_chapter_files()], [
-            "engineering.snbt", "getting_settled.snbt",
+            "engineering.snbt", "field_guide.snbt", "getting_settled.snbt",
         ])
+
+    def test_no_chapter_title_contains_ampersand_space(self):
+        """FTB Library TextComponentParser errors on '& ' in chapter titles (invalid formatting code)."""
+        for path in _all_chapter_files():
+            text = path.read_text(encoding="utf-8")
+            title_m = re.search(r'^\s*title:\s*"([^"]*)"', text, re.MULTILINE)
+            if title_m:
+                self.assertNotRegex(
+                    title_m.group(1), r"& ",
+                    f"{path.name}: chapter title contains '& ' which FTB renders as a red error",
+                )
 
     def test_every_chapter_parses_into_quests(self):
         for path in _all_chapter_files():
@@ -376,6 +387,160 @@ class GettingSettledTest(unittest.TestCase):
         # The mixin method target must be sendChatMessage, not broadcastChatMessage.
         self.assertIn('method = "sendChatMessage"', mixin_src,
                       "mixin must target sendChatMessage to keep whispers private")
+
+
+# --- field guide reference pages -----------------------------------------------
+
+
+FIELD_GUIDE = QUESTS_DIR / "field_guide.snbt"
+
+FIELD_GUIDE_QUESTS = [
+    ("30000101", "The Field Guide"),
+    ("30000102", "Life Here"),
+    ("30000103", "Crops and Seasons"),
+    ("30000104", "Farm Animals"),
+    ("30000105", "Companions"),
+]
+
+
+class FieldGuideTest(unittest.TestCase):
+    def setUp(self):
+        self.path = FIELD_GUIDE
+        self.text = self.path.read_text(encoding="utf-8")
+        self.quests = _quests(self.path)
+        self.by_id = {q.id: q for q in self.quests}
+
+    def test_five_entries_with_stable_ids_and_titles(self):
+        self.assertEqual(
+            [(q.id, q.title) for q in self.quests],
+            FIELD_GUIDE_QUESTS,
+        )
+
+    def test_all_entries_are_taskless_reference_pages_with_no_deps_and_no_rewards(self):
+        """Field guide pages have no tasks (auto-complete, pure reference) and no rewards/deps."""
+        for q in self.quests:
+            self.assertEqual(q.task_types, [], f"{q.id} must have no tasks (taskless reference page)")
+            self.assertEqual(q.dependencies, [], f"{q.id} must have no dependencies")
+            self.assertEqual(q.reward_chunks, [], f"{q.id} must carry no rewards")
+        self.assertNotRegex(self.text, r'(?m)^\s*(?:repeatable|invisible|always_invisible):\s*true')
+        self.assertNotRegex(self.text, r'(?m)^\s*(?:command|advancement|consume_items):')
+
+    def test_guide_is_always_visible(self):
+        self.assertIn('group: ""', self.text)
+        for key in (
+            "hide_quest_details_until_startable", "hide_quest_until_deps_visible",
+            "hide_quest_until_deps_complete", "hide_text_until_complete",
+        ):
+            self.assertIn(f"{key}: false", self.text)
+
+    def test_all_entries_have_distinct_positions(self):
+        positions = [(_first(q.chunk, r'x:\s*(-?[\d.]+)d'),
+                      _first(q.chunk, r'y:\s*(-?[\d.]+)d')) for q in self.quests]
+        self.assertEqual(len(positions), len(set(positions)), "two quests share a position")
+
+    def test_no_ampersand_space_in_text(self):
+        """FTB Library errors on '& ' in any text field — covers titles, subtitles, descriptions."""
+        self.assertNotRegex(self.text, r"& ", "field_guide.snbt contains '& ' which FTB renders as red error")
+
+    def test_crop_seasons_match_season_tags(self):
+        """Key crop-season facts in the guide must match the actual Serene Seasons block tag files."""
+        tags_dir = REPO_ROOT / "pack/datapacks/newhaven-crops-v1/data/sereneseasons/tags/block"
+        import json
+
+        def ids(season: str) -> set[str]:
+            path = tags_dir / f"{season}_crops.json"
+            if not path.exists():
+                return set()
+            data = json.loads(path.read_text(encoding="utf-8"))
+            # Return full "namespace:path" IDs for precise checking
+            return {(v["id"] if isinstance(v, dict) else v) for v in data.get("values", [])}
+
+        spring = ids("spring")
+        summer = ids("summer")
+        autumn = ids("autumn")
+        winter = ids("winter")
+
+        crops_text = self.by_id["30000103"].chunk
+
+        # Year-round growers: present in all four seasons (block IDs use plural forms)
+        for block_id, display in (("minecraft:carrots", "carrot"), ("minecraft:beetroots", "beetroot")):
+            self.assertIn(block_id, spring, f"{block_id} missing from spring tag")
+            self.assertIn(block_id, summer, f"{block_id} missing from summer tag")
+            self.assertIn(block_id, autumn, f"{block_id} missing from autumn tag")
+            self.assertIn(block_id, winter, f"{block_id} missing from winter tag")
+            self.assertIn(display, crops_text, f"guide must mention {display}")
+
+        # Spring and summer but not autumn/winter
+        for block_id, display in (("minecraft:wheat", "wheat"), ("farmersdelight:onions", "onion")):
+            self.assertIn(block_id, spring, f"{block_id} missing from spring tag")
+            self.assertIn(block_id, summer, f"{block_id} missing from summer tag")
+            self.assertNotIn(block_id, autumn, f"{block_id} should not be in autumn tag")
+            self.assertNotIn(block_id, winter, f"{block_id} should not be in winter tag")
+            self.assertIn(display, crops_text, f"guide must mention {display}")
+
+        # Winter-capable crop (cabbage grows spring, autumn, and winter — NOT summer)
+        self.assertIn("farmersdelight:cabbages", spring, "cabbage must be in spring tag")
+        self.assertNotIn("farmersdelight:cabbages", summer, "cabbage must not be in summer tag")
+        self.assertIn("farmersdelight:cabbages", autumn, "cabbage must be in autumn tag")
+        self.assertIn("farmersdelight:cabbages", winter, "cabbage must be in winter tag")
+        self.assertIn("cabbage", crops_text)
+        self.assertIn("winter", crops_text.lower())
+
+        # Summer-only crops (farmersdelight block IDs)
+        for block_id, display in (
+            ("farmersdelight:tomatoes", "tomato"),
+            ("farmersdelight:rice", "rice"),
+        ):
+            self.assertNotIn(block_id, spring, f"{block_id} must not be in spring tag")
+            self.assertIn(block_id, summer, f"{block_id} must be in summer tag")
+            self.assertNotIn(block_id, autumn, f"{block_id} must not be in autumn tag")
+            self.assertNotIn(block_id, winter, f"{block_id} must not be in winter tag")
+            self.assertIn(display, crops_text, f"guide must mention {display}")
+
+    def test_animal_timings_match_tempo_config(self):
+        """Animal timing claims in the guide must be consistent with Tempo's configured multipliers."""
+        import tomllib
+        with (REPO_ROOT / "server/config-overrides/tempo-common.toml").open("rb") as fh:
+            tempo = tomllib.load(fh)
+
+        growth_mult = tempo["animals"]["baby_growth"]["default_multiplier"]
+        breed_mult = tempo["animals"]["breed_cooldown"]["default_multiplier"]
+        # milking section may not be present in override (uses code default of 12000)
+        milk_ticks = tempo.get("animals", {}).get("milking", {}).get("default_ticks", 12000.0)
+
+        animals_text = self.by_id["30000104"].chunk
+
+        # Verify multipliers are consistent with ~2 in-game weeks claim (14 days)
+        vanilla_growth_minutes = 20.0
+        vanilla_breed_minutes = 5.0
+        day_minutes = 30.0
+        growth_days = (vanilla_growth_minutes / growth_mult) / day_minutes
+        breed_days = (vanilla_breed_minutes / breed_mult) / day_minutes
+        self.assertAlmostEqual(growth_days, 14.0, delta=1.0,
+                               msg=f"growth multiplier {growth_mult} implies {growth_days:.1f} days, not ~14")
+        self.assertAlmostEqual(breed_days, 14.0, delta=1.0,
+                               msg=f"breed multiplier {breed_mult} implies {breed_days:.1f} days, not ~14")
+
+        # Guide must say ~2 in-game weeks (14 days)
+        self.assertIn("2 in-game weeks", animals_text)
+        self.assertIn("14 days", animals_text)
+
+        # Milk cooldown: 12000 ticks = half-day (24000 ticks/day); guide must describe as cooldown not quota
+        self.assertEqual(milk_ticks, 12000.0, "milk cooldown must be 12000 day-clock ticks")
+        self.assertIn("12000", animals_text, "guide must cite the 12000-tick cooldown explicitly")
+        self.assertIn("half-day", animals_text, "guide must describe milk as a per-animal cooldown")
+
+    def test_companion_facts_match_current_commands(self):
+        """Companion page must document /scout and /gooddog dismiss as they appear in HelpEntries."""
+        help_src = (REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/HelpEntries.java").read_text()
+        pets_text = self.by_id["30000105"].chunk
+
+        self.assertIn("/scout", help_src, "HelpEntries must register /scout as a player command")
+        self.assertIn("/gooddog dismiss", help_src, "HelpEntries must register /gooddog dismiss")
+
+        self.assertIn("/scout", pets_text)
+        self.assertIn("/scout recall", pets_text)
+        self.assertIn("/gooddog dismiss", pets_text)
 
 
 # --- engineering rail spine ---------------------------------------------------
