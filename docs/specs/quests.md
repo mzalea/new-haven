@@ -1,6 +1,7 @@
 # Quests
 
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
+> 2026-09-11: Welcome food grant enabled (4 bread, ID 20002101, quest 20000101). FTB mergeClaimedRewards persistence fix shipped via TeamDataMergeClaimsMixin. Quest voice pass applied — removed meta-tutorial language; text now reads as plain server guidance.
 > 2026-09-11: Reduced new scope to five Getting Settled acknowledgements only; existing Engineering & Rail is unchanged. Broad chapter drafts and community imports are not included.
 > 2026-09-11: Quests are reward-free guidance, progress, milestones and server-first history. Stock Create track crafting is restored. Historical backlog reward ideas below are superseded and are not authorization to ship grants.
 > 2026-09-05: Reset the shipped quest book to Engineering & Rail only. Added the common progression, reward, team, trigger, and server-first contract for future chapters. Earlier fishing, ocean, cooking, and server-wide designs remain below as backlog, not shipped content.
@@ -49,26 +50,19 @@ Identity: chapter `20000001`, quests `20000101`–`20000105`, tasks
 save is modified. The normal stopped-runtime definition sync preserves separate
 team/player/Firsts data.
 
-### Welcome-food decision
+### Welcome food
 
-The requested budget is at most **four bread total**, from one non-repeatable
-welcome milestone, with proposed stable reward ID `20002101`. **No reward is
-enabled in this source pending claim-persistence resolution.** This is not a
-promise that the requested food has shipped.
+Quest `20000101` ("Make Yourself at Home") carries one reward: four bread,
+reward ID `20002101`. It is non-repeatable; FTB Quests' `(player UUID, reward ID)`
+key blocks a second claim.
 
-FTB Quests 2101.1.27 uses `(player UUID, reward ID)` for personal rewards
-(`team: false`) and a shared nil-UUID key for team rewards. Claiming the same key
-twice is blocked; ordinary reloads preserve saved claims. Party creation copies
-personal data, joining merges it, and leaving copies personal claimed rewards
-back. However, `TeamData.mergeClaimedRewards` does not mark that destination dirty;
-`saveIfChanged` skips clean data. A focused scratch test of the actual FTB class
-confirms copied claims can remain unscheduled for persistence. Therefore ordinary
-team changes plus a restart cannot yet be promised non-renewable. Deliberate admin
-reward resets are a separate case and can intentionally permit another claim.
-
-Keep the chapter reward-free until the choice to omit food or review a narrow
-persistence fix is resolved. Do not add a new ledger, repeatable/nightly rewards,
-command grants or changing reward IDs as a workaround.
+**Persistence fix** — `TeamDataMergeClaimsMixin` (server section,
+`newhaven_core.ftbquests.mixins.json`, `required: false`) patches
+`TeamData.mergeClaimedRewards` with a tail-inject that calls `markDirty()` after
+every merge. FTB Quests 2101.1.27 copies claims correctly but does not schedule the
+destination for persistence; the mixin closes that gap. `TeamDataPersistenceTest`
+documents the upstream bug and validates the fix's logic. Deliberate admin reward
+resets can re-enable a claim by design.
 
 ## Chapter Contract
 
@@ -80,9 +74,9 @@ Future chapters should share one recognizable progression rather than becoming u
 4. **Project:** physical or social milestones become team progress.
 5. **Identity:** the ending records the team's achievement and server-first history.
 
-Reward-free contract:
+Reward contract:
 
-- Omit reward objects entirely: no items, XP, currency, command rewards, random tables, loot crates or emergency-item grants. Autoclaim is disabled and loot-crate drops are off in authored defaults.
+- The one authorized reward is the welcome bread in quest `20000101` (four bread, ID `20002101`). All other quests omit reward objects: no items, XP, currency, command rewards, random tables, loot crates or emergency-item grants. Autoclaim is disabled and loot-crate drops are off in authored defaults.
 - Preserve quest/task IDs, dependencies and completion history. Removing rewards does not revoke already earned items or XP.
 - Beta deployment mirrors `config/ftbquests/quests/` with deletion while stopped, removing stale chapters, reward tables and generated text. Team progress remains in `world/ftbquests/`, teams in `world/ftbteams/`, and server-first history in `world/data/`; none is a definition-sync destination.
 - Track crafting inherits installed Create 6.0.10: one sleeper, two iron or zinc nuggets, two deploying steps and a press yield one track. Placement reach 64 and manual train speed parity are separate settings.
@@ -283,7 +277,7 @@ Each quest entry needs:
 - `subtitle`: brief one-line hook (appears under the title in the quest list)
 - `description`: array of strings — flavor text + what to do. Seasonal quests put their season note here: `["&eSoft: spring — this quest is available all year, but spring is when it makes sense.", ""]`. No gate language; just guidance.
 - `tasks`: one or more task objects (item delivery, advancement, custom criterion)
-- No `rewards` field: quests do not grant anything
+- `rewards`: omit for all quests except the one authorized welcome reward in `20000101`
 - `dependencies`: array of quest IDs this quest requires before it unlocks
 
 ### AND vs OR dependencies

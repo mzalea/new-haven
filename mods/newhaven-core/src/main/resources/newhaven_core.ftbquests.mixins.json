@@ -6,6 +6,9 @@
   "client": [
     "ViewQuestPanelMixin"
   ],
+  "server": [
+    "TeamDataMergeClaimsMixin"
+  ],
   "injectors": {
     "defaultRequire": 0
   }

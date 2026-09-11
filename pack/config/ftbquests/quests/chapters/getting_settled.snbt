@@ -17,11 +17,17 @@
 			title: "Make Yourself at Home"
 			subtitle: "New arrival or already settled in, start here."
 			description: [
-				"Type /help to find the server's useful commands. You can read this little guide in any order, whether you are borrowing a friend's spare room or already carrying diamonds."
-				"These checkmarks mean you understand the guidance, not that the game detected an action. Existing beds, waypoints and knowledge count; there is nothing to recraft or wait for."
-				"Check this off when you are ready. FTB team members share quest progress."
+				"Type /help to find the server's useful commands. This guide covers waypoints, rest and the calendar — read in any order, whenever you like."
 			]
 			tasks: [{ id: "20001101", type: "checkmark" }]
+			rewards: [
+				{
+					id: "20002101"
+					type: "ftbquests:item"
+					item: "minecraft:bread"
+					count: 4
+				}
+			]
 		}
 		{
 			id: "20000102"
@@ -30,9 +36,8 @@
 			title: "A Way Back"
 			subtitle: "Save a place you would like to return to."
 			description: [
-				"Press B for Xaero's New Waypoint, name the spot, check its coordinates and choose Confirm. U opens your waypoint list; M opens the world map. If you changed keys, find New Waypoint and Open Waypoint Screen in Options > Controls > Key Binds."
-				"Your own home, a friend's house or an existing marker all work. A waypoint helps you navigate; it does not claim land or grant teleport access."
-				"Check this off once you know how to save or find your return marker. This does not inspect your map."
+				"Press B for Xaero's New Waypoint, name the spot, and choose Confirm. U opens your waypoint list; M opens the world map. If you changed keys, find New Waypoint and Open Waypoint Screen in Options > Controls > Key Binds."
+				"A waypoint helps you navigate — it doesn't claim land or grant teleport access. Your home, a friend's house or any spot you already know all work."
 			]
 			tasks: [{ id: "20001102", type: "checkmark" }]
 		}
@@ -43,10 +48,9 @@
 			title: "A Little Nightly Rest"
 			subtitle: "Rest restores health, not hunger."
 			description: [
-				"At night, lie in an accessible bed for 30 seconds of Regeneration I. The effect starts as you lie down, once per in-game day; getting out and back in does not refresh it. You can get up without waiting for dawn."
-				"Staying in bed also provides gentle ongoing healing through No Night Skip. The timed Regeneration buff is the once-nightly part; neither effect feeds you."
-				"A friend's bed works too. Using a bed sets your respawn point when the confirmation appears, so choose one you can return to. Beds do not skip the night, and daytime sleeping is blocked, even in a thunderstorm."
-				"Check this off when you understand how rest works. No new bed, injury or wait until night is required for this quest."
+				"At night, lie in an accessible bed for 30 seconds of Regeneration I. The effect starts as you lie down, once per in-game day — getting out and back in won't refresh it. You can get up whenever you like."
+				"Staying in bed also gives gentle ongoing healing through No Night Skip. The timed Regeneration is the once-nightly part; neither effect touches your hunger."
+				"Using a bed sets your respawn point when the confirmation appears, so pick one you can find again. Beds don't skip the night, and daytime sleeping is blocked even in a thunderstorm."
 			]
 			tasks: [{ id: "20001103", type: "checkmark" }]
 		}
@@ -57,9 +61,8 @@
 			title: "Time to Do Your Own Thing"
 			subtitle: "Long days, short nights."
 			description: [
-				"The Overworld has about 25 real minutes of day and 5 of night: a full in-game day takes about 30 minutes at normal server speed. Sleeping does not move everyone to morning."
-				"The world clock pauses when nobody is online or the server is stopped. If other players are online, time keeps passing while you are away."
-				"Check this off after reading. You do not need to watch a whole day pass."
+				"The Overworld has about 25 real minutes of day and 5 of night — a full in-game day takes about 30 minutes at normal server speed. Sleeping doesn't move everyone to morning."
+				"The world clock pauses when nobody is online or the server is stopped. Other players online keep time moving while you're away."
 			]
 			tasks: [{ id: "20001104", type: "checkmark" }]
 		}
@@ -70,9 +73,8 @@
 			title: "The Year Around You"
 			subtitle: "The calendar is shared; your pace is your own."
 			description: [
-				"Each season lasts 48 in-game days, split into early, mid and late stretches of 16 days. A year is 192 days: about 24 real hours per season and 96 per year while the server has players, at normal speed."
-				"Look for the calendar on joining and at dawn. Seasons change foliage, weather and crop fertility. Read crop tooltips: out-of-season crops can stop growing, so keep some food stored. Winter does not make every food source unavailable."
-				"Check this off when the calendar makes sense. No season needs to pass first. You are set; go enjoy the server."
+				"Each season lasts 48 in-game days, split into early, mid and late stretches of 16 days. A year is 192 days — about 24 real hours per season and 96 per year while the server has players."
+				"The calendar shows on login and at dawn. Seasons shift foliage, weather and crop fertility. Out-of-season crops can stop growing, so keep some food stored. Winter doesn't cut off every food source."
 			]
 			tasks: [{ id: "20001105", type: "checkmark" }]
 		}

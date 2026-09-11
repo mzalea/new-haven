@@ -240,7 +240,6 @@ class GettingSettledTest(unittest.TestCase):
                 re.findall(r'id:\s*"([0-9a-fA-F]+)"', _block_after(quest.chunk, "tasks:", "[")),
                 [f"2000110{index}"],
             )
-            self.assertIn("Check this off", quest.chunk)
         self.assertNotRegex(self.text, r'(?m)^\s*(?:repeatable|invisible|always_invisible):\s*true')
         self.assertNotRegex(self.text, r'(?m)^\s*(?:command|advancement|consume_items):')
 
@@ -290,6 +289,24 @@ class GettingSettledTest(unittest.TestCase):
         for text in ("B for Xaero's New Waypoint", "Confirm", "U opens", "M opens", "Key Binds"):
             self.assertIn(text, self.text)
 
+    def test_merge_claims_mixin_registered_in_server_section(self):
+        """TeamDataMergeClaimsMixin must appear in the FTB mixin config server list.
+        If the entry is missing, the persistence fix does not apply at runtime."""
+        import json
+        mixin_cfg = (REPO_ROOT /
+                     "mods/newhaven-core/src/main/resources/newhaven_core.ftbquests.mixins.json")
+        cfg = json.loads(mixin_cfg.read_text())
+        self.assertIn("TeamDataMergeClaimsMixin", cfg.get("server", []),
+                      "TeamDataMergeClaimsMixin must be registered in the server section "
+                      "of newhaven_core.ftbquests.mixins.json so the persistence fix applies")
+        mixin_src = (REPO_ROOT /
+                     "mods/newhaven-core/src/main/java/com/newhaven/core/mixin/ftbquests"
+                     "/TeamDataMergeClaimsMixin.java")
+        self.assertTrue(mixin_src.exists(), "TeamDataMergeClaimsMixin.java must exist")
+        src = mixin_src.read_text()
+        self.assertIn("mergeClaimedRewards", src, "mixin must target mergeClaimedRewards")
+        self.assertIn("markDirty", src, "mixin must call markDirty after the merge")
+
 
 # --- engineering rail spine ---------------------------------------------------
 
@@ -324,14 +341,39 @@ class RailSpineTest(unittest.TestCase):
             q = self.by_id[qid]
             self.assertEqual(q.task_types, ["checkmark"], f"{qid} must be a checkmark")
 
-    def test_all_authored_quests_are_reward_free(self):
+    def test_only_welcome_bread_grant_exists(self):
+        """Only the welcome quest (20000101) carries a reward; exactly 4 bread, ID 20002101."""
+        WELCOME_QUEST = "20000101"
+        WELCOME_REWARD_ID = "20002101"
+        WELCOME_ITEM = "minecraft:bread"
+        WELCOME_COUNT = 4
+
         for path in _all_chapter_files():
             for quest in _quests(path):
-                self.assertEqual(quest.reward_chunks, [], f"{path.name}: {quest.id} grants rewards")
+                if quest.id == WELCOME_QUEST:
+                    self.assertEqual(len(quest.reward_chunks), 1,
+                                     "welcome quest must have exactly one reward block")
+                    r = quest.reward_chunks[0]
+                    self.assertIn(f'id: "{WELCOME_REWARD_ID}"', r,
+                                  "welcome reward must use the stable ID 20002101")
+                    self.assertIn(f'item: "{WELCOME_ITEM}"', r,
+                                  "welcome reward must be bread")
+                    self.assertIn(f'count: {WELCOME_COUNT}', r,
+                                  "welcome reward must be exactly 4 bread")
+                else:
+                    self.assertEqual(quest.reward_chunks, [],
+                                     f"{path.name}: {quest.id} must not grant rewards")
+
         definitions = QUESTS_DIR.parent
         for path in definitions.rglob("*.snbt"):
             text = path.read_text(encoding="utf-8")
-            self.assertNotRegex(text, r'(?m)^\s*(?:rewards|command|loot_size|emergency_items)\s*:', str(path))
+            if path.name == "getting_settled.snbt":
+                # Only the approved welcome reward block is permitted; no command/loot grants.
+                self.assertNotRegex(text, r'(?m)^\s*(?:command|loot_size|emergency_items)\s*:',
+                                    str(path))
+            else:
+                self.assertNotRegex(text, r'(?m)^\s*(?:rewards|command|loot_size|emergency_items)\s*:',
+                                    str(path))
         self.assertFalse(list((definitions / "reward_tables").glob("*.snbt")))
         defaults = (definitions / "data.snbt").read_text(encoding="utf-8")
         self.assertIn('default_autoclaim_rewards: "disabled"', defaults)
