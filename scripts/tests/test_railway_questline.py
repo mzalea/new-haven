@@ -346,9 +346,10 @@ class FieldGuideTest(unittest.TestCase):
             FIELD_GUIDE_QUESTS,
         )
 
-    def test_all_entries_are_checkmark_only_with_no_deps_and_no_rewards(self):
+    def test_all_entries_are_taskless_reference_pages_with_no_deps_and_no_rewards(self):
+        """Field guide pages have no tasks (auto-complete, pure reference) and no rewards/deps."""
         for q in self.quests:
-            self.assertEqual(q.task_types, ["checkmark"], f"{q.id} must be a checkmark task")
+            self.assertEqual(q.task_types, [], f"{q.id} must have no tasks (taskless reference page)")
             self.assertEqual(q.dependencies, [], f"{q.id} must have no dependencies")
             self.assertEqual(q.reward_chunks, [], f"{q.id} must carry no rewards")
         self.assertNotRegex(self.text, r'(?m)^\s*(?:repeatable|invisible|always_invisible):\s*true')
@@ -454,9 +455,10 @@ class FieldGuideTest(unittest.TestCase):
         self.assertIn("2 in-game weeks", animals_text)
         self.assertIn("14 days", animals_text)
 
-        # Milk cooldown: 12000 ticks = twice per day (24000 ticks/day)
-        self.assertEqual(milk_ticks, 12000.0, "milk cooldown must be 12000 day-clock ticks (twice/day)")
-        self.assertIn("twice per in-game day", animals_text)
+        # Milk cooldown: 12000 ticks = half-day (24000 ticks/day); guide must describe as cooldown not quota
+        self.assertEqual(milk_ticks, 12000.0, "milk cooldown must be 12000 day-clock ticks")
+        self.assertIn("12000", animals_text, "guide must cite the 12000-tick cooldown explicitly")
+        self.assertIn("half-day", animals_text, "guide must describe milk as a per-animal cooldown")
 
     def test_companion_facts_match_current_commands(self):
         """Companion page must document /scout and /gooddog dismiss as they appear in HelpEntries."""
