@@ -48,6 +48,13 @@ public final class NewHavenCoreConfig {
     // fish predator peace
     public static final ModConfigSpec.BooleanValue FISH_PREDATOR_PEACE_ENABLED;
 
+    // trained bird scout: a deployed Naturalist bird pulses nearby visible hostiles to its owner
+    public static final ModConfigSpec.BooleanValue BIRD_SCOUT_ENABLED;
+    public static final ModConfigSpec.DoubleValue BIRD_SCOUT_RANGE;
+    public static final ModConfigSpec.IntValue BIRD_SCOUT_SCAN_INTERVAL_TICKS;
+    public static final ModConfigSpec.IntValue BIRD_SCOUT_ALERT_COOLDOWN_TICKS;
+    public static final ModConfigSpec.IntValue BIRD_SCOUT_DEPLOY_DURATION_TICKS;
+
     // tree-artifact cleanup
     public static final ModConfigSpec.BooleanValue TREE_CLEANUP_ENABLED;
     public static final ModConfigSpec.IntValue TREE_CLEANUP_VERSION;
@@ -323,6 +330,29 @@ public final class NewHavenCoreConfig {
         FISH_PREDATOR_PEACE_ENABLED = b
                 .comment("Master switch. When off, predatory mobs hunt and kill fish as their own mods intend.")
                 .define("enabled", true);
+        b.pop();
+
+        b.comment("Trained bird scout: /scout sends an owner's tamed naturalist:bird ahead; for a bounded",
+                "window it warns only that owner (action bar) about threats it has line of sight to. In-memory,",
+                "so it resets on relog. No-op without Naturalist. No glow, no Xaero radar, no AI change.");
+        b.push("bird_scout");
+        BIRD_SCOUT_ENABLED = b
+                .comment("Master switch. Harmless left on — nothing happens until an owner runs /scout.")
+                .define("enabled", true);
+        BIRD_SCOUT_RANGE = b
+                .comment("Search radius (blocks) around the deployed bird; line of sight is still required, so",
+                        "this is an upper bound, not a wallhack radius.")
+                .defineInRange("detection_range", 24.0, 4.0, 64.0);
+        BIRD_SCOUT_SCAN_INTERVAL_TICKS = b
+                .comment("Ticks between scans while quiet (20 = 1s pulse).")
+                .defineInRange("scan_interval_ticks", 20, 5, 1200);
+        BIRD_SCOUT_ALERT_COOLDOWN_TICKS = b
+                .comment("Silence after an alert before it may ping again (200 = 10s), so a standing threat",
+                        "pings once then holds instead of spamming the action bar.")
+                .defineInRange("alert_cooldown_ticks", 200, 20, 12000);
+        BIRD_SCOUT_DEPLOY_DURATION_TICKS = b
+                .comment("How long one deployment scouts before it lapses (1200 = 60s); re-run /scout to resend.")
+                .defineInRange("deploy_duration_ticks", 1200, 100, 24000);
         b.pop();
 
         b.comment("Add-only wildlife recovery for the pre-generated world. On a chunk's first real-player",
