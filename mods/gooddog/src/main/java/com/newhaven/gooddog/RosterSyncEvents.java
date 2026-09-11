@@ -92,8 +92,8 @@ public final class RosterSyncEvents {
     }
 
     /** Package-private: the activation decision used by reconcile, exposed for unit testing. */
-    static boolean canReconcileActivate(DogRoster dogs, PetRoster pets, int cap) {
-        return PetCapRules.canActivate((int) dogs.countActive(), pets.countActive(), cap);
+    static boolean canReconcileActivate(int activeDogs, int activePets, int cap) {
+        return PetCapRules.canActivate(activeDogs, activePets, cap);
     }
 
     private RosterSyncEvents() {}
