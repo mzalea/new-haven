@@ -21,7 +21,7 @@ public abstract class TeamDataMergeClaimsMixin {
 
     @Shadow public abstract void markDirty();
 
-    @Inject(method = "mergeClaimedRewards", at = @At("TAIL"))
+    @Inject(method = "mergeClaimedRewards", require = 1, at = @At("TAIL"))
     private void newhaven_core$markDirtyAfterClaimsMerge(TeamData from, CallbackInfo ci) {
         markDirty();
     }
