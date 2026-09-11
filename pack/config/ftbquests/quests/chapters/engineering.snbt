@@ -15,7 +15,7 @@
 			description: [
 				"Every Create machine begins with andesite alloy. Bring andesite and iron together and make your first one.",
 				"",
-				"The reward hands you cogs and a shaft so the first rotation is a short walk from here."
+				"Make cogs and a shaft to carry power to your first machines. Quests record progress and milestones without granting rewards."
 			]
 			tasks: [
 				{
@@ -23,22 +23,6 @@
 					type: "item"
 					item: "create:andesite_alloy"
 					count: 1
-				}
-			]
-			rewards: [
-				{
-					id: "00000320"
-					type: "item"
-					item: "create:cogwheel"
-					count: 8
-					team_reward: false
-				}
-				{
-					id: "00000321"
-					type: "item"
-					item: "create:shaft"
-					count: 4
-					team_reward: false
 				}
 			]
 		}
@@ -51,7 +35,7 @@
 			description: [
 				"Set a water wheel in a stream and let the current turn it. This is the power everything downstream runs on.",
 				"",
-				"The reward is a matched pair of crushing wheels. Place them one gap apart so their teeth mesh, and material processing is ready before the crafter wall arrives."
+				"Use JEI and Ponder to plan the mechanical crafters needed to make a matched pair of crushing wheels for material processing."
 			]
 			tasks: [
 				{
@@ -59,22 +43,6 @@
 					type: "item"
 					item: "create:water_wheel"
 					count: 1
-				}
-			]
-			rewards: [
-				{
-					id: "00000322"
-					type: "item"
-					item: "create:crushing_wheel"
-					count: 2
-					team_reward: false
-				}
-				{
-					id: "00000323"
-					type: "item"
-					item: "create:andesite_casing"
-					count: 4
-					team_reward: false
 				}
 			]
 			dependencies: [
@@ -90,7 +58,7 @@
 			description: [
 				"Build a mechanical press and drive it with a shaft. Sheets, plates, and the casings ahead all pass under it.",
 				"",
-				"The reward is brass and iron sheets to get the casing line moving."
+				"Press iron into sheets and prepare brass for the machines ahead."
 			]
 			tasks: [
 				{
@@ -98,22 +66,6 @@
 					type: "item"
 					item: "create:mechanical_press"
 					count: 1
-				}
-			]
-			rewards: [
-				{
-					id: "00000324"
-					type: "item"
-					item: "create:brass_ingot"
-					count: 8
-					team_reward: false
-				}
-				{
-					id: "00000325"
-					type: "item"
-					item: "create:iron_sheet"
-					count: 8
-					team_reward: false
 				}
 			]
 			dependencies: [
@@ -129,7 +81,7 @@
 			description: [
 				"Run raw iron through the matched crushing wheels. Create processing improves the yield and opens washing by-products, while feeding the parts the rail line needs.",
 				"",
-				"The reward is deployers and precision mechanisms so the crafter wall and the track factory ahead are within reach."
+				"Build two deployers for the track factory ahead; use JEI for their ingredients and Ponder for assembly guidance."
 			]
 			tasks: [
 				{
@@ -137,22 +89,6 @@
 					type: "item"
 					item: "create:crushed_raw_iron"
 					count: 8
-				}
-			]
-			rewards: [
-				{
-					id: "00000326"
-					type: "item"
-					item: "create:deployer"
-					count: 2
-					team_reward: false
-				}
-				{
-					id: "00000327"
-					type: "item"
-					item: "create:precision_mechanism"
-					count: 4
-					team_reward: false
 				}
 			]
 			dependencies: [
@@ -166,46 +102,16 @@
 			title: "The Track Factory"
 			subtitle: "Automate track. Two deployers, a press, a belt of sleepers."
 			description: [
-				"Build the track factory: sleepers ride a belt past two deployers laying iron nuggets, then under a press. It stamps out finished track on its own.",
+				"Build the track factory: sleepers ride a belt past two deployers laying iron or zinc nuggets, then under a press. It stamps out finished track on its own.",
 				"",
-				"New Haven's factory pays out four track per craft, so one run stocks a long straight.",
+				"Track uses Create's stock recipe: one sleeper and two nuggets produce one track. Check JEI for accepted sleepers.",
 				"",
-				"Run the line until finished track comes off the belt, then check this off. The reward stocks your first stations, casings, glue, and fuel."
+				"Run the line until finished track comes off the belt, then check this off. Prepare stations, casings, glue, and fuel for your first train."
 			]
 			tasks: [
 				{
 					id: "00000305"
 					type: "checkmark"
-				}
-			]
-			rewards: [
-				{
-					id: "00000328"
-					type: "item"
-					item: "create:track_station"
-					count: 2
-					team_reward: false
-				}
-				{
-					id: "00000329"
-					type: "item"
-					item: "create:railway_casing"
-					count: 4
-					team_reward: false
-				}
-				{
-					id: "0000032a"
-					type: "item"
-					item: "create:super_glue"
-					count: 1
-					team_reward: false
-				}
-				{
-					id: "0000032b"
-					type: "item"
-					item: "create:blaze_cake"
-					count: 4
-					team_reward: false
 				}
 			]
 			dependencies: [
@@ -223,28 +129,12 @@
 				"",
 				"Carry fuel on the train itself. Blaze cake is a practical long-burning option; keep the train's fuel storage topped up between stops.",
 				"",
-				"Assemble the train, load its fuel storage, and move it under its own power before checking this off. The reward is a stack of blaze cake to keep you rolling."
+				"Assemble the train, load its fuel storage, and move it under its own power before checking this off."
 			]
 			tasks: [
 				{
 					id: "00000306"
 					type: "checkmark"
-				}
-			]
-			rewards: [
-				{
-					id: "0000032c"
-					type: "item"
-					item: "create:blaze_cake"
-					count: 8
-					team_reward: false
-				}
-				{
-					id: "0000032d"
-					type: "item"
-					item: "create:railway_casing"
-					count: 2
-					team_reward: false
 				}
 			]
 			dependencies: [
@@ -260,42 +150,12 @@
 			description: [
 				"Set two stations, write a schedule that names both, and drop it into the train's controls. The train should run there and back on its own while you watch.",
 				"",
-				"Watch the train reach both stations and return under schedule control, then check this off. The reward is the operational parts for a real line: signals to keep sections clear, an observer to switch and detect trains, and a display to post arrivals."
+				"Watch the train reach both stations and return under schedule control, then check this off. Plan signals to keep sections clear, observers to detect trains, and a display to post arrivals."
 			]
 			tasks: [
 				{
 					id: "00000307"
 					type: "checkmark"
-				}
-			]
-			rewards: [
-				{
-					id: "0000032e"
-					type: "item"
-					item: "create:track_signal"
-					count: 2
-					team_reward: false
-				}
-				{
-					id: "0000032f"
-					type: "item"
-					item: "create:track_observer"
-					count: 2
-					team_reward: false
-				}
-				{
-					id: "00000330"
-					type: "item"
-					item: "create:display_board"
-					count: 1
-					team_reward: false
-				}
-				{
-					id: "00000331"
-					type: "item"
-					item: "create:display_link"
-					count: 2
-					team_reward: false
 				}
 			]
 			dependencies: [
@@ -311,28 +171,12 @@
 			description: [
 				"Pick the two points the first real route will join. Walk it, note the grades and water crossings, and stake the ends.",
 				"",
-				"&9This is a team milestone. Check it off once the team agrees the route is surveyed and staked. The reward is the first long run of track and fuel for the survey car."
+				"&9This is a team milestone. Check it off once the team agrees the route is surveyed and staked."
 			]
 			tasks: [
 				{
 					id: "00000308"
 					type: "checkmark"
-				}
-			]
-			rewards: [
-				{
-					id: "00000332"
-					type: "item"
-					item: "create:track"
-					count: 64
-					team_reward: true
-				}
-				{
-					id: "00000333"
-					type: "item"
-					item: "create:blaze_cake"
-					count: 4
-					team_reward: true
 				}
 			]
 			dependencies: [
@@ -348,28 +192,12 @@
 			description: [
 				"Lay the mainline. A thousand blocks of track between the stakes, graded and connected, is the first real service distance.",
 				"",
-				"&9This is a team milestone. Check it off once the team has a continuous thousand-block run. The reward restocks track and gives the far end its station."
+				"&9This is a team milestone. Check it off once the team has a continuous thousand-block run."
 			]
 			tasks: [
 				{
 					id: "00000309"
 					type: "checkmark"
-				}
-			]
-			rewards: [
-				{
-					id: "00000334"
-					type: "item"
-					item: "create:track"
-					count: 64
-					team_reward: true
-				}
-				{
-					id: "00000335"
-					type: "item"
-					item: "create:track_station"
-					count: 1
-					team_reward: true
 				}
 			]
 			dependencies: [
@@ -385,35 +213,12 @@
 			description: [
 				"Build the midpoint: a station or passing loop halfway along, signalled so two trains can pass without a crash.",
 				"",
-				"&9This is a team milestone. Check it off once the midpoint is built and signalled. The reward is more track, signals, and fuel to finish the run."
+				"&9This is a team milestone. Check it off once the midpoint is built and signalled."
 			]
 			tasks: [
 				{
 					id: "0000030a"
 					type: "checkmark"
-				}
-			]
-			rewards: [
-				{
-					id: "00000336"
-					type: "item"
-					item: "create:track"
-					count: 64
-					team_reward: true
-				}
-				{
-					id: "00000337"
-					type: "item"
-					item: "create:track_signal"
-					count: 2
-					team_reward: true
-				}
-				{
-					id: "00000338"
-					type: "item"
-					item: "create:blaze_cake"
-					count: 4
-					team_reward: true
 				}
 			]
 			dependencies: [
@@ -429,29 +234,12 @@
 			description: [
 				"Connect the final gap. Both stations, the midpoint, and every signal on one continuous route, with a scheduled train running end to end.",
 				"",
-				"&9This is a team milestone and the completion of the first New Haven line. Check it off when a scheduled train makes the full trip. The reward marks the moment on the board."
+				"&9This is a team milestone and the completion of the first New Haven line. Check it off when a scheduled train makes the full trip."
 			]
 			tasks: [
 				{
 					id: "0000030b"
 					type: "checkmark"
-				}
-			]
-			rewards: [
-				{
-					id: "00000339"
-					type: "item"
-					item: "create:display_board"
-					count: 1
-					team_reward: true
-				}
-				{
-					id: "0000033a"
-					type: "command"
-					command: "say The last spike is in. The first New Haven line runs end to end."
-					player_command: false
-					run_for_each_player: false
-					team_reward: true
 				}
 			]
 			dependencies: [
@@ -473,16 +261,6 @@
 				{
 					id: "0000030c"
 					type: "checkmark"
-				}
-			]
-			rewards: [
-				{
-					id: "0000033b"
-					type: "command"
-					command: "say New Haven rail is in regular service. Mind the gap."
-					player_command: false
-					run_for_each_player: false
-					team_reward: true
 				}
 			]
 			dependencies: [

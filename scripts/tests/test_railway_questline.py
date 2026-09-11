@@ -15,6 +15,8 @@ Run just this file:
 """
 
 import re
+import subprocess
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -72,7 +74,6 @@ CHECKMARK_QUESTS = [
     "0000006a",
     "0000006b",
 ]
-TEAM_MILESTONES = ["00000067", "00000068", "00000069", "0000006a", "0000006b"]
 
 
 # --- tiny SNBT block reader ---------------------------------------------------
@@ -252,17 +253,18 @@ class RailSpineTest(unittest.TestCase):
             q = self.by_id[qid]
             self.assertEqual(q.task_types, ["checkmark"], f"{qid} must be a checkmark")
 
-    def test_every_reward_has_explicit_scope(self):
-        for qid in self.order:
-            q = self.by_id[qid]
-            expected = "true" if qid in TEAM_MILESTONES else "false"
-            self.assertTrue(q.reward_chunks, f"{qid} should motivate the next step")
-            for reward in q.reward_chunks:
-                self.assertIn(
-                    f"team_reward: {expected}",
-                    reward,
-                    f"{qid} rewards must have explicit {expected} team scope",
-                )
+    def test_all_authored_quests_are_reward_free(self):
+        for path in _all_chapter_files():
+            for quest in _quests(path):
+                self.assertEqual(quest.reward_chunks, [], f"{path.name}: {quest.id} grants rewards")
+        definitions = QUESTS_DIR.parent
+        for path in definitions.rglob("*.snbt"):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r'(?m)^\s*(?:rewards|command|loot_size|emergency_items)\s*:', str(path))
+        self.assertFalse(list((definitions / "reward_tables").glob("*.snbt")))
+        defaults = (definitions / "data.snbt").read_text(encoding="utf-8")
+        self.assertIn('default_autoclaim_rewards: "disabled"', defaults)
+        self.assertIn('drop_loot_crates: false', defaults)
 
     def test_chapter_has_no_unsupported_team_scope_keys(self):
         text = ENGINEERING.read_text(encoding="utf-8")
@@ -272,38 +274,6 @@ class RailSpineTest(unittest.TestCase):
     def test_rail_is_not_gated_behind_slice_and_dice(self):
         text = ENGINEERING.read_text(encoding="utf-8").lower()
         self.assertNotIn("sliceanddice", text, "rail must not depend on Slice & Dice")
-
-    def test_reward_participation_unlocks_are_ordered(self):
-        """Rewards hand out the expensive part just before the wall that needs it."""
-        idx = {qid: i for i, qid in enumerate(self.order)}
-        factory = idx["00000064"]
-
-        def reward_index(item: str) -> int:
-            hits = [idx[q.id] for q in self.quests if item in q.reward_items]
-            self.assertTrue(hits, f"no quest rewards {item}")
-            return min(hits)
-
-        # Matched crushing wheels arrive before the track-factory / crafter wall.
-        self.assertLess(
-            reward_index("create:crushing_wheel"), factory,
-            "crushing wheels must be rewarded before the track factory",
-        )
-        # Deployers arrive no later than the factory that consumes them.
-        self.assertLessEqual(reward_index("create:deployer"), factory)
-
-        # The factory quest bootstraps the first train: stations, casing, glue, fuel.
-        f = self.by_id["00000064"].reward_items
-        for item in ("create:track_station", "create:railway_casing", "create:super_glue", "create:blaze_cake"):
-            self.assertIn(item, f, f"track factory must reward {item}")
-
-        # The scheduled-trip quest hands out operational signal/switch/display parts.
-        s = self.by_id["00000066"].reward_items
-        self.assertIn("create:track_signal", s, "scheduled trip must reward a signal")
-        self.assertIn("create:track_observer", s, "scheduled trip must reward an observer (switch/detect)")
-        self.assertTrue(
-            {"create:display_board", "create:display_link"} & set(s),
-            "scheduled trip must reward a display",
-        )
 
     def test_realistic_fuel_is_taught(self):
         train = self.by_id["00000065"].chunk.lower()
@@ -320,15 +290,13 @@ class CreateContractTest(unittest.TestCase):
             cfg = tomllib.load(fh)
         self.assertEqual(cfg["trains"]["maxTrackPlacementLength"], 64)
 
-    def test_track_recipe_outputs_four(self):
-        import json
-
-        data = json.loads(TRACK_RECIPE.read_text(encoding="utf-8"))
-        self.assertEqual(data["type"], "create:sequenced_assembly")
-        results = data["results"]
-        self.assertEqual(len(results), 1)
-        self.assertEqual(results[0]["id"], "create:track")
-        self.assertEqual(results[0]["count"], 4)
+    def test_track_recipe_inherits_create_stock(self):
+        # Installed Create 6.0.10: sleeper + two iron/zinc nugget deploys + press,
+        # result create:track with omitted count (= 1). Inherit, do not duplicate.
+        self.assertFalse(TRACK_RECIPE.exists())
+        self.assertEqual(list((REPO_ROOT / "pack/datapacks").glob(
+            "*/data/create/recipe/sequenced_assembly/track.json"
+        )), [])
 
 
 # --- delivery parity: FTB mods + quest source reach both environments ---------
@@ -346,6 +314,51 @@ def _significant(path: Path) -> str:
 
 
 class DeliveryParityTest(unittest.TestCase):
+    def test_beta_definition_sync_removes_stale_grants_and_preserves_saves(self):
+        """Exercise the real stopped-runtime sync against stale copy fixtures."""
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            runtime = root / "server/beta/data"
+            definitions = runtime / "config/ftbquests/quests"
+            overlay = runtime / "world/datapacks/zz_newhaven_create_tweaks"
+            fixtures = {
+                definitions / "chapters/retired.snbt": '{quests: [{rewards: [{type: "xp" xp: 50}]}]}',
+                definitions / "chapters/engineering.snbt": '{quests: [{rewards: [{type: "command" command: "give @s diamond"}]}]}',
+                definitions / "reward_tables/stale.snbt": '{rewards: [{type: "item" item: "minecraft:diamond"}]}',
+                definitions / "data.snbt": '{default_autoclaim_rewards: "enabled" drop_loot_crates: true}',
+                overlay / "data/create/recipe/sequenced_assembly/track.json": '{"results": [{"id": "create:track", "count": 4}]}',
+            }
+            preserved = {
+                runtime / "world/ftbquests/team.snbt": b'quest progress and claimed rewards',
+                runtime / "world/ftbteams/team.snbt": b'team membership',
+                runtime / "world/data/newhaven_quest_firsts.dat": b'server-first history',
+                runtime / "world/playerdata/player.dat": b'inventory and XP',
+                runtime / "world/datapacks/operator/pack.mcmeta": b'operator pack',
+            }
+            for path, text in fixtures.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            for path, data in preserved.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            script = BETA_DEPLOY.read_text()
+            block = script[script.index('create_tweaks_src='):script.index('# Hearthfolk')]
+            subprocess.run([
+                'bash', '-euc',
+                'REPO_ROOT_DEFAULT="$1"; NH_BETA_ROOT="$2"; '
+                'die() { exit 1; }; log() { :; }; ' + block,
+                'sync-test', str(REPO_ROOT), str(root),
+            ], check=True, capture_output=True, text=True)
+            for source, target in (
+                (QUESTS_DIR.parent, definitions),
+                (REPO_ROOT / "pack/datapacks/zz_newhaven_create_tweaks", overlay),
+            ):
+                def snapshot(tree):
+                    return {p.relative_to(tree): p.read_bytes() for p in tree.rglob('*') if p.is_file()}
+                self.assertEqual(snapshot(source), snapshot(target))
+            for path, data in preserved.items():
+                self.assertEqual(path.read_bytes(), data, f"save changed: {path}")
+
     def test_ftb_jars_active_in_both_composes(self):
         for compose in (PROD_COMPOSE, BETA_COMPOSE):
             text = _significant(compose)
@@ -366,8 +379,8 @@ class DeliveryParityTest(unittest.TestCase):
         cases = (
             (
                 BETA_DEPLOY,
-                '$REPO_ROOT_DEFAULT/pack/config/ftbquests/quests/chapters',
-                '$NH_BETA_ROOT/server/beta/data/config/ftbquests/quests/chapters',
+                '$REPO_ROOT_DEFAULT/pack/config/ftbquests/quests',
+                '$NH_BETA_ROOT/server/beta/data/config/ftbquests/quests',
             ),
             (
                 PROD_DEPLOY,
@@ -378,10 +391,11 @@ class DeliveryParityTest(unittest.TestCase):
         for script, source, destination in cases:
             with self.subTest(script=script.name):
                 text = script.read_text(encoding="utf-8")
-                block = text[text.index('quest_chapters_src=') : text.index('# Hearthfolk')]
-                self.assertIn(f'quest_chapters_src="{source}"', block)
-                self.assertIn(f'quest_chapters_dst="{destination}"', block)
-                self.assertIn('rsync -a --delete "$quest_chapters_src/" "$quest_chapters_dst/"', block)
+                prefix = "quest_definitions" if script == BETA_DEPLOY else "quest_chapters"
+                block = text[text.index(f'{prefix}_src=') : text.index('# Hearthfolk')]
+                self.assertIn(f'{prefix}_src="{source}"', block)
+                self.assertIn(f'{prefix}_dst="{destination}"', block)
+                self.assertIn(f'rsync -a --delete "${prefix}_src/" "${prefix}_dst/"', block)
                 self.assertLess(text.index('nh_handoff_phase "runtime-swap"'), text.index(block))
                 self.assertLess(text.index(block), text.index("nh_start"))
 
