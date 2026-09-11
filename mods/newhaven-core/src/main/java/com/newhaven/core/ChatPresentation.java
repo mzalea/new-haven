@@ -23,6 +23,11 @@ public final class ChatPresentation {
                 .getHolderOrThrow(CHAT), name, original.targetName());
     }
 
+    /** Apply a color to a display name component for use in chat decoration. */
+    public static MutableComponent recolor(Component original, ChatFormatting color) {
+        return colorName(original, color);
+    }
+
     private static MutableComponent colorName(Component original, ChatFormatting color) {
         // NeoForge wraps the team-formatted name in a sibling component. Copy each sibling so its
         // explicit team color cannot hide the preference; never mutate the cached display name.

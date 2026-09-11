@@ -12,9 +12,8 @@ import java.util.Set;
 public final class QuestFirstsPolicy {
 
     public static final Set<String> EXCLUDED_CHAPTER_FILENAMES = Set.of(
-            "getting_settled"
-            // field-guide: add "field_guide" when that chapter lands
-            // good-pets: add pet-instruction chapter filename when that chapter lands
+            "getting_settled",
+            "field_guide"
     );
 
     private QuestFirstsPolicy() {}

@@ -4,6 +4,7 @@ import com.newhaven.core.NewHavenCoreConfig;
 import com.newhaven.core.quests.QuestFirst;
 import com.newhaven.core.quests.QuestFirstText;
 import com.newhaven.core.quests.QuestFirstsClientCache;
+import com.newhaven.core.quests.QuestFirstsPolicy;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftblibrary.ui.BlankPanel;
@@ -41,6 +42,9 @@ public abstract class ViewQuestPanelMixin {
         }
         Quest quest = ((ViewQuestPanel) (Object) this).getViewedQuest();
         if (quest == null) {
+            return;
+        }
+        if (QuestFirstsPolicy.EXCLUDED_CHAPTER_FILENAMES.contains(quest.getChapter().getFilename())) {
             return;
         }
         Optional<QuestFirst> record = QuestFirstsClientCache.get(quest.getCodeString());
