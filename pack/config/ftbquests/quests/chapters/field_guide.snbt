@@ -75,11 +75,11 @@
 			x: 3.0d
 			y: 2.0d
 			title: "Companions"
-			subtitle: "Dogs and birds and what they can do."
+			subtitle: "Wolves, cats, and birds — and the Pet Whistle."
 			description: [
-				"Dogs: tamed wolves are managed by the Good Dog system. You can have up to 3 registered dogs. Registered wolves do not permanently die — a wolf at zero health becomes a runaway and finds its way back to your bed. To dismiss a dog, shear it (a prompt appears); respond with /gooddog dismiss confirm to release it or /gooddog dismiss keep to cancel."
-				"Birds: tame a Naturalist bird (blue jay, cardinal, etc.). Use /scout to deploy it — it watches for monsters in its line of sight and pings their position in your action bar for 60 seconds. Use /scout recall to end alerts early without moving the bird."
-				"Both the dog cap and bird deployment are independent systems. The 3-dog limit is for registered wolves only."
+				"Tamed wolves, cats, and Naturalist birds share a cap of three active followers. A sitting companion does not count toward the cap. Right-click with an empty hand to sit it down or stand it up; a Pet Whistle does the same and can activate a sitter if a slot is free."
+				"Pet Whistle: craft from a bone and a string. Right-click a companion to toggle follow/sit. Whistling a perched or sitting Naturalist bird deploys it as a scout — it pings visible monsters in your action bar for 60 seconds. Whistle it again to recall."
+				"Wolves never permanently die. At zero health a wolf runs off and returns to your bed (or a stored Home Marker if one is set with a Home Marker item). To dismiss a registered wolf, shear it and confirm with /gooddog dismiss confirm, or cancel with /gooddog dismiss keep."
 			]
 			tasks: []
 		}

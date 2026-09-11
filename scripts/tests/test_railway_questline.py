@@ -243,10 +243,12 @@ class GettingSettledTest(unittest.TestCase):
         self.quests = _quests(self.path)
 
     def test_stable_manual_entries_need_no_items_or_waiting(self):
-        self.assertEqual([q.id for q in self.quests], [f"2000010{i}" for i in range(1, 6)])
-        # Quest 3 (rest) uses a real stat trigger; all others are manual checkmarks.
+        INFO_IDS = [f"2000010{i}" for i in range(1, 6)]
+        COMPANION_IDS = ["20000106", "20000107", "20000108"]
+        self.assertEqual([q.id for q in self.quests], INFO_IDS + COMPANION_IDS)
+        # Info quests 1-5: checkmark or stat; no advancement or item triggers.
         REST_QUEST_ID = "20000103"
-        for index, quest in enumerate(self.quests, 1):
+        for index, quest in enumerate(self.quests[:5], 1):
             if quest.id == REST_QUEST_ID:
                 self.assertEqual(quest.task_types, ["stat"],
                                  "rest quest must use ftbquests:stat to fire on actual bed sleep")
@@ -258,16 +260,35 @@ class GettingSettledTest(unittest.TestCase):
                 [f"2000110{index}"],
             )
         self.assertNotRegex(self.text, r'(?m)^\s*(?:repeatable|invisible|always_invisible):\s*true')
-        self.assertNotRegex(self.text, r'(?m)^\s*(?:command|advancement|consume_items):')
+        # No server-command tasks in any quest.
+        self.assertNotRegex(self.text, r'(?m)^\s*command:')
 
     def test_rest_stat_task_targets_sleep_in_bed(self):
         rest = next(q for q in self.quests if q.id == "20000103")
         self.assertIn('stat: "minecraft:sleep_in_bed"', rest.chunk)
         self.assertIn("value: 1", rest.chunk)
 
+    def test_companion_quests_use_real_triggers(self):
+        companion = self.quests[5:]
+        self.assertEqual(len(companion), 3)
+        for q in companion:
+            self.assertEqual(q.dependencies, [], "companion quests must be visible without prerequisites")
+        tame, whistle, home = companion
+        self.assertEqual(tame.id, "20000106")
+        self.assertEqual(tame.task_types, ["ftbquests:advancement"])
+        self.assertIn("tame_an_animal", tame.chunk)
+        self.assertEqual(whistle.id, "20000107")
+        self.assertEqual(whistle.task_types, ["ftbquests:item"])
+        self.assertIn("gooddog:pet_whistle", whistle.chunk)
+        self.assertIn("consume_items: false", whistle.chunk)
+        self.assertEqual(home.id, "20000108")
+        self.assertEqual(home.task_types, ["ftbquests:item"])
+        self.assertIn("gooddog:home_marker", home.chunk)
+        self.assertIn("consume_items: false", home.chunk)
+
     def test_each_quest_has_a_distinct_icon(self):
         icons = re.findall(r'(?m)^\t\t\ticon:\s*"([^"]+)"', self.text)
-        self.assertEqual(len(icons), 5, "all 5 onboarding quests need an explicit icon")
+        self.assertEqual(len(icons), 5, "info quests need an explicit icon; companion quests omit icons")
         self.assertEqual(len(set(icons)), 5, "each quest icon must be distinct")
         expected = {
             "minecraft:bread", "minecraft:compass", "minecraft:red_bed",
@@ -482,16 +503,20 @@ class FieldGuideTest(unittest.TestCase):
         self.assertIn("half-day", animals_text, "guide must describe milk as a per-animal cooldown")
 
     def test_companion_facts_match_current_commands(self):
-        """Companion page must document /scout and /gooddog dismiss as they appear in HelpEntries."""
+        """Companion page must reflect the Pet Whistle UX and current command set (PR211+)."""
         help_src = (REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/HelpEntries.java").read_text()
         pets_text = self.by_id["30000105"].chunk
 
-        self.assertIn("/scout", help_src, "HelpEntries must register /scout as a player command")
-        self.assertIn("/gooddog dismiss", help_src, "HelpEntries must register /gooddog dismiss")
+        # gooddog and scout are registered in HelpEntries (op-level since PR211).
+        self.assertIn("/gooddog ...", help_src, "HelpEntries must register /gooddog ...")
+        self.assertIn("/scout ...", help_src, "HelpEntries must register /scout ...")
 
-        self.assertIn("/scout", pets_text)
-        self.assertIn("/scout recall", pets_text)
-        self.assertIn("/gooddog dismiss", pets_text)
+        # Field guide must describe Pet Whistle as the primary companion control.
+        self.assertIn("Pet Whistle", pets_text, "companion page must mention Pet Whistle")
+        # Three-species shared cap.
+        self.assertIn("wolves, cats", pets_text, "companion page must describe wolves+cats+birds in cap")
+        # Gooddog dismiss command (op-only since PR211 but still the dismiss path).
+        self.assertIn("/gooddog dismiss confirm", pets_text, "companion page must document wolf dismiss command")
 
 
 # --- engineering rail spine ---------------------------------------------------
