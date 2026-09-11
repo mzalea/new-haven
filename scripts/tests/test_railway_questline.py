@@ -233,8 +233,14 @@ class GettingSettledTest(unittest.TestCase):
 
     def test_stable_manual_entries_need_no_items_or_waiting(self):
         self.assertEqual([q.id for q in self.quests], [f"2000010{i}" for i in range(1, 6)])
+        # Quest 3 (rest) uses a real stat trigger; all others are manual checkmarks.
+        REST_QUEST_ID = "20000103"
         for index, quest in enumerate(self.quests, 1):
-            self.assertEqual(quest.task_types, ["checkmark"])
+            if quest.id == REST_QUEST_ID:
+                self.assertEqual(quest.task_types, ["stat"],
+                                 "rest quest must use ftbquests:stat to fire on actual bed sleep")
+            else:
+                self.assertEqual(quest.task_types, ["checkmark"])
             self.assertEqual(quest.dependencies, [], "onboarding must be readable in any order")
             self.assertEqual(
                 re.findall(r'id:\s*"([0-9a-fA-F]+)"', _block_after(quest.chunk, "tasks:", "[")),
@@ -242,6 +248,21 @@ class GettingSettledTest(unittest.TestCase):
             )
         self.assertNotRegex(self.text, r'(?m)^\s*(?:repeatable|invisible|always_invisible):\s*true')
         self.assertNotRegex(self.text, r'(?m)^\s*(?:command|advancement|consume_items):')
+
+    def test_rest_stat_task_targets_sleep_in_bed(self):
+        rest = next(q for q in self.quests if q.id == "20000103")
+        self.assertIn('stat: "minecraft:sleep_in_bed"', rest.chunk)
+        self.assertIn("value: 1", rest.chunk)
+
+    def test_each_quest_has_a_distinct_icon(self):
+        icons = re.findall(r'(?m)^\t\t\ticon:\s*"([^"]+)"', self.text)
+        self.assertEqual(len(icons), 5, "all 5 onboarding quests need an explicit icon")
+        self.assertEqual(len(set(icons)), 5, "each quest icon must be distinct")
+        expected = {
+            "minecraft:bread", "minecraft:compass", "minecraft:red_bed",
+            "minecraft:clock", "minecraft:flowering_azalea",
+        }
+        self.assertEqual(set(icons), expected)
 
     def test_information_is_visible_without_completing_other_entries(self):
         self.assertIn('group: ""', self.text)
