@@ -21,11 +21,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  */
 public final class RestEvents {
 
-    private static final int TICKS_PER_DAY = 24000;
-    // Vanilla's clear-weather sleepable window (time-of-day, ticks). Outside this = daytime.
-    private static final long NIGHT_START = 12542L;
-    private static final long NIGHT_END = 23458L;
-
     private RestEvents() {}
 
     /**
@@ -38,9 +33,8 @@ public final class RestEvents {
         if (!NewHavenCoreConfig.REST_ENABLED.get() || event.getProblem() != null) {
             return;
         }
-        long timeOfDay = event.getEntity().level().getDayTime() % TICKS_PER_DAY;
-        boolean night = timeOfDay >= NIGHT_START && timeOfDay <= NIGHT_END;
-        if (!night) {
+        long timeOfDay = event.getEntity().level().getDayTime() % RestMath.TICKS_PER_DAY;
+        if (!RestMath.isNight(timeOfDay)) {
             event.setProblem(Player.BedSleepingProblem.NOT_POSSIBLE_NOW);
         }
     }
@@ -58,7 +52,7 @@ public final class RestEvents {
         if (!player.isSleeping() || player.getSleepTimer() != 1) {
             return;
         }
-        int today = (int) (player.level().getDayTime() / TICKS_PER_DAY);
+        int today = (int) (player.level().getDayTime() / RestMath.TICKS_PER_DAY);
         if (player.getData(NewHavenCoreAttachments.PLAYER_LAST_RESTED) == today) {
             return; // already rested this in-game day
         }
