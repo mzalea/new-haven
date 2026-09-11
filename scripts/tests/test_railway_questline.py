@@ -259,10 +259,24 @@ class GettingSettledTest(unittest.TestCase):
         self.assertNotRegex(self.text, r'(?m)^\s*(?:repeatable|invisible|always_invisible):\s*true')
         self.assertNotRegex(self.text, r'(?m)^\s*(?:command|advancement|consume_items):')
 
-    def test_rest_stat_task_targets_sleep_in_bed(self):
+    def test_rest_stat_task_fires_on_first_bed_sleep(self):
+        """Verify the stat task targets the vanilla sleep stat at threshold 1.
+
+        FTB's stat task polls stat/value on playerTick and auto-completes when the counter
+        reaches the threshold. sleep_in_bed increments on a successful trySleep() call —
+        once per bed use, not once per morning — so value: 1 fires on the first bed sleep
+        even with No Night Skip active (players start sleeping, stat fires, night does not pass).
+        """
         rest = next(q for q in self.quests if q.id == "20000103")
-        self.assertIn('stat: "minecraft:sleep_in_bed"', rest.chunk)
-        self.assertIn("value: 1", rest.chunk)
+        tasks_block = _block_after(rest.chunk, "tasks:", "[") or ""
+        task_objs = _split_objects(tasks_block)
+        self.assertEqual(len(task_objs), 1, "rest quest must have exactly one task")
+        stat_name = _first(task_objs[0], r'stat:\s*"([^"]+)"')
+        stat_value = _first(task_objs[0], r'\bvalue:\s*(\d+)')
+        self.assertEqual(stat_name, "minecraft:sleep_in_bed",
+                         "rest task must track the vanilla sleep stat")
+        self.assertEqual(stat_value, "1",
+                         "rest task must auto-complete on the first bed sleep")
 
     def test_each_quest_has_a_distinct_icon(self):
         icons = re.findall(r'(?m)^\t\t\ticon:\s*"([^"]+)"', self.text)
@@ -310,11 +324,12 @@ class GettingSettledTest(unittest.TestCase):
         self.assertTrue(core["hibernation"]["enabled"])
         self.assertTrue(core["rest"]["enabled"])
         self.assertIn(f'{core["rest"]["well_rested_seconds"]} seconds of Regeneration I', self.text)
-        rest = (REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/RestEvents.java").read_text()
-        self.assertIn("MobEffects.REGENERATION, duration, 0", rest)
-        self.assertIn("PLAYER_LAST_RESTED) == today", rest)
-        self.assertIn("NIGHT_START = 12542L", rest)
-        self.assertIn("NIGHT_END = 23458L", rest)
+        rest_events = (REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/RestEvents.java").read_text()
+        rest_math = (REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/RestMath.java").read_text()
+        self.assertIn("MobEffects.REGENERATION, duration, 0", rest_events)
+        self.assertIn("PLAYER_LAST_RESTED) == today", rest_events)
+        self.assertIn("NIGHT_START = 12542L", rest_math)
+        self.assertIn("NIGHT_END = 23458L", rest_math)
 
     def test_waypoint_instructions_include_actual_controls_and_rebind_fallback(self):
         for text in ("B for Xaero's New Waypoint", "Confirm", "U opens", "M opens", "Key Binds"):
@@ -337,6 +352,40 @@ class GettingSettledTest(unittest.TestCase):
         src = mixin_src.read_text()
         self.assertIn("mergeClaimedRewards", src, "mixin must target mergeClaimedRewards")
         self.assertIn("markDirty", src, "mixin must call markDirty after the merge")
+
+    def test_firsts_exclusion_policy_covers_onboarding_and_guide_chapters(self):
+        """QuestFirstsPolicy must include getting_settled and field_guide so neither chapter
+        produces server-first ledger entries or displays 'first' badges in the quest UI."""
+        policy_src = (REPO_ROOT /
+                      "mods/newhaven-core/src/main/java/com/newhaven/core/quests"
+                      "/QuestFirstsPolicy.java").read_text()
+        self.assertIn('"getting_settled"', policy_src,
+                      "getting_settled must be in the exclusion policy")
+        self.assertIn('"field_guide"', policy_src,
+                      "field_guide must be in the exclusion policy")
+
+    def test_view_quest_panel_mixin_suppresses_firsts_label_for_excluded_chapters(self):
+        """ViewQuestPanelMixin must check QuestFirstsPolicy before adding the server-first line,
+        so onboarding quests never show 'Server first not yet claimed' in the quest UI."""
+        mixin_src = (REPO_ROOT /
+                     "mods/newhaven-core/src/main/java/com/newhaven/core/mixin/ftbquests"
+                     "/ViewQuestPanelMixin.java").read_text()
+        self.assertIn("QuestFirstsPolicy.EXCLUDED_CHAPTER_FILENAMES", mixin_src,
+                      "ViewQuestPanelMixin must check the exclusion policy before adding the label")
+        self.assertIn("getChapter().getFilename()", mixin_src,
+                      "ViewQuestPanelMixin must read the chapter filename for the exclusion check")
+
+    def test_whisper_color_mixin_applies_only_to_msg_command_types(self):
+        """ServerChatWhisperColorMixin must guard on MSG_COMMAND chat types so public chat and
+        third-party players are not affected.  Whispers must never go via broadcastChatMessage."""
+        mixin_src = (REPO_ROOT /
+                     "mods/newhaven-core/src/main/java/com/newhaven/core/mixin"
+                     "/ServerChatWhisperColorMixin.java").read_text()
+        self.assertIn("MSG_COMMAND_INCOMING", mixin_src)
+        self.assertIn("MSG_COMMAND_OUTGOING", mixin_src)
+        # The mixin method target must be sendChatMessage, not broadcastChatMessage.
+        self.assertIn('method = "sendChatMessage"', mixin_src,
+                      "mixin must target sendChatMessage to keep whispers private")
 
 
 # --- companion chapter (pet Whistle / Home Marker) ------------------------------

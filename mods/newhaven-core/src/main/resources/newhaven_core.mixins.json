@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ServerChatPresentationMixin",
+    "ServerChatWhisperColorMixin",
     "CropBonemealMixin",
     "EatBlockGoalSheepMixin",
     "ServerGamePacketFloatKickMixin",
