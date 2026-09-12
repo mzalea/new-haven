@@ -14,7 +14,7 @@
   "gooddog.whistle_called": "Called %s.",
   "gooddog.whistle_parked": "%s sat down.",
   "gooddog.whistle_bird_scouting": "Scout sent ahead. Watching for threats.",
-  "gooddog.whistle_bird_parked": "Scout recalled.",
+  "gooddog.whistle_bird_recalled": "Scout recalled.",
   "gooddog.whistle_no_trick": "No trick known for this companion.",
   "gooddog.adopted": "%s joined your companions.",
 

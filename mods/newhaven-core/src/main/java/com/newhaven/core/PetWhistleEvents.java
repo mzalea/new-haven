@@ -237,13 +237,18 @@ public final class PetWhistleEvents {
             return;
         }
 
-        // Adopt if the bird predates the mod.
+        // Adopt if the bird predates the mod. After adoption, fall through to deploy —
+        // first whistle registers AND deploys (consistent with "whistle to deploy" doc).
+        // If adoptPet forced the bird to sit (cap full), skip the deploy: it can't fly.
         if (bird.getData(ModAttachments.PET_ID).isEmpty()) {
             HomeMarkerInteractions.adoptPet(player, bird);
             player.displayClientMessage(
                     Component.translatable("gooddog.adopted", birdLabel(bird))
                             .withStyle(ChatFormatting.GREEN), true);
-            return;
+            if (bird.isOrderedToSit()) {
+                return; // cap was full at adoption; bird parked, cannot deploy yet
+            }
+            // fall through — bird is active, deploy the scout now
         }
 
         // If perched on owner's head, launch first so it can move freely.
@@ -258,10 +263,11 @@ public final class PetWhistleEvents {
                 bird.level().getGameTime()) != null;
 
         if (scouting) {
-            // Recall: stop the scout, bird stays active (standing).
+            // Recall: stop the scout; bird stays active (following). Translation key name
+            // is "recalled" not "parked" — the bird does not sit down on recall.
             BirdScoutRegistry.clear(bird.getUUID());
             player.displayClientMessage(
-                    Component.translatable("gooddog.whistle_bird_parked", birdLabel(bird))
+                    Component.translatable("gooddog.whistle_bird_recalled")
                             .withStyle(ChatFormatting.GRAY), true);
         } else {
             // Deploy: if sitting, activate first (cap-gated).

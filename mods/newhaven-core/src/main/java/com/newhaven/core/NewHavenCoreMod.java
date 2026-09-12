@@ -9,6 +9,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
@@ -29,6 +30,7 @@ public final class NewHavenCoreMod {
     public NewHavenCoreMod(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, NewHavenCoreConfig.SPEC);
         NewHavenCoreAttachments.ATTACHMENTS.register(modBus);
+        OnboardingStats.REGISTRY.register(modBus);
 
         NeoForge.EVENT_BUS.register(CatchupEvents.class);
         NeoForge.EVENT_BUS.register(RestEvents.class);
@@ -52,16 +54,21 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(CalendarEvents.class);
         NeoForge.EVENT_BUS.register(GrappleCooldownEvents.class);
 
-        // Client sync for quest server-firsts. Registered unconditionally (harmless without FTB — the
-        // client mirror it fills is only read by the FTB quest-screen mixin) and optional() so a peer
-        // that lacks the channel still connects.
+        // Optional quest-firsts sync and the single reward-free waypoint observation channel.
         modBus.addListener(NewHavenCoreMod::registerPayloads);
+        // The FTB test class must not be scanned when its optional API is absent.
+        modBus.addListener((RegisterGameTestsEvent event) -> {
+            if (ModList.get().isLoaded("ftbquests")) {
+                event.register(com.newhaven.core.gametest.OnboardingGameTests.class);
+            }
+        });
 
         // DietDeathReset references the AppleSeed API, so register it only when the mod is present —
         // keeps the AppleSeed-free GameTest server and any pack without it free of NoClassDefFoundError.
         // QuestFirstsIntegration references the FTB Quests + Architectury APIs, so it is likewise only
         // touched when FTB Quests is loaded; absent it, startup is completely unaffected.
         modBus.addListener((FMLCommonSetupEvent event) -> {
+            event.enqueueWork(OnboardingStats::initializeFormatters);
             if (ModList.get().isLoaded("appleseed")) {
                 event.enqueueWork(() -> NeoForge.EVENT_BUS.register(DietDeathReset.class));
             }
@@ -74,6 +81,8 @@ public final class NewHavenCoreMod {
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1")
                 .optional()
+                .playToServer(WaypointCreatedPayload.TYPE, WaypointCreatedPayload.STREAM_CODEC,
+                        WaypointCreatedPayload::handle)
                 .playToClient(QuestFirstsSyncPayload.TYPE, QuestFirstsSyncPayload.STREAM_CODEC,
                         QuestFirstsSyncPayload::handle);
     }
