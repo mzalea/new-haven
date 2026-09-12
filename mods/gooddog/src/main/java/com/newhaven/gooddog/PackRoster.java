@@ -59,8 +59,13 @@ public final class PackRoster {
     /** Homecoming: point the slot back at the freshly spawned wolf (HOME). */
     public static void markHome(ServerPlayer owner, UUID dogId, UUID newEntity) {
         DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
-        roster.byId(dogId).ifPresent(slot ->
-                owner.setData(ModAttachments.DOG_ROSTER, roster.withSlot(slot.cameHome(newEntity))));
+        roster.byId(dogId).ifPresent(slot -> {
+            PetRoster pets = owner.getData(ModAttachments.PET_ROSTER);
+            boolean active = PetCapRules.canActivate((int) roster.countActive(), pets.countActive(),
+                    GoodDogConfig.MAX_DOGS.get());
+            DogSlot returned = slot.cameHome(newEntity);
+            owner.setData(ModAttachments.DOG_ROSTER, roster.withSlot(active ? returned : returned.parked()));
+        });
     }
 
     /** Dismiss a dog back to the wild: free its slot and untame the wolf. */

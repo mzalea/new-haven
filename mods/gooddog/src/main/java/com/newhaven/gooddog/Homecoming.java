@@ -147,10 +147,13 @@ public final class Homecoming {
             dog.setCustomName(Component.literal(slot.name()));
         }
         dog.setData(ModAttachments.DOG_ID, Optional.of(slot.dogId()));
-        spawnLevel.addFreshEntity(dog);
+        dog.setPersistenceRequired();
+        if (!spawnLevel.addFreshEntity(dog)) return false;
         dog.setHealth(ReviveRules.clampReviveHealth(
                 GoodDogConfig.REVIVE_HEALTH.get(), dog.getMaxHealth()));
         PackRoster.markHome(owner, slot.dogId(), dog.getUUID());
+        DogSlot returned = owner.getData(ModAttachments.DOG_ROSTER).byId(slot.dogId()).orElseThrow();
+        dog.setOrderedToSit(!returned.active());
         owner.displayClientMessage(Component.translatable("gooddog.came_home", DogNames.of(dog))
                 .withStyle(ChatFormatting.GREEN), false);
         return true;

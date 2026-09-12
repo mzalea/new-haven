@@ -2,6 +2,8 @@ package com.newhaven.core;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.newhaven.gooddog.HomeMarkerInteractions;
+import com.newhaven.gooddog.ModAttachments;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -46,22 +47,20 @@ public final class ScoutCommand {
         }
         TamableAnimal bird = findScoutBird(player);
         if (bird == null) {
-            source.sendFailure(Component.literal("No trained bird nearby to send ahead."));
+            source.sendFailure(Component.literal("No trained bird nearby to call."));
             return 0;
         }
-        if (bird.getVehicle() == player) {
-            bird.stopRiding(); // launch it off your head
+        if (bird.getData(ModAttachments.PET_ID).isEmpty()) {
+            HomeMarkerInteractions.adoptPet(player, bird);
         }
-        bird.setOrderedToSit(false); // a sitting bird would never leave — stand it up so it can fly
-        // Nudge it forward in your look direction so it separates and reads as "sent ahead".
-        Vec3 look = player.getLookAngle();
-        bird.setDeltaMovement(look.x * 0.6, 0.3, look.z * 0.6);
-        bird.hasImpulse = true;
+        bird.setOrderedToSit(false); // the shared registered-pet boundary enforces the cap
+        if (bird.isOrderedToSit()) return 0;
+        bird.stopRiding();
 
         long until = bird.level().getGameTime()
                 + NewHavenCoreConfig.BIRD_SCOUT_DEPLOY_DURATION_TICKS.get();
         BirdScoutRegistry.deploy(bird.getUUID(), player.getUUID(), until);
-        source.sendSuccess(() -> Component.literal("Scout sent ahead. Watching for threats."), false);
+        source.sendSuccess(() -> Component.literal("Scout called. Watching for threats."), false);
         return 1;
     }
 
@@ -69,7 +68,19 @@ public final class ScoutCommand {
         CommandSourceStack source = ctx.getSource();
         ServerPlayer player = source.getPlayerOrException();
         BirdScoutRegistry.clearOwner(player.getUUID());
-        source.sendSuccess(() -> Component.literal("Scout stood down."), false);
+        for (var level : player.server.getAllLevels()) {
+            for (Entity entity : level.getAllEntities()) {
+                if (entity instanceof TamableAnimal bird && bird.isTame()
+                        && player.getUUID().equals(bird.getOwnerUUID())
+                        && BirdScoutEvents.BIRD.equals(BuiltInRegistries.ENTITY_TYPE.getKey(bird.getType()))) {
+                    bird.stopRiding();
+                    bird.setOrderedToSit(true);
+                    bird.getNavigation().stop();
+                    bird.setTarget(null);
+                }
+            }
+        }
+        source.sendSuccess(() -> Component.literal("Loaded scouts parked."), false);
         return 1;
     }
 
