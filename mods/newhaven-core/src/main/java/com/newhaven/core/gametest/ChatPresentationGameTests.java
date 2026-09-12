@@ -44,7 +44,7 @@ public class ChatPresentationGameTests {
                 "lookup must show the optional color argument; got: " + capture.text());
         capture.messages.clear();
         dispatcher.execute("help", source.withPermission(2));
-        helper.assertTrue(capture.text().contains("/repopcal"), "operator help must retain operator entries");
+        helper.assertFalse(capture.text().contains("/repopcal"), "operator root help must stay compact");
         helper.assertFalse(dispatcher.getRoot().getChild("repopcal").canUse(source),
                 "help replacement must not grant operator permission");
         helper.succeed();

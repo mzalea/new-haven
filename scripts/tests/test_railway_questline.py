@@ -242,15 +242,11 @@ class GettingSettledTest(unittest.TestCase):
         self.text = self.path.read_text()
         self.quests = _quests(self.path)
 
-    def test_stable_manual_entries_need_no_items_or_waiting(self):
+    def test_stable_entries_have_no_checkboxes_or_item_requirements(self):
         self.assertEqual([q.id for q in self.quests], [f"2000010{i}" for i in range(1, 6)])
-        # Quests that fire automatically from real in-game actions (stat tasks).
-        # 20000102 (waypoint) keeps checkmark — Xaero waypoints are purely client-side.
-        STAT_QUEST_IDS = {"20000101", "20000103", "20000104", "20000105"}
         for index, quest in enumerate(self.quests, 1):
-            expected_type = "stat" if quest.id in STAT_QUEST_IDS else "checkmark"
-            self.assertEqual(quest.task_types, [expected_type],
-                             f"quest {quest.id} must use {expected_type} task")
+            self.assertEqual(quest.task_types, ["stat"],
+                             f"quest {quest.id} must complete from an observed action")
             self.assertEqual(quest.dependencies, [], "onboarding must be readable in any order")
             self.assertEqual(
                 re.findall(r'id:\s*"([0-9a-fA-F]+)"', _block_after(quest.chunk, "tasks:", "[")),
@@ -280,7 +276,7 @@ class GettingSettledTest(unittest.TestCase):
 
     def test_each_quest_has_a_distinct_icon(self):
         # FTB Quests 2101.1.27 reads icons via getCompound("icon") which requires a CompoundTag.
-        # Plain string values are silently ignored — icons must use {id: "...", Count: 1b} form.
+        # Codec round trips are tested against the pinned jar by OnboardingGameTests.
         string_icons = re.findall(r'(?m)^\t\t\ticon:\s*"', self.text)
         self.assertEqual(string_icons, [],
                          "quest icons must use {id: ...} compound format, not bare strings")
@@ -314,16 +310,11 @@ class GettingSettledTest(unittest.TestCase):
                          "welcome task must track the help_viewed custom stat")
         self.assertEqual(stat_value, "1",
                          "welcome task must complete on the first /help invocation")
-        help_cmd = (REPO_ROOT /
-                    "mods/newhaven-core/src/main/java/com/newhaven/core/HelpCommand.java"
-                    ).read_text()
-        self.assertIn('"help_viewed"', help_cmd,
-                      "HelpCommand must declare the help_viewed ResourceLocation")
-        self.assertIn("player.awardStat", help_cmd,
-                      "HelpCommand must award the stat when source is a ServerPlayer")
+        self.assertIn('auto: "enabled"', welcome.reward_chunks[0])
+        self.assertIn('team_reward: false', welcome.reward_chunks[0])
 
-    def test_calendar_quests_trigger_on_first_login(self):
-        """Quests 20000104/20000105 auto-complete on the player's first login."""
+    def test_calendar_quests_reference_observed_calendar_stat(self):
+        """Login/dawn message gating is exercised in Java, not inferred from source text."""
         cal_ids = {"20000104", "20000105"}
         for quest in self.quests:
             if quest.id not in cal_ids:
@@ -335,13 +326,11 @@ class GettingSettledTest(unittest.TestCase):
             stat_name = _first(task_objs[0], r'stat:\s*"([^"]+)"')
             self.assertEqual(stat_name, "newhaven_core:calendar_seen",
                              f"quest {quest.id} must track the calendar_seen stat")
-        calendar_src = (REPO_ROOT /
-                        "mods/newhaven-core/src/main/java/com/newhaven/core/CalendarEvents.java"
-                        ).read_text()
-        self.assertIn('"calendar_seen"', calendar_src,
-                      "CalendarEvents must declare the calendar_seen ResourceLocation")
-        self.assertIn("player.awardStat", calendar_src,
-                      "CalendarEvents.onLogin must award the stat on each login")
+
+    def test_waypoint_observation_has_no_reward(self):
+        waypoint = next(q for q in self.quests if q.id == "20000102")
+        self.assertIn('stat: "newhaven_core:waypoint_created"', waypoint.chunk)
+        self.assertEqual(waypoint.reward_chunks, [])
 
     def test_information_is_visible_without_completing_other_entries(self):
         self.assertIn('group: ""', self.text)

@@ -5,9 +5,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.stats.Stats;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -25,9 +23,6 @@ public final class HelpCommand {
         event.getDispatcher().register(Commands.literal("help").executes(HelpCommand::show));
     }
 
-    private static final ResourceLocation HELP_VIEWED =
-            ResourceLocation.fromNamespaceAndPath(NewHavenCoreMod.MOD_ID, "help_viewed");
-
     private static int show(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         int level = permissionLevel(source);
@@ -42,7 +37,7 @@ public final class HelpCommand {
                     false);
         }
         if (source.getEntity() instanceof ServerPlayer player) {
-            player.awardStat(Stats.CUSTOM.get(HELP_VIEWED));
+            OnboardingStats.observe(player, OnboardingStats.HELP_VIEWED);
         }
         return 1;
     }

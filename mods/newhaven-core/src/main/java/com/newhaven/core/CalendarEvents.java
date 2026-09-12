@@ -2,11 +2,9 @@ package com.newhaven.core;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.stats.Stats;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -30,9 +28,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * hours as well as days.
  */
 public final class CalendarEvents {
-
-    private static final ResourceLocation CALENDAR_SEEN =
-            ResourceLocation.fromNamespaceAndPath(NewHavenCoreMod.MOD_ID, "calendar_seen");
 
     // Seeded on the first tick after boot (see checkTick) so boot itself never announces.
     private static long lastDay = Long.MIN_VALUE;
@@ -59,6 +54,7 @@ public final class CalendarEvents {
             player.sendSystemMessage(Component.literal(" "));
             player.sendSystemMessage(Calendar.calendarCore(
                     key, CalendarMath.dayOfYear(totalDays), CalendarMath.yearOf(totalDays)));
+            OnboardingStats.observe(player, OnboardingStats.CALENDAR_SEEN);
 
             long lastSeen = player.getData(NewHavenCoreAttachments.PLAYER_LAST_SEEN_TICKS);
             if (lastSeen != NewHavenCoreAttachments.UNSTAMPED) {
@@ -68,8 +64,6 @@ public final class CalendarEvents {
                 }
             }
         }
-        // Award once per login so quest 20000104/20000105 complete after the first session.
-        player.awardStat(Stats.CUSTOM.get(CALENDAR_SEEN));
         // Re-anchor regardless of the join-message toggle so enabling it later can't report a huge gap.
         player.setData(NewHavenCoreAttachments.PLAYER_LAST_SEEN_TICKS, now);
     }
@@ -109,6 +103,7 @@ public final class CalendarEvents {
                         key, CalendarMath.dayOfYear(totalDays), CalendarMath.yearOf(totalDays));
                 for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                     player.displayClientMessage(bar, true);
+                    OnboardingStats.observe(player, OnboardingStats.CALENDAR_SEEN);
                 }
             }
         }
