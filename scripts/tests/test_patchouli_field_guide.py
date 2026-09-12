@@ -204,13 +204,13 @@ class RecipeTest(unittest.TestCase):
         self.assertEqual(result.get("id"), "patchouli:guide_book",
                          "recipe must output patchouli:guide_book")
 
-    def test_recipe_result_has_book_id_component(self):
+    def test_recipe_result_has_book_component(self):
         recipe_path = RECIPE_DIR / "field_guide_book.json"
         data = json.loads(recipe_path.read_text())
         components = data.get("result", {}).get("components", {})
-        book_id = components.get("patchouli:book_id")
+        book_id = components.get("patchouli:book")
         self.assertEqual(book_id, "newhaven:field_guide",
-                         "recipe result must set patchouli:book_id to 'newhaven:field_guide'")
+                         "recipe result must set patchouli:book to 'newhaven:field_guide'")
 
     def test_recipe_is_shapeless_with_reasonable_ingredients(self):
         recipe_path = RECIPE_DIR / "field_guide_book.json"
