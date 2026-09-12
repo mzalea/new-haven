@@ -44,6 +44,34 @@ neoForge {
             server()
             programArgument '--nogui'
         }
+        // Live hot-swap dev runs — the Java counterpart to scripts/deploy/silent-reload.sh.
+        // HotswapAgent + JBR redefine changed METHOD BODIES / field initializers live, no
+        // restart. Adding/removing methods, signature changes, new registry-wired classes,
+        // and MIXIN edits still need a rebuild + (fast) deploy. See docs/hot-reload.md.
+        // Drive with: scripts/hot-reload/server.sh newhaven-core (+ loop.sh in another shell).
+        clientHotReload {
+            client()
+            ideName = 'New Haven Core Client Hot Reload'
+            gameDirectory = project.file('runs/hot-client')
+            systemProperty 'newhaven_core.hotReload', 'true'
+            systemProperty 'hotswapagent.autoHotswap', 'true'
+            systemProperty 'hotswapagent.watchResources', project.file('src/main/resources').absolutePath
+            systemProperty 'hotswapagent.extraClasspath', project.file('build/classes/java/main').absolutePath
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            jvmArgument '-XX:HotswapAgent=core'
+        }
+        serverHotReload {
+            server()
+            ideName = 'New Haven Core Server Hot Reload'
+            gameDirectory = project.file('runs/hot-server')
+            programArgument '--nogui'
+            systemProperty 'newhaven_core.hotReload', 'true'
+            systemProperty 'hotswapagent.autoHotswap', 'true'
+            systemProperty 'hotswapagent.watchResources', project.file('src/main/resources').absolutePath
+            systemProperty 'hotswapagent.extraClasspath', project.file('build/classes/java/main').absolutePath
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            jvmArgument '-XX:HotswapAgent=core'
+        }
         // Headless GameTest server — the integration gate. Loads the mod, runs
         // every @GameTest in the newhaven_core namespace, exits non-zero on failure.
         gameTestServer {

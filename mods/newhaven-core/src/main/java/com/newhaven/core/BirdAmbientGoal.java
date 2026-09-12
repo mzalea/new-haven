@@ -14,6 +14,8 @@ public final class BirdAmbientGoal extends Goal {
     private long nextPerch;
     private long perchedSince = -1;
     private long nextPath;
+    /** Game time the owner has been continuously stopped since, or -1 while the owner is moving. */
+    private long stoppedSince = -1;
 
     public BirdAmbientGoal(TamableAnimal bird) {
         this.bird = bird;
@@ -25,13 +27,38 @@ public final class BirdAmbientGoal extends Goal {
         return bird.isTame() && bird.getData(ModAttachments.PET_ID).isPresent();
     }
 
+    /**
+     * True once the owner has stayed below the stationary speed threshold for the configured settle window
+     * — the only time the bird is allowed to land on the owner's head. While the owner is moving the bird
+     * stays airborne (loose circling) instead of perching. Tracked from {@link #tickPerch()} so it updates
+     * even while the bird is riding, when the passenger's goal selector is suspended.
+     */
+    public boolean ownerSettled() {
+        var owner = bird.getOwner();
+        if (owner == null) return false;
+        double speedSq = owner.getDeltaMovement().horizontalDistanceSqr();
+        double threshold = NewHavenCoreConfig.BIRD_SCOUT_STATIONARY_SPEED.get();
+        if (speedSq > threshold * threshold) {
+            stoppedSince = -1;
+            return false;
+        }
+        long now = bird.level().getGameTime();
+        if (stoppedSince < 0) stoppedSince = now;
+        return now - stoppedSince >= NewHavenCoreConfig.BIRD_SCOUT_SETTLE_TICKS.get();
+    }
+
     /** Entity ticks also run while riding, unlike the passenger's goal selector. */
     public void tickPerch() {
         if (!registered()) return;
         long now = bird.level().getGameTime();
+        // Refresh the owner-motion tracker every tick so it stays live while the bird is riding (the
+        // passenger's own goal selector is suspended, so ownerSettled() would not otherwise be sampled).
+        boolean settled = ownerSettled();
         if (bird.getVehicle() != null && bird.getVehicle() == bird.getOwner()) {
             if (perchedSince < 0) perchedSince = now;
-            if (bird.isOrderedToSit() || now - perchedSince >= PERCH_TICKS) {
+            // Take off the moment the owner starts moving again, is parked, or the perch window elapses —
+            // the bird must not ride a walking player.
+            if (bird.isOrderedToSit() || !settled || now - perchedSince >= PERCH_TICKS) {
                 bird.stopRiding();
                 nextPerch = now + FLIGHT_TICKS;
                 perchedSince = -1;
@@ -46,7 +73,10 @@ public final class BirdAmbientGoal extends Goal {
     Goal boundedPerch(Goal nativePerch) {
         return new Goal() {
             @Override public boolean canUse() {
-                return (!registered() || bird.level().getGameTime() >= nextPerch) && nativePerch.canUse();
+                // Registered companions only land on the owner's head once the owner has actually stopped;
+                // while moving they stay airborne. Wild/unregistered birds keep Naturalist's native timing.
+                return (!registered() || (bird.level().getGameTime() >= nextPerch && ownerSettled()))
+                        && nativePerch.canUse();
             }
             @Override public boolean canContinueToUse() { return nativePerch.canContinueToUse(); }
             @Override public void start() { nativePerch.start(); }
@@ -72,8 +102,10 @@ public final class BirdAmbientGoal extends Goal {
         if (owner == null) return;
         // Occupied heads / crouching owners must not turn a perch attempt into permanent hovering.
         if (now >= nextPerch + PERCH_TICKS) nextPerch = now + FLIGHT_TICKS;
-        // After a flight interval, approach the owner to allow the native collision-based perch.
-        if (now >= nextPerch || bird.distanceToSqr(owner) > 144) {
+        // After a flight interval, approach the owner to allow the native collision-based perch — but only
+        // once the owner has actually stopped. A moving owner never gets approached for a perch; the bird
+        // stays airborne and loosely circles instead. Distance recovery still applies when the bird strays.
+        if ((now >= nextPerch && ownerSettled()) || bird.distanceToSqr(owner) > 144) {
             bird.getNavigation().moveTo(owner, 1.2);
             return;
         }

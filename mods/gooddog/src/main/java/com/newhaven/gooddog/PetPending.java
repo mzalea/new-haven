@@ -13,15 +13,16 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
- * Server-wide queue of non-wolf companion deaths whose owner was offline — the one case
+ * Server-wide queue of non-wolf companion runaways whose owner was offline — the one case
  * a per-player attachment can't record, because it isn't loaded. Drained into the owner's
- * PET_ROSTER on their next login ({@link Homecoming#reconcile}). Mirrors {@link PackPending}.
+ * PET_ROSTER on their next login ({@link Homecoming#reconcile}), which flips the slot AWAY
+ * so the companion comes home. Mirrors {@link PackPending}.
  */
 public final class PetPending extends SavedData {
 
     private static final String DATA_NAME = "gooddog_pet_pending";
 
-    public record Entry(UUID petId) {}
+    public record Entry(UUID petId, long returnDay) {}
 
     private final Map<UUID, List<Entry>> byOwner = new HashMap<>();
 
@@ -35,11 +36,11 @@ public final class PetPending extends SavedData {
 
     public PetPending() {}
 
-    public void enqueue(UUID owner, UUID petId) {
+    public void enqueue(UUID owner, UUID petId, long returnDay) {
         if (owner == null) {
             return;
         }
-        byOwner.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Entry(petId));
+        byOwner.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Entry(petId, returnDay));
         setDirty();
     }
 
@@ -63,6 +64,7 @@ public final class PetPending extends SavedData {
             for (Entry e : list) {
                 CompoundTag c = new CompoundTag();
                 c.putUUID("pet", e.petId());
+                c.putLong("day", e.returnDay());
                 entries.add(c);
             }
             o.put("entries", entries);
@@ -82,7 +84,7 @@ public final class PetPending extends SavedData {
             List<Entry> list = new ArrayList<>();
             for (int j = 0; j < entries.size(); j++) {
                 CompoundTag c = entries.getCompound(j);
-                list.add(new Entry(c.getUUID("pet")));
+                list.add(new Entry(c.getUUID("pet"), c.getLong("day")));
             }
             pending.byOwner.put(owner, list);
         }

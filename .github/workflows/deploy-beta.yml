@@ -26,26 +26,88 @@ jobs:
     runs-on: [self-hosted, nh-beta]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # need history to diff the push for change detection
 
       - name: Refuse manually blocked beta deploy
         run: python3 scripts/check-pipeline-block.py deploy-beta
 
+      # Classify the push so a no-op or datapack-only change skips the full
+      # rebuild+restart. Three outcomes; fail-safe to a full deploy when the diff
+      # can't be determined (mirrors ci.yml). The pipeline-block check above always
+      # runs first, before any branch here.
+      - name: Detect what changed (full / datapack-only / no-op)
+        id: detect
+        run: |
+          set -uo pipefail
+          if [ "${{ github.event_name }}" != "push" ]; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+            echo "non-push trigger (${{ github.event_name }}) -> full deploy"
+            exit 0
+          fi
+          before="${{ github.event.before }}"
+          if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ]; then
+            changed="$(git diff --name-only "$before" "${{ github.sha }}" 2>/dev/null || true)"
+          else
+            changed="$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)"
+          fi
+          if [ -z "$changed" ]; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+            echo "indeterminate diff -> full deploy (fail-safe)"
+            exit 0
+          fi
+          echo "changed files:"; printf '%s\n' "$changed"
+          # Worldgen datapacks need a restart (silent-reload fails closed on them).
+          worldgen='(worldgen|dimension|dimension_type|/structure(s|_set)?/|biome_modifier|structure_modifier)'
+          # Paths that never affect the running server.
+          nonship='^(docs/|apps/pipeline-dashboard/|\.github/|README|LICENSE)'
+          only_datapacks=true; any_datapack=false; all_nonship=true
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            if printf '%s\n' "$f" | grep -qE '^pack/datapacks/'; then
+              any_datapack=true
+              printf '%s\n' "$f" | grep -qE "$worldgen" && only_datapacks=false
+            else
+              only_datapacks=false
+            fi
+            printf '%s\n' "$f" | grep -qE "$nonship" || all_nonship=false
+          done <<< "$changed"
+          if [ "$any_datapack" = true ] && [ "$only_datapacks" = true ]; then
+            echo "mode=datapack" >> "$GITHUB_OUTPUT"; echo "-> datapack-only: silent reload (no restart)"
+          elif [ "$all_nonship" = true ]; then
+            echo "mode=noop" >> "$GITHUB_OUTPUT"; echo "-> nothing shippable: skip"
+          else
+            echo "mode=full" >> "$GITHUB_OUTPUT"; echo "-> full deploy"
+          fi
+
       - name: Set up JDK 21
+        if: steps.detect.outputs.mode == 'full'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
+      # NOTE: no actions/cache step. This self-hosted runner keeps a persistent,
+      # shared ~/.gradle on disk (warm from CI on the same box), so an actions/cache
+      # save+restore is pure overhead — measured at ~4.5min tarring the cache in/out
+      # for zero benefit (run 34712095728). The warm on-disk cache + Gradle daemon
+      # below already give fast rebuilds.
+
       # newhaven-core has a compileOnly dep on gooddog's local jar. Build gooddog
       # first so the file exists before newhaven-core's compile step runs.
       # Mirrors the ci.yml pre-build step that guards the check-newhaven-core job.
+      # Daemon left ON (was --no-daemon): gradle.properties sets daemon/parallel/
+      # caching=true, and a warm daemon shared across the per-mod builds below is the
+      # single biggest deploy speedup (skips JVM + configuration spin-up per mod).
       - name: Pre-build gooddog (newhaven-core compileOnly dependency)
-        run: cd mods/gooddog && ./gradlew --no-daemon build
+        if: steps.detect.outputs.mode == 'full'
+        run: cd mods/gooddog && ./gradlew build
 
       # Build the custom mod jars locally (never on the VPS — this is Arcturus).
       # The deploy set comes from mods/manifest.toml (flag: deploy_beta) — the
       # single source of truth for which mods ship where and why.
       - name: Build mod jars
+        if: steps.detect.outputs.mode == 'full'
         run: |
           set -euo pipefail
           python3 scripts/ci/mod-manifest.py verify
@@ -54,9 +116,12 @@ jobs:
             echo "::error::mods/manifest.toml lists no deploy_beta mods — refusing to deploy nothing"
             exit 1
           fi
+          # Sequential (gooddog already built above) so the shared warm daemon is
+          # reused mod-to-mod; parallelism happens inside each build via
+          # org.gradle.parallel. Do not background with & — it races the build order.
           for mod in "${mods[@]}"; do
             echo "== building $mod =="
-            (cd "mods/$mod" && ./gradlew --no-daemon build)
+            (cd "mods/$mod" && ./gradlew build)
           done
 
       # Save-safe local restart of new-haven-beta. Set the NH_BETA_ROOT Actions
@@ -65,6 +130,7 @@ jobs:
       # ephemeral runner checkout, which has no world. beta-deploy.sh syncs the
       # freshly built jars from this checkout into that home before the restart.
       - name: Publish exact client and hand off beta atomically
+        if: steps.detect.outputs.mode == 'full'
         env:
           PACK_REPO: ${{ vars.PACK_REPO }}
           PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
@@ -90,3 +156,25 @@ jobs:
             bash scripts/promote-client-pack.sh beta
             NH_CLIENT_PUBLICATION_VERIFIED=1 bash scripts/deploy/beta-deploy.sh activate
           '
+
+      # Datapack-only change: apply it to the live world with /reload — no rebuild,
+      # no restart, no player kick. silent-reload.sh fails closed if it detects a
+      # worldgen datapack (those are routed to a full deploy by the detect step).
+      - name: Silent reload (datapack-only, no restart)
+        if: steps.detect.outputs.mode == 'datapack'
+        env:
+          NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }} # REQUIRED: the permanent beta home
+        run: |
+          set -euo pipefail
+          # Same fail-closed guard as the full deploy: never operate on the ephemeral
+          # runner checkout (silent-reload.sh also guards, this fails earlier + clearer).
+          if [ -z "${NH_BETA_ROOT}" ]; then
+            echo "::error::NH_BETA_ROOT Actions variable is empty/unset. Refusing to silent-reload."
+            exit 1
+          fi
+          export NH_BETA_ROOT
+          bash scripts/deploy/silent-reload.sh beta
+
+      - name: No shippable change — skipped
+        if: steps.detect.outputs.mode == 'noop'
+        run: echo "Push changed nothing that affects the running beta server (docs/dashboard/CI only) — skipping build, deploy, and reload."

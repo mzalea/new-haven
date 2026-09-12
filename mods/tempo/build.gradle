@@ -35,6 +35,31 @@ neoForge {
             server()
             programArgument '--nogui'
         }
+        // Live hot-swap dev runs (method bodies only) — see docs/hot-reload.md.
+        // Drive with: scripts/hot-reload/server.sh tempo (+ loop.sh tempo).
+        clientHotReload {
+            client()
+            ideName = 'Tempo Client Hot Reload'
+            gameDirectory = project.file('runs/hot-client')
+            systemProperty 'tempo.hotReload', 'true'
+            systemProperty 'hotswapagent.autoHotswap', 'true'
+            systemProperty 'hotswapagent.watchResources', project.file('src/main/resources').absolutePath
+            systemProperty 'hotswapagent.extraClasspath', project.file('build/classes/java/main').absolutePath
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            jvmArgument '-XX:HotswapAgent=core'
+        }
+        serverHotReload {
+            server()
+            ideName = 'Tempo Server Hot Reload'
+            gameDirectory = project.file('runs/hot-server')
+            programArgument '--nogui'
+            systemProperty 'tempo.hotReload', 'true'
+            systemProperty 'hotswapagent.autoHotswap', 'true'
+            systemProperty 'hotswapagent.watchResources', project.file('src/main/resources').absolutePath
+            systemProperty 'hotswapagent.extraClasspath', project.file('build/classes/java/main').absolutePath
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            jvmArgument '-XX:HotswapAgent=core'
+        }
         // Headless GameTest server — the integration gate. Loads the mod, runs
         // every @GameTest in the tempo namespace, exits non-zero on any failure.
         // Driven by `./gradlew runGameTestServer`.

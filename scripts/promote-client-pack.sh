@@ -67,7 +67,20 @@ if ! git -C "$PACK_REPO" diff --cached --quiet; then
   git -C "$PACK_REPO" push
 fi
 
-python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
-  --base-url "$PACK_URL" --channel "$CHANNEL" \
-  --source-sha "$SOURCE_SHA" --version "$PACK_VERSION" \
-  --timeout "${NH_CLIENT_PUBLISH_TIMEOUT:-300}"
+# Confirm the pack is live at the public URL. On PROD this is a hard gate — players
+# must be able to sync before they reconnect. On BETA (canary) we do NOT block the
+# deploy on GitHub Pages propagation: that wait was ~30s+ of every deploy, the pack
+# is already pushed, and the client syncs once Pages catches up. Best-effort check
+# with a short timeout, non-fatal.
+if [[ "$CHANNEL" == "prod" ]]; then
+  python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
+    --base-url "$PACK_URL" --channel "$CHANNEL" \
+    --source-sha "$SOURCE_SHA" --version "$PACK_VERSION" \
+    --timeout "${NH_CLIENT_PUBLISH_TIMEOUT:-300}"
+else
+  python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
+    --base-url "$PACK_URL" --channel "$CHANNEL" \
+    --source-sha "$SOURCE_SHA" --version "$PACK_VERSION" \
+    --timeout "${NH_CLIENT_PUBLISH_TIMEOUT_BETA:-15}" \
+    || echo "[beta] client pack pushed but not yet live at $PACK_URL (GitHub Pages still propagating) — not blocking the deploy."
+fi

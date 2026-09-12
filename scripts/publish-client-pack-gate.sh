@@ -93,9 +93,27 @@ PACKWIZ="${PACKWIZ_BIN:-${PACKWIZ:-$HOME/go/bin/packwiz}}" \
 NH_PUBLISH_STAGE_SHA="$SOURCE_SHA" \
   bash "$SCRIPT_ROOT/scripts/publish-client-pack.sh" --channel "$CHANNEL"
 
-python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
-  --base-url "$PACK_URL" \
-  --channel "$CHANNEL" \
-  --source-sha "$SOURCE_SHA" \
-  --version "$PACK_VERSION" \
-  --timeout "${NH_CLIENT_PUBLISH_TIMEOUT:-300}"
+# Verify the exact staged pack before the server is touched.
+#   PROD: block until it is publicly readable via GitHub Pages — players must be
+#         able to sync before they reconnect (hard gate, unchanged).
+#   BETA (canary): verify the staged pack's integrity LOCALLY (same offline check
+#         promote-client-pack.sh uses on the stage). The pack is already pushed and
+#         goes public asynchronously; this removes the largest wait in the beta
+#         deploy (GitHub Pages propagation) without weakening the guarantee that the
+#         exact, byte-verified pack is what gets promoted before the restart.
+if [[ "$CHANNEL" == "prod" ]]; then
+  python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
+    --base-url "$PACK_URL" \
+    --channel "$CHANNEL" \
+    --source-sha "$SOURCE_SHA" \
+    --version "$PACK_VERSION" \
+    --timeout "${NH_CLIENT_PUBLISH_TIMEOUT:-300}"
+else
+  STAGE="$PACK_REPO/handoff/$CHANNEL/$SOURCE_SHA"
+  python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
+    --marker-file "$STAGE/status.json" \
+    --pack-file "$STAGE/pack.toml" \
+    --channel "$CHANNEL" \
+    --source-sha "$SOURCE_SHA" \
+    --version "$PACK_VERSION"
+fi

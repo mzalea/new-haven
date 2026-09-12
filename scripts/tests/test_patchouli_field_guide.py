@@ -190,33 +190,42 @@ class EntriesTest(unittest.TestCase):
 
 
 class RecipeTest(unittest.TestCase):
+    # The recipe MUST use Patchouli's own book recipe serializer, not a vanilla
+    # crafting_shapeless with a hand-rolled result. Patchouli's serializer builds
+    # the guide_book output stack (and its patchouli:book component) internally, so
+    # the server never has to parse a custom data-component on the result — which is
+    # exactly the syntax the server console rejected. See:
+    # https://vazkiimods.github.io/Patchouli/docs/patchouli-basics/recipe/
+    BOOK_RECIPE_TYPES = ("patchouli:shapeless_book_recipe", "patchouli:shaped_book_recipe")
+
     def test_recipe_file_exists_and_is_valid_json(self):
         recipe_path = RECIPE_DIR / "field_guide_book.json"
         self.assertTrue(recipe_path.exists(), "field_guide_book.json recipe must exist")
         data = json.loads(recipe_path.read_text())
         self.assertIn("type", data)
-        self.assertIn("result", data)
+        self.assertIn("book", data,
+                      "book recipe must carry a top-level 'book' field")
 
-    def test_recipe_output_is_patchouli_guide_book(self):
+    def test_recipe_uses_patchouli_book_serializer(self):
         recipe_path = RECIPE_DIR / "field_guide_book.json"
         data = json.loads(recipe_path.read_text())
-        result = data.get("result", {})
-        self.assertEqual(result.get("id"), "patchouli:guide_book",
-                         "recipe must output patchouli:guide_book")
+        self.assertIn(
+            data.get("type"), self.BOOK_RECIPE_TYPES,
+            "recipe must use a Patchouli book recipe serializer so the server does "
+            "not have to parse a custom data-component on a vanilla recipe result",
+        )
 
-    def test_recipe_result_has_book_component(self):
+    def test_recipe_targets_field_guide_book(self):
         recipe_path = RECIPE_DIR / "field_guide_book.json"
         data = json.loads(recipe_path.read_text())
-        components = data.get("result", {}).get("components", {})
-        book_id = components.get("patchouli:book")
-        self.assertEqual(book_id, "newhaven:field_guide",
-                         "recipe result must set patchouli:book to 'newhaven:field_guide'")
+        self.assertEqual(data.get("book"), "newhaven:field_guide",
+                         "recipe 'book' must be 'newhaven:field_guide'")
 
     def test_recipe_is_shapeless_with_reasonable_ingredients(self):
         recipe_path = RECIPE_DIR / "field_guide_book.json"
         data = json.loads(recipe_path.read_text())
-        self.assertIn(data.get("type"), ("minecraft:crafting_shapeless", "minecraft:crafting_shaped"),
-                      "recipe must be a crafting recipe")
+        self.assertIn(data.get("type"), self.BOOK_RECIPE_TYPES,
+                      "recipe must be a Patchouli book crafting recipe")
         ingredients = data.get("ingredients", [])
         self.assertGreater(len(ingredients), 0, "recipe must have at least one ingredient")
         # Must include a book as an ingredient
@@ -402,3 +411,7 @@ class PackIntegrationTest(unittest.TestCase):
         stale = REPO_ROOT / "pack/config/ftbquests/quests/chapters/field_guide.snbt"
         self.assertFalse(stale.exists(),
                          "field_guide.snbt must be removed; guide content is now in the Patchouli datapack")
+
+
+if __name__ == "__main__":
+    unittest.main()

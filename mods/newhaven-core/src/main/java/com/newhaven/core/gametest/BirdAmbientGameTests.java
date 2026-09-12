@@ -76,6 +76,52 @@ public class BirdAmbientGameTests {
         });
     }
 
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public void movingOwnerKeepsBirdAirborneAndStationaryOwnerLetsItSettle(GameTestHelper h) {
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "bird-airborne-test"), false);
+        var owner = new net.minecraft.server.level.ServerPlayer(h.getLevel().getServer(), h.getLevel(),
+                cookie.gameProfile(), cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
+        net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(connection);
+        owner.server.getPlayerList().placeNewPlayer(connection, owner, cookie);
+        owner.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(5, 1, 5))));
+        var type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("naturalist:bird"));
+        h.assertTrue(type != EntityType.PIG, "run with -PnaturalistTestJar=<pinned jar>");
+        var bird = (TamableAnimal) h.spawn(type, new BlockPos(5, 2, 5));
+        bird.setTame(true, true);
+        bird.setOwnerUUID(owner.getUUID());
+        HomeMarkerInteractions.adoptPet(owner, bird);
+        var ambient = bird.goalSelector.getAvailableGoals().stream().map(g -> g.getGoal())
+                .filter(g -> g instanceof BirdAmbientGoal).map(g -> (BirdAmbientGoal) g).findFirst().orElseThrow();
+
+        // A walking owner (~0.15 blocks/tick) is above the stationary threshold: the bird must never settle,
+        // and a forced head perch is dropped on the very next tick. Re-apply the velocity each tick so it
+        // does not decay to a "stopped" reading before tickPerch samples it.
+        for (int t = 0; t < 30; t++) {
+            h.runAtTickTime(t, () -> {
+                owner.setDeltaMovement(0.15, 0.0, 0.0);
+                owner.hasImpulse = true;
+            });
+        }
+        h.runAtTickTime(2, () -> {
+            h.assertTrue(!ambient.ownerSettled(), "a moving owner never counts as settled");
+            h.assertTrue(bird.startRiding(owner, true), "start with a forced head passenger");
+        });
+        h.runAtTickTime(10, () ->
+                h.assertTrue(!bird.isPassenger(), "bird is taken off a moving owner's head almost immediately"));
+
+        // Owner stops: after the settle window the bird is allowed to settle again.
+        for (int t = 30; t < 120; t++) {
+            h.runAtTickTime(t, () -> owner.setDeltaMovement(Vec3.ZERO));
+        }
+        h.runAtTickTime(100, () -> {
+            h.assertTrue(ambient.ownerSettled(), "a stopped owner settles after the configured window");
+            h.succeed();
+        });
+    }
+
     private static java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> drainPayloads(
             io.netty.channel.embedded.EmbeddedChannel channel) {
         channel.runPendingTasks();
