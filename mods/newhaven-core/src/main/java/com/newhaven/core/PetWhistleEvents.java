@@ -27,7 +27,6 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -45,8 +44,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * <ul>
  *   <li><b>Wolf / cat standing</b> → park (sit); slot marked inactive; sound plays.</li>
  *   <li><b>Wolf / cat sitting</b> → cap check; if cap free: activate (stand) + slot marked active.</li>
- *   <li><b>Bird scouting</b> → clear {@link BirdScoutRegistry}; bird remains active.</li>
- *   <li><b>Bird active (not scouting)</b> → deploy scout immediately.</li>
+ *   <li><b>Bird active</b> → park and clear {@link BirdScoutRegistry}.</li>
  *   <li><b>Bird sitting</b> → cap check; if cap free: activate + deploy scout.</li>
  * </ul>
  *
@@ -237,9 +235,7 @@ public final class PetWhistleEvents {
             return;
         }
 
-        // Adopt if the bird predates the mod. After adoption, fall through to deploy —
-        // first whistle registers AND deploys (consistent with "whistle to deploy" doc).
-        // If adoptPet forced the bird to sit (cap full), skip the deploy: it can't fly.
+        // First whistle adopts; an active bird starts scouting, an over-cap bird stays parked.
         if (bird.getData(ModAttachments.PET_ID).isEmpty()) {
             HomeMarkerInteractions.adoptPet(player, bird);
             player.displayClientMessage(
@@ -248,23 +244,20 @@ public final class PetWhistleEvents {
             if (bird.isOrderedToSit()) {
                 return; // cap was full at adoption; bird parked, cannot deploy yet
             }
-            // fall through — bird is active, deploy the scout now
+            BirdScoutRegistry.deploy(bird.getUUID(), player.getUUID(), bird.level().getGameTime()
+                    + NewHavenCoreConfig.BIRD_SCOUT_DEPLOY_DURATION_TICKS.get());
+            return;
         }
 
-        // If perched on owner's head, launch first so it can move freely.
-        if (bird.getVehicle() == player) {
+        if (!bird.isOrderedToSit()) {
+            // Recall means park, matching cats/dogs and the ambient scout's sit gate.
             bird.stopRiding();
-            Vec3 look = player.getLookAngle();
-            bird.setDeltaMovement(look.x * 0.6, 0.3, look.z * 0.6);
-            bird.hasImpulse = true;
-        }
-
-        boolean scouting = BirdScoutRegistry.activeOwner(bird.getUUID(),
-                bird.level().getGameTime()) != null;
-
-        if (scouting) {
-            // Recall: stop the scout; bird stays active (following). Translation key name
-            // is "recalled" not "parked" — the bird does not sit down on recall.
+            bird.setOrderedToSit(true);
+            bird.getNavigation().stop();
+            bird.setTarget(null);
+            PetRoster pets = player.getData(ModAttachments.PET_ROSTER);
+            bird.getData(ModAttachments.PET_ID).flatMap(pets::byId).ifPresent(slot ->
+                    player.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.parked())));
             BirdScoutRegistry.clear(bird.getUUID());
             player.displayClientMessage(
                     Component.translatable("gooddog.whistle_bird_recalled")
@@ -282,6 +275,7 @@ public final class PetWhistleEvents {
                     return;
                 }
                 bird.setOrderedToSit(false);
+                if (bird.isOrderedToSit()) return;
                 // Sync slot active flag.
                 Optional<UUID> petId = bird.getData(ModAttachments.PET_ID);
                 petId.ifPresent(id -> pets.byId(id).ifPresent(slot ->

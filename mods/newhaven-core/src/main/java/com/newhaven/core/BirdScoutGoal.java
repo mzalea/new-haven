@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Ambient detection pulse for a registered Naturalist bird companion. Carries no movement/look
  * {@link Flag}s — it never steers the bird or contends with Naturalist's own goals. The bird follows
- * naturally (Naturalist handles flight and the occasional head-perch); this goal only reads the world
+ * using a separate bounded ambient goal; this goal only reads the world
  * and writes minimap markers to the owner's client when threats are visible.
  *
  * <p>Active whenever the bird has a registered {@link ModAttachments#PET_ID} and is not ordered to sit.
@@ -43,7 +43,7 @@ public final class BirdScoutGoal extends Goal {
      * inactive when no real work can be done and ensures all interactions happen on a live connection.
      */
     private UUID activeOwner() {
-        if (!NewHavenCoreConfig.BIRD_SCOUT_ENABLED.get()) {
+        if (!bird.isAlive() || !NewHavenCoreConfig.BIRD_SCOUT_ENABLED.get()) {
             return null;
         }
         if (!(bird instanceof TamableAnimal ta) || !ta.isTame()) {
@@ -96,7 +96,7 @@ public final class BirdScoutGoal extends Goal {
             ServerPlayer owner = ((ServerLevel) bird.level()).getServer().getPlayerList()
                     .getPlayer(lastKnownOwnerId);
             if (owner != null) {
-                PacketDistributor.sendToPlayer(owner, new BirdDetectionClearPayload());
+                clear(owner);
             }
             lastKnownOwnerId = null;
         }
@@ -124,17 +124,25 @@ public final class BirdScoutGoal extends Goal {
         List<Mob> threats = visibleThreats(bird, NewHavenCoreConfig.BIRD_SCOUT_RANGE.get());
         boolean alerted = !threats.isEmpty();
 
-        if (alerted) {
+        if (alerted && owner.connection.hasChannel(BirdDetectionPayload.TYPE)) {
             Mob nearest = nearestTo(bird.getX(), bird.getZ(), threats);
             PacketDistributor.sendToPlayer(owner,
-                    new BirdDetectionPayload(nearest.getBlockX(), nearest.getBlockY(), nearest.getBlockZ(),
-                            threats.size()));
+                    new BirdDetectionPayload(bird.getUUID(), bird.level().dimension().location(),
+                            nearest.getBlockX(), nearest.getBlockY(), nearest.getBlockZ(),
+                            threats.size(), Math.min(1200, Math.max(interval, cooldown)) + 40));
         } else {
             // No threats visible — clear any stale marker from the previous scan.
-            PacketDistributor.sendToPlayer(owner, new BirdDetectionClearPayload());
+            clear(owner);
         }
 
-        nextScanTick = BirdScout.nextScanTick(now, alerted, interval, cooldown);
+        nextScanTick = BirdScout.nextScanTick(now, alerted, interval, Math.min(cooldown, 1200));
+    }
+
+    private void clear(ServerPlayer owner) {
+        if (owner.connection.hasChannel(BirdDetectionClearPayload.TYPE)) {
+            PacketDistributor.sendToPlayer(owner, new BirdDetectionClearPayload(bird.getUUID(),
+                    bird.level().dimension().location()));
+        }
     }
 
     /**

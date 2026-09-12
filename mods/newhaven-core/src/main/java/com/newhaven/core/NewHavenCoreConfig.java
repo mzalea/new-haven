@@ -332,26 +332,25 @@ public final class NewHavenCoreConfig {
                 .define("enabled", true);
         b.pop();
 
-        b.comment("Trained bird scout: /scout sends an owner's tamed naturalist:bird ahead; for a bounded",
-                "window it warns only that owner (action bar) about threats it has line of sight to. In-memory,",
-                "so it resets on relog. No-op without Naturalist. No glow, no Xaero radar, no AI change.");
+        b.comment("Registered Naturalist bird companions report visible threats to their owner's minimap.",
+                "Detection runs while standing and stops while parked. No-op without Naturalist.");
         b.push("bird_scout");
         BIRD_SCOUT_ENABLED = b
-                .comment("Master switch. Harmless left on — nothing happens until an owner runs /scout.")
+                .comment("Master switch for registered bird threat detection.")
                 .define("enabled", true);
         BIRD_SCOUT_RANGE = b
-                .comment("Search radius (blocks) around the deployed bird; line of sight is still required, so",
+                .comment("Search radius (blocks) around the active bird; line of sight is still required, so",
                         "this is an upper bound, not a wallhack radius.")
                 .defineInRange("detection_range", 24.0, 4.0, 64.0);
         BIRD_SCOUT_SCAN_INTERVAL_TICKS = b
                 .comment("Ticks between scans while quiet (20 = 1s pulse).")
                 .defineInRange("scan_interval_ticks", 20, 5, 1200);
         BIRD_SCOUT_ALERT_COOLDOWN_TICKS = b
-                .comment("Silence after an alert before it may ping again (200 = 10s), so a standing threat",
-                        "pings once then holds instead of spamming the action bar.")
+                .comment("Ticks between threat marker refreshes (200 = 10s). Ambient markers refresh at",
+                        "least every 1200 ticks so their client lifetime remains bounded.")
                 .defineInRange("alert_cooldown_ticks", 200, 20, 12000);
         BIRD_SCOUT_DEPLOY_DURATION_TICKS = b
-                .comment("How long one deployment scouts before it lapses (1200 = 60s); re-run /scout to resend.")
+                .comment("Legacy command deployment window. Registered ambient companions use their sit order instead.")
                 .defineInRange("deploy_duration_ticks", 1200, 100, 24000);
         b.pop();
 

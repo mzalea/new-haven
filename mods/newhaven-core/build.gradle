@@ -55,6 +55,11 @@ neoForge {
             gameDirectory = file('build/onboarding-run')
             systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_onboarding'
         }
+        // Native-bird integration rig: cap enforcement + ambient flight both run here.
+        birdTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_bird_cap,newhaven_bird_ambient'
+        }
         // Headless measurement rig — NOT a CI gate. Enables only the newhaven_measure
         // namespace so DynamicTreesSeasonMeasurementGameTests runs and prints its DT
         // seed-drop / growth / seasonal tables, while the CI gameTestServer (which
@@ -88,10 +93,14 @@ if (providers.gradleProperty('createIntegration').isPresent()) {
 }
 
 dependencies {
-    // PetWhistleEvents references Good Dog during event registration, including in GameTests.
-    // CI pre-builds gooddog before newhaven-core (see .github/workflows/ci.yml); the pack supplies it.
+    // gooddog — cap/roster, PetWhistleEvents registration, and detection-packet integration;
+    // also loaded in the GameTest runtime. CI pre-builds gooddog before newhaven-core (ci.yml).
     compileOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
     runtimeOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
+    // Local licensed/current pack jar for isolated native-bird integration tests.
+    if (providers.gradleProperty('naturalistTestJar').isPresent()) {
+        runtimeOnly files(providers.gradleProperty('naturalistTestJar').get())
+    }
 
     // Dynamic Trees API — compile-time only; DT (a required pack mod) provides it at runtime.
     // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).
@@ -194,8 +203,17 @@ tasks.register('stageOnboardingQuests', Copy) {
     into('build/onboarding-run/config/ftbquests/quests')
 }
 tasks.named('processResources') {
+    // Onboarding GameTest arena.
     from('src/main/resources/data/newhaven_core/structure/newhavencoregametests.arena.nbt') {
         into 'data/newhaven_onboarding/structure'
+    }
+    // Native-bird cap GameTest arena (shared gooddog structure).
+    from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
+        into 'data/newhaven_bird_cap/structure'
+    }
+    // Native-bird ambient-flight GameTest arena (shared gooddog structure).
+    from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
+        into 'data/newhaven_bird_ambient/structure'
     }
 }
 tasks.named('runOnboardingServer') {

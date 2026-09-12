@@ -4,6 +4,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -22,14 +24,11 @@ public final class GoodDogMod {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1").optional();
+        var registrar = event.registrar("2").optional();
         // Bird detection payloads: server → client. Handler references Xaero API directly; only load the
         // handler class when Xaero is present so a server-only or Xaero-free environment stays clean.
-        if (ModList.get().isLoaded("xaeros_minimap")) {
-            registrar.playToClient(BirdDetectionPayload.TYPE, BirdDetectionPayload.STREAM_CODEC,
-                    BirdMinimapHandler::onDetection);
-            registrar.playToClient(BirdDetectionClearPayload.TYPE, BirdDetectionClearPayload.STREAM_CODEC,
-                    BirdMinimapHandler::onClear);
+        if (FMLEnvironment.dist == Dist.CLIENT && ModList.get().isLoaded("xaerominimap")) {
+            BirdMinimapHandler.register(registrar);
         } else {
             registrar.playToClient(BirdDetectionPayload.TYPE, BirdDetectionPayload.STREAM_CODEC,
                     (p, c) -> {});

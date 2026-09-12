@@ -280,7 +280,8 @@ public class NewHavenCoreGameTests {
      * one named cow share a chunk; thinning CREATURE to a cap of 2 must leave exactly 2 wild (4 - 2
      * removed) and keep the named one, so 3 cows remain. A second pass at the cap is a no-op.
      */
-    @GameTest(template = "arena")
+    // Chunk-wide counts must not include animals from concurrently running neighboring fixtures.
+    @GameTest(template = "arena", batch = "wildlife_density")
     public void thinToCapTrimsWildExcessSparesOwned(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos here = new BlockPos(3, 2, 3);
@@ -920,32 +921,6 @@ public class NewHavenCoreGameTests {
         sensor.discard();
         near.discard();
         farInBox.discard();
-        helper.succeed();
-    }
-
-    /**
-     * The ambient scan goal stays inactive while the bird is ordered to sit. Sitting is represented by
-     * {@link TamableAnimal#isOrderedToSit()}; BirdScoutGoal's canUse/canContinueToUse check via the
-     * internal isSitting() helper. Driven with a Wolf (the Naturalist bird is unavailable in GameTest).
-     */
-    @GameTest(template = "arena")
-    public void birdScoutGoalInactiveWhenSitting(GameTestHelper helper) {
-        layAnimalPlatform(helper.getLevel(), helper.absolutePos(new BlockPos(2, 1, 2)),
-                Blocks.GRASS_BLOCK.defaultBlockState());
-
-        Wolf bird = (Wolf) spawnAt(helper, EntityType.WOLF, new BlockPos(2, 2, 2));
-        BirdScoutGoal goal = new BirdScoutGoal(bird);
-
-        // Unsitting: goal may activate (owner/PET_ID gate prevents it in a naked test world,
-        // but we confirm the sit-branch specifically).
-        bird.setOrderedToSit(false);
-        // isSitting() is false → canUse() delegates to activeOwner() which returns null (no PET_ID).
-        // We cannot confirm canUse()=true without full roster setup; we confirm the sit path:
-        bird.setOrderedToSit(true);
-        helper.assertFalse(goal.canUse(), "a sitting bird must not activate the scan goal");
-        helper.assertFalse(goal.canContinueToUse(), "a sitting bird must not continue the scan goal");
-
-        bird.discard();
         helper.succeed();
     }
 

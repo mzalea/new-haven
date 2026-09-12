@@ -57,3 +57,28 @@ Verification: core unit tests plus `ChatPresentationGameTests` cover the live re
 lookup retention, permissions, self-only color commands, unsafe input rejection, saved-data NBT round trips,
 registry decoration and identity/link preservation. A signed, two-client in-game visual/reporting smoke
 test remains a coordinator follow-up after review; headless GameTests do not establish visual contrast.
+
+## Ambient bird companions
+
+Registered, standing Naturalist birds fly locally and report visible threats to their owner's minimap.
+Head perches last at most 100 ticks, followed by at least 300 ticks before another perch attempt.
+Movement uses the bird's flying navigation, with bounded path retries; blocked terrain can prevent flight.
+The pinned Naturalist 2.0.2 `BirdWanderGoal` excludes tame birds, and its head mount has no expiry,
+so `BirdAmbientGoal` supplies those two missing behaviors. Parking stops both flight and detection.
+
+GoodDog sends optional v2 payloads with bird UUID, dimension, and lifetime. Each bird owns one temporary
+Xaero waypoint, with at most 16 markers per client. Cleanup uses exact object references in the previous
+waypoint set, including on set/world changes, disconnect, and expiry. The JXvcT1hp pin is Xaero 26.4.2
+(`xaerominimap`); its constructor's first boolean is `temporary`, its save loop skips temporary markers,
+and `getList()` is the live set. Markers bypass waypoint-creation events and carry a third-party origin.
+
+Build `../gooddog` first, then run `./gradlew test build runGameTestServer` here. The native-bird rig uses
+an externally supplied current pack jar, without changing a running world:
+
+```sh
+./gradlew runBirdTestServer -PnaturalistTestJar=/path/to/naturalist-2.0.2-neoforge-1.21.1.jar
+```
+
+`BirdAmbientGameTests` checks actual perch expiry, flight, park/stop, and outgoing detection/clear packets.
+GoodDog's unit tests round-trip those codecs and drive the production marker state with pinned Xaero
+objects. These headless checks do not establish minimap rendering or the visual feel of flight.
