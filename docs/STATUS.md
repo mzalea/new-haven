@@ -53,11 +53,20 @@ not tool-detected.
 - [x] `git worktree prune` — removed 19 dead `/tmp` refs.
 - [x] `.gitignore` the leakage: `server/*/backups/` (13GB+ world tarballs) and `/net/`
       (Gradle/NeoForge decompiled-source drop).
-- [ ] **Delete merged branches + their worktrees** — HELD pending a name-by-name
-      confirm and identification of the pre-crash thread. Do not mass-delete blind.
+- [x] Deleted 26 provably-merged (ahead-0) branches + removed 8 of their worktrees.
+      Branch count 51 → 25.
+- [ ] **19 ahead>0 branches deferred** — merged-by-name but not tool-provable; prune in a
+      later pass (or leave until they age out).
 
-`salvage/stale-main-2026-09-11` retains the discarded dirty tree (minus the 31GB
-backups). Drop it once cleanup is confirmed done.
+**Deliberately kept back:**
+- `agent/dog-movement` (+ `~/worktrees/dog-movement`) and `agent/gooddog-follow` —
+  the **Good Dog recall (#179)** thread; resume target.
+- `private/pack-reference` (+ worktree) — holds **52 untracked files** of a full pack
+  reference/knowledge base (`PACK-REFERENCE.md`, 25 pages, fact TSVs) that exist
+  **nowhere in git**. Decide: commit to the private branch, or discard.
+- `plan/next-sprint` — the roadmap.
+- `salvage/stale-main-2026-09-11` — the discarded stale dirt (minus 31GB backups).
+  Drop once you're satisfied nothing was lost.
 
 ---
 
