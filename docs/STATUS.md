@@ -55,8 +55,17 @@ not tool-detected.
       (Gradle/NeoForge decompiled-source drop).
 - [x] Deleted 26 provably-merged (ahead-0) branches + removed 8 of their worktrees.
       Branch count 51 → 25.
-- [ ] **19 ahead>0 branches deferred** — merged-by-name but not tool-provable; prune in a
-      later pass (or leave until they age out).
+- [x] **Accounted for the 20 ahead>0 branches** (content-checked, not just by name):
+  - **17 are squash residue** of landed PRs — field guide (#210/#218/#225), quests
+    (#212/#214/#217), birds (#219/#223), track support (#221), good pets/dog
+    (#201/#211/#213/#216), travel balance (#224), core feedback (#220). Droppable.
+  - `feat/workbench-feedback-board` — **genuinely unmerged**: dashboard feedback board +
+    session/supervision controls (`feedback.ts`, `supervision.ts` + tests not in main).
+    The one open feature. Resume or PR it.
+  - `agent/dog-movement` — merged (#213) except one orphan test commit (reflection timer).
+  - `agent/silent-reloads`, `agent/chat-help` — likely superseded by main's own
+    `silent-reload.sh` / `HelpCommand`; glance before dropping.
+- [ ] Prune the 17 residue branches once the above two are dispositioned.
 
 **Deliberately kept back:**
 - `agent/dog-movement` (+ `~/worktrees/dog-movement`) and `agent/gooddog-follow` —
