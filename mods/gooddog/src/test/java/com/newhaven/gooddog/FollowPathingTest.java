@@ -95,4 +95,49 @@ class FollowPathingTest {
         assertEquals(10, aim.x(), EPS);
         assertEquals(0, aim.z(), EPS);
     }
+
+    // --- spread / formation ---
+
+    // Look ahead 10, hold within 2, lead <= 5, fan out on a 2-block ring.
+    private static final Tuning SPREAD2 = new Tuning(10.0, 2.0, 5.0, 2.0);
+
+    /** A single follower ignores spread and aims at the owner. */
+    @Test
+    void singleFollower_noSpreadOffset() {
+        Aim aim = FollowPathing.aim(0, 0, 0, 10, 0, 10, 0, 0, SPREAD2, 0, 1);
+        assertEquals(10, aim.x(), EPS);
+        assertEquals(10, aim.z(), EPS);
+    }
+
+    /** Two followers sit on opposite sides of the owner, each spread blocks out. */
+    @Test
+    void twoFollowers_fanToOppositeSlots() {
+        Aim a0 = FollowPathing.aim(0, 0, 0, 10, 0, 10, 0, 0, SPREAD2, 0, 2);
+        Aim a1 = FollowPathing.aim(0, 0, 0, 10, 0, 10, 0, 0, SPREAD2, 1, 2);
+        // Each follow spot is 2 blocks from the owner (ignoring the dog's own offset from spot).
+        assertEquals(2.0, Math.hypot(a0.x() - 10, a0.z() - 10), 1e-6);
+        assertEquals(2.0, Math.hypot(a1.x() - 10, a1.z() - 10), 1e-6);
+        // Opposite sides: the two spots are 2*spread apart.
+        assertEquals(4.0, Math.hypot(a0.x() - a1.x(), a0.z() - a1.z()), 1e-6);
+    }
+
+    /** Spread 0 collapses all followers back onto the owner. */
+    @Test
+    void zeroSpread_allAimAtOwner() {
+        Tuning noSpread = new Tuning(10.0, 2.0, 5.0, 0.0);
+        Aim a0 = FollowPathing.aim(0, 0, 0, 10, 0, 10, 0, 0, noSpread, 0, 3);
+        Aim a1 = FollowPathing.aim(0, 0, 0, 10, 0, 10, 0, 0, noSpread, 1, 3);
+        assertEquals(10, a0.x(), EPS);
+        assertEquals(10, a1.x(), EPS);
+    }
+
+    /** Standoff is measured from the follow spot, not the owner: a dog on its spot holds. */
+    @Test
+    void holdsWhenOnItsSpreadSpot() {
+        // Follower 0 of 2: spot is owner + (2, 0). Put the dog right on that spot.
+        Aim aim = FollowPathing.aim(12, 0, 10, 10, 0, 10, 0, 0, SPREAD2, 0, 2);
+        assertFalse(aim.move());
+        assertEquals(12, aim.x(), EPS);
+        assertEquals(10, aim.z(), EPS);
+    }
 }

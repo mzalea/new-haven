@@ -1,14 +1,9 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "patchouli:shapeless_book_recipe",
   "ingredients": [
     {"item": "minecraft:book"},
     {"item": "minecraft:feather"},
     {"item": "minecraft:compass"}
   ],
-  "result": {
-    "id": "patchouli:guide_book",
-    "components": {
-      "patchouli:book": "newhaven:field_guide"
-    }
-  }
+  "book": "newhaven:field_guide"
 }
