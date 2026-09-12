@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { makeDispatcher, parseEnvelope, type HandlerRegistry } from '../src/dispatch.js';
+import { makeDispatcher, parseEnvelope, type HandlerRegistry, type PackEvent } from '../src/dispatch.js';
 
 const ENVELOPE = JSON.stringify({
   id: 'evt-1',
@@ -34,7 +34,7 @@ describe('parseEnvelope', () => {
 
 describe('makeDispatcher', () => {
   it('routes an event to the handler registered for its type', async () => {
-    const feedback = vi.fn(async () => undefined);
+    const feedback = vi.fn(async (_ev: PackEvent) => undefined);
     const registry: HandlerRegistry = { feedback };
     await makeDispatcher(registry, () => undefined)(ENVELOPE);
     expect(feedback).toHaveBeenCalledOnce();

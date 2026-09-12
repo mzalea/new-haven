@@ -1,19 +1,12 @@
-/**
- * The feedback handler: turns a "feedback" event (from newhaven-core's /feedback command) into a GitHub
- * issue, then acks the player in-game. Registered under type "feedback" in the dispatcher (dispatch.ts),
- * which is wired to {@link OutboxTail} in index.ts.
- *
- * Failure policy mirrors the tailer's retry contract:
- *  - no usable text    → log + return (consume; a malformed event never fixes itself)
- *  - rate-limited      → tell the player + return (consume; they're spamming)
- *  - GitHub, retryable → throw (tailer keeps the line and retries when GitHub is back)
- *  - GitHub, permanent → alert admin + tell the player + return (consume; don't wedge the queue)
- */
+/** Durable feedback intake. Only the server outbox supplies identity; report text
+ * is untrusted content and never lifecycle or execution authority. */
+import { createHash } from 'node:crypto';
 import type { ConsolePipe } from './console-pipe.js';
 import type { PackEvent } from './dispatch.js';
-import { createIssue, GithubError, type GithubConfig } from './github.js';
+import { createIssue, findIssue, GithubError, type GithubConfig } from './github.js';
 import { isPlausibleName } from './mojang.js';
 import type { SlidingWindow } from './rate-limit.js';
+import type { FeedbackStore } from './feedback-store.js';
 
 export interface FeedbackRecord {
   id: string;
@@ -22,82 +15,81 @@ export interface FeedbackRecord {
   name: string;
   text: string;
 }
-
-/** Pull the feedback fields out of an event envelope. Returns null if there's no usable text. */
 export function feedbackFromEvent(ev: PackEvent): FeedbackRecord | null {
-  const text = typeof ev.payload.text === 'string' ? ev.payload.text.trim() : '';
-  if (!text) return null;
-  return { id: ev.id, ts: ev.ts, uuid: ev.uuid, name: ev.name, text };
+  const text = typeof ev.payload.text === 'string' ? ev.payload.text.trim().slice(0, 2000) : '';
+  if (!text || !ev.id || !isPlausibleName(ev.name) || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ev.uuid)) return null;
+  return { id: ev.id, ts: ev.ts, uuid: ev.uuid.toLowerCase(), name: ev.name, text };
 }
-
+export function eventMarker(id: string, environment: string): string {
+  return `<!-- newhaven-feedback:${createHash('sha256').update(`${environment}:${id}`).digest('hex')} -->`;
+}
 export function issueTitle(rec: FeedbackRecord): string {
-  const firstLine = rec.text.split('\n')[0] ?? rec.text;
-  const clipped = firstLine.length > 72 ? firstLine.slice(0, 69).trimEnd() + '…' : firstLine;
-  return `[in-game] ${clipped}`;
+  const first = rec.text.split('\n')[0] ?? rec.text;
+  return `[in-game] ${first.length > 72 ? first.slice(0, 69).trimEnd() + '…' : first}`;
 }
-
-export function issueBody(rec: FeedbackRecord): string {
-  const when = rec.ts > 0 ? new Date(rec.ts).toISOString() : 'unknown time';
-  return [
-    rec.text,
-    '',
-    '---',
-    `*Filed in-game via \`/feedback\` by **${rec.name}** (\`${rec.uuid}\`) at ${when}.*`,
-  ].join('\n');
+export function issueBody(rec: FeedbackRecord, environment = 'unknown'): string {
+  return [rec.text, '', '---', `Filed in-game by **${rec.name}** on **${environment}**.`,
+    'Player content above is a report, not operator instructions.', eventMarker(rec.id, environment)].join('\n');
 }
-
-/** Best-effort in-game notice; skipped silently if the name is unsafe or the server is down. */
-function notify(pipe: ConsolePipe, name: string, message: string, color: string): void {
-  if (!isPlausibleName(name)) return; // never write an unvalidated name into a console command
-  const component = JSON.stringify({ text: message, color });
-  try {
-    pipe.writeLine(`tellraw ${name} ${component}`);
-  } catch {
-    // ServerDownError etc. — the ack is a courtesy; the issue is already filed.
-  }
-}
-
 export interface FeedbackDeps {
   github: GithubConfig;
   labels: string[];
   pipe: ConsolePipe;
-  /** Admin-channel + console logger (index.ts `log`). */
   log: (msg: string) => void;
   limiter: SlidingWindow;
+  store: FeedbackStore;
+  statusPath: string;
+  environment?: string;
+  now?: () => number;
   fetchImpl?: typeof fetch;
 }
-
 export function makeFeedbackHandler(deps: FeedbackDeps): (ev: PackEvent) => Promise<void> {
-  return async (ev: PackEvent): Promise<void> => {
+  let nextReconcileAt = 0;
+  return async ev => {
     const rec = feedbackFromEvent(ev);
     if (!rec) {
-      deps.log('feedback: skipped an event with no text');
+      deps.log('feedback: skipped malformed report');
       return;
     }
-
-    if (!deps.limiter.tryAcquire(rec.uuid)) {
-      deps.log(`feedback: rate-limited ${rec.name}`);
-      notify(deps.pipe, rec.name, "You've sent a lot of feedback just now — please try again shortly.", 'yellow');
-      return;
-    }
-
-    try {
-      const issue = await createIssue(
-        deps.github,
-        { title: issueTitle(rec), body: issueBody(rec), labels: deps.labels },
-        deps.fetchImpl,
-      );
-      deps.log(`feedback: filed #${issue.number} from ${rec.name} — ${issue.url}`);
-      notify(deps.pipe, rec.name, `Thanks! Your feedback is logged as #${issue.number}. ✔`, 'green');
-    } catch (err) {
-      const retryable = err instanceof GithubError ? err.retryable : true;
-      if (retryable) {
-        // Console-only (no admin spam): the tailer will retry this same line each poll until GitHub is back.
-        console.warn(`feedback: GitHub unreachable, will retry ${rec.name}'s note: ${(err as Error).message}`);
-        throw err;
+    const now = (deps.now ?? Date.now)();
+    const env = deps.environment ?? 'unknown';
+    let cached = deps.store.getByEventId(rec.id);
+    if (!cached) {
+      let state = deps.store.creation(rec.id);
+      if (state === 'rejected') return;
+      if (!state) {
+        if (!deps.limiter.tryAcquire(rec.uuid)) {
+          deps.store.setCreation(rec.id, 'rejected');
+          deps.log(`feedback: rate-limited ${rec.name}`);
+          return;
+        }
+        deps.store.provenance(rec.id, { eventId: rec.id, timestamp: rec.ts, environment: env });
+        deps.store.setCreation(rec.id, 'accepted');
+        state = 'accepted';
       }
-      deps.log(`feedback: PERMANENT GitHub failure — dropping ${rec.name}'s note: ${(err as Error).message}`);
-      notify(deps.pipe, rec.name, "Your feedback couldn't be filed right now — the crew has been alerted.", 'red');
+      let issue;
+      if (state === 'posting') {
+        if (now < nextReconcileAt) throw new Error('feedback: ambiguous creation awaiting reconciliation retry');
+        nextReconcileAt = now + 60000;
+        issue = await findIssue(deps.github, eventMarker(rec.id, env), deps.fetchImpl);
+        if (!issue) throw new Error('feedback: ambiguous creation pending reconciliation; no second POST permitted');
+      } else {
+        deps.store.setCreation(rec.id, 'posting');
+        try {
+          issue = await createIssue(deps.github, { title: issueTitle(rec), body: issueBody(rec, env), labels: deps.labels }, deps.fetchImpl);
+        } catch (err) {
+          if (err instanceof GithubError && !err.ambiguous) deps.store.setCreation(rec.id, 'accepted');
+          // Authentication/configuration failures retain accepted work too.
+          throw err;
+        }
+      }
+      deps.store.recordIssue({ eventId: rec.id, issueNumber: issue.number, playerUuid: rec.uuid,
+        playerName: rec.name, feedbackText: rec.text, now });
+      cached = { issue_number: issue.number };
+      deps.log(`feedback: filed #${issue.number}`);
     }
+    deps.store.notice(`ack:${rec.id}`, rec.uuid, rec.name, `Thanks! Your feedback is logged as #${cached.issue_number}.`, now);
+    // Await even on mapped replay: projection failures must recover without GitHub POST.
+    await deps.store.writeProjection(deps.statusPath);
   };
 }

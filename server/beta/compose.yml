@@ -103,6 +103,7 @@ services:
         /datapacks-src/zz_newhaven_create_tweaks
         /datapacks-src/zz_newhaven_diet
         /datapacks-src/zz_newhaven_recipe_fixes
+        /datapacks-src/zz_newhaven_limestone_unify
         /datapacks-src/zz_newhaven_loot_cleanup
         /datapacks-src/zz_newhaven_crop_yield
         /datapacks-src/zz_newhaven_fish_no_bonemeal
@@ -113,6 +114,7 @@ services:
         /datapacks-src/newhaven-fishing-v1
         /datapacks-src/newhaven-cooking-v1
         /datapacks-src/xaeros_map_server_utils
+        /datapacks-src/newhaven_field_guide
 
       # Copy the Naturalist config-override (mounted at /config, read-only) into
       # /data/config as a real writable file so FML can atomically rewrite it.
@@ -142,13 +144,11 @@ services:
       # Allow beta releases — several mods (DH, Open Parties, Steam 'n' Rails) ship beta-only
       MODRINTH_ALLOWED_VERSION_TYPE: beta
 
-      # ===== DEFERRED: re-add AFTER launch-world generation (no regen needed) =====
-      # FTB mods — CurseForge-only, pulled via direct CDN URL. Quests/Library/Teams
-      # are gameplay (no worldgen); parked for post-gen re-add. Uncomment to restore.
-      # MODS: |
-      #   https://mediafilez.forgecdn.net/files/8253/474/ftb-quests-neoforge-2101.1.27.jar
-      #   https://mediafilez.forgecdn.net/files/8226/923/ftb-library-neoforge-2101.1.32.jar
-      #   https://mediafilez.forgecdn.net/files/7878/281/ftb-teams-neoforge-2101.1.10.jar
+      # FTB quest runtime, pinned by CurseForge file ID. Mirrors production.
+      MODS: |
+        https://mediafilez.forgecdn.net/files/8253/474/ftb-quests-neoforge-2101.1.27.jar
+        https://mediafilez.forgecdn.net/files/8226/923/ftb-library-neoforge-2101.1.32.jar
+        https://mediafilez.forgecdn.net/files/7878/281/ftb-teams-neoforge-2101.1.10.jar
 
       # Mods — auto-downloaded from Modrinth on startup
       # itzg picks the correct NeoForge 1.21.1 build for each slug.
@@ -170,6 +170,7 @@ services:
       MODRINTH_PROJECTS: |
         # --- libraries required by GEN mods ---
         architectury-api:1IiqEQGl
+        patchouli:BIogJv2D
         moonlight:Gh4IJiwq
         geckolib:tPkJmim6
         balm:KgypwTqX
@@ -436,6 +437,8 @@ services:
       - "../config-overrides/create-server.toml:/config/create-server.toml:ro"
       - "../config-overrides/create_connected-server.toml:/config/create_connected-server.toml:ro"
       - "../config-overrides/createrailwaysnavigator-common.toml:/config/createrailwaysnavigator-common.toml:ro"
+      # COPY_CONFIG syncs the tracked chapters into writable /data/config files.
+      - "../../pack/config/ftbquests:/config/ftbquests:ro"
       - "../config-overrides/cookingforblockheads-common.toml:/config/cookingforblockheads-common.toml:ro"
       - "../config-overrides/carryon-common.toml:/config/carryon-common.toml:ro"
       - "../config-overrides/realisticbees.json5:/config/realisticbees.json5:ro"
@@ -515,6 +518,10 @@ services:
       # Disables 4 broken upstream recipes (create netherite_backtank ×2, createdeco:placard,
       # wilderflowers pink-dye milling) that spam RecipeManager parse errors at boot.
       - "../../pack/datapacks/zz_newhaven_recipe_fixes:/datapacks-src/zz_newhaven_recipe_fixes:ro"
+      # Limestone unify: makes Create limestone and Let's-Do-Meadow limestone interchangeable
+      # — common c:stones/limestone tag, meadow:limestone merged into Create's stone_types tag,
+      # and Meadow's 15 raw-limestone recipes retargeted to the common tag.
+      - "../../pack/datapacks/zz_newhaven_limestone_unify:/datapacks-src/zz_newhaven_limestone_unify:ro"
       # Shipwreck-treasure loot cleanup: keep the vanilla table, just cap the diamond
       # count (was up to 5 per chest -> 1-2). Lootr instances this per player, so easy
       # shipwrecks stay rewarding without handing everyone diamond stacks.
@@ -541,3 +548,5 @@ services:
       # Armed by the datapack itself, so no RCON and it survives restarts (a runtime
       # autorun mode kept regressing to client-side detection).
       - "../../pack/datapacks/xaeros_map_server_utils:/datapacks-src/xaeros_map_server_utils:ro"
+      # New Haven Field Guide — Patchouli book datapack. Requires patchouli mod (above).
+      - "../../pack/datapacks/newhaven_field_guide:/datapacks-src/newhaven_field_guide:ro"
