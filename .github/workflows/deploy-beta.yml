@@ -36,11 +36,29 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # Reuse the Gradle cache. On Arcturus the deploy runner shares ~/.gradle with
+      # the CI runner, so this is usually already warm from the CI run on the same
+      # commit; the step is correctness hygiene for workflow_dispatch / no-CI runs.
+      # The `gradle-` restore-key falls back to CI's per-mod caches on the shared disk.
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-deploy-beta-${{ hashFiles('mods/*/**/*.gradle', 'mods/*/gradle.properties', 'mods/*/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-deploy-beta-
+            gradle-
+
       # newhaven-core has a compileOnly dep on gooddog's local jar. Build gooddog
       # first so the file exists before newhaven-core's compile step runs.
       # Mirrors the ci.yml pre-build step that guards the check-newhaven-core job.
+      # Daemon left ON (was --no-daemon): gradle.properties sets daemon/parallel/
+      # caching=true, and a warm daemon shared across the per-mod builds below is the
+      # single biggest deploy speedup (skips JVM + configuration spin-up per mod).
       - name: Pre-build gooddog (newhaven-core compileOnly dependency)
-        run: cd mods/gooddog && ./gradlew --no-daemon build
+        run: cd mods/gooddog && ./gradlew build
 
       # Build the custom mod jars locally (never on the VPS — this is Arcturus).
       # The deploy set comes from mods/manifest.toml (flag: deploy_beta) — the
@@ -54,9 +72,12 @@ jobs:
             echo "::error::mods/manifest.toml lists no deploy_beta mods — refusing to deploy nothing"
             exit 1
           fi
+          # Sequential (gooddog already built above) so the shared warm daemon is
+          # reused mod-to-mod; parallelism happens inside each build via
+          # org.gradle.parallel. Do not background with & — it races the build order.
           for mod in "${mods[@]}"; do
             echo "== building $mod =="
-            (cd "mods/$mod" && ./gradlew --no-daemon build)
+            (cd "mods/$mod" && ./gradlew build)
           done
 
       # Save-safe local restart of new-haven-beta. Set the NH_BETA_ROOT Actions
