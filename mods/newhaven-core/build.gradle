@@ -10,6 +10,13 @@ repositories {
     mavenCentral()
     // Dynamic Trees (compile-time API for the tree-log migration; provided at runtime by the mod).
     maven { url = 'https://api.modrinth.com/maven' }
+    // FTB Quests/Library (CurseForge-only for players) — compile-time API for the quest server-firsts
+    // integration; provided at runtime by the pack.
+    maven { url = 'https://maven.ftb.dev/releases' }
+    // Architectury — FTB Quests' event bus (ObjectCompletedEvent is an architectury Event).
+    maven { url = 'https://maven.architectury.dev' }
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.ithundxr.dev/snapshots' }
 }
 
 java {
@@ -37,11 +44,49 @@ neoForge {
             server()
             programArgument '--nogui'
         }
+        // Live hot-swap dev runs — the Java counterpart to scripts/deploy/silent-reload.sh.
+        // HotswapAgent + JBR redefine changed METHOD BODIES / field initializers live, no
+        // restart. Adding/removing methods, signature changes, new registry-wired classes,
+        // and MIXIN edits still need a rebuild + (fast) deploy. See docs/hot-reload.md.
+        // Drive with: scripts/hot-reload/server.sh newhaven-core (+ loop.sh in another shell).
+        clientHotReload {
+            client()
+            ideName = 'New Haven Core Client Hot Reload'
+            gameDirectory = project.file('runs/hot-client')
+            systemProperty 'newhaven_core.hotReload', 'true'
+            systemProperty 'hotswapagent.autoHotswap', 'true'
+            systemProperty 'hotswapagent.watchResources', project.file('src/main/resources').absolutePath
+            systemProperty 'hotswapagent.extraClasspath', project.file('build/classes/java/main').absolutePath
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            jvmArgument '-XX:HotswapAgent=core'
+        }
+        serverHotReload {
+            server()
+            ideName = 'New Haven Core Server Hot Reload'
+            gameDirectory = project.file('runs/hot-server')
+            programArgument '--nogui'
+            systemProperty 'newhaven_core.hotReload', 'true'
+            systemProperty 'hotswapagent.autoHotswap', 'true'
+            systemProperty 'hotswapagent.watchResources', project.file('src/main/resources').absolutePath
+            systemProperty 'hotswapagent.extraClasspath', project.file('build/classes/java/main').absolutePath
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            jvmArgument '-XX:HotswapAgent=core'
+        }
         // Headless GameTest server — the integration gate. Loads the mod, runs
         // every @GameTest in the newhaven_core namespace, exits non-zero on failure.
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_core'
+        }
+        onboardingServer {
+            type = "gameTestServer"
+            gameDirectory = file('build/onboarding-run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_onboarding'
+        }
+        // Native-bird integration rig: cap enforcement + ambient flight both run here.
+        birdTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_bird_cap,newhaven_bird_ambient'
         }
         // Headless measurement rig — NOT a CI gate. Enables only the newhaven_measure
         // namespace so DynamicTreesSeasonMeasurementGameTests runs and prints its DT
@@ -50,6 +95,12 @@ neoForge {
         measureServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_measure'
+        }
+        if (providers.gradleProperty('createIntegration').isPresent()) {
+            trackSupportServer {
+                type = "gameTestServer"
+                systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_tracks'
+            }
         }
     }
 
@@ -60,13 +111,40 @@ neoForge {
     }
 }
 
+if (providers.gradleProperty('createIntegration').isPresent()) {
+    sourceSets.main.java.srcDir 'src/createIntegration/java'
+    tasks.named('processResources') {
+        from('src/main/resources/data/newhaven_core/structure/newhavencoregametests.arena.nbt') {
+            into 'data/newhaven_tracks/structure'
+        }
+    }
+}
+
 dependencies {
+    // gooddog — cap/roster, PetControlEvents integration, and detection-packet integration;
+    // also loaded in the GameTest runtime. CI pre-builds gooddog before newhaven-core (ci.yml).
+    compileOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
+    runtimeOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
+    // Local licensed/current pack jar for isolated native-bird integration tests.
+    if (providers.gradleProperty('naturalistTestJar').isPresent()) {
+        runtimeOnly files(providers.gradleProperty('naturalistTestJar').get())
+    }
+
     // Dynamic Trees API — compile-time only; DT (a required pack mod) provides it at runtime.
     // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).
     compileOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'
     // GameTest runtime: the #138 chop-speed rig and DT season-measurement rig measure real DT
     // branch/species behavior, so the DT classes and built-in treepack must be on the classpath.
     runtimeOnly 'maven.modrinth:dynamictrees:G4uJ0UA0'
+
+    // Exact pack Create pin. Its bundled Ponder/Catnip and Registrate APIs are needed to compile;
+    // the Create jar supplies them at runtime. Opt in to the real-mod integration gate.
+    compileOnly 'maven.modrinth:create:UjX6dr61'
+    compileOnly 'net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1'
+    compileOnly 'com.tterrag.registrate:Registrate:MC1.21-1.3.0+67'
+    if (providers.gradleProperty('createIntegration').isPresent()) {
+        runtimeOnly 'maven.modrinth:create:UjX6dr61'
+    }
 
     // Critters & Companions — the grappling-hook throw cooldown reads its IGrapplingState (hook-out?)
     // extension to tell a throw from a reel-in. compileOnly for that type; runtimeOnly so the GameTest
@@ -96,6 +174,26 @@ dependencies {
     // (server/compose.yml MODRINTH_PROJECTS diet-appleseed-edition:dLBjP0a3).
     compileOnly 'maven.modrinth:diet-appleseed-edition:dLBjP0a3'
 
+    // FTB Quests + Library + Architectury — compile-time only for the quest server-firsts integration
+    // (QuestFirstsIntegration reads FTB's ObjectCompletedEvent; ViewQuestPanelMixin targets FTB's quest
+    // screen). All three are provided at runtime by the pack's FTB install and loaded only when present
+    // (ModList guard + required:false mixin), so the mod builds and runs with or without FTB. Pins match
+    // server/compose.yml (ftb-quests-neoforge 2101.1.27, ftb-library-neoforge 2101.1.32) and FTB Quests'
+    // declared architectury floor (13.0.8).
+    compileOnly 'dev.ftb.mods:ftb-quests-neoforge:2101.1.27'
+    compileOnly 'dev.ftb.mods:ftb-library-neoforge:2101.1.32'
+    compileOnly 'dev.architectury:architectury-neoforge:13.0.8'
+    // Exact pack Xaero 26.4.2; only the optional client Confirm hook references its API.
+    compileOnly 'maven.modrinth:xaeros-minimap:JXvcT1hp'
+
+    // Opt-in real FTB lifecycle gate, leaving the usual optional-mod GameTests available.
+    if (providers.gradleProperty('onboardingIntegration').isPresent()) {
+        runtimeOnly 'dev.ftb.mods:ftb-quests-neoforge:2101.1.27'
+        runtimeOnly 'dev.ftb.mods:ftb-library-neoforge:2101.1.32'
+        runtimeOnly 'dev.ftb.mods:ftb-teams-neoforge:2101.1.10'
+        runtimeOnly 'dev.architectury:architectury-neoforge:13.0.8'
+    }
+
     // Fast, Minecraft-free unit tests for the pure catch-up math (see src/test/java).
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -124,4 +222,33 @@ tasks.withType(JavaCompile).configureEach {
 
 jar {
     archiveBaseName = 'newhaven-core'
+}
+
+tasks.register('stageOnboardingQuests', Copy) {
+    from('../../pack/config/ftbquests/quests') {
+        include 'data.snbt', 'chapters/getting_settled.snbt'
+    }
+    into('build/onboarding-run/config/ftbquests/quests')
+}
+tasks.named('processResources') {
+    // Onboarding GameTest arena.
+    from('src/main/resources/data/newhaven_core/structure/newhavencoregametests.arena.nbt') {
+        into 'data/newhaven_onboarding/structure'
+    }
+    // Native-bird cap GameTest arena (shared gooddog structure).
+    from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
+        into 'data/newhaven_bird_cap/structure'
+    }
+    // Native-bird ambient-flight GameTest arena (shared gooddog structure).
+    from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
+        into 'data/newhaven_bird_ambient/structure'
+    }
+}
+tasks.named('runOnboardingServer') {
+    dependsOn 'stageOnboardingQuests'
+    doFirst {
+        if (!providers.gradleProperty('onboardingIntegration').isPresent()) {
+            throw new GradleException('Use -PonboardingIntegration to load the pinned FTB runtime')
+        }
+    }
 }

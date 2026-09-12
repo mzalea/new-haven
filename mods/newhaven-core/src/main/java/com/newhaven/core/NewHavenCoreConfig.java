@@ -48,6 +48,10 @@ public final class NewHavenCoreConfig {
     // fish predator peace
     public static final ModConfigSpec.BooleanValue FISH_PREDATOR_PEACE_ENABLED;
 
+    // ambient bird flight: how still the owner must be before a companion bird settles onto their head
+    public static final ModConfigSpec.DoubleValue BIRD_AMBIENT_STATIONARY_SPEED;
+    public static final ModConfigSpec.IntValue BIRD_AMBIENT_SETTLE_TICKS;
+
     // tree-artifact cleanup
     public static final ModConfigSpec.BooleanValue TREE_CLEANUP_ENABLED;
     public static final ModConfigSpec.IntValue TREE_CLEANUP_VERSION;
@@ -139,6 +143,10 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.BooleanValue CALENDAR_JOIN_MESSAGE;
     public static final ModConfigSpec.BooleanValue CALENDAR_DAILY_ACTIONBAR;
     public static final ModConfigSpec.BooleanValue CALENDAR_SEASON_ANNOUNCE;
+
+    // quest server-firsts: record + surface the first completion of each FTB quest
+    public static final ModConfigSpec.BooleanValue QUEST_FIRSTS_ENABLED;
+    public static final ModConfigSpec.BooleanValue QUEST_FIRSTS_SHOW_LINE;
 
     // pack event channel: in-game commands -> events.jsonl -> sidecar handlers (master switch)
     public static final ModConfigSpec.BooleanValue EVENTS_ENABLED;
@@ -319,6 +327,20 @@ public final class NewHavenCoreConfig {
         FISH_PREDATOR_PEACE_ENABLED = b
                 .comment("Master switch. When off, predatory mobs hunt and kill fish as their own mods intend.")
                 .define("enabled", true);
+        b.pop();
+
+        b.comment("Ambient flight tuning for registered Naturalist bird companions. The companion stays airborne",
+                "while the owner is moving and only settles onto the owner's head once the owner has stopped.");
+        b.push("bird_ambient");
+        BIRD_AMBIENT_STATIONARY_SPEED = b
+                .comment("Owner horizontal speed (blocks/tick) at or below which the owner counts as stopped.",
+                        "While the owner moves faster than this the bird stays airborne and never perches;",
+                        "walking is ~0.1 blocks/tick, so a small value keeps the bird off your head in motion.")
+                .defineInRange("stationary_speed", 0.02, 0.0, 1.0);
+        BIRD_AMBIENT_SETTLE_TICKS = b
+                .comment("Ticks the owner must stay stopped (below stationary_speed) before the bird is allowed",
+                        "to settle onto its head (20 = 1s). Keeps a brief pause from instantly landing the bird.")
+                .defineInRange("settle_ticks", 40, 0, 1200);
         b.pop();
 
         b.comment("Add-only wildlife recovery for the pre-generated world. On a chunk's first real-player",
@@ -694,6 +716,22 @@ public final class NewHavenCoreConfig {
         CALENDAR_SEASON_ANNOUNCE = b
                 .comment("Broadcast a chat line the moment the sub-season changes (~every 16 in-game days).")
                 .define("season_announce", true);
+        b.pop();
+
+        b.comment("Quest server-firsts: record the first time each FTB quest is completed on this server and",
+                "show it in the quest book — 'Server first not yet claimed', 'First completed by NAME -",
+                "Sub Season, Year N, Day D', or 'Completed before records began' for quests already done when",
+                "tracking began. Records live in New Haven's own save file, independent of FTB, so they survive",
+                "restarts and ordinary FTB resets. Integrates only when FTB Quests is present; a complete no-op",
+                "otherwise. All read-only bookkeeping — it never changes quest logic, progress, or rewards.");
+        b.push("quest_firsts");
+        QUEST_FIRSTS_ENABLED = b
+                .comment("Master switch for recording and syncing quest server-firsts.")
+                .define("enabled", true);
+        QUEST_FIRSTS_SHOW_LINE = b
+                .comment("Show the server-first line in the quest-detail panel. Turn off to keep recording",
+                        "silently without the extra line of text.")
+                .define("show_in_quest_book", true);
         b.pop();
 
         b.comment("Pack event channel: in-game commands (currently /feedback) each append one JSON line to",

@@ -65,5 +65,5 @@
 [behavior]
 	snail_crushing = true
 	remove_all_bugs = false
-	bird_head_slow_falling = true
+	bird_head_slow_falling = false
 	parrot_flight = true

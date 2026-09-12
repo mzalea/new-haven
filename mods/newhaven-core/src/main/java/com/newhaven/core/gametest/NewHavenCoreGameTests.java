@@ -15,10 +15,15 @@ import com.newhaven.core.RepopCalibrationCommands;
 import com.newhaven.core.OpacBridge;
 import com.newhaven.core.StructureClaimGuard;
 import com.newhaven.core.WildlifeRepopulation;
+import com.newhaven.core.quests.QuestFirst;
+import com.newhaven.core.quests.QuestFirstsLedger;
+import com.newhaven.core.quests.QuestFirstsSavedData;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.neoforged.fml.loading.FMLPaths;
@@ -42,7 +47,6 @@ import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Pillager;
-import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.phys.Vec3;
@@ -61,7 +65,6 @@ import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import java.util.UUID;
 
 /**
  * Integration gate for the catch-up mechanics — the two behaviors the pure {@code CatchupTest} can't
@@ -274,7 +277,8 @@ public class NewHavenCoreGameTests {
      * one named cow share a chunk; thinning CREATURE to a cap of 2 must leave exactly 2 wild (4 - 2
      * removed) and keep the named one, so 3 cows remain. A second pass at the cap is a no-op.
      */
-    @GameTest(template = "arena")
+    // Chunk-wide counts must not include animals from concurrently running neighboring fixtures.
+    @GameTest(template = "arena", batch = "wildlife_density")
     public void thinToCapTrimsWildExcessSparesOwned(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos here = new BlockPos(3, 2, 3);
@@ -857,7 +861,6 @@ public class NewHavenCoreGameTests {
         }
     }
 
-    /** A wolf carrying the pack-encounter marker, added without any ownership signals. */
     private static Wolf addMarkedWolf(GameTestHelper helper, BlockPos rel) {
         ServerLevel level = helper.getLevel();
         Wolf wolf = EntityType.WOLF.create(level);
@@ -904,6 +907,43 @@ public class NewHavenCoreGameTests {
         Cow cow = addPlainCow(helper, rel);
         cow.setCustomName(Component.literal(name));
         return cow;
+    }
+
+    /**
+     * Quest server-firsts survive the real SavedData NBT adapter. A witnessed player first, a witnessed
+     * UNKNOWN first, and a migrated pre-records marker all round-trip through {@code save}/{@code load}
+     * (CompoundTag) intact — identity, team, and calendar stamp preserved, dateless markers left dateless.
+     * The atomic-claim/JSON logic is unit-tested (QuestFirstsLedgerTest); this exercises the CompoundTag
+     * path that only exists inside a live server.
+     */
+    @GameTest(template = "arena")
+    public void questFirstsSurviveSaveLoad(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+
+        QuestFirstsSavedData data = new QuestFirstsSavedData();
+        QuestFirst.Stamp stamp = new QuestFirst.Stamp("LATE_SPRING", 1, 36);
+        UUID player = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID team = UUID.fromString("00000000-0000-0000-0000-0000000000aa");
+        data.ledger().claim(QuestFirst.player(
+                "1A2B", player, "Ada", Optional.of(team), Optional.of("Homestead"), stamp));
+        data.ledger().claim(QuestFirst.unknown(
+                "3C4D", Optional.empty(), Optional.empty(), stamp));
+        data.ledger().markPreRecords("5E6F");
+
+        CompoundTag saved = data.save(new CompoundTag(), registries);
+        QuestFirstsLedger reloaded = QuestFirstsSavedData.load(saved, registries).ledger();
+
+        helper.assertTrue(reloaded.size() == 3, "all three records survive the round trip");
+        QuestFirst back = reloaded.get("1A2B").orElseThrow();
+        helper.assertTrue(back.actor() == QuestFirst.Actor.PLAYER, "player first stays a player first");
+        helper.assertTrue(back.playerName().equals(Optional.of("Ada")), "completion-time name preserved");
+        helper.assertTrue(back.teamId().equals(Optional.of(team)), "team identity preserved");
+        helper.assertTrue(back.stamp().equals(Optional.of(stamp)), "calendar stamp preserved");
+        helper.assertTrue(reloaded.get("3C4D").orElseThrow().actor() == QuestFirst.Actor.UNKNOWN,
+                "unknown-actor first stays unknown");
+        helper.assertTrue(reloaded.get("5E6F").orElseThrow().actor() == QuestFirst.Actor.PRE_RECORDS,
+                "pre-records marker stays dateless");
+        helper.succeed();
     }
 
     /**

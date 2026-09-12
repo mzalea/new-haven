@@ -542,7 +542,10 @@
 	#Maximum length of track that can be placed as one batch or turn.
 	# Default: 32
 	# Range: 16 ~ 128
-	maxTrackPlacementLength = 32
+	# New Haven: 64 (Default 32) so a stake-to-stake reach lays a full straight in one
+	# drag — halves route-laying tedium without letting one placement span a biome.
+	# Paired with the x4 track sequenced-assembly output (zz_newhaven_create_tweaks).
+	maxTrackPlacementLength = 64
 	#.
 	#Maximum length of a Train Stations' assembly track.
 	# Default: 128
@@ -557,7 +560,8 @@
 	#Relative speed of a manually controlled Train compared to a Scheduled one.
 	# Default: 0.75
 	# Range: 0.0 ~ 3.4028234663852886E38
-	manualTrainSpeedModifier = 0.75
+	# New Haven: manual and scheduled trains use the same speed modifier.
+	manualTrainSpeedModifier = 1.0
 
 	#.
 	#Standard Trains
