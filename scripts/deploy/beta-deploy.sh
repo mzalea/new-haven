@@ -57,6 +57,9 @@ export NH_CONSOLE="pipe"
 export NH_EXEC_USER="${NH_EXEC_USER:-1000}"
 export NH_STOP_GRACE="${NH_STOP_GRACE:-120}"
 export NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
+# Beta is a canary that boots in ~15s; the restart-loop observation window can be
+# much shorter than prod's default 30s. Saves ~22s per deploy.
+export NH_HEALTH_STABILITY_SECONDS="${NH_HEALTH_STABILITY_SECONDS:-8}"
 export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 
 # shellcheck source=lib-safe-restart.sh
