@@ -87,21 +87,11 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      # Reuse the Gradle cache. On Arcturus the deploy runner shares ~/.gradle with
-      # the CI runner, so this is usually already warm from the CI run on the same
-      # commit; the step is correctness hygiene for workflow_dispatch / no-CI runs.
-      # The `gradle-` restore-key falls back to CI's per-mod caches on the shared disk.
-      - name: Cache Gradle
-        if: steps.detect.outputs.mode == 'full'
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-deploy-beta-${{ hashFiles('mods/*/**/*.gradle', 'mods/*/gradle.properties', 'mods/*/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            gradle-deploy-beta-
-            gradle-
+      # NOTE: no actions/cache step. This self-hosted runner keeps a persistent,
+      # shared ~/.gradle on disk (warm from CI on the same box), so an actions/cache
+      # save+restore is pure overhead — measured at ~4.5min tarring the cache in/out
+      # for zero benefit (run 34712095728). The warm on-disk cache + Gradle daemon
+      # below already give fast rebuilds.
 
       # newhaven-core has a compileOnly dep on gooddog's local jar. Build gooddog
       # first so the file exists before newhaven-core's compile step runs.
