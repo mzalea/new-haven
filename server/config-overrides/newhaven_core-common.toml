@@ -117,3 +117,8 @@
 [feedback]
 	enabled = true
 	max_length = 500
+
+[travel_balance]
+	enabled = true
+	boat_speed_multiplier = 0.75
+	horse_speed_multiplier = 0.90

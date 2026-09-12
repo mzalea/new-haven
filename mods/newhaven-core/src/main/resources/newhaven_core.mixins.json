@@ -8,6 +8,19 @@
     "ServerChatWhisperColorMixin",
     "CropBonemealMixin",
     "EatBlockGoalSheepMixin",
+    "HorseRideSpeedMixin",
+    "ServerGamePacketFloatKickMixin",
+    "ServerLevelHibernationMixin",
+    "ServerLevelSnowMixin",
+    "ServerLevelThrasherGhostMixin",
+    "SheepGrazeMixin",
+    "VanillaBoatSpeedMixin",
+    "ZombieReinforcementMixin"
+  ],
+  "server": [
+    "CropBonemealMixin",
+    "EatBlockGoalSheepMixin",
+    "HorseRideSpeedMixin",
     "ServerGamePacketFloatKickMixin",
     "ServerLevelHibernationMixin",
     "ServerLevelSnowMixin",
@@ -15,15 +28,8 @@
     "SheepGrazeMixin",
     "ZombieReinforcementMixin"
   ],
-  "server": [
-    "CropBonemealMixin",
-    "EatBlockGoalSheepMixin",
-    "ServerGamePacketFloatKickMixin",
-    "ServerLevelHibernationMixin",
-    "ServerLevelSnowMixin",
-    "ServerLevelThrasherGhostMixin",
-    "SheepGrazeMixin",
-    "ZombieReinforcementMixin"
+  "client": [
+    "VanillaBoatSpeedMixin"
   ],
   "injectors": {
     "defaultRequire": 1
