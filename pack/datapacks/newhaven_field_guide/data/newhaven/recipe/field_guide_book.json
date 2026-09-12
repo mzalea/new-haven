@@ -8,7 +8,7 @@
   "result": {
     "id": "patchouli:guide_book",
     "components": {
-      "patchouli:book": "newhaven:field_guide"
+      "patchouli:book_id": "newhaven:field_guide"
     }
   }
 }
