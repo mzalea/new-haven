@@ -51,6 +51,7 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
             "calendar": {"enabled", "join_message", "daily_actionbar", "season_announce"},
             "quest_firsts": {"enabled", "show_in_quest_book"},
             "feedback": {"enabled", "max_length"},
+            "travel_balance": {"enabled", "boat_speed_multiplier", "horse_speed_multiplier"},
         }
 
         self.assertEqual(set(config), set(expected_keys))

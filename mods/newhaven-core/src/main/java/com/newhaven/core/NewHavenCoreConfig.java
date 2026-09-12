@@ -168,6 +168,11 @@ public final class NewHavenCoreConfig {
     // Suppress the vanilla "floating too long" kick (lag/desync false positive)
     public static final ModConfigSpec.BooleanValue ANTI_FLOAT_KICK_ENABLED;
 
+    // travel balance: rowboat + horse speed scaling
+    public static final ModConfigSpec.BooleanValue TRAVEL_BALANCE_ENABLED;
+    public static final ModConfigSpec.DoubleValue BOAT_SPEED_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue HORSE_SPEED_MULTIPLIER;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -815,6 +820,34 @@ public final class NewHavenCoreConfig {
         ANTI_FLOAT_KICK_ENABLED = b
                 .comment("Master switch for suppressing the \"floating too long\" kick.")
                 .define("enabled", true);
+        b.pop();
+
+        b.comment("Travel balance: scale vanilla rowboat thrust and horse ride-speed to fit cleanly between",
+                "walking (~15 km/h) and purpose-built Ships (Cog/Brigg 32, Galley 33, Drakkar 34 km/h).",
+                "Rowboats: only the forward impulse added by controlBoat() each client tick is scaled —",
+                "  carry-over velocity is untouched — so terminal speed scales linearly with the multiplier.",
+                "  Small Ships are unaffected: their Ship.controlBoat() override is dispatched instead of",
+                "  Boat.controlBoat(), so the injection never fires for them.",
+                "Horses: getRiddenSpeed() return value is scaled each tick. The MOVEMENT_SPEED attribute",
+                "  itself is never written, so bred base values and the genetic min/max range are preserved.",
+                "  Speed ordering (min < avg < max) is maintained; only the absolute values shift.");
+        b.push("travel_balance");
+        TRAVEL_BALANCE_ENABLED = b
+                .comment("Master switch for all travel-balance tweaks below.")
+                .define("enabled", true);
+        BOAT_SPEED_MULTIPLIER = b
+                .comment("Multiplier applied to the forward thrust of a vanilla rowboat on each client tick.",
+                        "Stock terminal speed ~28.8 km/h (force 0.04 b/tick, water friction 0.9).",
+                        "0.75 → ~21.6 km/h — a clear gap below Small Ships Cog at 32 km/h.",
+                        "Set to 1.0 to disable (stock speed).")
+                .defineInRange("boat_speed_multiplier", 0.75, 0.01, 2.0);
+        HORSE_SPEED_MULTIPLIER = b
+                .comment("Multiplier applied to getRiddenSpeed() every tick a player rides a horse, donkey,",
+                        "or mule. Does NOT rewrite the MOVEMENT_SPEED attribute — existing horses keep their",
+                        "bred speed as the genetic base and can breed normally. 0.90 shifts the range:",
+                        "  min ~16 km/h (stock ~18), avg ~29 km/h (stock ~32), max ~46 km/h (stock ~51).",
+                        "Set to 1.0 to disable (stock speed).")
+                .defineInRange("horse_speed_multiplier", 0.90, 0.01, 2.0);
         b.pop();
 
         SPEC = b.build();
