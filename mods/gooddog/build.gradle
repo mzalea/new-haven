@@ -36,6 +36,31 @@ neoForge {
             server()
             programArgument '--nogui'
         }
+        // Live hot-swap dev runs (method bodies only) — see docs/hot-reload.md.
+        // Drive with: scripts/hot-reload/server.sh gooddog (+ loop.sh gooddog).
+        clientHotReload {
+            client()
+            ideName = 'Good Dog Client Hot Reload'
+            gameDirectory = project.file('runs/hot-client')
+            systemProperty 'gooddog.hotReload', 'true'
+            systemProperty 'hotswapagent.autoHotswap', 'true'
+            systemProperty 'hotswapagent.watchResources', project.file('src/main/resources').absolutePath
+            systemProperty 'hotswapagent.extraClasspath', project.file('build/classes/java/main').absolutePath
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            jvmArgument '-XX:HotswapAgent=core'
+        }
+        serverHotReload {
+            server()
+            ideName = 'Good Dog Server Hot Reload'
+            gameDirectory = project.file('runs/hot-server')
+            programArgument '--nogui'
+            systemProperty 'gooddog.hotReload', 'true'
+            systemProperty 'hotswapagent.autoHotswap', 'true'
+            systemProperty 'hotswapagent.watchResources', project.file('src/main/resources').absolutePath
+            systemProperty 'hotswapagent.extraClasspath', project.file('build/classes/java/main').absolutePath
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            jvmArgument '-XX:HotswapAgent=core'
+        }
         // Headless GameTest server — loads the mod, runs every @GameTest in the
         // gooddog namespace, exits non-zero on any failure. `./gradlew runGameTestServer`.
         gameTestServer {
