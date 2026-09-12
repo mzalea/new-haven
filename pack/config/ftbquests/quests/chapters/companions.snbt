@@ -17,8 +17,8 @@
 			title: "A Companion"
 			subtitle: "Tame a wolf, cat, or Naturalist bird."
 			description: [
-				"Up to three companions can follow you at once — wolves, cats, and Naturalist birds all count toward the same cap. Tame as many as you like; the cap is about how many are actively following, not how many you own."
-				"A sitting companion does not count toward the three. Right-click a follower with an empty hand (or use the Pet Whistle) to sit it down and free a slot."
+				"Up to three companions can follow you at once — wolves, cats, and Naturalist birds share one cap. Tame all you like; only active followers count."
+				"Sit a companion down (empty hand or Pet Whistle) and it stops counting, freeing a slot."
 			]
 			tasks: [{
 				id: "40001101"
@@ -34,8 +34,8 @@
 			title: "Pet Whistle"
 			subtitle: "Craft a Pet Whistle to call or park a companion."
 			description: [
-				"Craft a Pet Whistle from a bone and a string. Right-click your companion with it to toggle its state: a follower sits down, a sitter stands up (if there is a free active slot)."
-				"Naturalist birds do double duty: whistling a perched or sitting bird deploys it as a scout. While scouting it pings nearby threats on your action bar. Whistle it again to recall."
+				"Craft a Pet Whistle from a bone and a string. Right-click a companion to toggle it: a follower sits, a sitter stands (if a slot is free)."
+				"Whistle a perched Naturalist bird to send it scouting — it pings nearby threats on your action bar. Whistle again to recall."
 			]
 			tasks: [{
 				id: "40001102"
@@ -52,8 +52,8 @@
 			title: "Home Ground"
 			subtitle: "Set a companion's home with a Home Marker."
 			description: [
-				"Craft a Home Marker from a bone and a feather. Right-click your companion with it to bind its home to that spot. Wolves use the stored position to return after running off; you get two markers per craft."
-				"Without a Home Marker, a wolf returns to your bed position. The marker overrides that default. Cats and birds store the home for your reference — they do not have an automatic homecoming mechanic."
+				"Craft a Home Marker from a bone and a feather (two per craft). Right-click a companion to bind its home to that spot. Wolves use it to find their way back after wandering off."
+				"Without a marker, a wolf returns to your bed. Cats and birds just store the home for reference — no auto-return."
 			]
 			tasks: [{
 				id: "40001103"

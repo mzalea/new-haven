@@ -40,8 +40,8 @@
 			title: "A Way Back"
 			subtitle: "Save a place you would like to return to."
 			description: [
-				"Press B for Xaero's New Waypoint, name the spot, and choose Confirm. U opens your waypoint list; M opens the world map. If you changed keys, find New Waypoint and Open Waypoint Screen in Options > Controls > Key Binds."
-				"A waypoint helps you navigate — it doesn't claim land or grant teleport access. Your home, a friend's house or any spot you already know all work."
+				"Press B for Xaero's New Waypoint, name the spot, and choose Confirm. U opens your list; M opens the world map. Rebound your keys? Find New Waypoint and Open Waypoint Screen under Options > Controls > Key Binds."
+				"A waypoint just marks a place — it doesn't claim land or teleport you. Home, a friend's house, any spot you want to find again."
 			]
 			tasks: [{ id: "20001102", type: "stat", stat: "newhaven_core:waypoint_created", value: 1L }]
 		}
@@ -53,9 +53,9 @@
 			title: "A Little Nightly Rest"
 			subtitle: "Rest restores health, not hunger."
 			description: [
-				"At night, lie in an accessible bed for 30 seconds of Regeneration I. The effect starts as you lie down, once per in-game day — getting out and back in won't refresh it. You can get up whenever you like."
-				"Staying in bed also gives gentle ongoing healing through No Night Skip. The timed Regeneration is the once-nightly part; neither effect touches your hunger."
-				"Using a bed sets your respawn point when the confirmation appears, so pick one you can find again. Beds don't skip the night, and daytime sleeping is blocked even in a thunderstorm."
+				"Lie in a bed at night for 30 seconds of Regeneration I — once per in-game day, starting the moment you lie down. Get up whenever; getting back in won't refresh it."
+				"Staying in bed also heals you gently through No Night Skip. Neither effect feeds you."
+				"A bed sets your respawn when the prompt appears, so pick one you can find again. Beds don't skip the night, and daytime sleeping is blocked."
 			]
 			tasks: [{ id: "20001103", type: "stat", stat: "minecraft:sleep_in_bed", value: 1 }]
 		}
@@ -67,8 +67,8 @@
 			title: "Time to Do Your Own Thing"
 			subtitle: "Long days, short nights."
 			description: [
-				"The Overworld has about 25 real minutes of day and 5 of night — a full in-game day takes about 30 minutes at normal server speed. Sleeping doesn't move everyone to morning."
-				"The world clock pauses when nobody is online or the server is stopped. Other players online keep time moving while you're away."
+				"Days run about 25 real minutes of day and 5 of night — roughly 30 minutes each. Sleeping won't move everyone to morning."
+				"The clock pauses when the server is empty. If anyone's online, time keeps moving while you're away."
 			]
 			tasks: [{ id: "20001104", type: "stat", stat: "newhaven_core:calendar_seen", value: 1L }]
 		}
@@ -80,8 +80,8 @@
 			title: "The Year Around You"
 			subtitle: "The calendar is shared; your pace is your own."
 			description: [
-				"Each season lasts 48 in-game days, split into early, mid and late stretches of 16 days. A year is 192 days — about 24 real hours per season and 96 per year while the server has players."
-				"The calendar shows on login and at dawn. Seasons shift foliage, weather and crop fertility. Out-of-season crops can stop growing, so keep some food stored. Winter doesn't cut off every food source."
+				"Each season lasts 48 in-game days — early, mid and late stretches of 16 days. A year is 192 days, about 24 real hours per season and 96 per year while the server has players."
+				"The calendar shows on login and at dawn. Seasons shift foliage, weather and fertility. Out-of-season crops can stop growing, so keep some food stored — winter doesn't cut off every source."
 			]
 			tasks: [{ id: "20001105", type: "stat", stat: "newhaven_core:calendar_seen", value: 1L }]
 		}

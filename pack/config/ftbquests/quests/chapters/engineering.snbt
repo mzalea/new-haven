@@ -13,9 +13,9 @@
 			title: "The Workshop"
 			subtitle: "Andesite alloy is where every machine starts."
 			description: [
-				"Every Create machine begins with andesite alloy. Bring andesite and iron together and make your first one.",
+				"Every Create machine starts with andesite alloy. Bring andesite and iron together and make your first.",
 				"",
-				"Make cogs and a shaft to carry power to your first machines. Quests record progress and milestones without granting rewards."
+				"Then make cogs and a shaft to carry power onward."
 			]
 			tasks: [
 				{
@@ -33,9 +33,9 @@
 			title: "First Rotation"
 			subtitle: "A water wheel is free, quiet power."
 			description: [
-				"Set a water wheel in a stream and let the current turn it. This is the power everything downstream runs on.",
+				"Set a water wheel in a stream and let the current turn it — free, quiet power for everything downstream.",
 				"",
-				"Use JEI and Ponder to plan the mechanical crafters needed to make a matched pair of crushing wheels for material processing."
+				"Next, plan the mechanical crafters for a matched pair of crushing wheels (JEI and Ponder show the way)."
 			]
 			tasks: [
 				{
@@ -58,7 +58,7 @@
 			description: [
 				"Build a mechanical press and drive it with a shaft. Sheets, plates, and the casings ahead all pass under it.",
 				"",
-				"Press iron into sheets and prepare brass for the machines ahead."
+				"Press iron into sheets, and prepare some brass for what's next."
 			]
 			tasks: [
 				{
@@ -79,9 +79,9 @@
 			title: "Material Processing"
 			subtitle: "Feed ore to the crushing wheels."
 			description: [
-				"Run raw iron through the matched crushing wheels. Create processing improves the yield and opens washing by-products, while feeding the parts the rail line needs.",
+				"Run raw iron through the matched crushing wheels. Processing raises the yield and opens washing by-products.",
 				"",
-				"Build two deployers for the track factory ahead; use JEI for their ingredients and Ponder for assembly guidance."
+				"Build two deployers for the track factory ahead (JEI for ingredients, Ponder for assembly)."
 			]
 			tasks: [
 				{
@@ -104,9 +104,9 @@
 			description: [
 				"Build the track factory: sleepers ride a belt past two deployers laying iron or zinc nuggets, then under a press. It stamps out finished track on its own.",
 				"",
-				"Track uses Create's stock recipe: one sleeper and two nuggets produce one track. Check JEI for accepted sleepers.",
+				"Stock recipe — one sleeper plus two nuggets per track (JEI shows accepted sleepers).",
 				"",
-				"Run the line until finished track comes off the belt, then check this off. Prepare stations, casings, glue, and fuel for your first train."
+				"Check off once track comes off the belt. Then gather stations, casings, glue, and fuel for your first train."
 			]
 			tasks: [
 				{
@@ -125,11 +125,11 @@
 			title: "First Fueled Train"
 			subtitle: "Assemble a locomotive that carries its own fuel."
 			description: [
-				"Glue casings onto bogeys, add a controls block, and assemble a train off a station. New Haven runs realistic fuel: carry solid fuel in an attached chest or barrel, or proper liquid fuel in an attached fuel tank. It does not move on nothing.",
+				"Glue casings onto bogeys, add a controls block, and assemble a train off a station. New Haven runs realistic fuel — it won't move on nothing.",
 				"",
-				"Carry fuel on the train itself. Blaze cake is a practical long-burning option; keep the train's fuel storage topped up between stops.",
+				"Carry fuel on the train itself: solid fuel in an attached chest or barrel, or liquid fuel in a tank. Blaze cake burns long; keep it topped up between stops.",
 				"",
-				"Assemble the train, load its fuel storage, and move it under its own power before checking this off."
+				"Check off once the assembled, fueled train moves under its own power."
 			]
 			tasks: [
 				{
@@ -148,9 +148,9 @@
 			title: "Scheduled Round Trip"
 			subtitle: "Hand the train a schedule and let it run itself."
 			description: [
-				"Set two stations, write a schedule that names both, and drop it into the train's controls. The train should run there and back on its own while you watch.",
+				"Set two stations, write a schedule naming both, and drop it into the train's controls. It should run there and back on its own.",
 				"",
-				"Watch the train reach both stations and return under schedule control, then check this off. Plan signals to keep sections clear, observers to detect trains, and a display to post arrivals."
+				"Check off once it makes the round trip under schedule. Then plan signals, observers, and a display to post arrivals."
 			]
 			tasks: [
 				{
@@ -169,9 +169,9 @@
 			title: "Route Survey"
 			subtitle: "Walk the line before you lay it."
 			description: [
-				"Pick the two points the first real route will join. Walk it, note the grades and water crossings, and stake the ends.",
+				"Pick the two points the first route will join. Walk it, note the grades and water crossings, and stake the ends.",
 				"",
-				"&9This is a team milestone. Check it off once the team agrees the route is surveyed and staked."
+				"&9Team milestone. Check off once the team agrees the route is surveyed and staked."
 			]
 			tasks: [
 				{
@@ -190,9 +190,9 @@
 			title: "The Thousandth Block"
 			subtitle: "A kilometre of track in the ground."
 			description: [
-				"Lay the mainline. A thousand blocks of track between the stakes, graded and connected, is the first real service distance.",
+				"Lay the mainline. A thousand blocks between the stakes, graded and connected — the first real service distance.",
 				"",
-				"&9This is a team milestone. Check it off once the team has a continuous thousand-block run."
+				"&9Team milestone. Check off once the team has a continuous thousand-block run."
 			]
 			tasks: [
 				{
@@ -213,7 +213,7 @@
 			description: [
 				"Build the midpoint: a station or passing loop halfway along, signalled so two trains can pass without a crash.",
 				"",
-				"&9This is a team milestone. Check it off once the midpoint is built and signalled."
+				"&9Team milestone. Check off once the midpoint is built and signalled."
 			]
 			tasks: [
 				{
@@ -232,9 +232,9 @@
 			title: "The Last Spike"
 			subtitle: "The two ends meet. The line is one line."
 			description: [
-				"Connect the final gap. Both stations, the midpoint, and every signal on one continuous route, with a scheduled train running end to end.",
+				"Connect the final gap. Both stations, the midpoint, and every signal on one continuous route, a scheduled train running end to end.",
 				"",
-				"&9This is a team milestone and the completion of the first New Haven line. Check it off when a scheduled train makes the full trip."
+				"&9Team milestone — the first New Haven line complete. Check off when a scheduled train makes the full trip."
 			]
 			tasks: [
 				{
@@ -253,9 +253,9 @@
 			title: "Regular Service"
 			subtitle: "A line only counts once it runs every day."
 			description: [
-				"Keep the line running. A repeating schedule, fuel topped up, signals green, and the display posting arrivals. Later routes branch off this one.",
+				"Keep the line running: repeating schedule, fuel topped up, signals green, display posting arrivals. Later routes branch off this one.",
 				"",
-				"&9This is a team milestone for a line that has settled into daily service. Check it off once the route runs on its own without a nudge."
+				"&9Team milestone for a line settled into daily service. Check off once it runs on its own without a nudge."
 			]
 			tasks: [
 				{
