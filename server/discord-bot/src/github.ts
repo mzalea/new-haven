@@ -29,6 +29,7 @@ export class GithubError extends Error {
   constructor(
     message: string,
     readonly retryable: boolean,
+    readonly ambiguous = false,
   ) {
     super(message);
     this.name = 'GithubError';
@@ -50,6 +51,7 @@ export async function createIssue(
   try {
     res = await fetchImpl(url, {
       method: 'POST',
+      signal: AbortSignal.timeout(15000),
       headers: {
         Authorization: `Bearer ${gh.token}`,
         Accept: 'application/vnd.github+json',
@@ -61,19 +63,42 @@ export async function createIssue(
     });
   } catch (err) {
     // Transport-level failure (DNS, connection reset) — always worth a retry.
-    throw new GithubError(`GitHub request failed: ${(err as Error).message}`, true);
+    throw new GithubError(`GitHub request failed: ${(err as Error).message}`, true, true);
   }
 
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
     const retryable = res.status >= 500 || res.status === 429;
-    throw new GithubError(`GitHub issue create failed: HTTP ${res.status} ${detail.slice(0, 200)}`, retryable);
+    throw new GithubError(`GitHub issue create failed: HTTP ${res.status} ${detail.slice(0, 200)}`, retryable, res.status >= 500);
   }
 
   const body = (await res.json()) as { number?: number; html_url?: string };
   if (typeof body.number !== 'number' || typeof body.html_url !== 'string') {
     // A 2xx with an unexpected shape is not going to fix itself on retry.
-    throw new GithubError('GitHub returned an unexpected issue payload', false);
+    throw new GithubError('GitHub returned an unexpected issue payload', true, true);
   }
   return { number: body.number, url: body.html_url };
+}
+
+/** Repository listing (including closed issues), not eventually indexed search.
+ * Absence after an ambiguous POST is NOT permission to POST again.
+ */
+export async function findIssue(gh: GithubConfig, marker: string, fetchImpl: typeof fetch = fetch): Promise<CreatedIssue | undefined> {
+  for (let page = 1; page <= 100; page++) {
+    const res = await fetchImpl(`https://api.github.com/repos/${gh.repo}/issues?state=all&sort=created&direction=desc&per_page=100&page=${page}`, {
+      signal: AbortSignal.timeout(15000),
+      headers: { Authorization: `Bearer ${gh.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': API_VERSION },
+    });
+    if (!res.ok) throw new Error(`GitHub reconciliation failed: HTTP ${res.status}`);
+    const rows: unknown = await res.json();
+    if (!Array.isArray(rows)) throw new Error('Invalid GitHub issue listing');
+    for (const row of rows) {
+      if (!row.pull_request && typeof row.body === 'string' && row.body.endsWith(marker)
+          && Number.isInteger(row.number) && typeof row.html_url === 'string') {
+        return { number: row.number, url: row.html_url };
+      }
+    }
+    if (rows.length < 100) return undefined;
+  }
+  throw new Error('GitHub reconciliation listing exceeded 100 pages; operator review required');
 }

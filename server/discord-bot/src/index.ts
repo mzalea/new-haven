@@ -28,6 +28,8 @@ import { readWhitelist } from './whitelist.js';
 import { OutboxTail } from './outbox-tail.js';
 import { makeDispatcher, type HandlerRegistry } from './dispatch.js';
 import { makeFeedbackHandler } from './feedback.js';
+import { FeedbackStore } from './feedback-store.js';
+import { startFeedbackMaintenance } from './feedback-runtime.js';
 
 async function main(): Promise<void> {
   const cfg = loadConfig();
@@ -35,6 +37,8 @@ async function main(): Promise<void> {
   const pipe = createConsolePipe(cfg.consolePipe);
   const linkService = new LinkService(cfg, db, pipe);
   const relinkLimiter = new SlidingWindow(cfg.relinkRatePerHour, 60 * 60 * 1000);
+  const feedbackStore = new FeedbackStore(db);
+  const stopMaintenance = startFeedbackMaintenance(db, feedbackStore, pipe, cfg.events.statusPath);
   let eventsTail: OutboxTail | null = null;
 
   const client = new Client({
@@ -84,7 +88,7 @@ async function main(): Promise<void> {
     await step('link-prompt', () => ensureLinkPrompt(cfg.channels.start, client));
     await step('reconcile', () => startupReconcile(ctx, log));
     await step('events-tail', async () => {
-      eventsTail = startEventsTail(ctx);
+      eventsTail = startEventsTail(ctx, feedbackStore);
     });
     log('Bot ready.');
   });
@@ -123,10 +127,12 @@ async function main(): Promise<void> {
   });
 
   process.on('SIGTERM', () => {
+    stopMaintenance();
     eventsTail?.stop();
     void shutdown(db, client);
   });
   process.on('SIGINT', () => {
+    stopMaintenance();
     eventsTail?.stop();
     void shutdown(db, client);
   });
@@ -163,14 +169,17 @@ async function ensureLinkPrompt(startChannelId: string, client: Client): Promise
 
 /**
  * Start tailing newhaven-core's event outbox (events.jsonl) and dispatching each line by its type to a
- * handler. Today the only handler is `feedback` → GitHub issue; a new event type is a new entry in the
- * registry below, deployable without a Minecraft restart.
+ * handler. Handlers:
+ *   feedback    → GitHub issue + store mapping + projection write
+ *   player_join → consumed for backward compatibility; fresh snapshots drive delivery
  *
- * Returns null (channel off) when no handler is available — currently that means no GITHUB_TOKEN, so
- * feedback is dormant and the rest of the bot runs unaffected. When more handlers exist that do not
- * need the token, this gate widens to "any handler enabled".
+ * Missing credentials block intake without consuming reports. Maintenance runs
+ * independently so queued updates can still be published and delivered.
  */
-function startEventsTail(ctx: AppContext): OutboxTail | null {
+function startEventsTail(
+  ctx: AppContext,
+  feedbackStore: FeedbackStore,
+): OutboxTail {
   const fb = ctx.cfg.feedback;
   const registry: HandlerRegistry = {};
 
@@ -182,15 +191,19 @@ function startEventsTail(ctx: AppContext): OutboxTail | null {
       pipe: ctx.pipe,
       log: ctx.log,
       limiter,
+      store: feedbackStore,
+      statusPath: ctx.cfg.events.statusPath,
+      environment: process.env.FEEDBACK_ENVIRONMENT ?? 'prod',
     });
   } else {
-    console.log('feedback: disabled (no GITHUB_TOKEN set)');
+    console.log('feedback: intake blocked (no GITHUB_TOKEN set); outbox will be retained');
+    registry.feedback = async () => { throw new Error('Feedback credentials missing; retaining outbox event'); };
   }
 
-  if (Object.keys(registry).length === 0) {
-    console.log('events: no handlers enabled — event channel idle');
-    return null;
-  }
+  registry.player_join = async () => {
+    // Historical outbox events cannot prove current online identity. The fresh
+    // server snapshot drives delivery in maintenance instead.
+  };
 
   const CURSOR_KEY = 'events_outbox_offset';
   const tail = new OutboxTail({
