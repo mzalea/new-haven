@@ -22,6 +22,11 @@ config = "newhaven_core.suppress.mixins.json"
 [[mixins]]
 config = "newhaven_core.ftbquests.mixins.json"
 
+# The plugin skips this config's mixins without Create. With Create installed, hook drift is fatal:
+# silently allowing unsupported tracks would defeat the server-authoritative placement restriction.
+[[mixins]]
+config = "newhaven_core.create.mixins.json"
+
 [[dependencies.newhaven_core]]
 modId = "neoforge"
 type = "required"

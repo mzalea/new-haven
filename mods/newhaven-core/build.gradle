@@ -15,6 +15,8 @@ repositories {
     maven { url = 'https://maven.ftb.dev/releases' }
     // Architectury — FTB Quests' event bus (ObjectCompletedEvent is an architectury Event).
     maven { url = 'https://maven.architectury.dev' }
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.ithundxr.dev/snapshots' }
 }
 
 java {
@@ -48,6 +50,12 @@ neoForge {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_core'
         }
+        if (providers.gradleProperty('createIntegration').isPresent()) {
+            trackSupportServer {
+                type = "gameTestServer"
+                systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_tracks'
+            }
+        }
         // Headless measurement rig — NOT a CI gate. Enables only the newhaven_measure
         // namespace so DynamicTreesSeasonMeasurementGameTests runs and prints its DT
         // seed-drop / growth / seasonal tables, while the CI gameTestServer (which
@@ -65,10 +73,28 @@ neoForge {
     }
 }
 
+if (providers.gradleProperty('createIntegration').isPresent()) {
+    sourceSets.main.java.srcDir 'src/createIntegration/java'
+    tasks.named('processResources') {
+        from('src/main/resources/data/newhaven_core/structure/newhavencoregametests.arena.nbt') {
+            into 'data/newhaven_tracks/structure'
+        }
+    }
+}
+
 dependencies {
-    // gooddog — compile-time only for PetWhistleEvents cap/roster integration; provided at runtime
-    // by the pack. CI pre-builds gooddog before newhaven-core (see .github/workflows/ci.yml).
+    // Exact pack Create pin. Its bundled Ponder/Catnip and Registrate APIs are needed to compile;
+    // the Create jar supplies them at runtime. Opt in to the real-mod integration gate.
+    compileOnly 'maven.modrinth:create:UjX6dr61'
+    compileOnly 'net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1'
+    compileOnly 'com.tterrag.registrate:Registrate:MC1.21-1.3.0+67'
+    if (providers.gradleProperty('createIntegration').isPresent()) {
+        runtimeOnly 'maven.modrinth:create:UjX6dr61'
+    }
+    // gooddog — provided by the pack; CI pre-builds it before core (see .github/workflows/ci.yml).
     compileOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
+    // Core's event registration resolves PetRoster even in a headless GameTest runtime.
+    runtimeOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
 
     // Dynamic Trees API — compile-time only; DT (a required pack mod) provides it at runtime.
     // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).
