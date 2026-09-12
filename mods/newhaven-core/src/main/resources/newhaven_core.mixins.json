@@ -14,13 +14,11 @@
     "ServerLevelSnowMixin",
     "ServerLevelThrasherGhostMixin",
     "SheepGrazeMixin",
-    "VanillaBoatSpeedMixin",
     "ZombieReinforcementMixin"
   ],
   "server": [
     "CropBonemealMixin",
     "EatBlockGoalSheepMixin",
-    "HorseRideSpeedMixin",
     "ServerGamePacketFloatKickMixin",
     "ServerLevelHibernationMixin",
     "ServerLevelSnowMixin",
