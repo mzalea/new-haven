@@ -143,11 +143,14 @@ public final class AnticipatingFollowOwnerGoal extends Goal {
         this.lastOwnerPos = pos;
         this.lastRecalcTime = now;
 
+        int[] slot = FollowFormation.slot(this.tamable, this.owner);
         FollowPathing.Aim aim = FollowPathing.aim(
                 this.tamable.getX(), this.tamable.getY(), this.tamable.getZ(),
                 pos.x, pos.y, pos.z, velX, velZ,
                 new FollowPathing.Tuning(GoodDogConfig.LOOKAHEAD_TICKS.get(),
-                        this.stopDistance, GoodDogConfig.MAX_PREDICT.get()));
+                        GoodDogConfig.STANDOFF.get(), GoodDogConfig.MAX_PREDICT.get(),
+                        GoodDogConfig.SPREAD.get()),
+                slot[0], slot[1]);
         if (aim.move()) {
             this.pathIsLive = this.navigation.moveTo(aim.x(), aim.y(), aim.z(), this.speedModifier)
                     || this.navigation.moveTo(this.owner, this.speedModifier);

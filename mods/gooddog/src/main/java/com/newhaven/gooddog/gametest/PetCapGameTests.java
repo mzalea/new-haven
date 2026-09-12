@@ -59,6 +59,39 @@ public class PetCapGameTests {
     }
 
     @GameTest(template = "gooddoggametests.arena")
+    public void petDeathRunsHomeAndRespawnsAtBedLikeDogs(GameTestHelper h) {
+        ServerPlayer owner = h.makeMockServerPlayerInLevel();
+        TamableAnimal cat = h.spawn(EntityType.CAT, new BlockPos(3, 1, 3));
+        cat.setTame(true, true);
+        cat.setOwnerUUID(owner.getUUID());
+        HomeMarkerInteractions.adoptPet(owner, cat);
+        cat.setCustomName(Component.literal("Whiskers"));
+        UUID id = cat.getData(ModAttachments.PET_ID).orElseThrow();
+        owner.setRespawnPosition(h.getLevel().dimension(), h.absolutePos(new BlockPos(4, 1, 4)),
+                0, true, false);
+
+        // Fatal damage: the registered companion runs off instead of dying.
+        cat.hurt(h.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+        h.assertTrue(!cat.isAlive(), "companion entity removed on lethal hit");
+        var awaySlot = owner.getData(ModAttachments.PET_ROSTER).byId(id).orElseThrow();
+        h.assertTrue(awaySlot.isAway(), "slot flips AWAY instead of clearing");
+        h.assertTrue(!awaySlot.active(), "an away companion is not an active follower");
+
+        // Comes home at the owner's bed, weak, persistent, same identity and name.
+        h.assertValueEqual(Homecoming.forceHome(owner), 1, "away companion is brought home");
+        var homeSlot = owner.getData(ModAttachments.PET_ROSTER).byId(id).orElseThrow();
+        h.assertTrue(homeSlot.isHome(), "returned slot is HOME");
+        var returned = (TamableAnimal) h.getLevel().getEntity(homeSlot.entityUuid().orElseThrow());
+        h.assertTrue(returned != null && returned.isPersistenceRequired(), "returned pet persists");
+        h.assertValueEqual(returned.getData(ModAttachments.PET_ID).orElseThrow(), id,
+                "stable companion identity across death");
+        h.assertValueEqual(returned.getCustomName().getString(), "Whiskers", "name preserved");
+        h.assertTrue(returned.getHealth() <= GoodDogConfig.REVIVE_HEALTH.get() + 1e-3,
+                "returns frail like a dog");
+        h.succeed();
+    }
+
+    @GameTest(template = "gooddoggametests.arena")
     public void nativeInteractionsPreserveUtilitiesAndCap(GameTestHelper h) {
         ServerPlayer owner = h.makeMockServerPlayerInLevel();
         fill(h, owner);
@@ -92,8 +125,9 @@ public class PetCapGameTests {
                 pet.resetLove();
                 pet.setAge(0);
                 owner.interactOn(pet, hand);
-                h.assertTrue(pet.isInLove(), "full-health food reaches native breeding");
-                h.assertTrue(pet.isOrderedToSit(), "feeding and breeding do not activate pet");
+                h.assertTrue(!pet.isInLove(),
+                        "feed-no-breed: feeding a registered companion never starts love mode");
+                h.assertTrue(pet.isOrderedToSit(), "feeding does not activate pet");
             }
             pet.setOrderedToSit(false);
             h.assertTrue(pet.isOrderedToSit(), "direct native setter cannot bypass cap");

@@ -6,10 +6,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -65,6 +68,11 @@ public final class Homecoming {
                 tryBringHome(owner, slot, bedLevel, bed);
             }
         }
+        for (PetSlot slot : owner.getData(ModAttachments.PET_ROSTER).slots()) {
+            if (slot.isAway() && PackRules.returnDue(dayNow, slot.returnDay())) {
+                tryBringPetHome(owner, slot, bedLevel, bed);
+            }
+        }
     }
 
     /** Force all away dogs home now, ignoring the morning wait (admin/RCON). */
@@ -79,6 +87,11 @@ public final class Homecoming {
         int brought = 0;
         for (DogSlot slot : owner.getData(ModAttachments.DOG_ROSTER).slots()) {
             if (slot.isAway() && tryBringHome(owner, slot, bedLevel, bed)) {
+                brought++;
+            }
+        }
+        for (PetSlot slot : owner.getData(ModAttachments.PET_ROSTER).slots()) {
+            if (slot.isAway() && tryBringPetHome(owner, slot, bedLevel, bed)) {
                 brought++;
             }
         }
@@ -113,8 +126,8 @@ public final class Homecoming {
         PetRoster roster = owner.getData(ModAttachments.PET_ROSTER);
         for (PetPending.Entry e : pending) {
             Optional<PetSlot> slot = roster.byId(e.petId());
-            if (slot.isPresent()) {
-                roster = roster.withSlot(slot.get().cleared());
+            if (slot.isPresent() && slot.get().isHome()) {
+                roster = roster.withSlot(slot.get().awayUntil(e.returnDay()));
             }
         }
         owner.setData(ModAttachments.PET_ROSTER, roster);
@@ -157,6 +170,72 @@ public final class Homecoming {
         owner.displayClientMessage(Component.translatable("gooddog.came_home", DogNames.of(dog))
                 .withStyle(ChatFormatting.GREEN), false);
         return true;
+    }
+
+    /** Respawn an AWAY non-wolf companion at its Home Marker (or the owner's bed). */
+    private static boolean tryBringPetHome(ServerPlayer owner, PetSlot slot,
+                                           ServerLevel bedLevel, BlockPos bed) {
+        ServerLevel spawnLevel = bedLevel;
+        BlockPos spawnAt = bed;
+        if (slot.home().isPresent()) {
+            GlobalPos gp = slot.home().get();
+            ServerLevel homeLevel = owner.server.getLevel(gp.dimension());
+            if (homeLevel != null) {
+                spawnLevel = homeLevel;
+                spawnAt = gp.pos();
+            }
+        }
+        if (!spawnLevel.isLoaded(spawnAt)) {
+            return false; // target area not loaded yet — wait and retry
+        }
+        ResourceLocation typeId = ResourceLocation.tryParse(slot.entityType());
+        EntityType<?> type = typeId == null
+                ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                        .getOptional(typeId).orElse(null);
+        if (type == null) {
+            return false; // unknown/removed mod entity — leave the slot AWAY
+        }
+        Entity created = type.create(spawnLevel);
+        if (!(created instanceof TamableAnimal pet)) {
+            if (created != null) {
+                created.discard();
+            }
+            return false;
+        }
+        BlockPos at = spawnAt.above();
+        pet.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
+        pet.setTame(true, true);
+        pet.setOwnerUUID(owner.getUUID());
+        if (!slot.name().isEmpty()) {
+            pet.setCustomName(Component.literal(slot.name()));
+        }
+        pet.setData(ModAttachments.PET_ID, Optional.of(slot.petId()));
+        pet.setPersistenceRequired();
+        if (!spawnLevel.addFreshEntity(pet)) {
+            return false;
+        }
+        pet.setHealth(ReviveRules.clampReviveHealth(
+                GoodDogConfig.REVIVE_HEALTH.get(), pet.getMaxHealth()));
+
+        // Re-check the active-follower cap; park if full.
+        PetRoster pets = owner.getData(ModAttachments.PET_ROSTER);
+        long activeDogs = owner.getData(ModAttachments.DOG_ROSTER).countActive();
+        boolean active = PetCapRules.canActivate(
+                (int) activeDogs, pets.countActive(), GoodDogConfig.MAX_DOGS.get());
+        PetSlot returned = slot.cameHome(pet.getUUID());
+        owner.setData(ModAttachments.PET_ROSTER,
+                pets.withSlot(active ? returned : returned.parked()));
+        pet.setOrderedToSit(!active);
+        owner.displayClientMessage(Component.translatable("gooddog.pet_came_home", petLabel(pet, slot))
+                .withStyle(ChatFormatting.GREEN), false);
+        return true;
+    }
+
+    private static String petLabel(TamableAnimal pet, PetSlot slot) {
+        if (!slot.name().isEmpty()) {
+            return slot.name();
+        }
+        return pet instanceof net.minecraft.world.entity.animal.Cat ? "your cat" : "your bird";
     }
 
     private Homecoming() {}
