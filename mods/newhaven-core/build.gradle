@@ -53,10 +53,10 @@ neoForge {
             gameDirectory = file('build/onboarding-run')
             systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_onboarding'
         }
-        // Native-bird integration rig: cap (this PR) + ambient flight (bird follow-up) both run here.
+        // Native-bird integration rig: cap enforcement + ambient flight both run here.
         birdTestServer {
             type = "gameTestServer"
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_bird_cap'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_bird_cap,newhaven_bird_ambient'
         }
         // Headless measurement rig — NOT a CI gate. Enables only the newhaven_measure
         // namespace so DynamicTreesSeasonMeasurementGameTests runs and prints its DT
@@ -76,8 +76,8 @@ neoForge {
 }
 
 dependencies {
-    // PetWhistleEvents references Good Dog during event registration, including in GameTests.
-    // CI pre-builds gooddog before newhaven-core (see .github/workflows/ci.yml); the pack supplies it.
+    // gooddog — cap/roster, PetWhistleEvents registration, and detection-packet integration;
+    // also loaded in the GameTest runtime. CI pre-builds gooddog before newhaven-core (ci.yml).
     compileOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
     runtimeOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
     // Local licensed/current pack jar for isolated native-bird integration tests.
@@ -184,6 +184,10 @@ tasks.named('processResources') {
     // Native-bird cap GameTest arena (shared gooddog structure).
     from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
         into 'data/newhaven_bird_cap/structure'
+    }
+    // Native-bird ambient-flight GameTest arena (shared gooddog structure).
+    from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
+        into 'data/newhaven_bird_ambient/structure'
     }
 }
 tasks.named('runOnboardingServer') {

@@ -1,83 +1,102 @@
 package com.newhaven.gooddog;
 
-import java.util.ArrayList;
+import io.netty.buffer.Unpooled;
+import java.util.UUID;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import xaero.common.minimap.waypoints.Waypoint;
+import xaero.common.minimap.waypoints.WaypointSet;
+import xaero.hud.minimap.waypoint.WaypointColor;
+import xaero.hud.minimap.waypoint.WaypointPurpose;
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Unit tests for the marker-identification logic used by {@link BirdMinimapHandler}.
- *
- * <p>{@link BirdDetectionPayload} and {@link BirdDetectionClearPayload} implement
- * {@code CustomPacketPayload} (a Minecraft interface) and cannot be constructed in a Minecraft-free
- * unit test; codec round-trips and detection/clear dispatch are verified by the GameTest (see
- * {@code mods/newhaven-core/src/main/java/com/newhaven/core/gametest/}) and the field integration
- * test described in the PR.
- */
 class BirdDetectionPayloadTest {
+    private static final ResourceLocation OVERWORLD = ResourceLocation.parse("minecraft:overworld");
+    private static final ResourceLocation NETHER = ResourceLocation.parse("minecraft:the_nether");
 
-    // --- Marker identification constants ---
-
-    @Test
-    void markerNameNonNull() {
-        assertNotNull(BirdMinimapHandler.MARKER_NAME);
+    private BirdDetectionPayload packet(UUID bird, ResourceLocation dimension) {
+        var original = new BirdDetectionPayload(bird, dimension, 12, 70, -8, 2, 200);
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        try {
+            BirdDetectionPayload.STREAM_CODEC.encode(buffer, original);
+            var decoded = BirdDetectionPayload.STREAM_CODEC.decode(buffer);
+            assertEquals(original, decoded);
+            assertFalse(buffer.isReadable());
+            return decoded;
+        } finally {
+            buffer.release();
+        }
     }
 
-    @Test
-    void markerNameNonEmpty() {
-        assertFalse(BirdMinimapHandler.MARKER_NAME.isEmpty());
+    @Test void decodedPacketsOwnExactObjectsAndRespectBirdAndDimension() {
+        var state = new BirdMinimapMarkers();
+        var set = new WaypointSet("Default");
+        var user = new Waypoint(12, 70, -8, "Bird!", "!", WaypointColor.RED,
+                WaypointPurpose.NORMAL, true, true);
+        set.getList().add(user);
+        state.context(new Object(), OVERWORLD, set);
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        state.detect(packet(a, OVERWORLD), 0);
+        var first = set.getList().get(1);
+        assertTrue(first.isTemporary());
+        assertTrue(first.isYIncluded());
+        assertTrue(first.isThirdParty());
+        state.detect(packet(b, OVERWORLD), 0);
+        state.detect(packet(a, OVERWORLD), 0);
+        assertFalse(set.getList().contains(first));
+        assertEquals(3, set.getList().size());
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        try {
+            var clear = new BirdDetectionClearPayload(a, OVERWORLD);
+            BirdDetectionClearPayload.STREAM_CODEC.encode(buffer, clear);
+            var decoded = BirdDetectionClearPayload.STREAM_CODEC.decode(buffer);
+            assertEquals(clear, decoded);
+            state.clear(decoded);
+        } finally { buffer.release(); }
+        assertEquals(2, set.getList().size()); // b plus user's identically named temporary point
+        state.clear(new BirdDetectionClearPayload(b, NETHER));
+        assertEquals(2, set.getList().size());
+        state.expire(10_000_000_000L);
+        assertEquals(java.util.List.of(user), set.getList());
     }
 
-    // --- Marker removal filter (simulates BirdMinimapHandler.onDetection / onClear logic) ---
-
-    @Test
-    void filterRemovesBirdMarkerOnly() {
-        // One bird detection marker (temporary) among user waypoints — only it is removed.
-        ArrayList<MockWaypoint> list = new ArrayList<>();
-        list.add(new MockWaypoint("My home", false));
-        list.add(new MockWaypoint(BirdMinimapHandler.MARKER_NAME, true));
-        list.add(new MockWaypoint("Shop", false));
-
-        list.removeIf(w -> BirdMinimapHandler.MARKER_NAME.equals(w.name) && w.temporary);
-
-        assertEquals(2, list.size());
-        assertTrue(list.stream().noneMatch(w -> w.temporary));
+    @Test void switchingSetWorldAndDisconnectRemoveFromExactPreviousSet() {
+        var state = new BirdMinimapMarkers();
+        var first = new WaypointSet("Default");
+        var second = new WaypointSet("Default");
+        Object world = new Object();
+        UUID bird = UUID.randomUUID();
+        state.context(world, OVERWORLD, first);
+        state.detect(packet(bird, OVERWORLD), 0);
+        state.context(world, OVERWORLD, second);
+        assertTrue(first.getList().isEmpty());
+        state.detect(packet(bird, OVERWORLD), 0);
+        state.context(new Object(), NETHER, second);
+        assertTrue(second.getList().isEmpty());
+        state.detect(packet(bird, OVERWORLD), 0);
+        assertTrue(second.getList().isEmpty());
+        state.detect(packet(bird, NETHER), 0);
+        state.clear(new BirdDetectionClearPayload(bird, OVERWORLD));
+        assertEquals(1, second.getList().size());
+        state.context(null, null, null);
+        assertTrue(second.getList().isEmpty());
     }
 
-    @Test
-    void filterLeavesUserWaypointWithSameName() {
-        // A user who manually named a waypoint with the same string should not lose it.
-        ArrayList<MockWaypoint> list = new ArrayList<>();
-        list.add(new MockWaypoint(BirdMinimapHandler.MARKER_NAME, false)); // not temporary
-        list.add(new MockWaypoint(BirdMinimapHandler.MARKER_NAME, true));  // bird detection
-
-        list.removeIf(w -> BirdMinimapHandler.MARKER_NAME.equals(w.name) && w.temporary);
-
-        assertEquals(1, list.size());
-        assertFalse(list.get(0).temporary);
+    @Test void malformedOrExcessSourcesStayBounded() {
+        var state = new BirdMinimapMarkers();
+        var set = new WaypointSet("Default");
+        state.context(new Object(), OVERWORLD, set);
+        for (int i = 0; i < 50; i++) state.detect(packet(UUID.randomUUID(), OVERWORLD), 0);
+        assertEquals(BirdMinimapMarkers.MAX_MARKERS, set.getList().size());
+        state.expire(10_000_000_000L);
+        assertTrue(set.getList().isEmpty());
+        UUID bird = UUID.randomUUID();
+        state.detect(new BirdDetectionPayload(bird, OVERWORLD, 0, 0, 0, 1, 0), 0);
+        assertTrue(set.getList().isEmpty());
+        state.detect(new BirdDetectionPayload(bird, OVERWORLD, 0, 0, 0, 1, Integer.MAX_VALUE), 0);
+        state.expire(120_000_000_000L);
+        assertTrue(set.getList().isEmpty(), "server cannot request an unbounded lifetime");
     }
-
-    @Test
-    void filterOnEmptyListIsNoop() {
-        ArrayList<MockWaypoint> list = new ArrayList<>();
-        assertDoesNotThrow(() ->
-                list.removeIf(w -> BirdMinimapHandler.MARKER_NAME.equals(w.name) && w.temporary));
-        assertTrue(list.isEmpty());
-    }
-
-    @Test
-    void filterRemovesAllTemporaryBirdMarkers() {
-        // Multiple scan-cycles could have added several markers — all are cleared.
-        ArrayList<MockWaypoint> list = new ArrayList<>();
-        list.add(new MockWaypoint(BirdMinimapHandler.MARKER_NAME, true));
-        list.add(new MockWaypoint(BirdMinimapHandler.MARKER_NAME, true));
-        list.add(new MockWaypoint("Chest", false));
-
-        list.removeIf(w -> BirdMinimapHandler.MARKER_NAME.equals(w.name) && w.temporary);
-
-        assertEquals(1, list.size());
-        assertEquals("Chest", list.get(0).name);
-    }
-
-    /** Minimal stand-in for a Xaero {@code Waypoint} — tests the filter logic without real Xaero classes. */
-    private record MockWaypoint(String name, boolean temporary) {}
 }
