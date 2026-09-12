@@ -171,7 +171,7 @@ services:
       MODRINTH_PROJECTS: |
         # --- libraries required by GEN mods ---
         architectury-api:1IiqEQGl
-        patchouli:nU0bVIaL
+        patchouli:BIogJv2D
         moonlight:Gh4IJiwq
         geckolib:tPkJmim6
         balm:KgypwTqX

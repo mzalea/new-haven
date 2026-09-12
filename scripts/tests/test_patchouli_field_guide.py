@@ -42,7 +42,9 @@ EXPECTED_ENTRIES = {
     "the_rails": {"first_train"},
 }
 
+# Modrinth project ID (the book page/spotlight prefix). NOT a version pin — see below.
 PATCHOULI_MODRINTH_ID = "nU0bVIaL"
+# Version ID for patchouli 1.21.1-93-neoforge. MODRINTH_PROJECTS pins by version ID.
 PATCHOULI_VERSION_ID = "BIogJv2D"
 
 
@@ -362,14 +364,16 @@ class PackIntegrationTest(unittest.TestCase):
         return path.read_text()
 
     def test_patchouli_in_prod_compose_modrinth_projects(self):
+        # MODRINTH_PROJECTS pins slug:VERSION_ID (like architectury-api:1IiqEQGl); the client-pack
+        # generator resolves the version directly, so a project ID here 404s the Modrinth lookup.
         text = self._compose_text(PROD_COMPOSE)
-        self.assertIn(f"patchouli:{PATCHOULI_MODRINTH_ID}", text,
-                      "prod compose must include patchouli in MODRINTH_PROJECTS")
+        self.assertIn(f"patchouli:{PATCHOULI_VERSION_ID}", text,
+                      "prod compose must pin patchouli by version ID in MODRINTH_PROJECTS")
 
     def test_patchouli_in_beta_compose_modrinth_projects(self):
         text = self._compose_text(BETA_COMPOSE)
-        self.assertIn(f"patchouli:{PATCHOULI_MODRINTH_ID}", text,
-                      "beta compose must include patchouli in MODRINTH_PROJECTS")
+        self.assertIn(f"patchouli:{PATCHOULI_VERSION_ID}", text,
+                      "beta compose must pin patchouli by version ID in MODRINTH_PROJECTS")
 
     def test_field_guide_datapack_in_prod_compose_datapacks(self):
         text = self._compose_text(PROD_COMPOSE)
