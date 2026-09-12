@@ -101,10 +101,11 @@ public final class FeedbackCommand {
 
     private static int statusAll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         CommandSourceStack source = ctx.getSource();
-        JsonObject projection = FeedbackStatusParser.readProjection(
-                FMLPaths.GAMEDIR.get().resolve(FeedbackStatusParser.STATUS_FILE),
-                msg -> source.sendFailure(Component.literal(msg)));
-        if (projection == null) return 0;
+        JsonObject projection = PlayerEventPublisher.statusProjection();
+        if (projection == null) {
+            source.sendFailure(Component.literal("Feedback status is loading or unavailable. Please try again shortly."));
+            return 0;
+        }
 
         boolean isOp = source.hasPermission(2);
         String callerUuid = source.isPlayer()
@@ -120,7 +121,7 @@ public final class FeedbackCommand {
         }
 
         source.sendSuccess(() -> Component.literal("Feedback reports:").withStyle(ChatFormatting.YELLOW), false);
-        for (FeedbackStatusParser.StatusEntry e : entries) {
+        for (FeedbackStatusParser.StatusEntry e : entries.stream().skip(Math.max(0, entries.size() - 10)).toList()) {
             source.sendSuccess(() -> formatEntry(e), false);
         }
         return entries.size();
@@ -129,10 +130,11 @@ public final class FeedbackCommand {
     private static int statusById(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         CommandSourceStack source = ctx.getSource();
         int id = IntegerArgumentType.getInteger(ctx, "id");
-        JsonObject projection = FeedbackStatusParser.readProjection(
-                FMLPaths.GAMEDIR.get().resolve(FeedbackStatusParser.STATUS_FILE),
-                msg -> source.sendFailure(Component.literal(msg)));
-        if (projection == null) return 0;
+        JsonObject projection = PlayerEventPublisher.statusProjection();
+        if (projection == null) {
+            source.sendFailure(Component.literal("Feedback status is loading or unavailable. Please try again shortly."));
+            return 0;
+        }
 
         boolean isOp = source.hasPermission(2);
         String callerUuid = source.isPlayer()

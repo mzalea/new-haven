@@ -288,4 +288,21 @@ export class BotDb {
   close(): void {
     this.db.close();
   }
+
+  transaction<T>(fn: () => T): T {
+    return this.db.transaction(fn)();
+  }
+
+  updateFeedback(eventId: string, status: string, reason: string | null, env: string | null, now: number): void {
+    this.db.prepare(`UPDATE feedback_issue SET status=?, status_reason=?, target_env=?, updated_at=? WHERE event_id=?`)
+      .run(status, reason, env, now, eventId);
+  }
+
+  enqueueOnce(key: string, uuid: string, name: string, message: string, now: number): void {
+    this.transaction(() => {
+      if (this.getKv(`delivery:${key}`)) return;
+      this.enqueueDelivery(uuid.toLowerCase(), name, message.slice(0, 320), now);
+      this.setKv(`delivery:${key}`, 'queued');
+    });
+  }
 }

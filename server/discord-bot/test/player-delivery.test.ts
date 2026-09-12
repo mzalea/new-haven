@@ -22,6 +22,16 @@ const NAME = 'SirZalea';
 const NOW = 1_726_000_000_000;
 
 describe('PlayerDelivery', () => {
+  it('bounds each poll and message length while retaining overflow', () => {
+    const db = makeDb();
+    const delivery = new PlayerDelivery(db);
+    for (let n = 0; n < 8; n++) delivery.enqueue(UUID, NAME, 'x'.repeat(1000), NOW + n);
+    const pipe = fakePipe();
+    delivery.flush(UUID, NAME, pipe);
+    expect(pipe.lines).toHaveLength(5);
+    expect(JSON.parse(pipe.lines[0]!.slice(`tellraw ${NAME} `.length)).text).toHaveLength(320);
+    expect(db.pendingDeliveries(UUID)).toHaveLength(3);
+  });
   it('enqueue + flush delivers a pending message via tellraw', () => {
     const db = makeDb();
     const delivery = new PlayerDelivery(db);
@@ -44,7 +54,7 @@ describe('PlayerDelivery', () => {
     expect(pipe2.lines).toHaveLength(0); // already delivered
   });
 
-  it('flush survives pipe.writeLine throwing (marks delivered anyway)', () => {
+  it('failed pipe retains the message and a new delivery instance retries it', () => {
     const db = makeDb();
     const delivery = new PlayerDelivery(db);
     const throwingPipe: ConsolePipe = {
@@ -53,12 +63,12 @@ describe('PlayerDelivery', () => {
       whitelistRemove: () => undefined,
     };
     delivery.enqueue(UUID, NAME, 'Update.', NOW);
-    // Should not throw; should mark delivered despite error
-    expect(() => delivery.flush(UUID, NAME, throwingPipe)).not.toThrow();
-    // Second flush with working pipe sends nothing (marked delivered)
+    expect(() => delivery.flush(UUID, NAME, throwingPipe)).toThrow('server down');
+    expect(db.pendingDeliveries(UUID)).toHaveLength(1);
     const pipe2 = fakePipe();
-    delivery.flush(UUID, NAME, pipe2);
-    expect(pipe2.lines).toHaveLength(0);
+    new PlayerDelivery(db).flush(UUID, NAME, pipe2);
+    expect(pipe2.lines).toHaveLength(1);
+    expect(db.pendingDeliveries(UUID)).toHaveLength(0);
   });
 
   it('flush sends nothing for a player with no pending deliveries', () => {

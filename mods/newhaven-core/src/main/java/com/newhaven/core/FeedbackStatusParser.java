@@ -41,13 +41,28 @@ final class FeedbackStatusParser {
             return null;
         }
         try {
-            String json = Files.readString(path);
+            byte[] bytes;
+            try (var input = Files.newInputStream(path)) {
+                bytes = input.readNBytes(4 * 1024 * 1024 + 1);
+            }
+            if (bytes.length > 4 * 1024 * 1024) {
+                onError.accept("Feedback status data exceeds the supported size.");
+                return null;
+            }
+            String json = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
             JsonElement el = JsonParser.parseString(json);
             if (!el.isJsonObject()) {
                 onError.accept("Feedback status data is unreadable. Please try again shortly.");
                 return null;
             }
-            return el.getAsJsonObject();
+            JsonObject root = el.getAsJsonObject();
+            if (!root.has("v") || !root.get("v").isJsonPrimitive()
+                    || !"1".equals(root.get("v").getAsString())
+                    || !root.has("by_issue") || !root.get("by_issue").isJsonObject()) {
+                onError.accept("Feedback status format is unsupported.");
+                return null;
+            }
+            return root;
         } catch (IOException | JsonParseException e) {
             onError.accept("Feedback status is temporarily unavailable.");
             return null;

@@ -2,11 +2,8 @@
  * Feedback lifecycle store: maps event IDs to GitHub issue numbers, tracks status,
  * and writes the status projection file the Minecraft server reads for /feedback status.
  *
- * Idempotency contract: recordIssue() checks for an existing event_id row before inserting.
- * If the sidecar crashes after createIssue() returns but before recordIssue() is called, the
- * next restart re-reads the same event (cursor not advanced), finds no DB record, and calls
- * GitHub again — this can produce a duplicate issue (at-most-twice). All other crash points
- * are covered: if the row exists, we skip GitHub entirely.
+ * Creation intent is persisted before POST. Ambiguous outcomes are reconciled by
+ * a stable GitHub marker before proceeding; this is not a distributed transaction.
  *
  * Projection write: atomic rename-over so readers (Minecraft mod) never see a partial file.
  */
@@ -44,7 +41,17 @@ export interface RecordIssueResult {
 }
 
 export class FeedbackStore {
+  private projectionTail: Promise<void> = Promise.resolve();
   constructor(private readonly db: BotDb) {}
+
+  creation(eventId: string): string | undefined { return this.db.getKv(`creation:${eventId}`); }
+  setCreation(eventId: string, state: string): void { this.db.setKv(`creation:${eventId}`, state); }
+  provenance(eventId: string, value: unknown): void {
+    this.db.setKv(`feedback-source:${eventId}`, JSON.stringify(value));
+  }
+  notice(eventId: string, uuid: string, name: string, message: string, now: number): void {
+    this.db.enqueueOnce(eventId, uuid, name, message, now);
+  }
 
   /**
    * Look up an existing event_id → issue_number mapping without inserting.
@@ -58,9 +65,7 @@ export class FeedbackStore {
    * Record the event_id → issue_number mapping. If already recorded (crash-after-DB-insert
    * replay), returns the cached issue number instead of inserting again.
    *
-   * Call AFTER createIssue() succeeds so the real issue number is known. A crash between
-   * createIssue() and this call leaves no record → the next restart may call GitHub again
-   * (acceptable; rare at-most-twice scenario — see module comment).
+   * Call after creation or marker reconciliation returns the real issue number.
    */
   recordIssue(params: RecordIssueParams): RecordIssueResult {
     const existing = this.db.getFeedbackIssueByEventId(params.eventId);
@@ -83,10 +88,16 @@ export class FeedbackStore {
   }
 
   /**
-   * Write the status projection JSON atomically. Callers should fire-and-forget this
-   * (void + log error) so a slow filesystem never wedges the feedback handler.
+   * Serialize snapshots and await atomic publication. Replay retries failed writes.
    */
   async writeProjection(statusPath: string): Promise<void> {
+    const previous = this.projectionTail;
+    const next = previous.then(() => this.publish(statusPath), () => this.publish(statusPath));
+    this.projectionTail = next;
+    return next;
+  }
+
+  private async publish(statusPath: string): Promise<void> {
     const rows = this.db.allFeedbackIssues();
     const byIssue: Record<string, unknown> = {};
     for (const r of rows) {
@@ -102,8 +113,8 @@ export class FeedbackStore {
       };
     }
     const json = JSON.stringify({ v: 1, by_issue: byIssue });
-    const tmp = `${statusPath}.tmp`;
-    await writeFile(tmp, json, 'utf8');
+    const tmp = `${statusPath}.${process.pid}.tmp`;
+    await writeFile(tmp, json, { encoding: 'utf8', mode: 0o600 });
     await rename(tmp, statusPath);
   }
 }

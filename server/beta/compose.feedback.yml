@@ -1,0 +1,18 @@
+# Optional beta-only consumer. Enable explicitly with the base beta compose file.
+# Credentials are supplied by the operator's existing private configuration.
+services:
+  feedback-beta:
+    profiles: [feedback-beta]
+    build: ../discord-bot
+    command: [node, dist/feedback-worker.js]
+    restart: unless-stopped
+    environment:
+      FEEDBACK_ENVIRONMENT: beta
+      GITHUB_TOKEN: "${GITHUB_TOKEN:?Provide a repo-scoped Issues read/write credential}"
+      GITHUB_REPO: mzalea/new-haven
+      SQLITE_PATH: /state/bot.sqlite
+      EVENTS_OUTBOX_PATH: /mcdata/events.jsonl
+      CONSOLE_PIPE: /mcdata/console.in
+    volumes:
+      - ./data:/mcdata
+      - ./feedback-state:/state

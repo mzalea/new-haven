@@ -24,6 +24,26 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 class FeedbackStatusTest {
 
+    @Test
+    void readProjection_boundsInputAndRecoversAfterReplacement(@TempDir Path tmp) throws IOException {
+        Path file = tmp.resolve("feedback-status.json");
+        Files.writeString(file, " ".repeat(4 * 1024 * 1024 + 1));
+        AtomicReference<String> error = new AtomicReference<>();
+        assertNull(FeedbackStatusParser.readProjection(file, error::set));
+        assertTrue(error.get().contains("size"));
+        Files.writeString(file, "{\"v\":1,\"by_issue\":{}}");
+        assertNotNull(FeedbackStatusParser.readProjection(file, error::set));
+    }
+
+    @Test
+    void readProjection_rejectsUnsupportedSchema(@TempDir Path tmp) throws IOException {
+        Path file = tmp.resolve("feedback-status.json");
+        Files.writeString(file, "{\"v\":2,\"by_issue\":{}}");
+        AtomicReference<String> error = new AtomicReference<>();
+        assertNull(FeedbackStatusParser.readProjection(file, error::set));
+        assertTrue(error.get().contains("unsupported"));
+    }
+
     private static JsonObject entry(String status, String playerUuid) {
         return entry(status, playerUuid, null, null);
     }

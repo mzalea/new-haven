@@ -1,7 +1,8 @@
 /**
  * UUID-keyed durable in-game notification delivery. Status updates are queued when
- * they happen (player may be offline) and flushed on next login via the player_join
- * outbox event. Delivery is marked in SQLite so a sidecar restart never re-sends.
+ * they happen (player may be offline) and flushed from fresh server online snapshots.
+ * Successful pipe acceptance is recorded in SQLite; a crash before that record can
+ * repeat a message. This transport has no client acknowledgment.
  *
  * Privacy: messages contain only issue number and status text — no other player's
  * data or private session details. Names are validated with isPlausibleName before
@@ -23,21 +24,18 @@ export class PlayerDelivery {
   }
 
   /**
-   * Flush all pending deliveries for a player. Call this when a player_join event fires.
+   * Flush at most five pending deliveries for a verified online identity.
    * Sends each message via tellraw and marks it delivered. Skips sending if the name
    * fails the safety check (never inject unvalidated names into the console).
    */
   flush(playerUuid: string, playerName: string, pipe: ConsolePipe): void {
     if (!isPlausibleName(playerName)) return;
     const pending = this.db.pendingDeliveries(playerUuid.toLowerCase());
-    for (const row of pending) {
-      const component = JSON.stringify({ text: row.message, color: 'aqua' });
-      try {
-        pipe.writeLine(`tellraw ${playerName} ${component}`);
-      } catch {
-        // Server down — mark delivered anyway (message was queued, not lost).
-        // Next poll the server will be up and the player can check /feedback status.
-      }
+    for (const row of pending.slice(0, 5)) {
+      const component = JSON.stringify({ text: row.message.slice(0, 320), color: 'aqua' });
+      // A failed pipe write leaves this and subsequent rows pending. The caller logs
+      // and retries on the next online poll. Pipe acceptance is not a client receipt.
+      pipe.writeLine(`tellraw ${playerName} ${component}`);
       this.db.markDelivered(row.id);
     }
   }
