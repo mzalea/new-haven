@@ -12,7 +12,7 @@
 
 ## Reconciliation vs server/compose.yml
 
-- MODRINTH_PROJECTS slugs: 101; CDN jars: 7; custom jar bind-mounts: 7
+- MODRINTH_PROJECTS slugs: 102; CDN jars: 7; custom jar bind-mounts: 7
 - Modlist shipping rows: 117 (server-relevant: 98)
 
 ### Compose slugs with no modlist row (libraries are expected here — verify the rest)
@@ -40,6 +40,7 @@
 - `kotlin-for-forge`
 - `modelfix`
 - `moonlight`
+- `patchouli`
 - `puzzles-lib`
 - `reliable-gliders`
 - `resourceful-lib`
