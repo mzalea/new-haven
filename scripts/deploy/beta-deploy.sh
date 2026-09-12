@@ -60,6 +60,10 @@ export NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
 # Beta is a canary that boots in ~15s; the restart-loop observation window can be
 # much shorter than prod's default 30s. Saves ~22s per deploy.
 export NH_HEALTH_STABILITY_SECONDS="${NH_HEALTH_STABILITY_SECONDS:-8}"
+# Beta is a canary (usually empty or just the operator); the prod-default 60s
+# player countdown is dead time here. A brief 3s courtesy warning is plenty — this
+# was the single biggest chunk of a beta deploy (~57s saved). Prod keeps its 60s.
+export NH_COUNTDOWN="${NH_COUNTDOWN:-3}"
 export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 
 # shellcheck source=lib-safe-restart.sh
