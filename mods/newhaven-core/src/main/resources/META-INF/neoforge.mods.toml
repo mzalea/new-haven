@@ -61,3 +61,16 @@ type = "optional"
 versionRange = "[2101.1,)"
 ordering = "AFTER"
 side = "BOTH"
+
+# Optional: the New Haven Field Guide book ships in THIS jar's resources
+# (data/newhaven_core/patchouli_books/field_guide/book.json + assets/.../en_us content).
+# Patchouli's BookRegistry scans every mod jar for data/<modid>/patchouli_books, so the book
+# registers as newhaven_core:field_guide on both sides — the client needs it to render the book
+# (book CONTENT is client-only and is NOT synced from the server; see the recipe datapack for the
+# crafting recipe). Load AFTER patchouli so its registries/config are up; no-ops if absent.
+[[dependencies.newhaven_core]]
+modId = "patchouli"
+type = "optional"
+versionRange = "[1.21,)"
+ordering = "AFTER"
+side = "BOTH"

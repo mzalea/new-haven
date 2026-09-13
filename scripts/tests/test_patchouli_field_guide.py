@@ -1,7 +1,18 @@
 """Structural and content tests for the New Haven Field Guide Patchouli book.
 
+The book DEFINITION (book.json + categories/entries) ships inside the newhaven-core
+MOD JAR, not a datapack. Patchouli's BookRegistry.init only scans mod jars for
+data/<modid>/patchouli_books (never runtime datapacks), and book CONTENT is client-only
+and is NOT synced from the server — so a datapack-only book fails with "Invalid book"
+on a remote client. Shipping it in the both-sided newhaven-core jar registers it as
+newhaven_core:field_guide on both sides and delivers the content to clients via packwiz.
+Per Patchouli 1.20+, a book declared in /data/ MUST set use_resource_pack: true and keep
+its content under /assets/<modid>/patchouli_books/<book>/en_us/{categories,entries}.
+
+Only the crafting RECIPE remains a server datapack (recipes ARE synced to clients).
+
 Covers:
-- Datapack structure (pack.mcmeta, book.json, categories, entries, recipe)
+- Mod-jar book structure (book.json in data/, content in assets/, use_resource_pack)
 - JSON validity of every file
 - Required fields per Patchouli schema
 - Category and entry set completeness
@@ -20,12 +31,16 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+# The recipe datapack (server-side; recipes sync to clients).
 GUIDE_DATAPACK = REPO_ROOT / "pack/datapacks/newhaven_field_guide"
-BOOK_ROOT = GUIDE_DATAPACK / "data/newhaven/patchouli_books/field_guide"
-BOOK_JSON = BOOK_ROOT / "book.json"
-CATEGORIES_DIR = BOOK_ROOT / "en_us/categories"
-ENTRIES_DIR = BOOK_ROOT / "en_us/entries"
 RECIPE_DIR = GUIDE_DATAPACK / "data/newhaven/recipe"
+# The book definition ships in the newhaven-core mod jar's resources. Namespace MUST
+# equal the mod id (newhaven_core) — Patchouli derives the book id from the mod id.
+CORE_RESOURCES = REPO_ROOT / "mods/newhaven-core/src/main/resources"
+BOOK_JSON = CORE_RESOURCES / "data/newhaven_core/patchouli_books/field_guide/book.json"
+BOOK_CONTENT_ROOT = CORE_RESOURCES / "assets/newhaven_core/patchouli_books/field_guide"
+CATEGORIES_DIR = BOOK_CONTENT_ROOT / "en_us/categories"
+ENTRIES_DIR = BOOK_CONTENT_ROOT / "en_us/entries"
 GEN_CLIENT_PACK = REPO_ROOT / "scripts/gen-client-pack.sh"
 PROD_COMPOSE = REPO_ROOT / "server/compose.yml"
 BETA_COMPOSE = REPO_ROOT / "server/beta/compose.yml"
@@ -50,14 +65,28 @@ PATCHOULI_VERSION_ID = "BIogJv2D"
 
 class PackMcmetaTest(unittest.TestCase):
     def test_pack_mcmeta_is_valid_json(self):
+        # The recipe datapack still carries a pack.mcmeta; the book def no longer does
+        # (it lives in the mod jar).
         data = json.loads((GUIDE_DATAPACK / "pack.mcmeta").read_text())
         self.assertIn("pack", data)
         self.assertIn("pack_format", data["pack"])
         self.assertEqual(data["pack"]["pack_format"], 48, "pack_format must be 48 for NeoForge 1.21.1")
 
-    def test_datapack_directory_exists(self):
-        self.assertTrue(GUIDE_DATAPACK.is_dir(), "newhaven_field_guide datapack directory must exist")
-        self.assertTrue(BOOK_JSON.exists(), "book.json must exist")
+    def test_book_ships_in_mod_jar_not_datapack(self):
+        # book.json under the mod's data/, content under the mod's assets/ — the only
+        # layout Patchouli's BookRegistry scans and that reaches remote clients.
+        self.assertTrue(BOOK_JSON.exists(),
+                        "book.json must live in newhaven-core's data/newhaven_core/patchouli_books")
+        self.assertTrue(CATEGORIES_DIR.is_dir(),
+                        "categories must live in newhaven-core's assets/.../en_us/categories")
+        self.assertTrue(ENTRIES_DIR.is_dir(),
+                        "entries must live in newhaven-core's assets/.../en_us/entries")
+
+    def test_book_def_not_left_in_datapack(self):
+        # A stale datapack copy would be dead weight (never loaded) and misleading.
+        stale = GUIDE_DATAPACK / "data/newhaven/patchouli_books"
+        self.assertFalse(stale.exists(),
+                         "book def must NOT remain in the datapack; it moved to the mod jar")
 
 
 class BookJsonTest(unittest.TestCase):
@@ -67,6 +96,12 @@ class BookJsonTest(unittest.TestCase):
     def test_required_fields_present(self):
         for field in ("name", "landing_text"):
             self.assertIn(field, self.book, f"book.json must have '{field}'")
+
+    def test_use_resource_pack_is_true(self):
+        # Patchouli 1.20+: a book declared in /data/ MUST set use_resource_pack: true so its
+        # content loads from /assets/. Without it the book fails to render ("Invalid book").
+        self.assertTrue(self.book.get("use_resource_pack", False),
+                        "book.json must set use_resource_pack: true (book is declared in /data/)")
 
     def test_name_is_new_haven_field_guide(self):
         self.assertEqual(self.book["name"], "New Haven Field Guide")
@@ -145,10 +180,11 @@ class EntriesTest(unittest.TestCase):
             for p in cat_dir.glob("*.json"):
                 data = json.loads(p.read_text())
                 cat_ref = data.get("category", "")
-                # category format: "newhaven:field_guide/<category_id>"
+                # category format: "newhaven_core:field_guide/<category_id>" — namespace MUST
+                # equal the mod id, since Patchouli registers the book as newhaven_core:field_guide.
                 self.assertTrue(
-                    cat_ref.startswith("newhaven:field_guide/"),
-                    f"{p.stem}: category must be 'newhaven:field_guide/<id>', got '{cat_ref}'",
+                    cat_ref.startswith("newhaven_core:field_guide/"),
+                    f"{p.stem}: category must be 'newhaven_core:field_guide/<id>', got '{cat_ref}'",
                 )
                 cat_id = cat_ref.split("/")[-1]
                 self.assertIn(cat_id, EXPECTED_CATEGORIES,
@@ -190,42 +226,34 @@ class EntriesTest(unittest.TestCase):
 
 
 class RecipeTest(unittest.TestCase):
-    # The recipe MUST use Patchouli's own book recipe serializer, not a vanilla
-    # crafting_shapeless with a hand-rolled result. Patchouli's serializer builds
-    # the guide_book output stack (and its patchouli:book component) internally, so
-    # the server never has to parse a custom data-component on the result — which is
-    # exactly the syntax the server console rejected. See:
-    # https://vazkiimods.github.io/Patchouli/docs/patchouli-basics/recipe/
-    BOOK_RECIPE_TYPES = ("patchouli:shapeless_book_recipe", "patchouli:shaped_book_recipe")
-
     def test_recipe_file_exists_and_is_valid_json(self):
         recipe_path = RECIPE_DIR / "field_guide_book.json"
         self.assertTrue(recipe_path.exists(), "field_guide_book.json recipe must exist")
         data = json.loads(recipe_path.read_text())
         self.assertIn("type", data)
-        self.assertIn("book", data,
-                      "book recipe must carry a top-level 'book' field")
+        self.assertIn("result", data)
 
-    def test_recipe_uses_patchouli_book_serializer(self):
+    def test_recipe_output_is_patchouli_guide_book(self):
         recipe_path = RECIPE_DIR / "field_guide_book.json"
         data = json.loads(recipe_path.read_text())
-        self.assertIn(
-            data.get("type"), self.BOOK_RECIPE_TYPES,
-            "recipe must use a Patchouli book recipe serializer so the server does "
-            "not have to parse a custom data-component on a vanilla recipe result",
-        )
+        result = data.get("result", {})
+        self.assertEqual(result.get("id"), "patchouli:guide_book",
+                         "recipe must output patchouli:guide_book")
 
-    def test_recipe_targets_field_guide_book(self):
+    def test_recipe_result_has_book_component(self):
         recipe_path = RECIPE_DIR / "field_guide_book.json"
         data = json.loads(recipe_path.read_text())
-        self.assertEqual(data.get("book"), "newhaven:field_guide",
-                         "recipe 'book' must be 'newhaven:field_guide'")
+        components = data.get("result", {}).get("components", {})
+        book_id = components.get("patchouli:book")
+        self.assertEqual(book_id, "newhaven_core:field_guide",
+                         "recipe result must set patchouli:book to the registered book id "
+                         "'newhaven_core:field_guide' (namespace = the newhaven-core mod id)")
 
     def test_recipe_is_shapeless_with_reasonable_ingredients(self):
         recipe_path = RECIPE_DIR / "field_guide_book.json"
         data = json.loads(recipe_path.read_text())
-        self.assertIn(data.get("type"), self.BOOK_RECIPE_TYPES,
-                      "recipe must be a Patchouli book crafting recipe")
+        self.assertIn(data.get("type"), ("minecraft:crafting_shapeless", "minecraft:crafting_shaped"),
+                      "recipe must be a crafting recipe")
         ingredients = data.get("ingredients", [])
         self.assertGreater(len(ingredients), 0, "recipe must have at least one ingredient")
         # Must include a book as an ingredient
@@ -410,8 +438,24 @@ class PackIntegrationTest(unittest.TestCase):
         """field_guide.snbt must no longer exist — content moved to Patchouli book."""
         stale = REPO_ROOT / "pack/config/ftbquests/quests/chapters/field_guide.snbt"
         self.assertFalse(stale.exists(),
-                         "field_guide.snbt must be removed; guide content is now in the Patchouli datapack")
+                         "field_guide.snbt must be removed; guide content is now in the Patchouli book")
 
+    def test_book_delivered_via_both_sided_core_jar(self):
+        """The book def rides the newhaven-core jar to clients — that jar MUST be both-sided.
 
-if __name__ == "__main__":
-    unittest.main()
+        Patchouli does not sync book definitions/content from server to client (issue #774 is
+        an unanswered feature request). The client's BookRegistry only sees books packaged in
+        mod jars it loads. newhaven-core is client=true in manifest.toml, so gen-client-pack.sh
+        ships its jar (with the bundled book) to every client. If that flag ever flips to false,
+        clients lose the book and get "Invalid book" again.
+        """
+        manifest = tomllib.loads((REPO_ROOT / "mods/manifest.toml").read_text())
+        core = manifest["mods"]["newhaven-core"]
+        self.assertTrue(core.get("client", False),
+                        "newhaven-core must be client=true so the field guide book reaches clients")
+
+    def test_core_declares_patchouli_dependency(self):
+        """newhaven-core must declare patchouli so load order/registries are ready for the book."""
+        toml_text = (CORE_RESOURCES / "META-INF/neoforge.mods.toml").read_text()
+        self.assertIn('modId = "patchouli"', toml_text,
+                      "newhaven-core neoforge.mods.toml must declare a patchouli dependency")

@@ -1,6 +1,6 @@
 {
   "name": "Building a Train",
-  "category": "newhaven:field_guide/the_rails",
+  "category": "newhaven_core:field_guide/the_rails",
   "icon": "create:minecart_coupling",
   "sortnum": 0,
   "read_by_default": true,
