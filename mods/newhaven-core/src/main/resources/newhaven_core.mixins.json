@@ -8,7 +8,6 @@
     "ServerChatWhisperColorMixin",
     "CropBonemealMixin",
     "EatBlockGoalSheepMixin",
-    "HorseRideSpeedMixin",
     "ServerGamePacketFloatKickMixin",
     "ServerLevelHibernationMixin",
     "ServerLevelSnowMixin",
@@ -25,9 +24,6 @@
     "ServerLevelThrasherGhostMixin",
     "SheepGrazeMixin",
     "ZombieReinforcementMixin"
-  ],
-  "client": [
-    "VanillaBoatSpeedMixin"
   ],
   "injectors": {
     "defaultRequire": 1
