@@ -446,14 +446,14 @@ class CompanionsChapterTest(unittest.TestCase):
 
     def test_three_companion_quests_with_real_triggers(self):
         self.assertEqual(len(self.quests), 3)
-        tame, whistle, home = self.quests
+        tame, park, home = self.quests
         self.assertEqual(tame.id, "40000101")
         self.assertEqual(tame.task_types, ["ftbquests:advancement"])
         self.assertIn("tame_an_animal", tame.chunk)
-        self.assertEqual(whistle.id, "40000102")
-        self.assertEqual(whistle.task_types, ["ftbquests:item"])
-        self.assertIn("gooddog:pet_whistle", whistle.chunk)
-        self.assertIn("consume_items: false", whistle.chunk)
+        self.assertEqual(park.id, "40000102")
+        self.assertEqual(park.task_types, ["checkmark"])
+        self.assertIn("Call and Park", park.chunk)
+        self.assertNotIn("gooddog:pet_whistle", park.chunk)
         self.assertEqual(home.id, "40000103")
         self.assertEqual(home.task_types, ["ftbquests:item"])
         self.assertIn("gooddog:home_marker", home.chunk)
