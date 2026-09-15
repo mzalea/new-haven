@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "New Haven — unifies Create limestone and Let's-Do-Meadow limestone: a common c:stones/limestone tag, meadow:limestone added to Create's stone_types/limestone tag, and Meadow's 15 raw-limestone recipes retargeted to the common tag so either block works interchangeably."
+  }
+}
