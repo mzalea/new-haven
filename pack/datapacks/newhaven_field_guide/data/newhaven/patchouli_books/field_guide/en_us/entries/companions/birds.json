@@ -13,8 +13,8 @@
     {
       "type": "patchouli:spotlight",
       "item": "gooddog:pet_whistle",
-      "title": "Whistle and Scout",
-      "text": "Hold the $(bold)Pet Whistle$() and right-click your bird to toggle it between active (flying nearby) and parked (sitting in place).$(br2)A deployed bird scouts for nearby monsters and marks detections on your minimap. Markers clear when you park the bird or log out."
+      "title": "Whistle to Call and Park",
+      "text": "Hold the $(bold)Pet Whistle$() and right-click your bird to toggle it between active (flying nearby) and parked (sitting in place).$(br2)A parked bird stays put and frees up its companion slot; call it again and it takes to the air around you."
     }
   ]
 }

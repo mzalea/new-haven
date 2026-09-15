@@ -44,8 +44,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * <ul>
  *   <li><b>Wolf / cat standing</b> → park (sit); slot marked inactive; sound plays.</li>
  *   <li><b>Wolf / cat sitting</b> → cap check; if cap free: activate (stand) + slot marked active.</li>
- *   <li><b>Bird active</b> → park and clear {@link BirdScoutRegistry}.</li>
- *   <li><b>Bird sitting</b> → cap check; if cap free: activate + deploy scout.</li>
+ *   <li><b>Bird active</b> → park (sit); it stops flying.</li>
+ *   <li><b>Bird sitting</b> → cap check; if cap free: activate (it flies around again).</li>
  * </ul>
  *
  * <h3>Adoption</h3>
@@ -84,7 +84,7 @@ public final class PetWhistleEvents {
             return;
         }
 
-        if (BirdScoutEvents.BIRD.equals(BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()))) {
+        if (BirdAmbientEvents.BIRD.equals(BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()))) {
             handleBirdWhistle(player, pet);
         } else if (pet instanceof Wolf wolf) {
             handleWolfWhistle(player, wolf);
@@ -229,63 +229,45 @@ public final class PetWhistleEvents {
     // ── Bird ──────────────────────────────────────────────────────────────────
 
     private static void handleBirdWhistle(ServerPlayer player, TamableAnimal bird) {
-        if (!NewHavenCoreConfig.BIRD_SCOUT_ENABLED.get()) {
-            player.displayClientMessage(
-                    Component.literal("Bird scouting is disabled.").withStyle(ChatFormatting.GRAY), true);
-            return;
-        }
-
-        // First whistle adopts; an active bird starts scouting, an over-cap bird stays parked.
+        // First whistle adopts (registers the bird as a companion), then applies the toggle below.
         if (bird.getData(ModAttachments.PET_ID).isEmpty()) {
             HomeMarkerInteractions.adoptPet(player, bird);
             player.displayClientMessage(
                     Component.translatable("gooddog.adopted", birdLabel(bird))
                             .withStyle(ChatFormatting.GREEN), true);
-            if (bird.isOrderedToSit()) {
-                return; // cap was full at adoption; bird parked, cannot deploy yet
-            }
-            BirdScoutRegistry.deploy(bird.getUUID(), player.getUUID(), bird.level().getGameTime()
-                    + NewHavenCoreConfig.BIRD_SCOUT_DEPLOY_DURATION_TICKS.get());
             return;
         }
 
+        PetRoster pets = player.getData(ModAttachments.PET_ROSTER);
         if (!bird.isOrderedToSit()) {
-            // Recall means park, matching cats/dogs and the ambient scout's sit gate.
+            // Active (flying) → park. Matches cats/dogs; the ambient flight goal stands down while sitting.
             bird.stopRiding();
             bird.setOrderedToSit(true);
             bird.getNavigation().stop();
             bird.setTarget(null);
-            PetRoster pets = player.getData(ModAttachments.PET_ROSTER);
             bird.getData(ModAttachments.PET_ID).flatMap(pets::byId).ifPresent(slot ->
                     player.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.parked())));
-            BirdScoutRegistry.clear(bird.getUUID());
             player.displayClientMessage(
-                    Component.translatable("gooddog.whistle_bird_recalled")
+                    Component.translatable("gooddog.whistle_parked", birdLabel(bird))
                             .withStyle(ChatFormatting.GRAY), true);
         } else {
-            // Deploy: if sitting, activate first (cap-gated).
-            if (bird.isOrderedToSit()) {
-                DogRoster dogs = player.getData(ModAttachments.DOG_ROSTER);
-                PetRoster pets = player.getData(ModAttachments.PET_ROSTER);
-                if (PetCapRules.atActiveCap((int) dogs.countActive(), pets.countActive(),
-                        GoodDogConfig.MAX_DOGS.get())) {
-                    player.displayClientMessage(
-                            Component.translatable("gooddog.active_cap_full", GoodDogConfig.MAX_DOGS.get())
-                                    .withStyle(ChatFormatting.RED), true);
-                    return;
-                }
-                bird.setOrderedToSit(false);
-                if (bird.isOrderedToSit()) return;
-                // Sync slot active flag.
-                Optional<UUID> petId = bird.getData(ModAttachments.PET_ID);
-                petId.ifPresent(id -> pets.byId(id).ifPresent(slot ->
-                        player.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.activated()))));
+            // Sitting → activate (cap-gated); it flies around the owner again.
+            DogRoster dogs = player.getData(ModAttachments.DOG_ROSTER);
+            if (PetCapRules.atActiveCap((int) dogs.countActive(), pets.countActive(),
+                    GoodDogConfig.MAX_DOGS.get())) {
+                player.displayClientMessage(
+                        Component.translatable("gooddog.active_cap_full", GoodDogConfig.MAX_DOGS.get())
+                                .withStyle(ChatFormatting.RED), true);
+                return;
             }
-            long until = bird.level().getGameTime()
-                    + NewHavenCoreConfig.BIRD_SCOUT_DEPLOY_DURATION_TICKS.get();
-            BirdScoutRegistry.deploy(bird.getUUID(), player.getUUID(), until);
+            bird.setOrderedToSit(false);
+            if (bird.isOrderedToSit()) return;
+            Optional<UUID> petId = bird.getData(ModAttachments.PET_ID);
+            petId.ifPresent(id -> pets.byId(id).ifPresent(slot ->
+                    player.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.activated()))));
             player.displayClientMessage(
-                    Component.translatable("gooddog.whistle_bird_scouting").withStyle(ChatFormatting.GREEN), true);
+                    Component.translatable("gooddog.whistle_called", birdLabel(bird))
+                            .withStyle(ChatFormatting.GREEN), true);
         }
     }
 
@@ -296,7 +278,7 @@ public final class PetWhistleEvents {
         for (Entity passenger : player.getPassengers()) {
             if (passenger instanceof TamableAnimal ta
                     && ta.isOwnedBy(player)
-                    && BirdScoutEvents.BIRD.equals(BuiltInRegistries.ENTITY_TYPE.getKey(ta.getType()))) {
+                    && BirdAmbientEvents.BIRD.equals(BuiltInRegistries.ENTITY_TYPE.getKey(ta.getType()))) {
                 return ta;
             }
         }

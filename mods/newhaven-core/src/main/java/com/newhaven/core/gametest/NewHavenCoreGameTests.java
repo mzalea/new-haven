@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.newhaven.core.AnimalOwnershipEvents;
-import com.newhaven.core.BirdScoutGoal;
 import com.newhaven.core.ClaimedLandIllagerEvents;
 import com.newhaven.core.CatchupEvents;
 import com.newhaven.core.NaturalDeathEvents;
@@ -42,14 +41,12 @@ import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Pillager;
-import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.phys.Vec3;
@@ -862,76 +859,6 @@ public class NewHavenCoreGameTests {
                 }
             }
         }
-    }
-
-    /**
-     * The scout's sensor sees only hostiles it has line of sight to. With open air a monster in range is
-     * detected and a passive animal is ignored; drop a wall between the sensor and the monster and it goes
-     * unseen — the bounded-radius + line-of-sight gate that keeps the scout from being a through-wall
-     * tracker. Driven with a vanilla Wolf as the sensor (any Mob works) so it needs no Naturalist mob.
-     */
-    @GameTest(template = "arena")
-    public void birdScoutSeesOnlyVisibleHostiles(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos ground = helper.absolutePos(new BlockPos(2, 1, 4));
-        layAnimalPlatform(level, ground, Blocks.GRASS_BLOCK.defaultBlockState());
-
-        Mob sensor = spawnAt(helper, EntityType.WOLF, new BlockPos(2, 2, 2));
-        Zombie threat = spawnAt(helper, EntityType.ZOMBIE, new BlockPos(2, 2, 6));
-        Cow bystander = spawnAt(helper, EntityType.COW, new BlockPos(0, 2, 4));
-
-        List<Mob> open = BirdScoutGoal.visibleThreats(sensor, 24.0);
-        helper.assertTrue(open.contains(threat), "an in-range hostile with line of sight is detected");
-        helper.assertFalse(open.contains(bystander), "a passive animal is never a threat");
-        helper.assertValueEqual(open.size(), 1, "only the one visible hostile is reported");
-
-        // Drop a solid wall between the sensor and the hostile.
-        for (int dx = 1; dx <= 3; dx++) {
-            for (int dy = 2; dy <= 4; dy++) {
-                level.setBlockAndUpdate(helper.absolutePos(new BlockPos(dx, dy, 4)),
-                        Blocks.STONE.defaultBlockState());
-            }
-        }
-
-        helper.assertFalse(BirdScoutGoal.visibleThreats(sensor, 24.0).contains(threat),
-                "a hostile behind a wall is not seen (no through-wall tracking)");
-        sensor.discard();
-        threat.discard();
-        bystander.discard();
-        helper.succeed();
-    }
-
-    /**
-     * Threat detection is a true radius, not the query cube: a hostile that sits inside the scan AABB but
-     * beyond the radial range is not reported, while one within the radius is.
-     */
-    @GameTest(template = "arena")
-    public void birdScoutThreatsAreBoundedByTrueRadius(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        layAnimalPlatform(level, helper.absolutePos(new BlockPos(2, 1, 4)), Blocks.GRASS_BLOCK.defaultBlockState());
-        Mob sensor = spawnAt(helper, EntityType.WOLF, new BlockPos(2, 2, 3));
-        Zombie near = spawnAt(helper, EntityType.ZOMBIE, new BlockPos(2, 2, 4));   // ~1 block away
-        Zombie farInBox = spawnAt(helper, EntityType.ZOMBIE, new BlockPos(4, 2, 4)); // in the cube, past r=2
-
-        List<Mob> found = BirdScoutGoal.visibleThreats(sensor, 2.0);
-        helper.assertTrue(found.contains(near), "a threat within the radius is detected");
-        helper.assertFalse(found.contains(farInBox),
-                "a threat inside the query AABB but beyond the radius is excluded");
-
-        sensor.discard();
-        near.discard();
-        farInBox.discard();
-        helper.succeed();
-    }
-
-    /** Add a fresh entity at a relative arena position without GameTestHelper.spawn's persistence flag. */
-    private static <T extends net.minecraft.world.entity.Entity> T spawnAt(
-            GameTestHelper helper, EntityType<T> type, BlockPos rel) {
-        T entity = type.create(helper.getLevel());
-        BlockPos abs = helper.absolutePos(rel);
-        entity.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0F, 0.0F);
-        helper.getLevel().addFreshEntity(entity);
-        return entity;
     }
 
     private static Wolf addMarkedWolf(GameTestHelper helper, BlockPos rel) {

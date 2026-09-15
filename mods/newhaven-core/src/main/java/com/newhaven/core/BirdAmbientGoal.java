@@ -37,14 +37,14 @@ public final class BirdAmbientGoal extends Goal {
         var owner = bird.getOwner();
         if (owner == null) return false;
         double speedSq = owner.getDeltaMovement().horizontalDistanceSqr();
-        double threshold = NewHavenCoreConfig.BIRD_SCOUT_STATIONARY_SPEED.get();
+        double threshold = NewHavenCoreConfig.BIRD_AMBIENT_STATIONARY_SPEED.get();
         if (speedSq > threshold * threshold) {
             stoppedSince = -1;
             return false;
         }
         long now = bird.level().getGameTime();
         if (stoppedSince < 0) stoppedSince = now;
-        return now - stoppedSince >= NewHavenCoreConfig.BIRD_SCOUT_SETTLE_TICKS.get();
+        return now - stoppedSince >= NewHavenCoreConfig.BIRD_AMBIENT_SETTLE_TICKS.get();
     }
 
     /** Entity ticks also run while riding, unlike the passenger's goal selector. */

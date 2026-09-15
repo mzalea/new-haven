@@ -13,7 +13,7 @@ public final class ModItems {
     /**
      * Pet Whistle — right-click your tamed companion to cue its trick:
      * <ul>
-     *   <li>Naturalist bird → deploy scout (replaces {@code /scout})</li>
+     *   <li>Naturalist bird → call to fly nearby / park (sit)</li>
      *   <li>Wolf (Good Dog) → call to your side (stand up)</li>
      *   <li>Cat → call to your side (stand up)</li>
      * </ul>
