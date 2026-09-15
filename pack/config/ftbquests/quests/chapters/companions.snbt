@@ -34,8 +34,8 @@
 			title: "Pet Whistle"
 			subtitle: "Craft a Pet Whistle to call or park a companion."
 			description: [
-				"Craft a Pet Whistle from a bone and a string. Right-click a companion to toggle it: a follower sits, a sitter stands (if a slot is free)."
-				"Whistle a perched Naturalist bird to send it scouting — it pings nearby threats on your action bar. Whistle again to recall."
+				"Craft a Pet Whistle from a bone and a string. Right-click your companion with it to toggle its state: a follower sits down, a sitter stands up (if there is a free active slot)."
+				"Naturalist birds work the same way: whistle a perched or sitting bird to send it flying around you, and whistle it again to park it."
 			]
 			tasks: [{
 				id: "40001102"

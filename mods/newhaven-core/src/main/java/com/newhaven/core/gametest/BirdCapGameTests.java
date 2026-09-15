@@ -1,6 +1,5 @@
 package com.newhaven.core.gametest;
 
-import com.newhaven.core.BirdScoutRegistry;
 import com.newhaven.gooddog.GoodDogConfig;
 import com.newhaven.gooddog.ModAttachments;
 import com.newhaven.gooddog.PackRoster;
@@ -43,15 +42,13 @@ public class BirdCapGameTests {
         bird.startRiding(owner, true);
         owner.interactOn(bird, InteractionHand.MAIN_HAND);
         h.assertTrue(bird.isOrderedToSit() && !bird.isPassenger(), "recall dismounts and parks");
-        h.assertTrue(BirdScoutRegistry.activeOwner(bird.getUUID(), bird.level().getGameTime()) == null,
-                "recall clears old scout deployment");
         h.assertTrue(!owner.getData(ModAttachments.PET_ROSTER).byId(id).orElseThrow().active(),
                 "recall frees the active slot");
         owner.moveTo(bird.position());
-        owner.server.getCommands().performPrefixedCommand(owner.createCommandSourceStack().withPermission(2), "scout");
-        h.assertTrue(!bird.isOrderedToSit(), "admin call activates with room");
-        owner.server.getCommands().performPrefixedCommand(owner.createCommandSourceStack().withPermission(2), "scout recall");
-        h.assertTrue(bird.isOrderedToSit(), "admin recall parks too");
+        owner.interactOn(bird, InteractionHand.MAIN_HAND);
+        h.assertTrue(!bird.isOrderedToSit(), "whistle re-activates the parked bird with room");
+        owner.interactOn(bird, InteractionHand.MAIN_HAND);
+        h.assertTrue(bird.isOrderedToSit(), "whistle parks the active bird again");
         for (int i = 0; i < GoodDogConfig.MAX_DOGS.get(); i++) {
             var wolf = h.spawn(EntityType.WOLF, new BlockPos(3, 1, 3));
             wolf.setTame(true, true);
@@ -60,8 +57,6 @@ public class BirdCapGameTests {
         }
         owner.interactOn(bird, InteractionHand.MAIN_HAND);
         h.assertTrue(bird.isOrderedToSit(), "pet whistle cannot exceed cap");
-        owner.server.getCommands().performPrefixedCommand(owner.createCommandSourceStack().withPermission(2), "scout");
-        h.assertTrue(bird.isOrderedToSit(), "admin call cannot bypass cap");
         bird.setOnGround(true);
         owner.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         owner.interactOn(bird, InteractionHand.OFF_HAND);

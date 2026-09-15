@@ -48,14 +48,9 @@ public final class NewHavenCoreConfig {
     // fish predator peace
     public static final ModConfigSpec.BooleanValue FISH_PREDATOR_PEACE_ENABLED;
 
-    // trained bird scout: a deployed Naturalist bird pulses nearby visible hostiles to its owner
-    public static final ModConfigSpec.BooleanValue BIRD_SCOUT_ENABLED;
-    public static final ModConfigSpec.DoubleValue BIRD_SCOUT_RANGE;
-    public static final ModConfigSpec.IntValue BIRD_SCOUT_SCAN_INTERVAL_TICKS;
-    public static final ModConfigSpec.IntValue BIRD_SCOUT_ALERT_COOLDOWN_TICKS;
-    public static final ModConfigSpec.IntValue BIRD_SCOUT_DEPLOY_DURATION_TICKS;
-    public static final ModConfigSpec.DoubleValue BIRD_SCOUT_STATIONARY_SPEED;
-    public static final ModConfigSpec.IntValue BIRD_SCOUT_SETTLE_TICKS;
+    // ambient bird flight: how still the owner must be before a companion bird settles onto their head
+    public static final ModConfigSpec.DoubleValue BIRD_AMBIENT_STATIONARY_SPEED;
+    public static final ModConfigSpec.IntValue BIRD_AMBIENT_SETTLE_TICKS;
 
     // tree-artifact cleanup
     public static final ModConfigSpec.BooleanValue TREE_CLEANUP_ENABLED;
@@ -339,37 +334,17 @@ public final class NewHavenCoreConfig {
                 .define("enabled", true);
         b.pop();
 
-        b.comment("Registered Naturalist bird companions report visible threats to their owner's minimap.",
-                "Detection runs while standing and stops while parked. The companion stays airborne while",
-                "the owner is moving and only settles onto the owner's head once the owner has stopped.",
-                "No-op without Naturalist.");
-        b.push("bird_scout");
-        BIRD_SCOUT_ENABLED = b
-                .comment("Master switch for registered bird threat detection.")
-                .define("enabled", true);
-        BIRD_SCOUT_RANGE = b
-                .comment("Search radius (blocks) around the active bird; line of sight is still required, so",
-                        "this is an upper bound, not a wallhack radius.")
-                .defineInRange("detection_range", 24.0, 4.0, 64.0);
-        BIRD_SCOUT_SCAN_INTERVAL_TICKS = b
-                .comment("Ticks between scans while quiet (20 = 1s pulse).")
-                .defineInRange("scan_interval_ticks", 20, 5, 1200);
-        BIRD_SCOUT_ALERT_COOLDOWN_TICKS = b
-                .comment("Ticks between threat marker refreshes (200 = 10s). Ambient markers refresh at",
-                        "least every 1200 ticks so their client lifetime remains bounded.")
-                .defineInRange("alert_cooldown_ticks", 200, 20, 12000);
-        BIRD_SCOUT_DEPLOY_DURATION_TICKS = b
-                .comment("Legacy command deployment window. Registered ambient companions use their sit order instead.")
-                .defineInRange("deploy_duration_ticks", 1200, 100, 24000);
-        BIRD_SCOUT_STATIONARY_SPEED = b
+        b.comment("Ambient flight tuning for registered Naturalist bird companions. The companion stays airborne",
+                "while the owner is moving and only settles onto the owner's head once the owner has stopped.");
+        b.push("bird_ambient");
+        BIRD_AMBIENT_STATIONARY_SPEED = b
                 .comment("Owner horizontal speed (blocks/tick) at or below which the owner counts as stopped.",
                         "While the owner moves faster than this the bird stays airborne and never perches;",
                         "walking is ~0.1 blocks/tick, so a small value keeps the bird off your head in motion.")
                 .defineInRange("stationary_speed", 0.02, 0.0, 1.0);
-        BIRD_SCOUT_SETTLE_TICKS = b
+        BIRD_AMBIENT_SETTLE_TICKS = b
                 .comment("Ticks the owner must stay stopped (below stationary_speed) before the bird is allowed",
-                        "to settle onto its head / enter scout perch (20 = 1s). Keeps a brief pause from",
-                        "instantly landing the bird.")
+                        "to settle onto its head (20 = 1s). Keeps a brief pause from instantly landing the bird.")
                 .defineInRange("settle_ticks", 40, 0, 1200);
         b.pop();
 
