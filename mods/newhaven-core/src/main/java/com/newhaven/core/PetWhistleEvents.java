@@ -6,10 +6,10 @@ import com.newhaven.gooddog.GoodDogConfig;
 import com.newhaven.gooddog.HomeMarkerInteractions;
 import com.newhaven.gooddog.ModAttachments;
 import com.newhaven.gooddog.PackRoster;
+import com.newhaven.gooddog.PartyPets;
 import com.newhaven.gooddog.PetCapRules;
 import com.newhaven.gooddog.PetRoster;
 import com.newhaven.gooddog.PetSlot;
-import com.newhaven.gooddog.TameEvents;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -90,6 +90,10 @@ public final class PetWhistleEvents {
             handleWolfWhistle(player, wolf);
         } else if (pet instanceof Cat cat) {
             handleCatWhistle(player, cat);
+        } else if (PartyPets.isPartyPet(pet)) {
+            // Party pet with no specialized trick (e.g. hedgehog): give it the same
+            // follow/stay toggle + adoption as a cat, so it still joins the party.
+            handleGenericWhistle(player, pet);
         } else {
             player.displayClientMessage(
                     Component.translatable("gooddog.whistle_no_trick").withStyle(ChatFormatting.GRAY), true);
@@ -224,6 +228,60 @@ public final class PetWhistleEvents {
             level.playSound(null, cat.getX(), cat.getY(), cat.getZ(),
                     SoundEvents.CAT_PURR, SoundSource.NEUTRAL, volume, pitch);
         }
+    }
+
+    // ── Generic party pet (no specialized trick) ────────────────────────────────
+
+    /**
+     * Follow/stay toggle for a {@code gooddog:party_pets} member that has no species-specific
+     * trick (e.g. hedgehog). Mirrors {@link #handleCatWhistle} — adopt on first whistle, then
+     * park/activate against the shared cap — so tag members join and toggle the party without
+     * hitting the {@code whistle_no_trick} dead end. No trick sound; confirms membership only.
+     */
+    private static void handleGenericWhistle(ServerPlayer player, TamableAnimal pet) {
+        // Adopt if it predates the mod or was tamed outside AnimalTameEvent (e.g. hedgehogs).
+        if (pet.getData(ModAttachments.PET_ID).isEmpty()) {
+            HomeMarkerInteractions.adoptPet(player, pet);
+            player.displayClientMessage(
+                    Component.translatable("gooddog.adopted", petLabel(pet))
+                            .withStyle(ChatFormatting.GREEN), true);
+            return;
+        }
+
+        Optional<UUID> petId = pet.getData(ModAttachments.PET_ID);
+        PetRoster pets = player.getData(ModAttachments.PET_ROSTER);
+
+        if (!pet.isOrderedToSit()) {
+            // Standing → park.
+            pet.setOrderedToSit(true);
+            pet.setTarget(null);
+            petId.ifPresent(id -> pets.byId(id).ifPresent(slot ->
+                    player.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.parked()))));
+            player.displayClientMessage(
+                    Component.translatable("gooddog.whistle_parked", petLabel(pet))
+                            .withStyle(ChatFormatting.GRAY), true);
+        } else {
+            // Sitting → activate (cap-gated).
+            DogRoster dogs = player.getData(ModAttachments.DOG_ROSTER);
+            if (PetCapRules.atActiveCap((int) dogs.countActive(), pets.countActive(),
+                    GoodDogConfig.MAX_DOGS.get())) {
+                player.displayClientMessage(
+                        Component.translatable("gooddog.active_cap_full", GoodDogConfig.MAX_DOGS.get())
+                                .withStyle(ChatFormatting.RED), true);
+                return;
+            }
+            pet.setOrderedToSit(false);
+            pet.setTarget(null);
+            petId.ifPresent(id -> pets.byId(id).ifPresent(slot ->
+                    player.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot.activated()))));
+            player.displayClientMessage(
+                    Component.translatable("gooddog.whistle_called", petLabel(pet))
+                            .withStyle(ChatFormatting.GREEN), true);
+        }
+    }
+
+    private static String petLabel(TamableAnimal pet) {
+        return pet.hasCustomName() ? pet.getCustomName().getString() : "your companion";
     }
 
     // ── Bird ──────────────────────────────────────────────────────────────────
