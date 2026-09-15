@@ -1,6 +1,6 @@
 {
   "name": "Produce",
-  "category": "newhaven:field_guide/farm_animals",
+  "category": "newhaven_core:field_guide/farm_animals",
   "icon": "minecraft:milk_bucket",
   "sortnum": 1,
   "read_by_default": true,

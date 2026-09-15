@@ -1,6 +1,6 @@
 {
   "name": "What Grows When",
-  "category": "newhaven:field_guide/crops_and_seasons",
+  "category": "newhaven_core:field_guide/crops_and_seasons",
   "icon": "minecraft:wheat",
   "sortnum": 0,
   "read_by_default": true,

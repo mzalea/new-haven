@@ -1,6 +1,6 @@
 {
   "name": "Breeding",
-  "category": "newhaven:field_guide/farm_animals",
+  "category": "newhaven_core:field_guide/farm_animals",
   "icon": "minecraft:wheat",
   "sortnum": 0,
   "read_by_default": true,

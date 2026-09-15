@@ -1,6 +1,6 @@
 {
   "name": "Birds",
-  "category": "newhaven:field_guide/companions",
+  "category": "newhaven_core:field_guide/companions",
   "icon": "minecraft:feather",
   "sortnum": 1,
   "read_by_default": true,

@@ -1,6 +1,6 @@
 {
   "name": "Rest and the Calendar",
-  "category": "newhaven:field_guide/first_arrival",
+  "category": "newhaven_core:field_guide/first_arrival",
   "icon": "minecraft:clock",
   "sortnum": 1,
   "read_by_default": true,

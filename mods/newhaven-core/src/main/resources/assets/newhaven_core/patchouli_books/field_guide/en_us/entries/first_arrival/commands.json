@@ -1,6 +1,6 @@
 {
   "name": "Commands and Controls",
-  "category": "newhaven:field_guide/first_arrival",
+  "category": "newhaven_core:field_guide/first_arrival",
   "icon": "minecraft:filled_map",
   "sortnum": 0,
   "read_by_default": true,
