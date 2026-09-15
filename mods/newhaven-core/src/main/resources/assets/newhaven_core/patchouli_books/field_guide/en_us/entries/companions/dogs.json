@@ -11,10 +11,9 @@
       "text": "Tame a wolf with bones. Tamed wolves are managed by the $(bold)Good Dog$() system. Each player can have up to $(bold)3 registered dogs$() at a time. Registered wolves do not permanently die — a wolf at zero health becomes a runaway and finds its way home to your bed."
     },
     {
-      "type": "patchouli:spotlight",
-      "item": "gooddog:pet_whistle",
-      "title": "Pet Whistle",
-      "text": "Hold the $(bold)Pet Whistle$() and right-click your dog to toggle it: a standing dog parks (sits in place), a sitting dog activates (follows you again).$(br2)To $(bold)dismiss$() a dog from your roster, right-click it while it is active and select Dismiss from the prompt."
+      "type": "patchouli:text",
+      "title": "Call and Park",
+      "text": "$(bold)Right-click your dog with an empty hand$() to toggle it: a standing dog parks (sits in place), a sitting dog activates (follows you again). A parked dog frees up its companion slot.$(br2)To $(bold)dismiss$() a dog from your roster, right-click it while it is active and select Dismiss from the prompt."
     }
   ]
 }

@@ -4,7 +4,7 @@
 	order_index: 3
 	filename: "companions"
 	title: "Companions"
-	icon: "gooddog:pet_whistle"
+	icon: "minecraft:bone"
 	hide_quest_details_until_startable: false
 	hide_quest_until_deps_visible: false
 	hide_quest_until_deps_complete: false
@@ -18,7 +18,7 @@
 			subtitle: "Tame a wolf, cat, or Naturalist bird."
 			description: [
 				"Up to three companions can follow you at once — wolves, cats, and Naturalist birds share one cap. Tame all you like; only active followers count."
-				"Sit a companion down (empty hand or Pet Whistle) and it stops counting, freeing a slot."
+				"Sit a companion down (right-click it with an empty hand) and it stops counting, freeing a slot."
 			]
 			tasks: [{
 				id: "40001101"
@@ -31,18 +31,16 @@
 			id: "40000102"
 			x: -2.0d
 			y: 2.0d
-			title: "Pet Whistle"
-			subtitle: "Craft a Pet Whistle to call or park a companion."
+			icon: "minecraft:lead"
+			title: "Call and Park"
+			subtitle: "Right-click a companion with an empty hand to call or park it."
 			description: [
-				"Craft a Pet Whistle from a bone and a string. Right-click your companion with it to toggle its state: a follower sits down, a sitter stands up (if there is a free active slot)."
-				"Naturalist birds work the same way: whistle a perched or sitting bird to send it flying around you, and whistle it again to park it."
+				"$(bold)Right-click your companion with an empty hand$() to toggle its state: a follower sits down, a sitter stands up (if there is a free active slot)."
+				"Naturalist birds work the same way: right-click a sitting bird to send it flying around you, and right-click it again to park it. If a bird is perched on your head, right-click the air instead."
 			]
 			tasks: [{
 				id: "40001102"
-				type: "ftbquests:item"
-				item: "gooddog:pet_whistle"
-				count: 1L
-				consume_items: false
+				type: "checkmark"
 			}]
 		}
 		{
