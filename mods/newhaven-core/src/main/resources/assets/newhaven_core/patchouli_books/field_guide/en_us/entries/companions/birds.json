@@ -1,0 +1,19 @@
+{
+  "name": "Birds",
+  "category": "newhaven_core:field_guide/companions",
+  "icon": "minecraft:feather",
+  "sortnum": 1,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Tamed Birds",
+      "text": "Tame a $(bold)Naturalist bird$() — blue jay, cardinal, robin, and others — with seeds. Once tamed, the bird flies nearby and occasionally perches on your head.$(br2)Birds share the active-companions cap with dogs. A parked (sitting) bird does not count toward the cap."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Call and Park",
+      "text": "$(bold)Right-click your bird with an empty hand$() to toggle it between active (flying nearby) and parked (sitting in place). If it is perched on your head, right-click the air to send it off.$(br2)A parked bird stays put and frees up its companion slot; call it again and it takes to the air around you."
+    }
+  ]
+}

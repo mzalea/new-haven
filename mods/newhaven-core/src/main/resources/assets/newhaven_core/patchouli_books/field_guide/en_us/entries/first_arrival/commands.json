@@ -1,0 +1,19 @@
+{
+  "name": "Commands and Controls",
+  "category": "newhaven_core:field_guide/first_arrival",
+  "icon": "minecraft:filled_map",
+  "sortnum": 0,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Commands",
+      "text": "$(bold)/help$() lists available commands. $(bold)/help [command]$() gives usage for one command.$(br2)$(bold)/color [name]$() sets your chat name color. The options are $(item)white$(), $(item)gray$(), $(item)aqua$(), $(item)green$(), $(item)yellow$(), $(item)gold$(), and $(item)light_purple$(). $(bold)/color default$() returns to your assigned color.$(br2)$(bold)/feedback [message]$() sends a note to the server crew as a tracked issue."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Messages and Maps",
+      "text": "Private messages: $(bold)/tell [player] [message]$(). The shortcuts $(bold)/msg$() and $(bold)/w$() do the same.$(br2)$(bold)Xaero's Minimap:$() $(item)B$() marks a waypoint at your position. $(item)U$() opens your waypoint list. $(item)M$() opens the full world map.$(br2)If those keys conflict, check $(bold)Options > Controls > Key Binds$() for $(item)New Waypoint$() and $(item)Open Waypoint Screen$()."
+    }
+  ]
+}

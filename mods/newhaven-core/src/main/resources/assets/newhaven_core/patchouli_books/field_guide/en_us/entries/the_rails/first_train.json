@@ -1,0 +1,19 @@
+{
+  "name": "Building a Train",
+  "category": "newhaven_core:field_guide/the_rails",
+  "icon": "create:minecart_coupling",
+  "sortnum": 0,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Assembly",
+      "text": "A Create train needs: $(bold)bogeys$() (the wheel assemblies), $(bold)track$(), and a $(bold)Train Assembler$() block. Lay track, place bogeys on it, connect them with more track, then right-click the Train Assembler to build the train.$(br2)Add $(bold)Create: Steam and Rails$() blocks — seats, cargo holds, controls — to build out car bodies before assembling."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Driving",
+      "text": "Right-click the $(bold)Train Controls$() to board and drive. $(item)W$() and $(item)S$() control throttle.$(br2)Trains run on laid track only. $(bold)Signal blocks$() prevent collisions. The Create in-game manual — the $(item)Create$() guidebook — covers signals, scheduling, and cargo in full."
+    }
+  ]
+}
