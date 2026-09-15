@@ -136,6 +136,11 @@ jobs:
             gradle-${{ matrix.mod }}-
             gradle-
 
+      - name: Pre-build gooddog (newhaven-core compileOnly dependency)
+        if: matrix.mod == 'newhaven-core'
+        working-directory: mods/gooddog
+        run: ./gradlew --no-daemon build
+
       - name: Build jar (+ GameTests for mods that define them)
         working-directory: mods/${{ matrix.mod }}
         run: |
@@ -147,6 +152,11 @@ jobs:
           else
             echo "no GameTests for ${{ matrix.mod }} — build only"
           fi
+
+      - name: Pinned Create track-support integration
+        if: matrix.mod == 'newhaven-core'
+        working-directory: mods/newhaven-core
+        run: bash test-track-support.sh --no-daemon
 
   # --- Datapack validation (only when datapacks / trees / CI change) ----------
   datapack-verify:
@@ -203,6 +213,10 @@ jobs:
       # Marker / handoff / pack-baseline unit tests (stdlib-only python).
       - name: Run marker + handoff unit tests
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+      # Generated modlist views must match their source (docs/modlist.md).
+      - name: Check generated modlists are in sync
+        run: python3 scripts/gen-modlists.py --check
 
   # --- Single success gate (stable required-check target) ---------------------
   # Green when every job that actually ran passed (skipped jobs don't fail it).

@@ -14,7 +14,8 @@
 # ephemeral workspace, but beta actually runs from a permanent checkout), the
 # repository-owned runtime inputs and freshly built custom-mod jars are synced
 # into NH_BETA_ROOT before the restart. The persistent server/beta/data tree is
-# untouched except for the exact repository-owned mob-biome datapack destination.
+# untouched except for the exact repository-owned datapack and quest destinations
+# mirrored after the server stops.
 #
 # Env (with defaults suitable for the Arcturus checkout layout):
 #   NH_BETA_ROOT      repo/checkout root that holds server/beta/compose.yml AND the
@@ -56,6 +57,13 @@ export NH_CONSOLE="pipe"
 export NH_EXEC_USER="${NH_EXEC_USER:-1000}"
 export NH_STOP_GRACE="${NH_STOP_GRACE:-120}"
 export NH_HEALTH_TIMEOUT="${NH_HEALTH_TIMEOUT:-600}"
+# Beta is a canary that boots in ~15s; the restart-loop observation window can be
+# much shorter than prod's default 30s. Saves ~22s per deploy.
+export NH_HEALTH_STABILITY_SECONDS="${NH_HEALTH_STABILITY_SECONDS:-8}"
+# Beta is a canary (usually empty or just the operator); the prod-default 60s
+# player countdown is dead time here. A brief 3s courtesy warning is plenty — this
+# was the single biggest chunk of a beta deploy (~57s saved). Prod keeps its 60s.
+export NH_COUNTDOWN="${NH_COUNTDOWN:-3}"
 export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 
 # shellcheck source=lib-safe-restart.sh
@@ -125,6 +133,7 @@ nh_handoff_phase "runtime-swap"
 if [ "$REPO_ROOT_DEFAULT" != "$NH_BETA_ROOT" ]; then
   for tree in \
     server/config-overrides \
+    pack/config \
     pack/datapacks \
     pack/worldgen \
     mods-vendored \
@@ -170,6 +179,26 @@ mob_biomes_dst="$NH_BETA_ROOT/server/beta/data/world/datapacks/zz_newhaven_mob_b
 mkdir -p "$mob_biomes_dst"
 rsync -a --delete "$mob_biomes_src/" "$mob_biomes_dst/"
 log "mirrored zz_newhaven_mob_biomes -> $mob_biomes_dst"
+
+# Remove retired recipe overrides from this exact authored overlay. The itzg
+# startup copy alone would leave the old four-track recipe in the live world.
+create_tweaks_src="$REPO_ROOT_DEFAULT/pack/datapacks/zz_newhaven_create_tweaks"
+create_tweaks_dst="$NH_BETA_ROOT/server/beta/data/world/datapacks/zz_newhaven_create_tweaks"
+[ -d "$create_tweaks_src" ] || die "expected Create tweaks at $create_tweaks_src"
+mkdir -p "$create_tweaks_dst"
+rsync -a --delete "$create_tweaks_src/" "$create_tweaks_dst/"
+log "mirrored zz_newhaven_create_tweaks -> $create_tweaks_dst"
+
+# FTB Quests rewrites its writable runtime copy, and COPY_CONFIG does not delete
+# removed source files. Mirror authored definitions, including defaults and
+# reward tables, while stopped. Progress lives separately in world/ftbquests;
+# world/ftbteams and world/data server-first history are never sync destinations.
+quest_definitions_src="$REPO_ROOT_DEFAULT/pack/config/ftbquests/quests"
+quest_definitions_dst="$NH_BETA_ROOT/server/beta/data/config/ftbquests/quests"
+[ -d "$quest_definitions_src/chapters" ] || die "expected FTB quest chapters at $quest_definitions_src"
+mkdir -p "$quest_definitions_dst"
+rsync -a --delete "$quest_definitions_src/" "$quest_definitions_dst/"
+log "mirrored FTB quest definitions -> $quest_definitions_dst"
 
 # Hearthfolk is parked, but its old bind-mount target can survive in persistent
 # /data after the mount is removed. Purge that exact retired artifact while the
