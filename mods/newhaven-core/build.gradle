@@ -121,7 +121,7 @@ if (providers.gradleProperty('createIntegration').isPresent()) {
 }
 
 dependencies {
-    // gooddog — cap/roster, PetWhistleEvents registration, and detection-packet integration;
+    // gooddog — cap/roster, PetControlEvents integration, and detection-packet integration;
     // also loaded in the GameTest runtime. CI pre-builds gooddog before newhaven-core (ci.yml).
     compileOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
     runtimeOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')

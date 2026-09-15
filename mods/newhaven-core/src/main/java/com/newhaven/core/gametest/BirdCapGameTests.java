@@ -34,11 +34,11 @@ public class BirdCapGameTests {
         var bird = (TamableAnimal) h.spawn(type, new BlockPos(4, 1, 4));
         bird.setTame(true, true);
         bird.setOwnerUUID(owner.getUUID());
-        var whistle = BuiltInRegistries.ITEM.get(ResourceLocation.parse("gooddog:pet_whistle"));
-        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(whistle));
+        // Empty main hand: the whistle item is gone; PetControlEvents drives the bird toggle now.
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         owner.interactOn(bird, InteractionHand.MAIN_HAND);
         var id = bird.getData(ModAttachments.PET_ID).orElseThrow();
-        h.assertTrue(!bird.isOrderedToSit(), "first whistle adopts active bird");
+        h.assertTrue(!bird.isOrderedToSit(), "first empty-hand right-click adopts active bird");
         bird.startRiding(owner, true);
         owner.interactOn(bird, InteractionHand.MAIN_HAND);
         h.assertTrue(bird.isOrderedToSit() && !bird.isPassenger(), "recall dismounts and parks");
@@ -46,9 +46,9 @@ public class BirdCapGameTests {
                 "recall frees the active slot");
         owner.moveTo(bird.position());
         owner.interactOn(bird, InteractionHand.MAIN_HAND);
-        h.assertTrue(!bird.isOrderedToSit(), "whistle re-activates the parked bird with room");
+        h.assertTrue(!bird.isOrderedToSit(), "empty-hand right-click re-activates the parked bird with room");
         owner.interactOn(bird, InteractionHand.MAIN_HAND);
-        h.assertTrue(bird.isOrderedToSit(), "whistle parks the active bird again");
+        h.assertTrue(bird.isOrderedToSit(), "empty-hand right-click parks the active bird again");
         for (int i = 0; i < GoodDogConfig.MAX_DOGS.get(); i++) {
             var wolf = h.spawn(EntityType.WOLF, new BlockPos(3, 1, 3));
             wolf.setTame(true, true);
@@ -56,7 +56,7 @@ public class BirdCapGameTests {
             PackRoster.registerOnTame(owner, wolf);
         }
         owner.interactOn(bird, InteractionHand.MAIN_HAND);
-        h.assertTrue(bird.isOrderedToSit(), "pet whistle cannot exceed cap");
+        h.assertTrue(bird.isOrderedToSit(), "empty-hand right-click cannot exceed cap");
         bird.setOnGround(true);
         owner.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         owner.interactOn(bird, InteractionHand.OFF_HAND);

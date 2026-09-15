@@ -358,23 +358,21 @@ class ContentContractTest(unittest.TestCase):
         self.assertIn("one growth stage", text,
                       "guide must state bonemeal advances one growth stage per use")
 
-    def test_companion_page_mentions_pet_whistle(self):
-        """Both companion entries must reference the Pet Whistle item."""
+    def test_companion_page_mentions_right_click_control(self):
+        """Both companion entries must describe the empty-hand right-click control (Pet Whistle scrapped in #241)."""
         dogs_text = self._entry_text("companions", "dogs")
         birds_text = self._entry_text("companions", "birds")
-        self.assertIn("Pet Whistle", dogs_text, "dogs entry must reference Pet Whistle")
-        self.assertIn("Pet Whistle", birds_text, "birds entry must reference Pet Whistle")
+        self.assertIn("empty hand", dogs_text, "dogs entry must describe the empty-hand right-click control")
+        self.assertIn("empty hand", birds_text, "birds entry must describe the empty-hand right-click control")
 
-    def test_companion_page_whistle_item_matches_registered_item(self):
-        """Spotlight item in companion entries must use the registered gooddog:pet_whistle item ID."""
+    def test_companion_pages_do_not_reference_removed_whistle(self):
+        """The Pet Whistle item was removed in #241; no companion page may reference it."""
         for cat, entry in (("companions", "dogs"), ("companions", "birds")):
-            data = json.loads((ENTRIES_DIR / cat / f"{entry}.json").read_text())
-            spotlight_items = [p.get("item", "") for p in data["pages"]
-                               if p.get("type") == "patchouli:spotlight"]
-            self.assertTrue(
-                any("gooddog:pet_whistle" in item for item in spotlight_items),
-                f"{entry}: at least one spotlight page must use gooddog:pet_whistle",
-            )
+            blob = json.dumps(json.loads((ENTRIES_DIR / cat / f"{entry}.json").read_text()))
+            self.assertNotIn("gooddog:pet_whistle", blob,
+                             f"{entry}: must not reference the removed gooddog:pet_whistle item")
+            self.assertNotIn("Pet Whistle", blob,
+                             f"{entry}: must not reference the removed Pet Whistle")
 
     def test_color_palette_count_matches_chat_colors(self):
         """Commands entry must list 7 named colors matching ChatColors.java palette."""

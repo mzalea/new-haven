@@ -41,7 +41,7 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(PredatorAggroEvents.class);
         NeoForge.EVENT_BUS.register(FishPredatorPeaceEvents.class);
         NeoForge.EVENT_BUS.register(BirdAmbientEvents.class);
-        NeoForge.EVENT_BUS.register(PetWhistleEvents.class);
+        NeoForge.EVENT_BUS.register(PetControlEvents.class);
         NeoForge.EVENT_BUS.register(NaturalDeathEvents.class);
         NeoForge.EVENT_BUS.register(SaplingDropEvents.class);
         NeoForge.EVENT_BUS.register(BuffSuppressionEvents.class);

@@ -11,18 +11,6 @@ public final class ModItems {
             DeferredRegister.create(Registries.ITEM, GoodDogMod.MOD_ID);
 
     /**
-     * Pet Whistle — right-click your tamed companion to cue its trick:
-     * <ul>
-     *   <li>Naturalist bird → call to fly nearby / park (sit)</li>
-     *   <li>Wolf (Good Dog) → call to your side (stand up)</li>
-     *   <li>Cat → call to your side (stand up)</li>
-     * </ul>
-     * Handled by newhaven-core's {@code PetWhistleEvents}.
-     */
-    public static final DeferredHolder<Item, Item> PET_WHISTLE =
-            ITEMS.register("pet_whistle", () -> new Item(new Item.Properties()));
-
-    /**
      * Home Marker — right-click your registered companion to bind its home to that spot.
      * Consumed only on success. The stored {@link net.minecraft.core.GlobalPos} is
      * dimension-aware. Handled by {@link HomeMarkerInteractions}.
