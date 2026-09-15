@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "tag": "c:stones/limestone"
+  },
+  "result": {
+    "count": 1,
+    "id": "meadow:limestone_brick_wall"
+  }
+}

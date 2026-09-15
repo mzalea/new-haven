@@ -103,6 +103,7 @@ services:
         /datapacks-src/zz_newhaven_create_tweaks
         /datapacks-src/zz_newhaven_diet
         /datapacks-src/zz_newhaven_recipe_fixes
+        /datapacks-src/zz_newhaven_limestone_unify
         /datapacks-src/zz_newhaven_loot_cleanup
         /datapacks-src/zz_newhaven_crop_yield
         /datapacks-src/zz_newhaven_fish_no_bonemeal
@@ -517,6 +518,10 @@ services:
       # Disables 4 broken upstream recipes (create netherite_backtank ×2, createdeco:placard,
       # wilderflowers pink-dye milling) that spam RecipeManager parse errors at boot.
       - "../../pack/datapacks/zz_newhaven_recipe_fixes:/datapacks-src/zz_newhaven_recipe_fixes:ro"
+      # Limestone unify: makes Create limestone and Let's-Do-Meadow limestone interchangeable
+      # — common c:stones/limestone tag, meadow:limestone merged into Create's stone_types tag,
+      # and Meadow's 15 raw-limestone recipes retargeted to the common tag.
+      - "../../pack/datapacks/zz_newhaven_limestone_unify:/datapacks-src/zz_newhaven_limestone_unify:ro"
       # Shipwreck-treasure loot cleanup: keep the vanilla table, just cap the diamond
       # count (was up to 5 per chest -> 1-2). Lootr instances this per player, so easy
       # shipwrecks stay rewarding without handing everyone diamond stacks.
