@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
+import { randomUUID } from "node:crypto";
 import type { Provider } from "./providers/index.ts";
 import type { FetchFn, PullRequest, RemoteRead, RunHandle, ServerPerformance, SparkMetrics } from "./types.ts";
 import { SnapshotStore } from "./store.ts";
@@ -77,7 +78,12 @@ async function boot(
   Object.assign(provider, overrides);
   const store = new SnapshotStore(tmpdir(), 1, PIPELINE_SPEC, provider);
   store.start();
-  const server = createDashboardServer(store, { webDir });
+  // Isolate pipeline block state from the operator's live machine: point at a
+  // fresh temp path that does not exist, so loadPipelineBlocks() returns {} and
+  // the promote guard is not swayed by whatever deploy-prod block is set on the
+  // box running the tests (that ambient state used to fail this suite in CI).
+  const blocksPath = join(tmpdir(), `nh-dashboard-blocks-${randomUUID()}.json`);
+  const server = createDashboardServer(store, { webDir, blocksPath });
   await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
   const port = (server.address() as AddressInfo).port;
   return { store, server, base: `http://127.0.0.1:${port}`, provider };

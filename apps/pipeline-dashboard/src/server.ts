@@ -21,9 +21,15 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 export interface ServerOptions {
   webDir: string;
+  // Where pipeline block state lives on disk. Defaults to the real user-state
+  // path (config.BLOCKS_PATH, used when undefined). Tests point it at a temp
+  // file so the promote guard reads a known state instead of the operator's
+  // live machine state.
+  blocksPath?: string;
 }
 
 export function createDashboardServer(store: SnapshotStore, options: ServerOptions): Server {
+  const blocksPath = options.blocksPath;
   function sendJson(res: ServerResponse, payload: unknown, status = 200): void {
     res.writeHead(status, {
       "Content-Type": "application/json; charset=utf-8",
@@ -174,7 +180,7 @@ export function createDashboardServer(store: SnapshotStore, options: ServerOptio
       const blocked = body.blocked;
       if (typeof blocked !== "boolean") throw new Error("blocked must be a boolean");
       const reason = String(body.reason ?? "").slice(0, 240);
-      sendJson(res, setPipelineBlock(stage, blocked, reason, undefined, store.spec));
+      sendJson(res, setPipelineBlock(stage, blocked, reason, blocksPath, store.spec));
     } catch (err) {
       sendError(res, 400, err instanceof Error ? err.message : String(err));
     }
@@ -237,7 +243,7 @@ export function createDashboardServer(store: SnapshotStore, options: ServerOptio
     }
     try {
       const deployControl = downstream.steps.find((step) => step.role === "server" && step.control)?.control;
-      if (deployControl && loadPipelineBlocks()[deployControl]?.blocked) {
+      if (deployControl && loadPipelineBlocks(blocksPath)[deployControl]?.blocked) {
         sendJson(res, { ok: false, error: `${deployControl} is stopped; start it before promoting` }, 409);
         return;
       }
