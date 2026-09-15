@@ -5,7 +5,6 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Cat;
@@ -23,9 +22,6 @@ import net.neoforged.neoforge.event.entity.living.AnimalTameEvent;
  */
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class TameEvents {
-
-    static final ResourceLocation NATURALIST_BIRD =
-            ResourceLocation.fromNamespaceAndPath("naturalist", "bird");
 
     @SubscribeEvent
     public static void onTame(AnimalTameEvent event) {
@@ -86,15 +82,13 @@ public final class TameEvents {
         }
     }
 
-    /** True if the entity is a species we explicitly track: vanilla cat or naturalist:bird. */
+    /**
+     * True if the entity is an eligible non-wolf companion, i.e. a {@link TamableAnimal}
+     * whose type is in the {@code gooddog:party_pets} tag. Data-driven — see {@link PartyPets}.
+     * Seeded with vanilla cat and {@code naturalist:bird}; wolves run on the separate pack roster.
+     */
     static boolean isSupportedPet(net.minecraft.world.entity.Entity entity) {
-        if (entity instanceof Cat) {
-            return true;
-        }
-        if (entity instanceof TamableAnimal) {
-            return NATURALIST_BIRD.equals(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
-        }
-        return false;
+        return PartyPets.isNonWolfPartyPet(entity);
     }
 
     private static int activeCount(ServerPlayer owner) {
