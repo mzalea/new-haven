@@ -51,6 +51,7 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(ChunkyAutoPause.class);
         NeoForge.EVENT_BUS.register(CalendarEvents.class);
         NeoForge.EVENT_BUS.register(GrappleCooldownEvents.class);
+        NeoForge.EVENT_BUS.register(ChatStyleEvents.class);
 
         // Optional quest-firsts sync and the single reward-free waypoint observation channel.
         modBus.addListener(NewHavenCoreMod::registerPayloads);

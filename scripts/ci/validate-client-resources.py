@@ -23,6 +23,10 @@ EXPECTED_FILES = {
     "assets/farmersdelight/textures/block/tray_pie_leftover.png",
     "assets/spudaciousshops/models/block/cushion_light_grey.json",
     "assets/spudaciousshops/models/block/shop_window.json",
+    # New Haven UI font: Open Sans (Apache-2.0) layered over vanilla via a default-font override.
+    "OpenSans-LICENSE.txt",
+    "assets/minecraft/font/default.json",
+    "assets/minecraft/font/opensans/OpenSans-Regular.ttf",
 }
 
 
@@ -128,6 +132,22 @@ def validate_resource_pack(root: Path) -> None:
                 raise ValueError(
                     f"shop window {element.get('name')} {face} does not inherit {expected}"
                 )
+
+    # UI font override: Open Sans must be the LAST provider (Minecraft reverses the list and takes
+    # the first hit, so last == highest priority) and the vanilla stack must remain referenced so
+    # glyphs Open Sans lacks (│ ✦ →) still fall back to Unifont instead of rendering as tofu.
+    font = load_json(root, "assets/minecraft/font/default.json")
+    providers = font.get("providers", [])
+    if not providers or providers[-1].get("type") != "ttf":
+        raise ValueError("default font: Open Sans ttf provider must be listed last")
+    if providers[-1].get("file") != "minecraft:opensans/OpenSans-Regular.ttf":
+        raise ValueError("default font: ttf provider file reference regressed")
+    referenced = {p.get("id") for p in providers if p.get("type") == "reference"}
+    if "minecraft:include/default" not in referenced:
+        raise ValueError("default font: vanilla fallback (include/default) must stay referenced")
+    ttf_path = root / "assets/minecraft/font/opensans/OpenSans-Regular.ttf"
+    if not ttf_path.is_file() or ttf_path.stat().st_size == 0:
+        raise ValueError("default font: bundled Open Sans ttf is missing or empty")
 
 
 def validate_activation_config(path: Path) -> None:

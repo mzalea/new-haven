@@ -1,33 +1,50 @@
 package com.newhaven.core;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.ChatFormatting;
 
-/** Deliberately excludes dark colors and formatting codes. Default is stable for a player's UUID. */
+/**
+ * Command-facing palette for the {@code /color} name color. Backed by {@link NameColor} (twelve
+ * earthy truecolors); {@code "default"} is the reset selector, not a color. The default for an
+ * unmigrated player is stable per UUID and never randomized. Dark colors and formatting codes are
+ * excluded by construction — the palette is exactly the {@link NameColor} entries plus "default".
+ */
 public final class ChatColors {
-    public static final List<String> CHOICES = List.of(
-            "default", "white", "gray", "aqua", "green", "yellow", "gold", "light_purple");
+    public static final String DEFAULT = "default";
+
+    /** "default" followed by the twelve name-color keys — the suggestion + validation list. */
+    public static final List<String> CHOICES = choices();
 
     private ChatColors() {}
 
-    public static String defaultColor(UUID player) {
-        // Keep this order stable: reordering the palette would change existing players' defaults.
-        // Entry zero is the reset command, not a color. floorMod also handles negative UUID hashes.
-        return CHOICES.get(1 + Math.floorMod(player.hashCode(), CHOICES.size() - 1));
+    private static List<String> choices() {
+        List<String> choices = new ArrayList<>();
+        choices.add(DEFAULT);
+        choices.addAll(NameColor.KEYS);
+        return List.copyOf(choices);
     }
 
+    /** The stable UUID-derived color key a player wears until they choose otherwise. */
+    public static String defaultColor(UUID player) {
+        return NameColor.defaultFor(player).key();
+    }
+
+    /** Case-insensitive parse against the palette (including "default"); empty if not a choice. */
     public static Optional<String> parse(String input) {
+        if (input == null) {
+            return Optional.empty();
+        }
         String name = input.toLowerCase(Locale.ROOT);
         return CHOICES.contains(name) ? Optional.of(name) : Optional.empty();
     }
 
-    public static ChatFormatting formatting(String name) {
-        if (!CHOICES.contains(name) || name.equals("default")) {
-            throw new IllegalArgumentException("Not a chat color: " + name);
-        }
-        return ChatFormatting.getByName(name);
+    /** Truecolor RGB for a concrete color key. "default"/unknown is a programming error here. */
+    public static int rgb(String key) {
+        return NameColor.of(key)
+                .orElseThrow(() -> new IllegalArgumentException("Not a chat color: " + key))
+                .rgb;
     }
 }

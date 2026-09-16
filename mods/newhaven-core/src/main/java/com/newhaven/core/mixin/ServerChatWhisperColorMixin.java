@@ -1,8 +1,8 @@
 package com.newhaven.core.mixin;
 
-import com.newhaven.core.ChatColors;
 import com.newhaven.core.ChatColorsSavedData;
 import com.newhaven.core.ChatPresentation;
+import com.newhaven.core.NewHavenCoreConfig;
 import java.util.Optional;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
@@ -47,6 +47,9 @@ public abstract class ServerChatWhisperColorMixin {
                             + "Lnet/minecraft/network/chat/ChatType$Bound;)V"),
             index = 2)
     private ChatType.Bound newhaven_core$colorWhisperName(ChatType.Bound bound) {
+        if (!NewHavenCoreConfig.CHAT_STYLED_ENABLED.get()) {
+            return bound;
+        }
         ResourceKey<ChatType> key = bound.chatType().unwrapKey().orElse(null);
         if (key == null) {
             return bound;
@@ -78,7 +81,7 @@ public abstract class ServerChatWhisperColorMixin {
         if (named == null) {
             return name;
         }
-        String color = ChatColorsSavedData.get(named.serverLevel()).effectiveColor(named.getUUID());
-        return ChatPresentation.recolor(name, ChatColors.formatting(color));
+        int rgb = ChatColorsSavedData.get(named.serverLevel()).nameColor(named.getUUID()).rgb;
+        return ChatPresentation.recolor(name, rgb);
     }
 }
