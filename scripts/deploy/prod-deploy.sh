@@ -113,12 +113,20 @@ log "mirrored zz_newhaven_mob_biomes -> $mob_biomes_dst"
 # FTB Quests rewrites its writable runtime copy, and COPY_CONFIG does not delete
 # removed source files. Mirror only the authored chapters while the server is
 # stopped so retired questlines cannot linger or override this revision.
-quest_chapters_src="$NH_PROD_ROOT/pack/config/ftbquests/quests/chapters"
-quest_chapters_dst="$NH_PROD_ROOT/server/data/config/ftbquests/quests/chapters"
-[ -d "$quest_chapters_src" ] || die "expected FTB quest chapters at $quest_chapters_src"
-mkdir -p "$quest_chapters_dst"
-rsync -a --delete "$quest_chapters_src/" "$quest_chapters_dst/"
-log "mirrored FTB quest chapters -> $quest_chapters_dst"
+#
+# HELD FROM PROD (field-test on beta first): the new onboarding/companion/railway
+# questlines are intentionally NOT mirrored into prod's FTB runtime, so no new quest
+# book appears on prod. Prod's existing runtime quest state is left untouched. Beta
+# gets the full questline via its own deploy path. deploy-prod.yml also excludes
+# ftbquests/quests from the config rsync (defense-in-depth). Un-hold = un-comment
+# this block AND drop the deploy-prod.yml exclude.
+#   quest_chapters_src="$NH_PROD_ROOT/pack/config/ftbquests/quests/chapters"
+#   quest_chapters_dst="$NH_PROD_ROOT/server/data/config/ftbquests/quests/chapters"
+#   [ -d "$quest_chapters_src" ] || die "expected FTB quest chapters at $quest_chapters_src"
+#   mkdir -p "$quest_chapters_dst"
+#   rsync -a --delete "$quest_chapters_src/" "$quest_chapters_dst/"
+#   log "mirrored FTB quest chapters -> $quest_chapters_dst"
+log "FTB quest chapters HELD from prod (see comment above); runtime left untouched"
 
 # Hearthfolk is parked, but its old bind-mount target can survive in persistent
 # /data after the mount is removed. Purge that exact retired artifact while the

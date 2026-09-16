@@ -410,15 +410,25 @@ class PackIntegrationTest(unittest.TestCase):
         self.assertIn(f"patchouli:{PATCHOULI_VERSION_ID}", text,
                       "beta compose must pin patchouli by version ID in MODRINTH_PROJECTS")
 
-    def test_field_guide_datapack_in_prod_compose_datapacks(self):
-        text = self._compose_text(PROD_COMPOSE)
-        self.assertIn("newhaven_field_guide", text,
-                      "prod compose must mount and list newhaven_field_guide datapack")
+    def _active_lines(self, path: Path) -> str:
+        """Compose lines the game actually sees (drop blank + full-line comments)."""
+        return "\n".join(
+            l for l in self._compose_text(path).splitlines()
+            if l.strip() and not l.lstrip().startswith("#")
+        )
+
+    def test_field_guide_datapack_held_from_prod_compose(self):
+        """HELD FROM PROD (field-test on beta first): no ACTIVE datapack list entry or
+        mount for the field guide on prod. Commented-out HOLD markers are allowed.
+        Un-hold = restore the prod compose DATAPACKS line + mount."""
+        active = self._active_lines(PROD_COMPOSE)
+        self.assertNotIn("newhaven_field_guide", active,
+                         "field guide is held from prod: no active newhaven_field_guide datapack/mount")
 
     def test_field_guide_datapack_in_beta_compose_datapacks(self):
-        text = self._compose_text(BETA_COMPOSE)
-        self.assertIn("newhaven_field_guide", text,
-                      "beta compose must mount and list newhaven_field_guide datapack")
+        active = self._active_lines(BETA_COMPOSE)
+        self.assertIn("newhaven_field_guide", active,
+                      "beta compose must actively mount and list newhaven_field_guide datapack")
 
     def test_patchouli_not_excluded_from_client_pack_generator(self):
         """gen-client-pack.sh must NOT list patchouli in EXCLUDE_SERVER_ONLY.

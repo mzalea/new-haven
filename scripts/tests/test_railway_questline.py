@@ -651,36 +651,44 @@ class DeliveryParityTest(unittest.TestCase):
                 f"{compose.name}: tracked quest source is not mounted",
             )
 
-    def test_deploys_delete_retired_chapters_from_runtime_copy(self):
-        cases = (
-            (
-                BETA_DEPLOY,
-                '$REPO_ROOT_DEFAULT/pack/config/ftbquests/quests',
-                '$NH_BETA_ROOT/server/beta/data/config/ftbquests/quests',
-            ),
-            (
-                PROD_DEPLOY,
-                '$NH_PROD_ROOT/pack/config/ftbquests/quests/chapters',
-                '$NH_PROD_ROOT/server/data/config/ftbquests/quests/chapters',
-            ),
-        )
-        for script, source, destination in cases:
-            with self.subTest(script=script.name):
-                text = script.read_text(encoding="utf-8")
-                prefix = "quest_definitions" if script == BETA_DEPLOY else "quest_chapters"
-                block = text[text.index(f'{prefix}_src=') : text.index('# Hearthfolk')]
-                self.assertIn(f'{prefix}_src="{source}"', block)
-                self.assertIn(f'{prefix}_dst="{destination}"', block)
-                self.assertIn(f'rsync -a --delete "${prefix}_src/" "${prefix}_dst/"', block)
-                self.assertLess(text.index('nh_handoff_phase "runtime-swap"'), text.index(block))
-                self.assertLess(text.index(block), text.index("nh_start"))
+    def test_beta_deploy_deletes_retired_chapters_from_runtime_copy(self):
+        # Beta mirrors authored quest definitions into its runtime copy with --delete,
+        # so retired chapters cannot linger. (Prod holds quests — see the test below.)
+        text = BETA_DEPLOY.read_text(encoding="utf-8")
+        prefix = "quest_definitions"
+        source = '$REPO_ROOT_DEFAULT/pack/config/ftbquests/quests'
+        destination = '$NH_BETA_ROOT/server/beta/data/config/ftbquests/quests'
+        block = text[text.index(f'{prefix}_src=') : text.index('# Hearthfolk')]
+        self.assertIn(f'{prefix}_src="{source}"', block)
+        self.assertIn(f'{prefix}_dst="{destination}"', block)
+        self.assertIn(f'rsync -a --delete "${prefix}_src/" "${prefix}_dst/"', block)
+        self.assertLess(text.index('nh_handoff_phase "runtime-swap"'), text.index(block))
+        self.assertLess(text.index(block), text.index("nh_start"))
 
-    def test_prod_workflow_ships_authored_quest_source(self):
+    def test_prod_deploy_holds_quest_chapters_from_runtime(self):
+        # HELD FROM PROD (field-test on beta first): prod-deploy.sh's quest-chapters
+        # mirror is intentionally disabled, so no new quest book reaches prod runtime.
+        # Un-hold = re-enable the mirror block (and drop the deploy-prod.yml exclude).
+        text = PROD_DEPLOY.read_text(encoding="utf-8")
+        active = "\n".join(
+            l for l in text.splitlines()
+            if l.strip() and not l.lstrip().startswith("#")
+        )
+        self.assertNotIn('rsync -a --delete "$quest_chapters_src/"', active,
+                         "prod quest-chapters mirror must be held (disabled) for field test")
+        self.assertIn("HELD FROM PROD", text,
+                      "prod-deploy.sh must document the quest hold")
+
+    def test_prod_workflow_holds_authored_quest_source(self):
+        # Prod HOLDS the new questlines: the config rsync excludes ftbquests/quests so
+        # authored quest source never lands on prod's disk (field-test on beta first).
         workflow = PROD_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn(
             "for tree in server/config-overrides pack/config pack/datapacks; do",
             workflow,
         )
+        self.assertIn("--exclude='ftbquests/quests/'", workflow,
+                      "prod config rsync must exclude the held questlines")
 
     def test_client_pack_ships_the_ftb_stack_from_compose(self):
         """The client generator must raw-host the same FTB jars the server runs."""

@@ -110,7 +110,10 @@ services:
         /datapacks-src/newhaven-fishing-v1
         /datapacks-src/newhaven-cooking-v1
         /datapacks-src/xaeros_map_server_utils
-        /datapacks-src/newhaven_field_guide
+        # HELD FROM PROD (field-test on beta first): the Field Guide recipe datapack
+        # is intentionally omitted here so the guide is unobtainable on prod. Beta
+        # keeps it via server/beta/compose.yml. Un-hold = restore this line + the mount below.
+        #   /datapacks-src/newhaven_field_guide
 
       # Copy the Naturalist config-override (mounted at /config, read-only) into
       # /data/config as a real writable file so FML can atomically rewrite it.
@@ -548,7 +551,10 @@ services:
       - "../pack/datapacks/xaeros_map_server_utils:/datapacks-src/xaeros_map_server_utils:ro"
       # New Haven Field Guide — Patchouli book datapack (categories, entries, recipe).
       # Requires patchouli mod (both server and client, see MODRINTH_PROJECTS above).
-      - "../pack/datapacks/newhaven_field_guide:/datapacks-src/newhaven_field_guide:ro"
+      # HELD FROM PROD (field-test on beta first): mount omitted so the recipe datapack
+      # never lands on prod. The book still ships in the newhaven-core jar (harmless,
+      # unobtainable with no recipe). Un-hold = restore this mount + the DATAPACKS entry above.
+      #   - "../pack/datapacks/newhaven_field_guide:/datapacks-src/newhaven_field_guide:ro"
 
   # Discord word-of-mouth onboarding bot (see server/discord-bot/README.md).
   # Outbound-only: no ports, no RCON, no docker socket. Shares ./data so it can

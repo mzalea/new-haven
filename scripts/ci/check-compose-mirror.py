@@ -55,6 +55,11 @@ PROD_ONLY_SERVICES = ("discord-bot",)  # sidecar runs on prod only
 BETA_ONLY = (
     re.compile(r"^\s*/datapacks-src/zz_newhaven_crop_yield$"),
     re.compile(r'^\s*-\s*"\.\./pack/datapacks/zz_newhaven_crop_yield:'),
+    # HELD FROM PROD (field-test on beta first): the Field Guide recipe datapack
+    # ships to beta only, so the guide is unobtainable on prod. Un-hold = restore
+    # the prod compose DATAPACKS entry + mount and drop these two lines.
+    re.compile(r"^\s*/datapacks-src/newhaven_field_guide$"),
+    re.compile(r'^\s*-\s*"\.\./pack/datapacks/newhaven_field_guide:'),
 )
 
 
