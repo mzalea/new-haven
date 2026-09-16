@@ -375,16 +375,15 @@ class ContentContractTest(unittest.TestCase):
                              f"{entry}: must not reference the removed Pet Whistle")
 
     def test_color_palette_count_matches_chat_colors(self):
-        """Commands entry must list 7 named colors matching ChatColors.java palette."""
-        chat_colors_src = (
-            REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/ChatColors.java"
+        """Commands entry must list every NameColor palette entry (the /color options)."""
+        name_color_src = (
+            REPO_ROOT / "mods/newhaven-core/src/main/java/com/newhaven/core/NameColor.java"
         ).read_text()
-        named_colors = re.findall(r'"(\w+)"', chat_colors_src)
-        named_colors = [c for c in named_colors if c not in ("default", "ChatColors", "newhaven", "core")]
-        named_colors = [c for c in named_colors if c in {
-            "white", "gray", "aqua", "green", "yellow", "gold", "light_purple",
-        }]
-        self.assertEqual(len(named_colors), 7, f"ChatColors must define 7 named colors, got: {named_colors}")
+        # Enum constants carry their hex, e.g. ASH(0xA8A093); the lower-case name is the /color key.
+        named_colors = [c.lower() for c in re.findall(r"\b([A-Z]+)\(0x[0-9A-Fa-f]{6}\)", name_color_src)]
+        self.assertEqual(len(named_colors), 12,
+                         f"NameColor must define 12 palette colors, got: {named_colors}")
+        self.assertEqual(len(set(named_colors)), 12, "palette color keys must be distinct")
 
         text = self._entry_text("first_arrival", "commands")
         for color in named_colors:

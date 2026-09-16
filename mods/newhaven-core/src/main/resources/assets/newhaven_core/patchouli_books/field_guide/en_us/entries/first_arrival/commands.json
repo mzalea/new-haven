@@ -8,7 +8,7 @@
     {
       "type": "patchouli:text",
       "title": "Commands",
-      "text": "$(bold)/help$() lists available commands. $(bold)/help [command]$() gives usage for one command.$(br2)$(bold)/color [name]$() sets your chat name color. The options are $(item)white$(), $(item)gray$(), $(item)aqua$(), $(item)green$(), $(item)yellow$(), $(item)gold$(), and $(item)light_purple$(). $(bold)/color default$() returns to your assigned color.$(br2)$(bold)/feedback [message]$() sends a note to the server crew as a tracked issue."
+      "text": "$(bold)/help$() lists available commands. $(bold)/help [command]$() gives usage for one command.$(br2)$(bold)/color [name]$() sets your chat name color from an earthy palette: ash, wheat, honey, ember, brick, rosehip, plum, dusk, harbor, seaglass, sage, and moss. Run $(bold)/color$() on its own to preview and click one. $(bold)/color default$() returns to your assigned color.$(br2)$(bold)/feedback [message]$() sends a note to the server crew as a tracked issue."
     },
     {
       "type": "patchouli:text",
