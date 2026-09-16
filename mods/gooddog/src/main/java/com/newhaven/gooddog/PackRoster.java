@@ -9,35 +9,29 @@ import net.minecraft.world.entity.animal.Wolf;
 /**
  * The one place all pack-roster writes happen. The roster is the authoritative
  * per-player list ({@link ModAttachments#DOG_ROSTER}); the wolf carries a
- * {@link ModAttachments#DOG_ID} back-pointer.
- *
- * <p>There is no cap on how many wolves a player may own; the cap ({@link GoodDogConfig#MAX_DOGS})
- * applies to <em>active followers</em> across both rosters. A wolf tamed while the active cap is
- * reached starts parked (sitting) and does not count until the player unsits it.
+ * {@link ModAttachments#DOG_ID} back-pointer. The cap is enforced here
+ * ({@link PackRules}), so a player's dog count is exact regardless of which
+ * chunks are loaded — the fix for the old loaded-entity scan.
  */
 public final class PackRoster {
 
-    public enum Register { REGISTERED, REGISTERED_PARKED, ALREADY }
+    public enum Register { REGISTERED, PACK_FULL, ALREADY }
 
-    /** Auto-register a freshly tamed wolf. Always succeeds; starts parked if the active cap is full. */
+    /** Auto-register a freshly tamed wolf into its owner's pack, if under the cap. */
     public static Register registerOnTame(ServerPlayer owner, Wolf dog) {
         if (dog.getData(ModAttachments.DOG_ID).isPresent()) {
             return Register.ALREADY;
         }
-        DogRoster dogs = owner.getData(ModAttachments.DOG_ROSTER);
-        PetRoster pets = owner.getData(ModAttachments.PET_ROSTER);
-        boolean startActive = PetCapRules.canActivate(
-                (int) dogs.countActive(), pets.countActive(), GoodDogConfig.MAX_DOGS.get());
+        DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
+        if (!PackRules.canRegister(roster.count(), GoodDogConfig.MAX_DOGS.get())) {
+            return Register.PACK_FULL;
+        }
         UUID dogId = UUID.randomUUID();
         String name = dog.hasCustomName() ? dog.getCustomName().getString() : "";
-        DogSlot slot = DogSlot.fresh(dogId, name, Optional.of(homeAt(dog)), dog.getUUID(), startActive);
-        owner.setData(ModAttachments.DOG_ROSTER, dogs.withSlot(slot));
+        DogSlot slot = DogSlot.fresh(dogId, name, Optional.of(homeAt(dog)), dog.getUUID());
+        owner.setData(ModAttachments.DOG_ROSTER, roster.withSlot(slot));
         dog.setData(ModAttachments.DOG_ID, Optional.of(dogId));
-        if (!startActive) {
-            dog.setOrderedToSit(true);
-        }
-        FollowBehavior.tune(dog);
-        return startActive ? Register.REGISTERED : Register.REGISTERED_PARKED;
+        return Register.REGISTERED;
     }
 
     /** Runaway: flip the owner's slot to AWAY, refreshing its name snapshot. */
@@ -59,13 +53,8 @@ public final class PackRoster {
     /** Homecoming: point the slot back at the freshly spawned wolf (HOME). */
     public static void markHome(ServerPlayer owner, UUID dogId, UUID newEntity) {
         DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
-        roster.byId(dogId).ifPresent(slot -> {
-            PetRoster pets = owner.getData(ModAttachments.PET_ROSTER);
-            boolean active = PetCapRules.canActivate((int) roster.countActive(), pets.countActive(),
-                    GoodDogConfig.MAX_DOGS.get());
-            DogSlot returned = slot.cameHome(newEntity);
-            owner.setData(ModAttachments.DOG_ROSTER, roster.withSlot(active ? returned : returned.parked()));
-        });
+        roster.byId(dogId).ifPresent(slot ->
+                owner.setData(ModAttachments.DOG_ROSTER, roster.withSlot(slot.cameHome(newEntity))));
     }
 
     /** Dismiss a dog back to the wild: free its slot and untame the wolf. */
@@ -73,7 +62,6 @@ public final class PackRoster {
         dog.getData(ModAttachments.DOG_ID).ifPresent(id ->
                 owner.setData(ModAttachments.DOG_ROSTER,
                         owner.getData(ModAttachments.DOG_ROSTER).without(id)));
-        FollowBehavior.restore(dog);
         dog.setData(ModAttachments.DOG_ID, Optional.empty());
         dog.setOrderedToSit(false);
         dog.setTame(false, true);

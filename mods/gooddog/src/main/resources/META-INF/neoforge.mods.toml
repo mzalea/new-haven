@@ -2,9 +2,6 @@ modLoader = "javafml"
 loaderVersion = "[4,)"
 license = "MIT"
 
-[[mixins]]
-config = "gooddog.mixins.json"
-
 [[mods]]
 modId = "gooddog"
 version = "0.1.0"

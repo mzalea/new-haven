@@ -102,11 +102,11 @@ public final class GoodDogCommands {
         PackRoster.Register r = PackRoster.registerOnTame(owner, dog);
         ctx.getSource().sendSuccess(() -> Component.literal(switch (r) {
             case REGISTERED -> "Registered " + dog.getName().getString();
-            case REGISTERED_PARKED -> "Registered " + dog.getName().getString()
-                    + " (parked — active cap full; unsit to activate)";
+            case PACK_FULL -> owner.getName().getString() + "'s pack is full ("
+                    + GoodDogConfig.MAX_DOGS.get() + ")";
             case ALREADY -> dog.getName().getString() + " is already a Good Dog";
         }), true);
-        return r == PackRoster.Register.REGISTERED || r == PackRoster.Register.REGISTERED_PARKED ? 1 : 0;
+        return r == PackRoster.Register.REGISTERED ? 1 : 0;
     }
 
     private static int release(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

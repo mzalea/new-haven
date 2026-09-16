@@ -1,107 +1,69 @@
 package com.newhaven.gooddog;
 
-import java.util.Optional;
-import java.util.UUID;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.AnimalTameEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * Intercepts taming for wolves, naturalist:birds, and vanilla cats, registering them
- * into the owner's roster. There is no cap on how many companions a player may tame;
- * the active-follower cap ({@link GoodDogConfig#MAX_DOGS}) only limits how many follow
- * at once. A companion tamed while the cap is full starts parked (sitting) and does
- * not count until the player unsits it.
+ * Every wolf a player tames auto-joins their pack as a tracked Good Dog — up to
+ * the cap. Taming an over-cap wolf is refused: the tame is canceled so the wolf
+ * stays wild, and the player is told their pack is full. Registration/cap logic
+ * lives in {@link PackRoster}; this is just the vanilla-taming hook.
  */
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class TameEvents {
 
+    /**
+     * Don't waste bones on a full pack. Vanilla eats the bone <em>before</em>
+     * {@link AnimalTameEvent} fires, so a refused over-cap tame would still burn
+     * the bone. Here we intercept the feed itself: if the pack is already at the
+     * cap, cancel the interaction before vanilla consumes anything and say why.
+     */
     @SubscribeEvent
-    public static void onTame(AnimalTameEvent event) {
-        if (!(event.getTamer() instanceof ServerPlayer owner)) {
+    public static void onFeedWildWolf(PlayerInteractEvent.EntityInteract event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND
+                || !(event.getTarget() instanceof Wolf wolf) || wolf.isTame()
+                || !(event.getEntity() instanceof ServerPlayer owner)
+                || !event.getItemStack().is(Items.BONE)) {
             return;
         }
-        if (event.getAnimal() instanceof Wolf dog) {
-            handleWolfTame(owner, dog);
-        } else if (isSupportedPet(event.getAnimal())) {
-            handleNonWolfTame(owner, (TamableAnimal) event.getAnimal());
+        DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
+        if (PackRules.isFull(roster.count(), GoodDogConfig.MAX_DOGS.get())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS); // consume the click, not the bone
+            owner.displayClientMessage(Component.translatable(
+                    "gooddog.pack_full", GoodDogConfig.MAX_DOGS.get())
+                    .withStyle(ChatFormatting.RED), true);
         }
-        // Other TamableAnimals (parrots, mod animals) are not tracked.
     }
 
-    private static void handleWolfTame(ServerPlayer owner, Wolf dog) {
+    @SubscribeEvent
+    public static void onTame(AnimalTameEvent event) {
+        if (!(event.getAnimal() instanceof Wolf dog)
+                || !(event.getTamer() instanceof ServerPlayer owner)) {
+            return;
+        }
         switch (PackRoster.registerOnTame(owner, dog)) {
             case REGISTERED -> owner.displayClientMessage(Component.translatable(
                     "gooddog.joined", DogNames.of(dog),
-                    activeCount(owner), GoodDogConfig.MAX_DOGS.get())
-                    .withStyle(ChatFormatting.GREEN), true);
-            case REGISTERED_PARKED -> owner.displayClientMessage(Component.translatable(
-                    "gooddog.joined_parked", DogNames.of(dog), GoodDogConfig.MAX_DOGS.get())
-                    .withStyle(ChatFormatting.YELLOW), true);
+                    owner.getData(ModAttachments.DOG_ROSTER).count(),
+                    GoodDogConfig.MAX_DOGS.get()).withStyle(ChatFormatting.GREEN), true);
+            case PACK_FULL -> {
+                event.setCanceled(true); // wolf stays wild
+                owner.displayClientMessage(Component.translatable(
+                        "gooddog.pack_full", GoodDogConfig.MAX_DOGS.get())
+                        .withStyle(ChatFormatting.RED), true);
+            }
             default -> { }
         }
-    }
-
-    private static void handleNonWolfTame(ServerPlayer owner, TamableAnimal pet) {
-        if (pet.getData(ModAttachments.PET_ID).isPresent()) {
-            return; // already registered (shouldn't happen on a fresh tame)
-        }
-        DogRoster dogs = owner.getData(ModAttachments.DOG_ROSTER);
-        PetRoster pets = owner.getData(ModAttachments.PET_ROSTER);
-        boolean startActive = PetCapRules.canActivate(
-                (int) dogs.countActive(), pets.countActive(), GoodDogConfig.MAX_DOGS.get());
-
-        UUID petId = UUID.randomUUID();
-        String name = pet.hasCustomName() ? pet.getCustomName().getString() : "";
-        String type = BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).toString();
-        PetSlot slot = PetSlot.fresh(petId, type, name, pet.getUUID(), startActive);
-        owner.setData(ModAttachments.PET_ROSTER, pets.withSlot(slot));
-        pet.setData(ModAttachments.PET_ID, Optional.of(petId));
-
-        if (!startActive) {
-            pet.setOrderedToSit(true);
-        }
-
-        if (startActive) {
-            owner.displayClientMessage(Component.translatable(
-                    "gooddog.pet_joined", petLabel(pet),
-                    PetCapRules.activeCount((int) dogs.countActive(), pets.countActive() + 1),
-                    GoodDogConfig.MAX_DOGS.get())
-                    .withStyle(ChatFormatting.GREEN), true);
-        } else {
-            owner.displayClientMessage(Component.translatable(
-                    "gooddog.pet_joined_parked", petLabel(pet), GoodDogConfig.MAX_DOGS.get())
-                    .withStyle(ChatFormatting.YELLOW), true);
-        }
-    }
-
-    /**
-     * True if the entity is an eligible non-wolf companion, i.e. a {@link TamableAnimal}
-     * whose type is in the {@code gooddog:party_pets} tag. Data-driven — see {@link PartyPets}.
-     * Seeded with vanilla cat and {@code naturalist:bird}; wolves run on the separate pack roster.
-     */
-    static boolean isSupportedPet(net.minecraft.world.entity.Entity entity) {
-        return PartyPets.isNonWolfPartyPet(entity);
-    }
-
-    private static int activeCount(ServerPlayer owner) {
-        return PetCapRules.activeCount(
-                (int) owner.getData(ModAttachments.DOG_ROSTER).countActive(),
-                owner.getData(ModAttachments.PET_ROSTER).countActive());
-    }
-
-    private static String petLabel(TamableAnimal pet) {
-        if (pet.hasCustomName()) {
-            return pet.getCustomName().getString();
-        }
-        return pet instanceof Cat ? "your cat" : "your bird";
     }
 
     private TameEvents() {}

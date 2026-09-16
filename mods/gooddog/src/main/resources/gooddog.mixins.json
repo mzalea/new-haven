@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "com.newhaven.gooddog.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": ["AnimalLoveMixin", "TamableAnimalSitMixin"],
-  "injectors": {"defaultRequire": 1}
-}
