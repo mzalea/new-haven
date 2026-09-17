@@ -18,12 +18,12 @@ import java.util.stream.Collectors;
  * Append new colors at the end.
  */
 public enum NameColor {
-    ASH(0xA8A093),      WHEAT(0xD6C49A),
-    HONEY(0xD9A45B),    EMBER(0xCF8B53),
-    BRICK(0xB5695A),    ROSEHIP(0xC4827E),
-    PLUM(0xA57E99),     DUSK(0x9A93B8),
-    HARBOR(0x7E9BB5),   SEAGLASS(0x7CA8A0),
-    SAGE(0xA3B18A),     MOSS(0x8FA97C);
+    ASH(0xACA18F),      WHEAT(0xE0C890),
+    HONEY(0xF4B35A),    EMBER(0xEB9956),
+    BRICK(0xB84D38),    ROSEHIP(0xD07772),
+    PLUM(0xAC779C),     DUSK(0x968DBE),
+    HARBOR(0x749CBF),   SEAGLASS(0x74B0A5),
+    SAGE(0xADBC94),     MOSS(0x80AB60);
 
     public final int rgb;
 
