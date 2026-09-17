@@ -5,6 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Event half of New Haven's buff-suppression layer (the mixin half lives in
@@ -16,6 +17,11 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
  *
  * <p>Matched by effect id string, so newhaven-core carries no compile/runtime dependency on
  * Beachparty -- a no-op when the mod (and thus the effect) is absent.
+ *
+ * <p>Also the shared decision point for the whole layer: {@link #beachpartyActive()} /
+ * {@link #crittersActive()} answer "is this mod's suppression switched on right now?" (master switch
+ * AND the per-mod switch), and {@link #cancelIf} is the HEAD-cancel each Beachparty ticker/handler
+ * mixin runs, so that config-gate is written once instead of copied into every mixin.
  */
 public final class BuffSuppressionEvents {
 
@@ -25,12 +31,32 @@ public final class BuffSuppressionEvents {
 
     private BuffSuppressionEvents() {}
 
+    /** True when the master switch and Beachparty's per-mod switch are both on. */
+    public static boolean beachpartyActive() {
+        return NewHavenCoreConfig.BUFF_SUPPRESSION_ENABLED.get()
+                && NewHavenCoreConfig.SUPPRESS_BEACHPARTY.get();
+    }
+
+    /** True when the master switch and the Critters &amp; Companions per-mod switch are both on. */
+    public static boolean crittersActive() {
+        return NewHavenCoreConfig.BUFF_SUPPRESSION_ENABLED.get()
+                && NewHavenCoreConfig.SUPPRESS_CRITTERSANDCOMPANIONS.get();
+    }
+
+    /**
+     * Cancel the injected callback when {@code active} — the shared body of every Beachparty
+     * ticker/event-handler suppressor mixin (they differ only in target and in which predicate
+     * feeds {@code active}). A no-op when suppression is off, so the target method runs as stock.
+     */
+    public static void cancelIf(CallbackInfo ci, boolean active) {
+        if (active) {
+            ci.cancel();
+        }
+    }
+
     @SubscribeEvent
     public static void onEffectApplicable(MobEffectEvent.Applicable event) {
-        if (!NewHavenCoreConfig.BUFF_SUPPRESSION_ENABLED.get()) {
-            return;
-        }
-        if (!NewHavenCoreConfig.SUPPRESS_BEACHPARTY.get()) {
+        if (!beachpartyActive()) {
             return;
         }
         MobEffect effect = event.getEffectInstance().getEffect().value();

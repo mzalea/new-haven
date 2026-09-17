@@ -32,7 +32,6 @@ public abstract class PlayerListMessageMixin {
             index = 0,
             require = 0)
     private Component newhaven_core$styleJoin(Component original, @Local(argsOnly = true) ServerPlayer player) {
-        return NewHavenCoreConfig.CHAT_STYLED_ENABLED.get() && NewHavenCoreConfig.CHAT_STYLED_JOIN_LEAVE.get()
-                ? Msg.join(player) : original;
+        return NewHavenCoreConfig.CHAT_STYLED_ENABLED.get() ? Msg.join(player) : original;
     }
 }

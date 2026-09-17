@@ -34,7 +34,6 @@ public abstract class PlayerLeaveMessageMixin {
             index = 0,
             require = 0)
     private Component newhaven_core$styleLeave(Component original) {
-        return NewHavenCoreConfig.CHAT_STYLED_ENABLED.get() && NewHavenCoreConfig.CHAT_STYLED_JOIN_LEAVE.get()
-                ? Msg.leave(player) : original;
+        return NewHavenCoreConfig.CHAT_STYLED_ENABLED.get() ? Msg.leave(player) : original;
     }
 }

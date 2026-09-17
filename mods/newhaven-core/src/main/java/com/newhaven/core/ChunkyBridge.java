@@ -2,7 +2,6 @@ package com.newhaven.core;
 
 import java.lang.reflect.Method;
 import net.minecraft.server.level.ServerLevel;
-import net.neoforged.fml.ModList;
 
 /**
  * Soft, reflection-based bridge to Chunky's public API
@@ -29,7 +28,7 @@ public final class ChunkyBridge {
     /** True when the Chunky mod is present. Cheap after the first call. */
     public static boolean isLoaded() {
         if (present == null) {
-            present = ModList.get().isLoaded("chunky");
+            present = SoftBridge.resolve("chunky");
         }
         return present;
     }

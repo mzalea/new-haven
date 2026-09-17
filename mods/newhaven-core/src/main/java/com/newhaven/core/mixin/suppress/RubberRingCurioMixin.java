@@ -1,6 +1,6 @@
 package com.newhaven.core.mixin.suppress;
 
-import com.newhaven.core.NewHavenCoreConfig;
+import com.newhaven.core.BuffSuppressionEvents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,9 +21,6 @@ public class RubberRingCurioMixin {
 
     @Inject(method = "curioTick", at = @At("HEAD"), cancellable = true, require = 0, expect = 0)
     private void newhaven_core$suppressRubberRing(CallbackInfo ci) {
-        if (NewHavenCoreConfig.BUFF_SUPPRESSION_ENABLED.get()
-                && NewHavenCoreConfig.SUPPRESS_BEACHPARTY.get()) {
-            ci.cancel();
-        }
+        BuffSuppressionEvents.cancelIf(ci, BuffSuppressionEvents.beachpartyActive());
     }
 }
