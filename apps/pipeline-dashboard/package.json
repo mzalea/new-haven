@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Provider-pluggable delivery pipeline dashboard: stage graph, live console, live server log, and player count over a loopback HTTP/SSE server.",
+  "description": "Delivery pipeline dashboard: stage graph, live console, live server log, and player count over a loopback HTTP/SSE server.",
   "engines": {
     "node": ">=22.6"
   },

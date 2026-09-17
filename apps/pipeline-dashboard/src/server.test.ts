@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
-import type { Provider } from "./providers/index.ts";
+import type { Provider } from "./github.ts";
 import type { FetchFn, PullRequest, RemoteRead, RunHandle, ServerPerformance, SparkMetrics } from "./types.ts";
 import { SnapshotStore } from "./store.ts";
 import { createDashboardServer } from "./server.ts";

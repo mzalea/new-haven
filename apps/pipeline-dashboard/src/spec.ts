@@ -10,7 +10,6 @@ import {
 } from "./config.ts";
 
 export const PIPELINE_SPEC: Spec = {
-  provider: "github-actions",
   repo: GH_REPO,
   packHost: PACK_HOST,
   lanes: [
