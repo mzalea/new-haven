@@ -1,9 +1,12 @@
 package com.newhaven.core;
 
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.CommonHooks;
 
 /**
  * Builders for every New Haven chat line. Each line is assembled per-segment from {@link Palette}
@@ -22,20 +25,36 @@ public final class Msg {
         return Component.literal(text).withStyle(style -> style.withColor(TextColor.fromRgb(color)));
     }
 
-    /** A player's display name in their chosen (or UUID-default) {@link NameColor}. */
+    /**
+     * A player's display name in their chosen (or UUID-default) {@link NameColor}, carrying the same
+     * interactions a vanilla chat name has — and one better: click suggests {@code /tell <name> }
+     * (fills the box, never fires on its own), hover shows the name + a prompt, and shift-click
+     * inserts the bare name. Composed public chat would otherwise drop all three.
+     */
     public static MutableComponent name(ServerPlayer player) {
-        return tint(player.getGameProfile().getName(), colorOf(player).rgb);
+        String handle = player.getGameProfile().getName();
+        int rgb = colorOf(player).rgb;
+        Component hover = tint(handle, rgb).append(tint("\nClick to message", Palette.MUTED));
+        return tint(handle, rgb).withStyle(style -> style
+                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tell " + handle + " "))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))
+                .withInsertion(handle));
     }
 
     /** The muted {@code ": "} that separates a name from its message. */
     public static final String SEP = ": ";
 
-    /** {@code Name: body} — the standard public-chat line. */
+    /**
+     * {@code Name: body} — the standard public-chat line. The body runs through NeoForge's
+     * {@code newChatWithLinks} so any URL a player types stays a clickable link; the surrounding
+     * body text inherits the body tone while each link keeps its own underline/blue.
+     */
     public static MutableComponent chat(ServerPlayer from, String body) {
         return Component.empty()
                 .append(name(from))
                 .append(tint(SEP, Palette.MUTED))
-                .append(tint(body, Palette.BODY));
+                .append(Component.empty().withStyle(style -> style.withColor(TextColor.fromRgb(Palette.BODY)))
+                        .append(CommonHooks.newChatWithLinks(body)));
     }
 
     /** {@code From → To: body} — a private message, shown identically to sender and recipient. */

@@ -126,6 +126,20 @@ public class ChatPresentationGameTests {
                 "death line must keep vanilla wording; got: " + death.getString());
         helper.assertTrue(vanillaDeath.equals(before), "death wrap must not mutate the vanilla message");
 
+        // the name carries the whisper affordance + shift-click insert (composed chat would drop these)
+        Component nm = Msg.name(alice);
+        helper.assertTrue(nm.getStyle().getClickEvent() != null
+                        && nm.getStyle().getClickEvent().getValue().equals("/tell line-a "),
+                "name click must suggest /tell");
+        helper.assertTrue("line-a".equals(nm.getStyle().getInsertion()), "name must shift-click insert");
+        helper.assertTrue(nm.getStyle().getHoverEvent() != null, "name must carry a hover");
+
+        // a URL in the body becomes a clickable OPEN_URL link
+        boolean linked = Msg.chat(alice, "see https://newhaven.example now").toFlatList().stream()
+                .map(part -> part.getStyle().getClickEvent())
+                .anyMatch(ce -> ce != null && ce.getAction() == ClickEvent.Action.OPEN_URL);
+        helper.assertTrue(linked, "a URL in chat body must become an OPEN_URL link");
+
         data.set(alice.getUUID(), "default");
         data.set(bob.getUUID(), "default");
         helper.succeed();
