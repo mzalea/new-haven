@@ -79,23 +79,6 @@ public final class CalendarMath {
         return out.toString();
     }
 
-    /** Ordinal form of a day number: 1 -> "1st", 2 -> "2nd", 3 -> "3rd", 11 -> "11th", 36 -> "36th". */
-    static String ordinal(int n) {
-        int mod100 = Math.abs(n) % 100;
-        String suffix;
-        if (mod100 >= 11 && mod100 <= 13) {
-            suffix = "th";
-        } else {
-            switch (Math.abs(n) % 10) {
-                case 1 -> suffix = "st";
-                case 2 -> suffix = "nd";
-                case 3 -> suffix = "rd";
-                default -> suffix = "th";
-            }
-        }
-        return n + suffix;
-    }
-
     /** The base season of a sub-season key: "SPRING" / "SUMMER" / "AUTUMN" / "WINTER" (Spring if unknown). */
     static String seasonOf(@Nullable String subSeasonKey) {
         if (subSeasonKey != null) {

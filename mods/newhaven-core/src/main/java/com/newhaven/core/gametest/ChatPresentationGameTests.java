@@ -107,7 +107,7 @@ public class ChatPresentationGameTests {
                 "public chat must read 'name: body'; got: " + chat.getString());
         assertRunColor(helper, chat, "line-a", NameColor.HARBOR.rgb, "chat name must wear the chosen color");
         assertRunColor(helper, chat, "hello world", Palette.BODY, "chat body must use the body tone");
-        assertRunColor(helper, chat, Msg.SEP, Palette.MUTED, "the separator must use the muted tone");
+        assertRunColor(helper, chat, Msg.SEP, Palette.DIVIDER, "the separator must use the divider tone");
 
         Component whisper = Msg.whisper(alice, bob, "psst");
         helper.assertTrue(whisper.getString().equals("line-a" + Glyph.ARROW + "line-b" + Msg.SEP + "psst"),

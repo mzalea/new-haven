@@ -41,7 +41,11 @@ public final class Msg {
                 .withInsertion(handle));
     }
 
-    /** The muted {@code ": "} that separates a name from its message. */
+    /**
+     * The {@code ": "} that separates a name from its message. Toned {@link Palette#DIVIDER} — with
+     * no bar or glyph left in the line, the colon is the only structural mark, so it sits one step
+     * below {@code MUTED} rather than level with it.
+     */
     public static final String SEP = ": ";
 
     /**
@@ -52,7 +56,7 @@ public final class Msg {
     public static MutableComponent chat(ServerPlayer from, String body) {
         return Component.empty()
                 .append(name(from))
-                .append(tint(SEP, Palette.MUTED))
+                .append(tint(SEP, Palette.DIVIDER))
                 .append(Component.empty().withStyle(style -> style.withColor(TextColor.fromRgb(Palette.BODY)))
                         .append(CommonHooks.newChatWithLinks(body)));
     }
@@ -63,7 +67,7 @@ public final class Msg {
                 .append(name(from))
                 .append(tint(Glyph.ARROW, Palette.WHISPER))
                 .append(name(to))
-                .append(tint(SEP, Palette.MUTED))
+                .append(tint(SEP, Palette.DIVIDER))
                 .append(tint(body, Palette.BODY));
     }
 

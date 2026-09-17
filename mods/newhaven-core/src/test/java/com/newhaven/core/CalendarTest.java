@@ -54,21 +54,6 @@ class CalendarTest {
     }
 
     @Test
-    void ordinal_suffixes() {
-        assertEquals("1st", CalendarMath.ordinal(1));
-        assertEquals("2nd", CalendarMath.ordinal(2));
-        assertEquals("3rd", CalendarMath.ordinal(3));
-        assertEquals("4th", CalendarMath.ordinal(4));
-        assertEquals("11th", CalendarMath.ordinal(11), "teens are always -th");
-        assertEquals("12th", CalendarMath.ordinal(12));
-        assertEquals("13th", CalendarMath.ordinal(13));
-        assertEquals("21st", CalendarMath.ordinal(21));
-        assertEquals("22nd", CalendarMath.ordinal(22));
-        assertEquals("36th", CalendarMath.ordinal(36), "prod day-of-year");
-        assertEquals("192nd", CalendarMath.ordinal(192), "last day of the year");
-    }
-
-    @Test
     void seasonOf_mapsSubSeasons() {
         assertEquals("SPRING", CalendarMath.seasonOf("EARLY_SPRING"));
         assertEquals("SUMMER", CalendarMath.seasonOf("EARLY_SUMMER"));

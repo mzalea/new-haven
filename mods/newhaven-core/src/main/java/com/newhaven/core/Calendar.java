@@ -50,15 +50,20 @@ public final class Calendar {
         }
     }
 
-    /** The shared calendar core: {@code ❀ Late Spring · 36th Day of Year 1}, in the earthy palette. */
+    /**
+     * The shared calendar core: {@code ❀ Late Spring · Year 1, Day 36}, in the earthy palette. Labels
+     * ("Year", "Day") stay {@code MUTED} and the numerals take {@code BODY} so the eye lands on the
+     * numbers; the {@code Year N, Day D} ordering matches the quest-first line's phrasing.
+     */
     static MutableComponent calendarCore(String subSeasonKey, int dayOfYear, int year) {
         int season = seasonRgb(subSeasonKey);
         return Msg.tint(CalendarMath.seasonSymbol(subSeasonKey) + " ", season)
                 .append(Msg.tint(CalendarMath.displaySubSeason(subSeasonKey), season))
                 .append(Msg.tint(" · ", Palette.DIVIDER))
-                .append(Msg.tint(CalendarMath.ordinal(dayOfYear), Palette.BODY))
-                .append(Msg.tint(" Day of Year ", Palette.MUTED))
-                .append(Msg.tint(Integer.toString(year), Palette.BODY));
+                .append(Msg.tint("Year ", Palette.MUTED))
+                .append(Msg.tint(Integer.toString(year), Palette.BODY))
+                .append(Msg.tint(", Day ", Palette.MUTED))
+                .append(Msg.tint(Integer.toString(dayOfYear), Palette.BODY));
     }
 
     /** The season's earthy tone: sage spring · honey summer · ember autumn · harbor winter. */
