@@ -29,7 +29,7 @@ public abstract class ServerPlayerDeathMessageMixin {
             index = 0,
             require = 0)
     private Component newhaven_core$styleDeath(Component original) {
-        if (!NewHavenCoreConfig.CHAT_STYLED_ENABLED.get() || !NewHavenCoreConfig.CHAT_STYLED_DEATH.get()) {
+        if (!NewHavenCoreConfig.CHAT_STYLED_ENABLED.get()) {
             return original;
         }
         return Msg.death(original);
