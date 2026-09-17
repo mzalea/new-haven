@@ -35,22 +35,26 @@ def matching_beta_sha(repo: Path, target_sha: str, marker: dict) -> str:
     return beta_sha
 
 
+def healthy_beta_marker(beta_root: Path) -> dict:
+    data = beta_root / "server/beta/data"
+    if (data / ".newhaven-handoff-failure.json").exists():
+        raise ValueError("beta handoff is quarantined")
+    health = subprocess.check_output([
+        "docker", "inspect", "--format",
+        "{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{end}}", "new-haven-beta"
+    ], text=True, timeout=10).strip()
+    if health != "true healthy":
+        raise ValueError("beta must be running and healthy")
+    return json.loads((data / ".newhaven-deploy.json").read_text())
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--target-sha", required=True)
     parser.add_argument("--beta-root", type=Path, required=True)
     args = parser.parse_args()
-    data = args.beta_root / "server/beta/data"
-    if (data / ".newhaven-handoff-failure.json").exists():
-        raise ValueError("beta handoff is quarantined")
-    health = subprocess.check_output([
-        "docker", "inspect", "--format",
-        "{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{end}}", "new-haven-beta"
-    ], text=True).strip()
-    if health != "true healthy":
-        raise ValueError("beta must be running and healthy")
-    marker = json.loads((data / ".newhaven-deploy.json").read_text())
+    marker = healthy_beta_marker(args.beta_root)
     print(matching_beta_sha(args.repo, args.target_sha, marker))
 
 

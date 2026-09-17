@@ -3,6 +3,9 @@
 The single home for New Haven documentation that is not a per-mod or per-app
 README.
 
+- [CI and deploy performance](deploy-performance.md) — verified promotion CI reuse,
+  persistent Gradle caches, and beta/prod deployment timing.
+
 - [Client-join smoke](client-join-smoke.md) — credential-free headless launch,
   exact-pack verification, and promotion identity checks.
 
