@@ -794,8 +794,8 @@ public final class NewHavenCoreConfig {
         b.pop();
 
         b.comment("Styled chat: replace vanilla's '<name> message' with New Haven's per-segment line —",
-                "a muted divider bar, the sender's chosen /color name in truecolor, and readable body",
-                "text ('│ Name » hello'). Also restyles private messages (/msg name color), and, via the",
+                "the sender's chosen /color name in truecolor, a quiet divider-toned ': ', and readable",
+                "body text ('Name: hello'). Also recolors private-message names (/msg), and, via the",
                 "toggles below, the join / leave / death lines. Public chat is re-broadcast by the server",
                 "as a composed message, so the whole line can be colored; this trades away vanilla's",
                 "cryptographic message signing and the client 'report chat' path (fine for a private SMP,",
@@ -805,12 +805,12 @@ public final class NewHavenCoreConfig {
                 .comment("Master switch for the styled public chat + whisper name colors.")
                 .define("styled_presentation", true);
         CHAT_STYLED_JOIN_LEAVE = b
-                .comment("Restyle the 'joined/left the server' lines ('› Name joined the server').",
-                        "Requires styled_presentation.")
+                .comment("Restyle the 'joined/left the server' lines: the player's name in their chat",
+                        "color, the rest muted. Requires styled_presentation.")
                 .define("styled_join_leave", true);
         CHAT_STYLED_DEATH = b
-                .comment("Prefix death messages with the divider bar and the death tone, keeping Mojang's",
-                        "full death-message variety intact. Requires styled_presentation.")
+                .comment("Tint death messages into the death tone, keeping Mojang's full death-message",
+                        "variety and wording intact. Requires styled_presentation.")
                 .define("styled_death", true);
         b.pop();
 
