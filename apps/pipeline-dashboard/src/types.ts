@@ -46,7 +46,6 @@ export interface Lane {
   steps: Step[];
 }
 export interface Spec {
-  provider: string;
   repo: string;
   packHost: string;
   lanes: Lane[];

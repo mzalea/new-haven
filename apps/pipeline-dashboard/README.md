@@ -8,11 +8,11 @@ one path to production is a guarded **Promote** — it fast-forwards `release/pr
 to `main` (firing the prod deploy) only when prod is empty and `main` is a clean
 fast-forward, behind a typed confirmation; prod stage re-runs stay disabled.
 
-It is **provider-pluggable** and **spec-driven**: the pipeline is a declarative
-`Spec` (`src/spec.ts`), and every external interaction goes through a `Provider`
-(`src/providers/`). GitHub Actions is the only provider today; a Forgejo or other
-host implements the same interface without touching the collector, evaluators, or
-renderer.
+It is **spec-driven**: the pipeline is a declarative `Spec` (`src/spec.ts`), and
+every external interaction goes through the `GitHubActionsProvider` collector
+(`src/github.ts`) — wrappers over `gh`, `docker`, `ssh`, and `mc-monitor`. The
+`Provider` interface it implements is the injection seam the store/collector type
+against (and tests fake), not a multi-backend abstraction.
 
 ## Run
 
@@ -46,7 +46,7 @@ src/
   types.ts        shared types + the two external JSON contracts
   spec.ts         the pipeline Spec + derivations (controls, client view, gating)
   command.ts      runCommand / fetchUrl seams (injected for tests)
-  providers/      Provider interface + GitHubActionsProvider
+  github.ts       GitHubActionsProvider (gh/docker/ssh/mc-monitor) + Provider seam
   evaluate.ts     pure evaluators (server/client/stage/runner status, freshness)
   collect.ts      snapshot assembly
   blocks.ts       pipeline-block state (written here, read by the workflow gate)

@@ -25,8 +25,8 @@ import type {
   StageHealth,
   Status,
 } from "./types.ts";
-import type { Provider } from "./providers/index.ts";
-import { makeProvider } from "./providers/index.ts";
+import type { Provider } from "./github.ts";
+import { GitHubActionsProvider } from "./github.ts";
 import { loadPipelineBlocks } from "./blocks.ts";
 import { PIPELINE_SPEC, controlBearingSteps, deriveControls } from "./spec.ts";
 import {
@@ -192,7 +192,7 @@ export async function collectSnapshot(
   provider?: Provider,
   spec: Spec = PIPELINE_SPEC,
 ): Promise<Snapshot> {
-  const activeProvider = provider ?? makeProvider(spec.provider);
+  const activeProvider = provider ?? new GitHubActionsProvider();
   const controls = deriveControls(spec);
   const [desired, runs, errors] = await collectDesiredAndPipeline(spec, activeProvider);
 

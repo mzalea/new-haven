@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { CommandResult, RuntimeSpec } from "../types.ts";
+import type { CommandResult, RuntimeSpec } from "./types.ts";
 import { GitHubActionsProvider } from "./github.ts";
 
 const ok = (stdout: string): CommandResult => ({ ok: true, stdout, stderr: "", error: null });
