@@ -1,8 +1,69 @@
 # Release readiness — September 17, 2026
 
-**Result: HOLD. Pre-merge checks ran; this candidate is not yet merge-ready.**
+**Current result: quests/guide removal is live on beta; production readiness is
+still HOLD because client-join proof is missing.**
 No production-promotion PR was opened. No production branch update, deployment,
 restart, backup, publication, or configuration change was performed.
+
+## Post-merge verification — approximately 05:52 UTC
+
+Michael squash-merged PR #242 at 05:39:03 UTC as
+`824497691f0224ccfd59745840c4b0f7c244ac72`. Its tree is identical to reviewed PR
+commit `3b53d3c7`. [Beta run 35186570020](https://github.com/mzalea/new-haven/actions/runs/35186570020)
+completed successfully.
+
+A concurrent docs/ignore-only commit then advanced main/beta to
+`a5791d8c95cb6969688ed60ab37b035f33ee5139`, with
+[CI 35187183068](https://github.com/mzalea/new-haven/actions/runs/35187183068) and
+[beta deployment 35187183098](https://github.com/mzalea/new-haven/actions/runs/35187183098)
+both successful. There is no change between those two revisions under mods,
+server, scripts, workflows, pack, or client. The original main CI run was
+superseded/cancelled; it is not being reported as a successful run.
+
+Verified on beta:
+
+- Healthy container, zero restarts after deployment; marker matches `a5791d8c`.
+- No FTB/Patchouli jars, quest-definition path, Field Guide datapack, or associated
+  mounts remain in the inspected loading locations.
+- Archive `.newhaven-parked/reference-content/handoff-bucbjc7o` contains 6 quest
+  definition files, 17 guide files, and all 4 retired dependency jars.
+- Quest progress (1 file), teams (2 files), and player data (3 files) remain
+  present. This is presence evidence, not a before/after byte comparison of live
+  saves. No firsts ledger was found; there is no baseline proving one existed.
+- All 150 public indexed files and 7 custom jars were hash-verified after the
+  removal deployment. The later docs-only deployment retains the same pack hash.
+- 3,191 staged source files matched; 3,126 configured live datapack files matched
+  with no stale extras. The earlier Field Guide drift is gone.
+
+Current beta pack SHA-256:
+`18ded9b7cbba0f41169e545475f2c7402986305a57e20958e161da7b77fbb0cc`.
+Index SHA-256:
+`00fae88e91ff6235932c9c7b5b0a1002a6083cd0e68ab826bcd52ff761148884`.
+Mounted/public Core jar SHA-256:
+`8366ecfede4a4ef2a6d17228487cfd1f061047198febc5fb89da094c50f1fbe8`.
+
+### Client-join attempt: failed before a game client joined
+
+The desktop was free, so the existing smoke script ran using the exact verified
+beta jars in the isolated source checkout and the pack hash above. Its isolated
+offline server became RCON-ready. Prism started in the cloned profile, reported
+that the intentionally excluded `accounts.json` was absent, and did not launch a
+client that joined within the 420-second limit. The script exited nonzero. This
+is missing compatibility evidence, not a demonstrated mod-handshake mismatch.
+The exact launcher failure still needs diagnosis; do not infer that copying
+production account credentials into the clone is an approved fix.
+
+Cleanup completed, and follow-up checks found no smoke container, network, or
+clone process. Real beta remained healthy. Production remains on `04fb7187`,
+healthy with unchanged September 5 Minecraft/bot start times. The workflow join
+override remains `off`; no override or block was changed.
+
+**Next action:** repair the isolated Prism launch path and repeat join/hash/dwell
+verification against a newly pinned current beta revision. Quest/guide acceptance
+is out of release scope. The earlier feedback acceptance and promotion-SHA
+contract questions remain separate pre-production conditions.
+
+## Earlier preparation and scope decision
 
 **Scope update:** Michael subsequently removed quests and the Field Guide from
 this release. Their earlier acceptance/hold findings below are historical, not
@@ -17,8 +78,9 @@ for that new revision.
 Removal verification: all six deployable custom mods built; Core unit tests and
 39 GameTests passed; Create track-support integration passed; 155 Python tests
 passed; a locally generated beta client pack contains no FTB/Patchouli mods or
-quest/guide files in Core. Live migration and a new client join remain post-merge
-checks. The PR is left unmerged for Michael; production was not advanced.
+quest/guide files in Core. At that handoff, live migration and a new client join
+remained post-merge checks. The PR was left unmerged for Michael; production was
+not advanced. The post-merge evidence above supersedes that beta status.
 The complete PR CI suite also passed:
 [run 35184933201](https://github.com/mzalea/new-haven/actions/runs/35184933201).
 
