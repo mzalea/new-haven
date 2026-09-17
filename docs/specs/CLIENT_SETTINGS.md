@@ -1,5 +1,7 @@
 # New Haven — Recommended Client Settings
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins. Current player-facing client settings live in [`client/settings.md`](../../client/settings.md).
+
 The pack does the heavy lifting on the server (Orchard): Chunky pre-generates the
 world and Distant Horizons builds LODs server-side. The client's job is to render
 and enjoy. This profile ships alongside [INSTALL.md](../INSTALL.md) and tells a player

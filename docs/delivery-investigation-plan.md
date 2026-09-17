@@ -62,7 +62,7 @@ this documentation work.
 
 ## Follow-up investigations
 
-Execution record: [September 17 pre-merge readiness run](release-readiness-2026-09-17.md)
+Execution record: [September 17 pre-merge readiness run](history/release-readiness-2026-09-17.md)
 pins a newer candidate, verifies publication/custom artifacts, and records a HOLD
 with concrete blockers. It does not supersede the historical observations above.
 

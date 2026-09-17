@@ -1,5 +1,7 @@
 # Survival Pressure — Mod Container (v0.1)
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins.
+
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 > 2026-07-06: Expanded rough survival notes into a merge-ready mod container for Lane 11.
 > 2026-07-06: Reframed Epic Fight as a curated opt-in fight-mode experiment instead of a default launch cut.

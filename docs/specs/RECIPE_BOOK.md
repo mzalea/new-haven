@@ -1,5 +1,7 @@
 # Recipe Book Contract
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins.
+
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 > 2026-07-06: Added the shared Lane 02/03 artifact for fish roles, rare ingredient gates, and final recipe-book integration notes.
 > 2026-07-06: Promoted from rare-ingredient contract to the broader recipe-book assembly point for fish, farming, vineyards, staple meals, signature dishes, and cross-lane integrations.

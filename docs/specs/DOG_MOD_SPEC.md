@@ -1,5 +1,7 @@
 # Good Dog — Spec v0.3 (working title)
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins.
+
 A NeoForge 1.21.1 mod that turns tamed vanilla wolves into trained companions.
 Dogs grow up *with* you: they earn XP by living and working alongside you, and
 two things happen as they train — they get **less unruly** (automatic, felt

@@ -1,5 +1,7 @@
 # Structures & Loot — design spec (v0.1)
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins.
+
 The customization layer for New Haven's **found world**: the settlements, dungeons,
 ocean landmarks, and the loot they hand out. Not a mod — a **config + loot/structure
 datapack layer authored on top of stock mods** (YUNG's suite, Alex's Caves, Tidal

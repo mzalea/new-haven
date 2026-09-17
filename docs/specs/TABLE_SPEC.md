@@ -1,5 +1,7 @@
 # The Table — Cooking, Seasons & Food-Economy design spec (v0.1)
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins.
+
 The customization layer for New Haven's second heart: the ocean-to-**plate** loop
 after the catch comes home. Not a mod — a **config + datapack + KubeJS layer
 authored on top of stock mods** (Farmer's Delight, Cooking for Blockheads, Ocean's

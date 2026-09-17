@@ -48,6 +48,36 @@ The compose rig uses [itzg/minecraft-server](https://github.com/itzg/docker-mine
 it pulls the third-party mods, bind-mounts the custom jars from `mods/`, and
 mounts the version-locked worldgen from `pack/worldgen/`.
 
+## For developers — start here
+
+New to the repo? The five-minute orientation:
+
+**The essentials**
+
+- **Custom mods** live in `mods/` — eight standalone Gradle builds. Build one with
+  `./gradlew jar` (or `./gradlew build` to also run its tests + gametests) inside
+  `mods/<mod>/`. `mods/manifest.toml` is the single source of truth for what builds,
+  tests, and ships where — CI and the deploy/client-pack pipelines all read it.
+- **Server** is the itzg compose rig in `server/` (see "Running a server" above).
+  Prod is `server/compose.yml`; beta is the isolated `server/beta/compose.yml`.
+- **CI gates** live in `scripts/ci/` (datapack validation, compose-mirror check,
+  client-join smoke) and run from `.github/workflows/ci.yml` on every PR. Deploys are
+  `deploy-beta.yml` (push to `main` → beta) and `deploy-prod.yml` (push to
+  `release/prod` → prod, gated).
+- **Docs** map is [`docs/README.md`](docs/README.md) — it separates live operational
+  docs from frozen design specs and dated snapshots.
+
+**Safe to ignore on day one** — real, but not needed to build or land a first change:
+
+- `apps/pipeline-dashboard/` — operator status UI; the GitHub Actions tab shows the
+  same pipeline state.
+- `scripts/hot-reload/` — local rapid-iteration tooling.
+- Operator-only scripts: `promote-when-empty.sh`, `clone-prod-player-to-beta.sh`,
+  `reset-beta.sh`.
+- `server/config-overrides/` — game-balance tuning (mod configs), not automation.
+- `server/discord-bot/` — onboarding/whitelist sidecar, separate from the deploy path.
+- `docs/specs/` — frozen design references; the live docs are elsewhere in `docs/`.
+
 ## Dashboard
 
 Delivery-pipeline dashboard in [`apps/pipeline-dashboard/`](apps/pipeline-dashboard/)

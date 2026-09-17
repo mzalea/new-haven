@@ -1,5 +1,7 @@
 # Configuration & Tuning
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins.
+
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 > 2026-07-14: Lane 06 — added the "Multiplayer economy (Lane 06)" defaults section (claims / teams / shops / voice / spawn protection). This is the config-defaults deliverable the brief named "CONFIG.md"; it lives here instead of a separate `CONFIG.md` to avoid a second, case-colliding config file and to keep Lane 10 reading one assembly-directives doc. Three numbers escalated to NEEDS-CAPTAIN §"Lane 06 Economy Config".
 > 2026-07-10: Retired old Tectonic/Terralith/Terratonic worldgen guidance from active tuning; launch worldgen tuning now targets Still Life + Lithosphere through `zz_new_haven_still_life_tuning` only.

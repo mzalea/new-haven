@@ -1,5 +1,7 @@
 # Release readiness — September 17, 2026
 
+> **Historical snapshot.** A dated, point-in-time record kept for provenance. It is **not** live status — query the running system (see [`../delivery-operations.md`](../delivery-operations.md)) before acting on anything here.
+
 **Current result: quests/guide removal is live on beta; production readiness is
 still HOLD because client-join proof is missing.**
 No production-promotion PR was opened. No production branch update, deployment,
@@ -84,7 +86,7 @@ not advanced. The post-merge evidence above supersedes that beta status.
 The complete PR CI suite also passed:
 [run 35184933201](https://github.com/mzalea/new-haven/actions/runs/35184933201).
 
-This is the execution record for the [delivery runbook](delivery-operations.md),
+This is the execution record for the [delivery runbook](../delivery-operations.md),
 not a standing approval. Evidence was collected beginning at 04:47 UTC. Recheck
 the pinned revisions and runtime identity when resuming.
 

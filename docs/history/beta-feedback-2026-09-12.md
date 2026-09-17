@@ -1,5 +1,7 @@
 # Beta field-test feedback — 2026-09-12
 
+> **Historical snapshot.** A dated, point-in-time record kept for provenance. It is **not** live status — query the running system (see [`../delivery-operations.md`](../delivery-operations.md)) before acting on anything here.
+
 Captured from `server/beta/data/events.jsonl` (the `/feedback` outbox). These items
 were submitted in-game on beta but **never delivered** — the beta feedback worker
 (`server/beta/compose.feedback.yml`, profile `feedback-beta`) was not running, so
