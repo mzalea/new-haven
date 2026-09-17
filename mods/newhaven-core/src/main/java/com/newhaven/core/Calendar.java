@@ -1,6 +1,5 @@
 package com.newhaven.core;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.Level;
@@ -51,24 +50,24 @@ public final class Calendar {
         }
     }
 
-    /** The shared calendar core: {@code ❀ Late Spring · 36th Day of Year 1}. */
+    /** The shared calendar core: {@code ❀ Late Spring · 36th Day of Year 1}, in the earthy palette. */
     static MutableComponent calendarCore(String subSeasonKey, int dayOfYear, int year) {
-        ChatFormatting dot = ChatFormatting.DARK_GRAY;
-        return Component.literal(CalendarMath.seasonSymbol(subSeasonKey) + " ").withStyle(seasonColor(subSeasonKey))
-                .append(Component.literal(CalendarMath.displaySubSeason(subSeasonKey)).withStyle(ChatFormatting.GOLD))
-                .append(Component.literal(" · ").withStyle(dot))
-                .append(Component.literal(CalendarMath.ordinal(dayOfYear)).withStyle(ChatFormatting.YELLOW))
-                .append(Component.literal(" Day of Year ").withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(Integer.toString(year)).withStyle(ChatFormatting.YELLOW));
+        int season = seasonRgb(subSeasonKey);
+        return Msg.tint(CalendarMath.seasonSymbol(subSeasonKey) + " ", season)
+                .append(Msg.tint(CalendarMath.displaySubSeason(subSeasonKey), season))
+                .append(Msg.tint(" · ", Palette.DIVIDER))
+                .append(Msg.tint(CalendarMath.ordinal(dayOfYear), Palette.BODY))
+                .append(Msg.tint(" Day of Year ", Palette.MUTED))
+                .append(Msg.tint(Integer.toString(year), Palette.BODY));
     }
 
-    /** The season's sigil colour: green spring · yellow summer · gold autumn · aqua winter. */
-    private static ChatFormatting seasonColor(String subSeasonKey) {
+    /** The season's earthy tone: sage spring · honey summer · ember autumn · harbor winter. */
+    private static int seasonRgb(String subSeasonKey) {
         return switch (CalendarMath.seasonOf(subSeasonKey)) {
-            case "SUMMER" -> ChatFormatting.YELLOW;
-            case "AUTUMN" -> ChatFormatting.GOLD;
-            case "WINTER" -> ChatFormatting.AQUA;
-            default -> ChatFormatting.GREEN; // spring
+            case "SUMMER" -> NameColor.HONEY.rgb;
+            case "AUTUMN" -> NameColor.EMBER.rgb;
+            case "WINTER" -> NameColor.HARBOR.rgb;
+            default -> NameColor.SAGE.rgb; // spring
         };
     }
 
@@ -80,12 +79,12 @@ public final class Calendar {
     /** The away-time line for the on-join two-liner, or {@code null} to omit it (see CalendarMath). */
     static MutableComponent elapsedLine(long deltaTicks) {
         String text = CalendarMath.elapsedLine(deltaTicks);
-        return text == null ? null : Component.literal(text).withStyle(ChatFormatting.GRAY);
+        return text == null ? null : Msg.tint(text, Palette.MUTED);
     }
 
     /** The sub-season-change broadcast: {@code Late Spring settles over New Haven.} */
     static MutableComponent seasonChange(String subSeasonKey) {
-        return Component.literal(CalendarMath.displaySubSeason(subSeasonKey)).withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(" settles over New Haven.").withStyle(ChatFormatting.GRAY));
+        return Msg.tint(CalendarMath.displaySubSeason(subSeasonKey), seasonRgb(subSeasonKey))
+                .append(Msg.tint(" settles over New Haven.", Palette.MUTED));
     }
 }

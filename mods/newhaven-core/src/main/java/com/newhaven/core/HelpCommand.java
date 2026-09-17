@@ -1,10 +1,8 @@
 package com.newhaven.core;
 
 import com.mojang.brigadier.context.CommandContext;
-import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -28,12 +26,12 @@ public final class HelpCommand {
         int level = permissionLevel(source);
 
         source.sendSuccess(
-                () -> Component.literal("Server commands").withStyle(ChatFormatting.WHITE), false);
+                () -> Msg.tint("Server commands", Palette.ACCENT), false);
         for (HelpEntries.Entry entry : HelpEntries.visibleTo(level)) {
             source.sendSuccess(
-                    () -> Component.literal(entry.usage()).withStyle(ChatFormatting.AQUA)
-                            .append(Component.literal("  —  " + entry.summary())
-                                    .withStyle(ChatFormatting.GRAY)),
+                    () -> Msg.tint(entry.usage(), Palette.NAME)
+                            .append(Msg.tint("  —  ", Palette.DIVIDER))
+                            .append(Msg.tint(entry.summary(), Palette.MUTED)),
                     false);
         }
         if (source.getEntity() instanceof ServerPlayer player) {
