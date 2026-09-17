@@ -1,8 +1,61 @@
 # Deploy performance & the beta/prod speed model
 
-How we keep iteration fast without weakening the path to prod. Beta is the **rapid-dev
-canary**; prod is the **solid release**. The deploy *mechanism* is shared (parity — same
-build, same jars, same client pack); the difference is only operational strictness.
+## CI: reuse proven promotion results
+
+A production-promotion PR should establish that it contains the tested release,
+not spend another build queue testing identical source. The CI block-check job
+now evaluates reuse before scheduling builds or dashboard tests.
+
+Reuse requires all of the following:
+
+- A same-repository pull request into `release/prod`. Ordinary PRs and pushes to
+  main retain their normal CI behavior; they never reuse this proof.
+- The proposed merge commit's **complete Git tree** equals the clean, healthy,
+  non-quarantined deployed beta revision.
+- The latest `CI` **push-to-main** run for that exact beta SHA completed
+  successfully, including its `ci complete` job. Missing/partial job evidence,
+  canceled/failed runs, another workflow, and PR runs do not qualify.
+- The public beta client marker, version, and `pack.toml` hash match that source.
+- Beta and the main CI run/attempt are rechecked before accepting the evidence.
+
+When proven, the duplicate mod, datapack, Compose, and dashboard jobs are skipped;
+`ci complete` reports verified reuse. The block-check job's summary links the
+original main run and records both SHAs and the client-pack hash. API failure,
+missing evidence, or a mismatch runs the **full promotion suite** instead. No
+branch name such as `promote/*`, label, or typed assertion can authorize reuse.
+
+The production workflow's client-join smoke, fresh backup, operator block checks,
+and save-safe client/server handoff still execute. This is reuse of CI evidence,
+not promotion of immutable build artifacts or automatic permission to deploy.
+
+### Persistent Gradle cache, without Actions cache transfers
+
+The `nh-build` runner keeps `~/.gradle` on disk. CI no longer restores/uploads that
+whole tree using `actions/cache` for every mod job. Gradle's own dependency and
+build caches remain available, and all selected builds/GameTests still run.
+
+Measured before this change on September 17:
+
+| Job | Build/tests | Cache transfer | Total |
+|---|---:|---:|---:|
+| Hearthfolk | 39 s | 164 s | 209 s |
+| Core, including Create integration | 60 s | 115 s | 181 s |
+| Inventory | 5 s | 54 s | 65 s |
+
+The reuse helper's read-only replay against promotion PR #244 took **2.1 seconds**,
+using main CI run `35263760057`, beta `eab700f1`, and proposed merge `a71b2bd0`.
+That measures the proof, not GitHub queue/checkout time. The first PR landing this
+CI change still runs normal CI; only later promotions with matching successful
+main evidence can use the fast path.
+
+Implementation: [CI workflow](../.github/workflows/ci.yml),
+[reuse helper](../scripts/ci/reuse-promotion-ci.py).
+
+## Deployment performance
+
+Beta is the rapid-development canary; production keeps stricter handoff gates.
+They share build/deploy tooling but rebuild independently, with explicit
+environment differences. Source-tree parity is not immutable-artifact promotion.
 
 ## Near-real-time iteration (bypass the pipeline)
 

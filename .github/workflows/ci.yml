@@ -8,12 +8,18 @@
 #     a datapack-only PR runs just `datapack verify`; a one-mod PR runs just that mod.
 #     Touching CI itself or scripts/ci forces the full set (the `shared` filter).
 #   - build + gametest are ONE job per mod (was two), so no duplicate checkout/JDK setup.
+#   - A production-promotion PR can reuse green main CI only with identical-tree,
+#     healthy beta, and exact public-client proof. Missing proof runs the full suite.
 #
 # NOTE on branch protection: because unrelated jobs are SKIPPED (not run), if `main`
 # protection ever requires specific checks, mark them "do not require if skipped" or
 # require only the `changes` + `ci-complete` gate below.
 
 name: CI
+
+permissions:
+  contents: read
+  actions: read
 
 on:
   pull_request:
@@ -29,16 +35,33 @@ jobs:
   pipeline-block:
     name: pipeline block check
     runs-on: [self-hosted, nh-build]
+    outputs:
+      reuse_ci: ${{ steps.reuse.outputs.reuse_ci }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # resolve both the proposed merge and deployed beta commits
 
       - name: Refuse manually blocked CI
         run: python3 scripts/check-pipeline-block.py ci
+
+      - id: reuse
+        name: Check whether this promotion already passed main CI
+        if: github.event_name == 'pull_request' && github.base_ref == 'release/prod'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }}
+        run: |
+          python3 scripts/ci/reuse-promotion-ci.py \
+            --repo "$GITHUB_WORKSPACE" --target-sha "$GITHUB_SHA" \
+            --repository "$GITHUB_REPOSITORY" --event "$GITHUB_EVENT_PATH" \
+            --beta-root "$NH_BETA_ROOT"
 
   # --- Detect what changed so we only run the relevant jobs -------------------
   changes:
     name: detect changes
     needs: pipeline-block
+    if: needs.pipeline-block.outputs.reuse_ci != 'true'
     runs-on: [self-hosted, nh-build]
     outputs:
       mods: ${{ steps.set.outputs.mods }}
@@ -72,6 +95,10 @@ jobs:
           fi
 
           shared=false; datapacks=false; trees=false; compose=false
+          # An unproven promotion gets the full suite, never a partial evidence shortcut.
+          if [ "${{ github.event_name == 'pull_request' && github.base_ref == 'release/prod' }}" = "true" ]; then
+            shared=true
+          fi
           # Fail-safe: if we could not determine the diff, run the FULL suite (never skip silently).
           if [ -z "$changed" ]; then
             echo "could not determine changed files -> running full CI (fail-safe)"
@@ -110,7 +137,7 @@ jobs:
   check-mods:
     name: check ${{ matrix.mod }}
     needs: changes
-    if: needs.changes.outputs.mods != '[]'
+    if: needs.changes.result == 'success' && needs.changes.outputs.mods != '[]'
     runs-on: [self-hosted, nh-build]
     strategy:
       fail-fast: false
@@ -125,16 +152,8 @@ jobs:
           distribution: temurin
           java-version: "21" # NeoForge 1.21.1 targets Java 21
 
-      - name: Cache Gradle
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ matrix.mod }}-${{ hashFiles(format('mods/{0}/**/*.gradle', matrix.mod), format('mods/{0}/gradle.properties', matrix.mod), format('mods/{0}/gradle/wrapper/gradle-wrapper.properties', matrix.mod)) }}
-          restore-keys: |
-            gradle-${{ matrix.mod }}-
-            gradle-
+      # This persistent self-hosted runner already retains ~/.gradle. Transferring
+      # the whole cache for every matrix job costs more than the builds themselves.
 
       - name: Pre-build gooddog (newhaven-core compileOnly dependency)
         if: matrix.mod == 'newhaven-core'
@@ -194,6 +213,7 @@ jobs:
   dashboard-tests:
     name: dashboard tests
     needs: pipeline-block
+    if: needs.pipeline-block.outputs.reuse_ci != 'true'
     runs-on: [self-hosted, nh-build]
     steps:
       - uses: actions/checkout@v4
@@ -228,7 +248,15 @@ jobs:
     steps:
       - name: Fail if any needed job failed
         run: |
+          set -euo pipefail
           if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "true" ]; then
             echo "a CI job failed or was cancelled"; exit 1
           fi
-          echo "all CI jobs that ran passed"
+          if [ "${{ needs.pipeline-block.outputs.reuse_ci }}" = "true" ]; then
+            test "${{ needs.pipeline-block.result }}" = success
+            echo "promotion reuses verified main CI; evidence is in the pipeline block job summary"
+          else
+            test "${{ needs.changes.result }}" = success
+            test "${{ needs.dashboard-tests.result }}" = success
+            echo "all selected CI jobs passed"
+          fi
