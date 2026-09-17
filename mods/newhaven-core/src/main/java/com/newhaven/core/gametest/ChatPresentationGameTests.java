@@ -103,27 +103,27 @@ public class ChatPresentationGameTests {
         data.set(bob.getUUID(), "moss");
 
         Component chat = Msg.chat(alice, "hello world");
-        helper.assertTrue(chat.getString().equals(Glyph.BAR + "line-a" + Glyph.SEP + "hello world"),
-                "public chat must read '│ name » body'; got: " + chat.getString());
+        helper.assertTrue(chat.getString().equals("line-a" + Msg.SEP + "hello world"),
+                "public chat must read 'name: body'; got: " + chat.getString());
         assertRunColor(helper, chat, "line-a", NameColor.HARBOR.rgb, "chat name must wear the chosen color");
         assertRunColor(helper, chat, "hello world", Palette.BODY, "chat body must use the body tone");
-        assertRunColor(helper, chat, Glyph.BAR, Palette.DIVIDER, "the leading bar must use the divider tone");
+        assertRunColor(helper, chat, Msg.SEP, Palette.MUTED, "the separator must use the muted tone");
 
         Component whisper = Msg.whisper(alice, bob, "psst");
-        helper.assertTrue(whisper.getString().equals(Glyph.BAR + "line-a" + Glyph.ARROW + "line-b" + Glyph.SEP + "psst"),
-                "whisper must read '│ from → to » body'; got: " + whisper.getString());
+        helper.assertTrue(whisper.getString().equals("line-a" + Glyph.ARROW + "line-b" + Msg.SEP + "psst"),
+                "whisper must read 'from → to: body'; got: " + whisper.getString());
         assertRunColor(helper, whisper, "line-b", NameColor.MOSS.rgb, "whisper recipient must wear their color");
 
-        helper.assertTrue(Msg.join(alice).getString().equals(Glyph.IN + "line-a joined the server"),
+        helper.assertTrue(Msg.join(alice).getString().equals("line-a joined the server"),
                 "join line: " + Msg.join(alice).getString());
-        helper.assertTrue(Msg.leave(alice).getString().equals(Glyph.OUT + "line-a left the server"),
+        helper.assertTrue(Msg.leave(alice).getString().equals("line-a left the server"),
                 "leave line: " + Msg.leave(alice).getString());
 
         Component vanillaDeath = Component.literal("line-a was slain by a zombie");
         Component before = vanillaDeath.copy();
         Component death = Msg.death(vanillaDeath);
-        helper.assertTrue(death.getString().equals(Glyph.BAR + "line-a was slain by a zombie"),
-                "death line must keep vanilla wording behind the bar; got: " + death.getString());
+        helper.assertTrue(death.getString().equals("line-a was slain by a zombie"),
+                "death line must keep vanilla wording; got: " + death.getString());
         helper.assertTrue(vanillaDeath.equals(before), "death wrap must not mutate the vanilla message");
 
         data.set(alice.getUUID(), "default");

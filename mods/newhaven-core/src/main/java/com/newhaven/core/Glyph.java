@@ -1,18 +1,12 @@
 package com.newhaven.core;
 
 /**
- * The small set of separators that frame every New Haven chat line. All are single-codepoint
- * Unicode punctuation the bundled client font (Open Sans, with Unifont fallback) renders cleanly,
- * so no player sees missing-character boxes.
+ * The separators used in New Haven chat lines. Kept to characters the client font renders cleanly.
+ * Public chat, join, leave, and death use a plain muted {@code ": "} ({@link Msg#SEP}); the arrow
+ * here frames the two names in a private message.
  */
 public final class Glyph {
     private Glyph() {}
 
-    public static final String BAR   = "│ "; // │  leading bar
-    public static final String SEP   = " » ";  // »  name → body
-    public static final String DOT   = " · ";  // ·  inline separator
-    public static final String IN    = "› ";  // ›  join marker
-    public static final String OUT   = "‹ ";  // ‹  leave marker
-    public static final String STAR  = "✦ ";  // ✦  announcement marker
-    public static final String ARROW = " → ";  // →  whisper from → to
+    public static final String ARROW = " → "; // →  whisper from → to
 }

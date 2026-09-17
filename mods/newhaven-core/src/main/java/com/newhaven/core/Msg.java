@@ -27,59 +27,54 @@ public final class Msg {
         return tint(player.getGameProfile().getName(), colorOf(player).rgb);
     }
 
-    /** {@code │ Name » body} — the standard public-chat line. */
+    /** The muted {@code ": "} that separates a name from its message. */
+    public static final String SEP = ": ";
+
+    /** {@code Name: body} — the standard public-chat line. */
     public static MutableComponent chat(ServerPlayer from, String body) {
         return Component.empty()
-                .append(tint(Glyph.BAR, Palette.DIVIDER))
                 .append(name(from))
-                .append(tint(Glyph.SEP, Palette.DIVIDER))
+                .append(tint(SEP, Palette.MUTED))
                 .append(tint(body, Palette.BODY));
     }
 
-    /** {@code │ From → To » body} — a private message, shown identically to sender and recipient. */
+    /** {@code From → To: body} — a private message, shown identically to sender and recipient. */
     public static MutableComponent whisper(ServerPlayer from, ServerPlayer to, String body) {
         return Component.empty()
-                .append(tint(Glyph.BAR, Palette.DIVIDER))
                 .append(name(from))
                 .append(tint(Glyph.ARROW, Palette.WHISPER))
                 .append(name(to))
-                .append(tint(Glyph.SEP, Palette.DIVIDER))
+                .append(tint(SEP, Palette.MUTED))
                 .append(tint(body, Palette.BODY));
     }
 
-    /** {@code › Name joined the server}. */
+    /** {@code Name joined the server}. */
     public static MutableComponent join(ServerPlayer player) {
         return Component.empty()
-                .append(tint(Glyph.IN, Palette.JOIN))
                 .append(name(player))
                 .append(tint(" joined the server", Palette.MUTED));
     }
 
-    /** {@code ‹ Name left the server}. */
+    /** {@code Name left the server}. */
     public static MutableComponent leave(ServerPlayer player) {
         return Component.empty()
-                .append(tint(Glyph.OUT, Palette.LEAVE))
                 .append(name(player))
                 .append(tint(" left the server", Palette.MUTED));
     }
 
     /**
-     * {@code │ <vanilla death message>} — keeps Mojang's full death-message variety (and its
-     * attacker/name hovers) intact, wrapped in the death tone with the leading bar. The vanilla
-     * message's own name segments keep any style they carry; uncolored text inherits the death tone.
+     * Keeps Mojang's full death-message variety (and its attacker/name hovers) intact, only tinting
+     * it into the death tone. The vanilla message's own name segments keep any style they carry;
+     * uncolored text inherits the death tone.
      */
     public static MutableComponent death(Component vanilla) {
-        return Component.empty()
-                .append(tint(Glyph.BAR, Palette.DIVIDER))
-                .append(vanilla.copy().withStyle(style ->
-                        style.getColor() == null ? style.withColor(TextColor.fromRgb(Palette.DEATH)) : style));
+        return vanilla.copy().withStyle(style ->
+                style.getColor() == null ? style.withColor(TextColor.fromRgb(Palette.DEATH)) : style);
     }
 
-    /** {@code ✦ body} — a server announcement. */
+    /** {@code body} — a server announcement, in the accent tone. */
     public static MutableComponent announce(String body) {
-        return Component.empty()
-                .append(tint(Glyph.STAR, Palette.ACCENT))
-                .append(tint(body, Palette.MUTED));
+        return tint(body, Palette.ACCENT);
     }
 
     /** Command feedback: an affirmative line. */
