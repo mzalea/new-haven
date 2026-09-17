@@ -15,14 +15,10 @@ import com.newhaven.core.RepopCalibrationCommands;
 import com.newhaven.core.OpacBridge;
 import com.newhaven.core.StructureClaimGuard;
 import com.newhaven.core.WildlifeRepopulation;
-import com.newhaven.core.quests.QuestFirst;
-import com.newhaven.core.quests.QuestFirstsLedger;
-import com.newhaven.core.quests.QuestFirstsSavedData;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -33,7 +29,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -907,43 +902,6 @@ public class NewHavenCoreGameTests {
         Cow cow = addPlainCow(helper, rel);
         cow.setCustomName(Component.literal(name));
         return cow;
-    }
-
-    /**
-     * Quest server-firsts survive the real SavedData NBT adapter. A witnessed player first, a witnessed
-     * UNKNOWN first, and a migrated pre-records marker all round-trip through {@code save}/{@code load}
-     * (CompoundTag) intact — identity, team, and calendar stamp preserved, dateless markers left dateless.
-     * The atomic-claim/JSON logic is unit-tested (QuestFirstsLedgerTest); this exercises the CompoundTag
-     * path that only exists inside a live server.
-     */
-    @GameTest(template = "arena")
-    public void questFirstsSurviveSaveLoad(GameTestHelper helper) {
-        var registries = helper.getLevel().registryAccess();
-
-        QuestFirstsSavedData data = new QuestFirstsSavedData();
-        QuestFirst.Stamp stamp = new QuestFirst.Stamp("LATE_SPRING", 1, 36);
-        UUID player = UUID.fromString("00000000-0000-0000-0000-000000000001");
-        UUID team = UUID.fromString("00000000-0000-0000-0000-0000000000aa");
-        data.ledger().claim(QuestFirst.player(
-                "1A2B", player, "Ada", Optional.of(team), Optional.of("Homestead"), stamp));
-        data.ledger().claim(QuestFirst.unknown(
-                "3C4D", Optional.empty(), Optional.empty(), stamp));
-        data.ledger().markPreRecords("5E6F");
-
-        CompoundTag saved = data.save(new CompoundTag(), registries);
-        QuestFirstsLedger reloaded = QuestFirstsSavedData.load(saved, registries).ledger();
-
-        helper.assertTrue(reloaded.size() == 3, "all three records survive the round trip");
-        QuestFirst back = reloaded.get("1A2B").orElseThrow();
-        helper.assertTrue(back.actor() == QuestFirst.Actor.PLAYER, "player first stays a player first");
-        helper.assertTrue(back.playerName().equals(Optional.of("Ada")), "completion-time name preserved");
-        helper.assertTrue(back.teamId().equals(Optional.of(team)), "team identity preserved");
-        helper.assertTrue(back.stamp().equals(Optional.of(stamp)), "calendar stamp preserved");
-        helper.assertTrue(reloaded.get("3C4D").orElseThrow().actor() == QuestFirst.Actor.UNKNOWN,
-                "unknown-actor first stays unknown");
-        helper.assertTrue(reloaded.get("5E6F").orElseThrow().actor() == QuestFirst.Actor.PRE_RECORDS,
-                "pre-records marker stays dateless");
-        helper.succeed();
     }
 
     /**

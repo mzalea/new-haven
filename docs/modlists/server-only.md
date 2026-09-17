@@ -12,8 +12,8 @@
 
 ## Reconciliation vs server/compose.yml
 
-- MODRINTH_PROJECTS slugs: 102; CDN jars: 7; custom jar bind-mounts: 7
-- Modlist shipping rows: 117 (server-relevant: 98)
+- MODRINTH_PROJECTS slugs: 101; CDN jars: 4; custom jar bind-mounts: 7
+- Modlist shipping rows: 113 (server-relevant: 94)
 
 ### Compose slugs with no modlist row (libraries are expected here — verify the rest)
 
@@ -40,7 +40,6 @@
 - `kotlin-for-forge`
 - `modelfix`
 - `moonlight`
-- `patchouli`
 - `puzzles-lib`
 - `reliable-gliders`
 - `resourceful-lib`
@@ -59,7 +58,6 @@
 - Clumps
 - Create: Bells & Whistles
 - Create: Copycats+
-- ExtraQuests
 - Fairy Lights
 - Hearthfolk
 - Let's Do Structures

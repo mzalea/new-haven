@@ -110,10 +110,6 @@ services:
         /datapacks-src/newhaven-fishing-v1
         /datapacks-src/newhaven-cooking-v1
         /datapacks-src/xaeros_map_server_utils
-        # HELD FROM PROD (field-test on beta first): the Field Guide recipe datapack
-        # is intentionally omitted here so the guide is unobtainable on prod. Beta
-        # keeps it via server/beta/compose.yml. Un-hold = restore this line + the mount below.
-        #   /datapacks-src/newhaven_field_guide
 
       # Copy the Naturalist config-override (mounted at /config, read-only) into
       # /data/config as a real writable file so FML can atomically rewrite it.
@@ -151,17 +147,12 @@ services:
       # Allow beta releases — several mods (DH, Open Parties, Steam 'n' Rails) ship beta-only
       MODRINTH_ALLOWED_VERSION_TYPE: beta
 
-      # FTB quest runtime, pinned by CurseForge file ID. itzg reconciles the MODS
-      # manifest on every boot instead of relying on retained hand-dropped jars.
-      MODS: |
-        https://mediafilez.forgecdn.net/files/8253/474/ftb-quests-neoforge-2101.1.27.jar
-        https://mediafilez.forgecdn.net/files/8226/923/ftb-library-neoforge-2101.1.32.jar
-        https://mediafilez.forgecdn.net/files/7878/281/ftb-teams-neoforge-2101.1.10.jar
+      # Quests and Field Guide are separate feature work, not release dependencies.
+      MODS: ""
 
       # Mods — auto-downloaded from Modrinth on startup
       # itzg picks the correct NeoForge 1.21.1 build for each slug.
       # Client-only mods (Sodium, Iris, animations, audio, JEI, etc.) are excluded.
-      # FTB Quests + FTB Teams: CurseForge-only — drop JARs manually into data/mods/.
       # Worldgen is Still Life + Lithosphere, but NOT as `datapack:` entries here:
       # itzg re-resolves those to the latest version every boot, and on 2026-07-16
       # it drifted Lithosphere 1.7 -> 1.8 (incompatible with Still Life 0.1.1) and
@@ -175,7 +166,6 @@ services:
       MODRINTH_PROJECTS: |
         # --- libraries required by GEN mods ---
         architectury-api:1IiqEQGl
-        patchouli:BIogJv2D
         moonlight:Gh4IJiwq
         geckolib:tPkJmim6
         balm:KgypwTqX
@@ -441,9 +431,6 @@ services:
       - "./config-overrides/create-server.toml:/config/create-server.toml:ro"
       - "./config-overrides/create_connected-server.toml:/config/create_connected-server.toml:ro"
       - "./config-overrides/createrailwaysnavigator-common.toml:/config/createrailwaysnavigator-common.toml:ro"
-      # COPY_CONFIG syncs the tracked chapters into writable /data/config files;
-      # a direct read-only bind there would block FTB Quests from normalizing them.
-      - "../pack/config/ftbquests:/config/ftbquests:ro"
       - "./config-overrides/cookingforblockheads-common.toml:/config/cookingforblockheads-common.toml:ro"
       - "./config-overrides/carryon-common.toml:/config/carryon-common.toml:ro"
       - "./config-overrides/realisticbees.json5:/config/realisticbees.json5:ro"
@@ -549,12 +536,6 @@ services:
       # Armed by the datapack itself, so no RCON and it survives restarts (a runtime
       # autorun mode kept regressing to client-side detection).
       - "../pack/datapacks/xaeros_map_server_utils:/datapacks-src/xaeros_map_server_utils:ro"
-      # New Haven Field Guide — Patchouli book datapack (categories, entries, recipe).
-      # Requires patchouli mod (both server and client, see MODRINTH_PROJECTS above).
-      # HELD FROM PROD (field-test on beta first): mount omitted so the recipe datapack
-      # never lands on prod. The book still ships in the newhaven-core jar (harmless,
-      # unobtainable with no recipe). Un-hold = restore this mount + the DATAPACKS entry above.
-      #   - "../pack/datapacks/newhaven_field_guide:/datapacks-src/newhaven_field_guide:ro"
 
   # Discord word-of-mouth onboarding bot (see server/discord-bot/README.md).
   # Outbound-only: no ports, no RCON, no docker socket. Shares ./data so it can
