@@ -3,6 +3,9 @@
 The single home for New Haven documentation that is not a per-mod or per-app
 README.
 
+- [Client-join smoke](client-join-smoke.md) — credential-free headless launch,
+  exact-pack verification, and promotion identity checks.
+
 - [Parked quests and Field Guide](parked-reference-features.md) — preserved feature
   work, release exclusion, and migration behavior for existing beta data.
 
