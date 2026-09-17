@@ -22,14 +22,6 @@ config = "newhaven_core.create.mixins.json"
 [[mixins]]
 config = "newhaven_core.suppress.mixins.json"
 
-# Quest server-firsts client mixin targets FTB Quests' ViewQuestPanel. required:false so an
-# absent FTB (class missing) or a future FTB signature drift degrades to no extra line, never a crash.
-[[mixins]]
-config = "newhaven_core.ftbquests.mixins.json"
-
-[[mixins]]
-config = "newhaven_core.xaero.mixins.json"
-
 [[dependencies.newhaven_core]]
 modId = "neoforge"
 type = "required"
@@ -50,27 +42,5 @@ side = "BOTH"
 modId = "chunky"
 type = "optional"
 versionRange = "[1.4,)"
-ordering = "AFTER"
-side = "BOTH"
-
-# Optional: FTB Quests server-firsts tracking. Load AFTER FTB Quests so its completion API and
-# ViewQuestPanel are present for the listener + client mixin; the whole feature no-ops when absent.
-[[dependencies.newhaven_core]]
-modId = "ftbquests"
-type = "optional"
-versionRange = "[2101.1,)"
-ordering = "AFTER"
-side = "BOTH"
-
-# Optional: the New Haven Field Guide book ships in THIS jar's resources
-# (data/newhaven_core/patchouli_books/field_guide/book.json + assets/.../en_us content).
-# Patchouli's BookRegistry scans every mod jar for data/<modid>/patchouli_books, so the book
-# registers as newhaven_core:field_guide on both sides — the client needs it to render the book
-# (book CONTENT is client-only and is NOT synced from the server; see the recipe datapack for the
-# crafting recipe). Load AFTER patchouli so its registries/config are up; no-ops if absent.
-[[dependencies.newhaven_core]]
-modId = "patchouli"
-type = "optional"
-versionRange = "[1.21,)"
 ordering = "AFTER"
 side = "BOTH"

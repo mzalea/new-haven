@@ -187,7 +187,7 @@ jobs:
           set -euo pipefail
           rsync -az --mkpath \
             -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            scripts/deploy/backup-prod.sh scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py \
+            scripts/deploy/backup-prod.sh scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py scripts/deploy/park-reference-content.py \
             "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
 
       # BACKUP GATE — runs FIRST on the VPS; if it fails the job stops here and
@@ -258,13 +258,8 @@ jobs:
       - name: Rsync config + datapacks into prod
         run: |
           set -euo pipefail
-          # HELD FROM PROD (field-test on beta first): exclude the new questlines so
-          # they never land on prod's disk. Paired with the disabled quest-chapters
-          # mirror in prod-deploy.sh. The --exclude is harmless for the other two trees.
-          # Un-hold = drop this --exclude AND re-enable the prod-deploy.sh mirror.
-          for tree in server/config-overrides pack/config pack/datapacks; do
+          for tree in server/config-overrides pack/datapacks; do
             rsync -az --delete --mkpath \
-              --exclude='ftbquests/quests/' \
               -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
               "$tree/" \
               "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/$tree/"

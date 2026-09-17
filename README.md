@@ -19,7 +19,7 @@ mods/          eight custom mods (MIT), each with its own README.
                Each builds with ./gradlew jar; newhaven-trees ships a
                prebuilt data-only jar (see its README).
 mods-vendored/ pinned third-party jars; provenance in PATCHES.md.
-pack/          datapacks/ (shipping gameplay), config/ (FTB Quests source),
+pack/          datapacks/ (shipping gameplay),
                worldgen/ (version-locked Still Life + Lithosphere zips),
                version.toml.
 server/        compose rig — prod compose.yml, beta/compose.yml,

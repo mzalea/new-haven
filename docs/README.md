@@ -3,6 +3,9 @@
 The single home for New Haven documentation that is not a per-mod or per-app
 README.
 
+- [Parked quests and Field Guide](parked-reference-features.md) — preserved feature
+  work, release exclusion, and migration behavior for existing beta data.
+
 - [`modlist.md`](modlist.md) — the annotated mod table (Side column = install
   side). Source for the generated views in [`client/mods-shared.md`](../client/mods-shared.md),
   [`client/mods-client.md`](../client/mods-client.md), and [`modlists/`](modlists/) —

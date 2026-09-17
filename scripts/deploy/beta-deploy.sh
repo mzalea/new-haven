@@ -133,7 +133,6 @@ nh_handoff_phase "runtime-swap"
 if [ "$REPO_ROOT_DEFAULT" != "$NH_BETA_ROOT" ]; then
   for tree in \
     server/config-overrides \
-    pack/config \
     pack/datapacks \
     pack/worldgen \
     mods-vendored \
@@ -189,16 +188,8 @@ mkdir -p "$create_tweaks_dst"
 rsync -a --delete "$create_tweaks_src/" "$create_tweaks_dst/"
 log "mirrored zz_newhaven_create_tweaks -> $create_tweaks_dst"
 
-# FTB Quests rewrites its writable runtime copy, and COPY_CONFIG does not delete
-# removed source files. Mirror authored definitions, including defaults and
-# reward tables, while stopped. Progress lives separately in world/ftbquests;
-# world/ftbteams and world/data server-first history are never sync destinations.
-quest_definitions_src="$REPO_ROOT_DEFAULT/pack/config/ftbquests/quests"
-quest_definitions_dst="$NH_BETA_ROOT/server/beta/data/config/ftbquests/quests"
-[ -d "$quest_definitions_src/chapters" ] || die "expected FTB quest chapters at $quest_definitions_src"
-mkdir -p "$quest_definitions_dst"
-rsync -a --delete "$quest_definitions_src/" "$quest_definitions_dst/"
-log "mirrored FTB quest definitions -> $quest_definitions_dst"
+# Remove parked feature inputs only while stopped; keep progress and player saves.
+python3 "$SCRIPT_DIR/park-reference-content.py" "$NH_BETA_ROOT/server/beta/data"
 
 # Hearthfolk is parked, but its old bind-mount target can survive in persistent
 # /data after the mount is removed. Purge that exact retired artifact while the

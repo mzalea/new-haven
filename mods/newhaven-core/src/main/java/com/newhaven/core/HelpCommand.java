@@ -3,7 +3,6 @@ package com.newhaven.core;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -33,9 +32,6 @@ public final class HelpCommand {
                             .append(Msg.tint("  —  ", Palette.DIVIDER))
                             .append(Msg.tint(entry.summary(), Palette.MUTED)),
                     false);
-        }
-        if (source.getEntity() instanceof ServerPlayer player) {
-            OnboardingStats.observe(player, OnboardingStats.HELP_VIEWED);
         }
         return 1;
     }
