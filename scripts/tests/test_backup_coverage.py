@@ -1,11 +1,14 @@
 """Recovery fixtures: WAL data, real bind sources, safe extraction and stop hold."""
 import importlib.util
 from contextlib import closing
+import fcntl
 import io
 import json
 import os
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -74,6 +77,13 @@ class BackupCoverageTests(unittest.TestCase):
             backup.create_archive(self.root, self.archive, self.mounts)
         self.assertFalse(self.archive.exists())
 
+    def test_regular_hard_links_are_archived_as_self_contained_files(self):
+        os.link(self.root / "server/data/server.properties", self.root / "server/data/properties-copy")
+        backup.create_archive(self.root, self.archive, self.mounts)
+        with tarfile.open(self.archive) as archive:
+            self.assertTrue(archive.getmember("server/data/properties-copy").isfile())
+            self.assertTrue(archive.getmember("server/data/server.properties").isfile())
+
     def test_unknown_mounts_and_external_or_symlinked_sources_fail_closed(self):
         outside = self.home / "outside.jar"
         outside.write_text("external")
@@ -132,6 +142,38 @@ class BackupCoverageTests(unittest.TestCase):
                 backup.main()
         self.assertEqual((backups / "latest").read_text(), "previous good backup")
         self.assertEqual(previous.read_text(), "previous bytes")
+
+    def test_snapshot_reuses_inherited_lock_without_releasing_the_coordinator_lock(self):
+        binary = self.home / "bin"
+        binary.mkdir()
+        docker = binary / "docker"
+        docker.write_text('''#!/usr/bin/env python3
+import os, sys
+if sys.argv[1:3] != ['inspect', '--format']:
+    raise SystemExit('Unexpected mutating Docker command')
+if sys.argv[3] == '{{.State.Running}}':
+    print('false')
+elif sys.argv[3] == '{{json .Mounts}}':
+    print(os.environ['FIXTURE_MOUNTS'])
+else:
+    raise SystemExit('Unexpected Docker query')
+''')
+        docker.chmod(0o755)
+        lock_path = self.root / "server/data/.newhaven-runtime.lock"
+        with lock_path.open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            env = {**os.environ, "PATH": str(binary) + os.pathsep + os.environ["PATH"],
+                   "NH_PROD_ROOT": str(self.root), "NH_BACKUP_MODE": "local",
+                   "NH_BACKUP_LOCAL_DIR": str(self.root / "backups"),
+                   "NH_RUNTIME_LOCK_FD": str(lock.fileno()), "FIXTURE_MOUNTS": json.dumps(self.mounts)}
+            result = subprocess.run([sys.executable, str(ROOT / "scripts/deploy/backup-prod.py"), "backup"],
+                                    env=env, pass_fds=(lock.fileno(),), capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with lock_path.open("a") as contender:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(contender, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            archive = Path((self.root / "backups/latest").read_text().strip())
+            self.assertEqual(backup.validate_archive(archive)["world_consistency"], "stopped")
 
 
 if __name__ == "__main__":

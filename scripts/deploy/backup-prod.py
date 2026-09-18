@@ -123,7 +123,9 @@ def create_archive(root, output, mounts):
                     "artifacts": {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in jars},
                     "sqlite_sha256": hashlib.sha256(database.read_bytes()).hexdigest(),
                     "private_configuration_required": ["server/.env", "server/discord-bot/.env"]}
-        with output.open("xb") as stream, tarfile.open(fileobj=stream, mode="w") as archive:
+        # Serialize regular hard-linked files as bytes. Symlinks are rejected by
+        # archive_inputs, and the restore format deliberately accepts no links.
+        with output.open("xb") as stream, tarfile.open(fileobj=stream, mode="w", dereference=True) as archive:
             archive_inputs(archive, root, paths)
             archive.add(database, arcname="server/discord-bot/state/bot.sqlite")
             body = json.dumps(manifest, indent=2, sort_keys=True).encode()

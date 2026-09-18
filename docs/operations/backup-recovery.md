@@ -63,6 +63,9 @@ This extracts and verifies files only. It does not start Docker, connect Discord
 submit GitHub issues or replace any live files. A live-world boot drill still
 requires an approved snapshot plus isolated Compose settings: no bot service,
 outbound network disabled, separate bind roots and private test coordinates.
+The safe extraction filter does not preserve archive ownership. Before a later
+approved boot, assign the isolated Minecraft data and bot state to the image's
+configured service UID/GID; do not apply ownership changes to the live tree.
 Existing pre-format-2 archives lack the required manifest and are rejected by
 this extractor; audit or recover those separately rather than inventing evidence.
 
