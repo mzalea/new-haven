@@ -251,7 +251,7 @@ if [[ -z "$NO_GEN" ]]; then
   git -C "$PACK_REPO" archive "$seed_ref" | tar -xf - -C "$seed_dir"
   echo "== seed $SRC from pinned public pack $seed_ref =="
   mkdir -p "$SRC"
-  rsync -a --delete \
+  rsync -ac --delete \
     --exclude='.git/' \
     --exclude='CNAME' \
     --exclude='beta/' \
@@ -285,7 +285,7 @@ echo "== sync tree -> $DEST =="
 # clobbering the pack repo's own (which MUST track the raw jars it serves).
 # For beta (DEST=.../beta/), the root-level excludes only matter for prod; they're
 # harmless for beta since beta/ doesn't have CNAME/New-Haven.zip/migrate-map.*.
-RSYNC_ARGS=(-a --delete)
+RSYNC_ARGS=(-ac --delete)
 if [[ -n "$DRY_RUN" ]]; then
   RSYNC_ARGS+=(-n --itemize-changes)
 fi

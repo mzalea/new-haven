@@ -217,6 +217,28 @@ class ComponentPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "quarantined"):
             planner.make_plan(self.repo, self.initial, "prod", {"quarantined": True})
 
+    def test_explicit_recovery_rebuilds_pair_and_accounts_for_failed_candidate_packs(self):
+        self.write("server/compose.yml", COMPOSE.replace("/datapacks-src/example", "/datapacks-src/example\n        /datapacks-src/introduced")
+                   + "  discord-bot:\n    image: bot:test\n")
+        self.write("pack/datapacks/introduced/pack.mcmeta", "{}")
+        failed = self.revision()
+        observed = {"state": self.applied, "quarantined": True, "failure": {
+            "schema_version": 1, "kind": "handoff_failure", "channel": "prod",
+            "source": {"sha": failed, "kind": "github", "dirty": False}}}
+        with self.assertRaisesRegex(ValueError, "quarantined"):
+            planner.make_plan(self.repo, self.initial, "prod", observed)
+        recovered = planner.make_plan(self.repo, self.initial, "prod", observed, recover=True)
+        self.assertEqual(self.actions(recovered), {"server", "data", "client", "smoke"})
+        self.assertEqual(recovered["actions"]["build_mods"], ["gooddog", "newhaven-core"])
+        self.assertIn("introduced", recovered["previous_datapacks"])
+        self.assertNotIn("introduced", recovered["inputs"]["configured_datapacks"])
+
+    def test_recovery_needs_real_quarantine_provenance(self):
+        for observed in ({"state": self.applied, "quarantined": False},
+                         {"state": self.applied, "quarantined": True, "failure": {}}):
+            with self.subTest(observed=observed), self.assertRaises(ValueError):
+                planner.make_plan(self.repo, self.initial, "prod", observed, recover=True)
+
     def test_missing_snapshot_fields_are_not_assumed_clean(self):
         for observed in ({}, {"state": None}, {"state": None, "quarantined": "false"},
                          {"quarantined": False}, []):
@@ -245,6 +267,12 @@ class ComponentPlanTests(unittest.TestCase):
         plan = self.changed("docs/runbook.md")
         with self.assertRaisesRegex(ValueError, "unplanned"):
             self.save(plan, "server")
+
+    def test_provenance_is_readable_but_plans_remain_private(self):
+        self.assertEqual(self.state_path.stat().st_mode & 0o777, 0o644)
+        path = self.state_path.with_name("plan.json")
+        planner.atomic_json(path, self.plan(self.initial))
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
     def test_failed_receipt_write_preserves_previous_success(self):
         plan = self.changed("client/config/settings.toml")

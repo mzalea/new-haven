@@ -244,8 +244,17 @@ def snapshot(data, channel):
     state = read_json(data / ".newhaven-components.json")
     if state is not None:
         validate_state(state, channel)
+    failure = read_json(data / ".newhaven-handoff-failure.json")
     return {"state": state, "legacy": read_json(data / ".newhaven-deploy.json"),
-            "quarantined": (data / ".newhaven-handoff-failure.json").exists() or (data / ".newhaven-handoff-failure.json").is_symlink()}
+            "quarantined": failure is not None, "failure": failure}
+
+
+def validate_quarantine(failure, channel):
+    if not isinstance(failure, dict) or type(failure.get("schema_version")) is not int or failure.get("schema_version") != 1 or failure.get("kind") != "handoff_failure" or failure.get("channel") != channel:
+        raise ValueError("recovery needs a valid quarantine marker for this channel")
+    source = failure.get("source", {})
+    if not isinstance(source, dict) or not valid_hash(source.get("sha"), SHA) or source.get("kind") != "github" or source.get("dirty") is not False:
+        raise ValueError("quarantine lacks clean source provenance; inspect before recovering")
 
 
 def reload_safe(before, after):
@@ -264,15 +273,19 @@ def reload_safe(before, after):
     return all(pattern.match(path) for path in changed)
 
 
-def make_plan(repo, revision, channel, observed, world_snapshot="none"):
+def make_plan(repo, revision, channel, observed, world_snapshot="none", recover=False):
     if world_snapshot not in ("none", "stopped"):
         raise ValueError("world snapshot must be none or stopped")
     if channel != "prod" and world_snapshot != "none":
         raise ValueError("stopped-world recovery snapshots are production-only")
     if not isinstance(observed, dict) or type(observed.get("quarantined")) is not bool:
         raise ValueError("snapshot must explicitly report quarantine state")
-    if observed["quarantined"]:
+    if observed["quarantined"] and not recover:
         raise ValueError("existing handoff is quarantined; recover that transaction first")
+    if recover:
+        if not observed["quarantined"]:
+            raise ValueError("there is no quarantined transaction to recover")
+        validate_quarantine(observed.get("failure"), channel)
     if "state" not in observed:
         raise ValueError("snapshot has no component state")
     state = observed.get("state")
@@ -283,6 +296,10 @@ def make_plan(repo, revision, channel, observed, world_snapshot="none"):
     changes = {c: current["hashes"][c] is not None and old.get(c, {}).get("input_hash") != current["hashes"][c] for c in COMPONENTS}
     for name in (state or {}).get("uncertain", []):
         changes[name] = True
+    if recover:
+        # Failed runtime swaps can have replaced jars even without a receipt.
+        # Rebuild and re-establish the complete tested server/client pair.
+        changes.update(server=True, data=True, client=True)
     restart = changes["server"]
     if changes["data"] and not restart:
         previous = fingerprints(repo, old["data"]["source_sha"], channel)["data_files"] if "data" in old else {}
@@ -295,6 +312,8 @@ def make_plan(repo, revision, channel, observed, world_snapshot="none"):
                            if m in current["buildable"] and previous_modules.get(m) != current["module_hashes"][m])
     for mod in tuple(modules):
         modules.update(DEPENDENCIES.get(mod, ()))
+    if recover:
+        modules.update(current["buildable"])
     modules = list(modules)
     # The one local compile dependency is staged/built before its dependent.
     modules.sort(key=lambda m: (m != "gooddog", m))
@@ -303,9 +322,13 @@ def make_plan(repo, revision, channel, observed, world_snapshot="none"):
         raise ValueError("invalid legacy deployment provenance")
     previous_server = old.get("server", {}).get("source_sha") or legacy.get("source", {}).get("sha")
     owned_before = fingerprints(repo, previous_server, channel)["configured_datapacks"] if valid_hash(previous_server, SHA) else []
+    if recover:
+        failed_sha = observed["failure"]["source"]["sha"]
+        owned_before = sorted(set(owned_before) | set(fingerprints(repo, failed_sha, channel)["configured_datapacks"]))
     return {"schema_version": 1, "channel": channel, "source_sha": revision,
             "base_components": old, "base_observation_hash": digest(observed), "bootstrap": state is None,
             "previous_datapacks": owned_before,
+            "recovery": recover,
             "inputs": current, "inputs_by_channel": {
                 lane: fingerprints(repo, revision, lane)["hashes"] for lane in ("beta", "prod")},
             "actions": {"server": restart, "data": changes["data"], "client": changes["client"],
@@ -314,11 +337,12 @@ def make_plan(repo, revision, channel, observed, world_snapshot="none"):
             "world_snapshot": world_snapshot if restart else "none"}
 
 
-def atomic_json(path, value):
+def atomic_json(path, value, mode=0o600):
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(prefix="." + path.name, dir=path.parent)
     try:
         with os.fdopen(fd, "w") as stream:
+            os.fchmod(stream.fileno(), mode)
             json.dump(value, stream, indent=2, sort_keys=True)
             stream.write("\n")
             stream.flush()
@@ -374,7 +398,9 @@ def record(path, plan, components, client_sha=None, client_hash=None, artifact_r
         state.pop("evaluated_source", None)
         state.pop("inputs_by_channel", None)
         state.pop("completed_at", None)
-    atomic_json(path, state)
+    # Only artifact provenance is shared with read-only dashboard/bot consumers.
+    # Plans, staged inputs and private rollback data retain their private modes.
+    atomic_json(path, state, mode=0o644)
     return state
 
 
@@ -387,7 +413,7 @@ def mark_uncertain(path, plan, name):
     state["uncertain"] = sorted(set(state.get("uncertain", [])) | {name})
     for field in ("evaluated_source", "inputs_by_channel", "completed_at"):
         state.pop(field, None)
-    atomic_json(path, state)
+    atomic_json(path, state, mode=0o644)
 
 
 def verify_evaluation(repo, revision, state, channel):

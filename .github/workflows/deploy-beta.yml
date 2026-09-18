@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      recover_quarantine:
+        description: "Explicit forward recovery; quarantined beta must already be stopped"
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-beta
@@ -29,8 +34,11 @@ jobs:
           NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }}
           PACK_REPO: ${{ vars.PACK_REPO }}
           PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
+          RECOVER_QUARANTINE: ${{ inputs.recover_quarantine || false }}
         run: |
           set -euo pipefail
           test -n "$NH_BETA_ROOT"
+          recovery=()
+          if [[ "$RECOVER_QUARANTINE" == true ]]; then recovery=(--recover); fi
           python3 scripts/deploy/selective-deploy.py beta --root "$NH_BETA_ROOT" \
-            --output "$RUNNER_TEMP/beta-component-plan.json" --execute
+            --output "$RUNNER_TEMP/beta-component-plan.json" --execute "${recovery[@]}"

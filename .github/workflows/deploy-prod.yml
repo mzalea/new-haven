@@ -5,6 +5,10 @@ on:
     branches: [release/prod]
   workflow_dispatch:
     inputs:
+      recover_quarantine:
+        description: "Explicit forward recovery; quarantined Minecraft must already be stopped"
+        type: boolean
+        default: false
       approved_restart_sha:
         description: "Exact release/prod SHA whose Minecraft restart the owner approved; blank holds restarts"
         required: false
@@ -35,6 +39,7 @@ jobs:
       PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
       APPROVED_RESTART_SHA: ${{ inputs.approved_restart_sha }}
       WORLD_SNAPSHOT: ${{ inputs.world_snapshot || 'none' }}
+      RECOVER_QUARANTINE: ${{ inputs.recover_quarantine || false }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,11 +66,13 @@ jobs:
           set -euo pipefail
           test -n "$PROD_ROOT"
           test -n "$NH_BETA_ROOT"
+          recovery=()
+          if [[ "$RECOVER_QUARANTINE" == true ]]; then recovery=(--recover); fi
           export NH_DEPLOY_SSH="ssh -i $HOME/.ssh/nh_prod_deploy -o UserKnownHostsFile=$HOME/.ssh/known_hosts_nh -o BatchMode=yes"
           python3 scripts/deploy/selective-deploy.py prod --root "$PROD_ROOT" \
             --host "${PROD_USER}@${PROD_HOST}" --beta-root "$NH_BETA_ROOT" \
             --approved-restart-sha "$APPROVED_RESTART_SHA" --world-snapshot "$WORLD_SNAPSHOT" \
-            --output "$RUNNER_TEMP/prod-component-plan.json" --execute
+            --output "$RUNNER_TEMP/prod-component-plan.json" --execute "${recovery[@]}"
       - name: Clean up SSH key
         if: always()
         run: rm -f ~/.ssh/nh_prod_deploy ~/.ssh/known_hosts_nh

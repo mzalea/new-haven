@@ -57,6 +57,14 @@ authorize live status. Evidence remains in private SQLite `kv` audit records.
 This is deploy-time artifact proof, not an ongoing uptime monitor or automated
 issue-to-commit inference. Repeating a deployment update revalidates the proof.
 
+For component-managed deployments, the reader prefers the sibling
+`.newhaven-components.json`. It requires completed, non-uncertain component
+evidence and accepts either the evaluated release revision or the server
+component's applied revision. The artifact must match a recorded managed custom
+jar and the actual trusted artifact file. Stored evidence retains the server's
+original applied SHA even after client-only, bot-only or reload releases; an
+evaluated release SHA is not rewritten into the server component's provenance.
+
 ## Intake and recovery
 
 One consumer per outbox/SQLite pair. Keep the existing `events_outbox_offset`,

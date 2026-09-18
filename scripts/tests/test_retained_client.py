@@ -65,6 +65,40 @@ class RetainedClientTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "file hash mismatch"):
             retained.verify_tree(self.repo)
 
+    def test_activation_copies_changed_bytes_even_when_size_and_mtime_match(self):
+        # Stub only Git transport. The real promotion script, rsync and local
+        # publication verifier run against disposable files, with no network wait.
+        pack_repo = self.repo / "public"
+        (pack_repo / ".git").mkdir(parents=True)
+        sha = "a" * 40
+        stage = pack_repo / "handoff/beta" / sha
+        (stage / "mods").mkdir(parents=True)
+        destination = pack_repo / "beta/mods"
+        destination.mkdir(parents=True)
+        fresh, stale = stage / "mods/fixture.jar", destination / "fixture.jar"
+        fresh.write_bytes(b"new")
+        stale.write_bytes(b"old")
+        os.utime(stale, ns=(fresh.stat().st_atime_ns, fresh.stat().st_mtime_ns))
+        pack = b'version = "test"\n'
+        (stage / "pack.toml").write_bytes(pack)
+        (stage / "status.json").write_text(json.dumps({"schema_version": 1, "kind": "client_publish",
+            "channel": "beta", "version": "test", "source": {"sha": sha},
+            "pack_toml_sha256": hashlib.sha256(pack).hexdigest()}))
+        source = self.repo / "source"
+        (source / "pack").mkdir(parents=True)
+        (source / "pack/version.toml").write_text('version = "test"\n')
+        binary = self.repo / "bin"
+        binary.mkdir()
+        git = binary / "git"
+        git.write_text('#!/bin/sh\ncase "$*" in\n"config user.name") printf "Fixture\\n";;\n"config user.email") printf "fixture@example.invalid\\n";;\nesac\nexit 0\n')
+        git.chmod(0o755)
+        result = subprocess.run(["bash", str(ROOT / "scripts/promote-client-pack.sh"), "beta"],
+            env={**os.environ, "PATH": str(binary) + os.pathsep + os.environ["PATH"],
+                 "PACK_REPO": str(pack_repo), "NH_SOURCE_REPO": str(source), "NH_SOURCE_SHA": sha,
+                 "NH_CLIENT_PUBLISH_TIMEOUT_BETA": "0"}, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(stale.read_bytes(), b"new")
+
 
 if __name__ == "__main__":
     unittest.main()

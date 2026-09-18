@@ -69,13 +69,16 @@ class Target:
         run([*args, str(source) + "/", (f"{self.host}:" if self.host else "") + str(destination) + "/"])
 
 
-def client_identity(repo, channel, source, version, env, base_url=None):
+def client_identity(repo, channel, source, version, env, base_url=None, expected_hash=None):
     url = base_url or "https://pack.mzalea.com" + ("/beta" if channel == "beta" else "")
     with tempfile.TemporaryDirectory(prefix="nh-client-proof-") as directory:
         proof = Path(directory) / "hash"
-        run(["python3", repo / "scripts/verify-client-pack.py", "--base-url", url,
+        args = ["python3", repo / "scripts/verify-client-pack.py", "--base-url", url,
              "--channel", channel, "--source-sha", source, "--version", version,
-             "--require-clean", "--timeout", "300", "--emit-pack-sha", proof], env=env)
+             "--require-clean", "--timeout", "300", "--emit-pack-sha", proof]
+        if expected_hash:
+            args += ["--expected-pack-sha", expected_hash]
+        run(args, env=env)
         return {"sha": source, "hash": proof.read_text().strip()}
 
 
@@ -128,7 +131,7 @@ def deploy(args):
     sha = run(["git", "rev-parse", "HEAD"], cwd=repo, capture=True)
     target = Target(args.root, args.host)
     observed = target.snapshot(args.channel)
-    plan = planner.make_plan(repo, sha, args.channel, observed, args.world_snapshot)
+    plan = planner.make_plan(repo, sha, args.channel, observed, args.world_snapshot, recover=getattr(args, "recover", False))
     print(json.dumps({"source_sha": sha, "actions": plan["actions"], "world_snapshot": plan["world_snapshot"]}, indent=2), flush=True)
     if args.output:
         planner.atomic_json(args.output, plan)
@@ -151,16 +154,21 @@ def deploy(args):
         if not (source / "scripts/deploy/component-runtime.py").is_file():
             raise ValueError("candidate commit predates selective deployment; commit the implementation before executing")
         env = {**os.environ, "NH_SOURCE_REPO": str(source), "NH_SOURCE_SHA": sha,
-               "NH_SOURCE_KIND": "github", "NH_SOURCE_DIRTY": "false", "NH_HANDOFF_LOCK_HELD": "1"}
+               "NH_SOURCE_KIND": "github", "NH_SOURCE_DIRTY": "false", "NH_HANDOFF_LOCK_HELD": "1",
+               "NH_CLIENT_RECOVERY": "0",
+               "PACK": str(source / "client" / ("modpack-beta" if args.channel == "beta" else "modpack")),
+               "COMPOSE": str(source / ("server/beta/compose.yml" if args.channel == "beta" else "server/compose.yml"))}
         if plan["actions"]["server"] or plan["actions"]["client"]:
             build_inputs(source, plan, target, observed)
         if plan["actions"]["client"]:
             run(["bash", source / "scripts/publish-client-pack-gate.sh", args.channel], cwd=source, env=env)
             staged_url = f"https://pack.mzalea.com/handoff/{args.channel}/{sha}"
-            identity = client_identity(source, args.channel, sha, plan["inputs"]["version"], env, staged_url)
+            generated = source / "client" / ("modpack-beta" if args.channel == "beta" else "modpack") / "pack.toml"
+            generated_hash = hashlib.sha256(generated.read_bytes()).hexdigest()
+            identity = client_identity(source, args.channel, sha, plan["inputs"]["version"], env, staged_url, generated_hash)
         elif plan["actions"]["server"]:
             identity = client_identity(source, args.channel, plan["base_components"]["client"]["source_sha"],
-                                       plan["inputs"]["version"], env)
+                                       plan["inputs"]["version"], env, expected_hash=plan["base_components"]["client"]["pack_sha256"])
             staged_url = "https://pack.mzalea.com" + ("/beta" if args.channel == "beta" else "")
         if plan["actions"]["smoke"]:
             # The smoke starts a disposable beta-configured server, never production.
@@ -193,7 +201,7 @@ def deploy(args):
             run(["python3", source / "scripts/check-pipeline-block.py", "deploy-" + args.channel])
             if plan["actions"]["client"]:
                 run(["bash", source / "scripts/promote-client-pack.sh", args.channel], cwd=source, env=env)
-                return client_identity(source, args.channel, sha, plan["inputs"]["version"], env)
+                return client_identity(source, args.channel, sha, plan["inputs"]["version"], env, expected_hash=identity["hash"])
             return identity
 
         command = target.command(["python3", destination / "scripts/deploy/component-runtime.py",
@@ -223,6 +231,7 @@ def main():
     parser.add_argument("--host", default="")
     parser.add_argument("--beta-root", type=Path)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--recover", action="store_true", help="explicit forward recovery of a stopped quarantined handoff")
     parser.add_argument("--approved-restart-sha", default="")
     parser.add_argument("--world-snapshot", choices=("none", "stopped"), default="none")
     parser.add_argument("--output", type=Path)

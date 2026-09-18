@@ -65,7 +65,10 @@ export async function applyFeedbackUpdate(db: BotDb, raw: unknown, proof?: { mar
           || (marker.uncertain !== undefined && (!Array.isArray(marker.uncertain) || marker.uncertain.length > 0))
           || marker.evaluated_source?.kind !== 'github' || marker.evaluated_source?.dirty !== false
           || !/^[a-f0-9]{40}$/.test(marker.evaluated_source?.sha ?? '')
-          || server?.source_sha !== u.revision || server?.artifacts?.['newhaven-core'] !== u.artifactSha256
+          || ![server?.source_sha, marker.evaluated_source?.sha].includes(u.revision)
+          || !Object.values(server?.artifacts ?? {}).includes(u.artifactSha256)
+          || !/^[a-f0-9]{64}$/.test(marker.components?.client?.pack_sha256 ?? '')
+          || !Number.isFinite(Date.parse(marker.completed_at))
           || !Number.isFinite(Date.parse(server?.applied_at))
           || !required.every(name => {
             const entry = marker.components?.[name];

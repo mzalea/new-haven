@@ -112,3 +112,21 @@ remains in force.
 - Quarantined restart recovery requires inspection of the retained plan, client
   identity, rollback files and failure marker. Automatic rollback is deliberately
   not offered: returning an old server against a new client is unsafe.
+
+### Forward recovery of a quarantined handoff
+
+After repairing the cause (or testing a corrected candidate in beta), explicitly
+dispatch the appropriate deployment with `recover_quarantine=true`. Production
+still requires `approved_restart_sha` for the candidate and remains held until
+the owner provides it. The quarantined server must already be stopped; recovery
+does not bypass unknown player counts or stop a live server implicitly.
+
+The equivalent coordinator option is `--recover`. It requires a valid quarantine
+receipt, rebuilds/retests the server/client pair, includes packs introduced by the
+failed candidate when reconciling managed data, and clears quarantine only after
+verified startup and applied receipts. Bot changes still follow their own applied
+state. Recovery can use a corrected revision rather than being trapped on a broken
+candidate. It never edits receipts to manufacture success.
+
+Publication checks bind the expected pack hash as well as source SHA, so retrying
+a source revision cannot accept a stale Pages response with different bytes.

@@ -28,8 +28,9 @@ if [[ -n "$(git -C "$PACK_REPO" status --porcelain)" ]]; then
   exit 1
 fi
 
-export GIT_AUTHOR_NAME="$(git config user.name)"
-export GIT_AUTHOR_EMAIL="$(git config user.email)"
+GIT_AUTHOR_NAME="$(git config user.name)"
+GIT_AUTHOR_EMAIL="$(git config user.email)"
+export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
 export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 export GIT_CONFIG_GLOBAL=/dev/null
@@ -54,8 +55,10 @@ git -C "$PACK_REPO" pull --ff-only
 python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
   --marker-file "$STAGE/status.json" --pack-file "$STAGE/pack.toml" \
   --channel "$CHANNEL" --source-sha "$SOURCE_SHA" --version "$PACK_VERSION"
+STAGED_PACK_SHA="$(sha256sum "$STAGE/pack.toml")"
+STAGED_PACK_SHA="${STAGED_PACK_SHA%% *}"
 
-rsync -a --delete \
+rsync -ac --delete \
   --exclude='.git/' --exclude='CNAME' --exclude='.gitignore' \
   --exclude='beta/' --exclude='handoff/' --exclude='New-Haven.zip' \
   --exclude='migrate-map.*' \
@@ -72,15 +75,17 @@ fi
 # deploy on GitHub Pages propagation: that wait was ~30s+ of every deploy, the pack
 # is already pushed, and the client syncs once Pages catches up. Best-effort check
 # with a short timeout, non-fatal.
-if [[ "$CHANNEL" == "prod" ]]; then
+if [[ "$CHANNEL" == "prod" || "${NH_CLIENT_RECOVERY:-0}" == 1 ]]; then
   python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
     --base-url "$PACK_URL" --channel "$CHANNEL" \
     --source-sha "$SOURCE_SHA" --version "$PACK_VERSION" \
+    --expected-pack-sha "$STAGED_PACK_SHA" \
     --timeout "${NH_CLIENT_PUBLISH_TIMEOUT:-300}"
 else
   python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
     --base-url "$PACK_URL" --channel "$CHANNEL" \
     --source-sha "$SOURCE_SHA" --version "$PACK_VERSION" \
+    --expected-pack-sha "$STAGED_PACK_SHA" \
     --timeout "${NH_CLIENT_PUBLISH_TIMEOUT_BETA:-15}" \
     || echo "[beta] client pack pushed but not yet live at $PACK_URL (GitHub Pages still propagating) — not blocking the deploy."
 fi

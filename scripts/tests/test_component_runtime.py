@@ -3,6 +3,7 @@ import importlib.util
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import shutil
@@ -188,6 +189,9 @@ class RuntimeFileTests(unittest.TestCase):
         for name in ("pack/worldgen", "mods-vendored", "server/config-overrides"):
             (source / name).mkdir(parents=True, exist_ok=True)
         self.fixture.write("server/server-icon.png", "fixture")
+        self.fixture.write("server/compose.yml", fixtures.COMPOSE.replace("    image: minecraft:test\n",
+            '    image: minecraft:test\n    container_name: new-haven\n    volumes:\n      - "./data:/data"\n')
+            + "  discord-bot:\n    image: bot:test\n")
         self.root = source.parent / "runtime"
         shutil.copytree(source, self.root, ignore=shutil.ignore_patterns(".git"))
         data = self.root / "server/data"
@@ -207,12 +211,21 @@ class RuntimeFileTests(unittest.TestCase):
         self.runtime = selective.runtime.Runtime(self.root, self.stage, self.plan["source_sha"])
         self.commands = []
         self.bad_hash = False
+        self.stopped = False
+        self.wrong_root = False
         original = selective.runtime.run
 
         def run(*args, **kwargs):
             self.commands.append(tuple(str(arg) for arg in args))
             if args[:2] == ("docker", "inspect"):
-                return "true healthy"
+                if "{{json .Mounts}}" in args:
+                    source = self.root / ("wrong-data" if self.wrong_root else "server/data")
+                    return json.dumps([{"Type": "bind", "Source": str(source), "Destination": "/data"}])
+                if "{{.State.Restarting}}" in args:
+                    return "false"
+                if "{{.State.Running}} {{.State.Restarting}}" in args:
+                    return "false false" if self.stopped else "true false"
+                return "false unhealthy" if self.stopped else "true healthy"
             if args[:2] == ("docker", "exec"):
                 mod = Path(args[-1]).stem
                 return ("0" * 64 if self.bad_hash else self.artifacts[mod]) + "  " + str(args[-1])
@@ -220,8 +233,13 @@ class RuntimeFileTests(unittest.TestCase):
 
         def shell(script, *args):
             self.commands.append(("shell", script))
-            if "nh_pre_stop_save" in script:
-                self.runtime.failure.write_text('{}')
+            if "nh_mark_stopped" in script:
+                self.runtime.failure.write_text(json.dumps({"schema_version": 1, "kind": "handoff_failure",
+                    "channel": "prod", "source": {"sha": self.plan["source_sha"], "kind": "github", "dirty": False}}))
+            if "nh_graceful_stop" in script:
+                self.stopped = True
+            if "nh_start;" in script:
+                self.stopped = False
 
         def client(identity, staged=False):
             self.runtime.client = identity
@@ -232,6 +250,11 @@ class RuntimeFileTests(unittest.TestCase):
         patch.object(self.runtime, "verify_client", side_effect=client).start()
 
     def test_real_file_swap_and_receipts_happen_after_prepare_and_verified_start(self):
+        source = self.stage / "pack/datapacks/example/data/example/recipe/sample.json"
+        stale = self.root / "server/data/world/datapacks/example/data/example/recipe/sample.json"
+        stale.parent.mkdir(parents=True)
+        stale.write_text("[]")  # Same size and timestamp, different bytes.
+        os.utime(stale, ns=(source.stat().st_atime_ns, source.stat().st_mtime_ns))
         self.runtime.check()
         self.runtime.command({"action": "prepare"})
         self.assertTrue(self.runtime.failure.exists())
@@ -244,6 +267,7 @@ class RuntimeFileTests(unittest.TestCase):
         self.assertEqual(state["evaluated_source"]["sha"], self.plan["source_sha"])
         self.assertTrue((self.stage / "rollback/server/compose.yml").exists())
         self.assertFalse(self.runtime.failure.exists())
+        self.assertEqual(stale.read_bytes(), source.read_bytes())
 
     def test_running_byte_mismatch_retains_quarantine_and_previous_receipt(self):
         self.runtime.check()
@@ -255,6 +279,42 @@ class RuntimeFileTests(unittest.TestCase):
         self.assertTrue(self.runtime.failure.exists())
         self.assertFalse(self.runtime.activated)
         self.assertEqual(self.runtime.state.read_bytes(), previous)
+
+    def test_candidate_cannot_redirect_the_live_world_or_container(self):
+        compose = self.stage / "server/compose.yml"
+        original = compose.read_text()
+        for before, after in (("./data:/data", "./throwaway:/data"),
+                              ("container_name: new-haven", "container_name: another-server"),
+                              ('      VERSION:', '      LEVEL: "another-world"\n      VERSION:')):
+            with self.subTest(after=after):
+                compose.write_text(original.replace(before, after))
+                with self.assertRaisesRegex(ValueError, "runtime migration"):
+                    self.runtime.check()
+                self.assertFalse(self.runtime.prepared)
+
+    def test_wrong_permanent_root_is_rejected_even_when_container_is_healthy(self):
+        self.wrong_root = True
+        with self.assertRaisesRegex(ValueError, "data root does not belong"):
+            self.runtime.check()
+
+    def test_forward_recovery_requires_stopped_quarantine_and_reestablishes_health(self):
+        self.runtime.failure.write_text(json.dumps({"schema_version": 1, "kind": "handoff_failure", "channel": "prod",
+            "source": {"sha": self.fixture.initial, "kind": "github", "dirty": False}}))
+        self.runtime.plan["recovery"] = True
+        self.runtime.plan["base_observation_hash"] = selective.planner.digest(selective.planner.snapshot(self.runtime.data, "prod"))
+        selective.planner.atomic_json(self.stage / "plan.json", self.runtime.plan)
+        selective.planner.atomic_json(self.stage / "stage-manifest.json", {
+            "plan.json": hashlib.sha256((self.stage / "plan.json").read_bytes()).hexdigest()})
+        with self.assertRaisesRegex(ValueError, "already stopped"):
+            self.runtime.check()
+        self.stopped = True
+        self.runtime.check()
+        self.runtime.prepare()
+        self.assertFalse(any("nh_pre_stop_save" in command[1] for command in self.commands if command[0] == "shell"))
+        self.runtime.activate(self.runtime.plan["client_identity"])
+        self.runtime.command({"action": "finish"})
+        self.assertFalse(self.stopped)
+        self.assertFalse(self.runtime.failure.exists())
 
 
 if __name__ == "__main__":

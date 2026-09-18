@@ -82,8 +82,24 @@ class Runtime:
             raise ValueError("runtime changed since planning; regenerate the plan")
         health = run("docker", "inspect", "-f", "{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{end}}",
                      self.container, capture=True)
-        if health != "true healthy":
+        if self.plan.get("recovery"):
+            components.validate_quarantine(observed.get("failure"), self.channel)
+            if health.split(" ", 1)[0] != "false" or run("docker", "inspect", "-f", "{{.State.Restarting}}", self.container, capture=True) != "false":
+                raise ValueError("forward recovery requires the quarantined server already stopped")
+        elif observed["quarantined"] or health != "true healthy":
             raise ValueError("existing server must be healthy before selective deployment")
+        mounts = json.loads(run("docker", "inspect", "-f", "{{json .Mounts}}", self.container, capture=True))
+        if sum(mount.get("Type") == "bind" and mount.get("Destination") == "/data"
+               and Path(mount["Source"]).resolve() == self.data.resolve() for mount in mounts) != 1:
+            raise ValueError("selected data root does not belong to the target container")
+        candidate = self.stage / self.server.relative_to(self.root) / "compose.yml"
+        minecraft = components.service(candidate.read_text(), "minecraft")
+        if (not re.search(rf"(?m)^    container_name: {re.escape(self.container)}$", minecraft)
+                or len(re.findall(r'(?m)^      - "\./data:/data"$', minecraft)) != 1):
+            raise ValueError("candidate changes the fixed container/data mount; explicit runtime migration required")
+        level = re.search(r"(?m)^      LEVEL:[ \t]*([^\n]+)", minecraft)
+        if level and level[1].split("#", 1)[0].strip().strip('\"\'') != "world":
+            raise ValueError("candidate changes the persistent world name; explicit runtime migration required")
         manifest = components.read_json(self.stage / "stage-manifest.json")
         for relative, expected in manifest.items():
             path = self.stage / relative
@@ -114,7 +130,7 @@ class Runtime:
             raise ValueError(f"missing/unsafe staged directory: {relative}")
         self.backup(relative)
         target.mkdir(parents=True, exist_ok=True)
-        run("rsync", "-a", "--delete", str(source) + "/", str(target) + "/")
+        run("rsync", "-ac", "--delete", str(source) + "/", str(target) + "/")
 
     def copy(self, relative):
         self.backup(relative)
@@ -135,7 +151,7 @@ class Runtime:
         run("python3", HERE.parent / "verify-client-pack.py", "--base-url",
             base,
             "--channel", self.channel, "--source-sha", expected, "--version", self.plan["inputs"]["version"],
-            "--require-clean", "--timeout", "300", "--emit-pack-sha", output)
+            "--require-clean", "--expected-pack-sha", identity["hash"], "--timeout", "300", "--emit-pack-sha", output)
         if output.read_text().strip() != identity["hash"]:
             raise ValueError("public client hash changed during activation")
         self.client = identity
@@ -152,8 +168,13 @@ class Runtime:
             raise ValueError("stopped snapshot needs the backup-coverage implementation; refusing before stop")
         self.verify_client(self.plan["client_identity"], staged=self.plan["actions"]["client"])
         self.env["NH_CLIENT_STAGED_VERIFIED"] = "1"
-        self.shell('nh_arm_live_preservation; nh_pre_stop_save; nh_arm_quarantine "$1" "$2"; '
-                   'nh_graceful_stop; nh_mark_stopped "$1" "$2"', self.failure, self.channel)
+        if self.plan.get("recovery"):
+            if run("docker", "inspect", "-f", "{{.State.Running}} {{.State.Restarting}}", self.container, capture=True) != "false false":
+                raise ValueError("quarantined server is no longer stopped")
+            self.shell('nh_mark_stopped "$1" "$2"', self.failure, self.channel)
+        else:
+            self.shell('nh_arm_live_preservation; nh_pre_stop_save; nh_arm_quarantine "$1" "$2"; '
+                       'nh_graceful_stop; nh_mark_stopped "$1" "$2"', self.failure, self.channel)
         self.prepared = True
         if self.plan["world_snapshot"] == "stopped":
             run("bash", HERE / "backup-prod.sh", "backup", env={**self.env,
@@ -187,7 +208,7 @@ class Runtime:
                     destination.unlink()
             elif source.is_dir():
                 destination.mkdir(parents=True, exist_ok=True)
-                run("rsync", "-a", "--delete", str(source) + "/", str(destination) + "/")
+                run("rsync", "-ac", "--delete", str(source) + "/", str(destination) + "/")
         run("python3", HERE / "park-reference-content.py", self.data)
         self.env["NH_CLIENT_PUBLICATION_VERIFIED"] = "1"
         self.shell('nh_arm_quarantine "$1" "$2"; nh_handoff_phase target-startup; '
@@ -237,7 +258,7 @@ class Runtime:
             source.close()
         # Preserve .env/state in place. Only source files and the bot service are updated.
         components.mark_uncertain(self.state, self.plan, "bot")
-        run("rsync", "-a", "--delete", "--exclude=.env", "--exclude=state/", "--exclude=node_modules/",
+        run("rsync", "-ac", "--delete", "--exclude=.env", "--exclude=state/", "--exclude=node_modules/",
             str(self.stage / "server/discord-bot") + "/", str(bot) + "/")
         self.copy("server/compose.yml")
         run("docker", "compose", "-p", project, "-f", self.server / "compose.yml", "up", "-d", "--no-build", "--no-deps", "discord-bot")
