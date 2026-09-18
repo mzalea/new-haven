@@ -12,8 +12,10 @@ For commands and troubleshooting, use [Delivery operations](delivery-operations.
 For open engineering questions, use [the investigation plan](delivery-investigation-plan.md).
 
 > **Source baseline:** GitHub `main` at
-> [`40decedf`](https://github.com/mzalea/new-haven/tree/40decedfc4faeb1a0dbf7df9cd3d65302f97ebca),
-> checked September 16, 2026.
+> [`7a5216f9`](https://github.com/mzalea/new-haven/tree/7a5216f990d34310bccfb5e8ef1fbb20049ee9c2),
+> reviewed September 18, 2026. The September 17 production promotion has the same
+> source tree; its [deployment receipt](history/production-deployment-2026-09-17.md)
+> records the verification.
 > An older feature branch may contain older workflows. Runtime settings can change
 > independently; the operations reference shows how to check them.
 
@@ -36,7 +38,7 @@ For open engineering questions, use [the investigation plan](delivery-investigat
                               advance release/prod
                                        |
                                   Deploy Prod
-                           optional client-join smoke
+                         client-join smoke (enabled)
                                        |
                                     nh-prod
                                        |
@@ -88,6 +90,12 @@ An issue's label is a work signal, not a deployment record.
 Compose checks. Dashboard checks, Python script tests, and generated modlist
 checks also run. `ci complete` aggregates the required jobs for that run.
 
+A production-promotion PR can reuse those results instead of repeating them.
+The gate must prove the proposed merge has the same complete Git tree as healthy
+beta, the latest main CI for that beta revision passed, and its public client
+publication matches. Otherwise it runs the full promotion suite. An operator CI
+block still applies, and production's join/backup/handoff gates still run.
+
 For a recipe-only PR, expect datapack validation rather than every Java mod being
 rebuilt. **GameTests** exercise game logic in a test server; they do not prove that
 a real player can launch the pack and join.
@@ -136,9 +144,18 @@ returns. A fresh beta server can therefore briefly be ahead of its public client
 ### 5. Promote deliberately to production
 
 Production follows `release/prod`, not `main`. Advancing that branch triggers the
-production workflow. Historical releases used promotion PRs; the current dashboard
-can directly fast-forward the branch after typed confirmation, an operator-block
-check, an empty-player check, and a Git ancestry check.
+production workflow. Use a reviewed, pinned promotion PR for the normal release
+path; follow the [release checklist](delivery-operations.md#normal-release-checklist).
+The owner merges it during an empty-player window. Prefer **Create a merge commit**
+for promotion PRs so main's ancestry is retained.
+
+Squash-merging creates a different commit ID. The deployment gate permits that
+only when the complete source tree matches verified beta. GitHub can then show
+"ahead/behind" even when the files are identical; that count is not a release backlog.
+
+The dashboard also has a direct fast-forward control behind typed confirmation,
+an operator block, and player-count/ancestry checks. It is a separate operational
+path, not a substitute for the PR checklist.
 
 **Fast-forward** means the target includes the existing branch history. It says
 nothing about whether the candidate works. The dashboard promotion handler does
@@ -212,14 +229,21 @@ copies selected runtime inputs there without checking out the deployed commit.
 | Client-join smoke passed | Tested client joined an isolated offline server; not Microsoft authentication or the production world |
 | Human playtest passed | The recorded behavior worked in the tested environment/revision |
 
+The join smoke uses an isolated copy of Prism's cached runtime, runs packwiz,
+checks the exact pack hash and installed mod bytes, and joins a loopback offline
+server. It avoids Prism's account dialog without reading account credentials.
+Keep an interactive Minecraft client closed while it runs. See
+[the smoke runbook](client-join-smoke.md) for setup and limits.
+
 CI, beta, and prod rebuild jars separately. Some client-only dependencies resolve
 to latest compatible versions, and the client generator preserves configuration
 from the public pack repository. A source SHA or pack version is useful provenance,
 but not a guarantee of identical bytes on a later rebuild.
 
-Beta/prod Compose parity also has explicit exceptions. At the documented baseline,
-prod holds back the Field Guide recipe and new questlines. Beta success is evidence
-for the tested beta configuration, not proof of every production feature.
+Beta/prod Compose parity has explicit environment exceptions. Quests and the
+Field Guide are now [parked outside both release channels](parked-reference-features.md),
+including their FTB/Patchouli dependencies. Beta success is evidence for the
+tested beta configuration, not proof of every production-world behavior.
 
 ## Where Discord fits
 

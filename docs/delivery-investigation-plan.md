@@ -7,7 +7,11 @@ Start with [How we ship](delivery.md) for the system explanation. Use
 [Delivery operations](delivery-operations.md) for diagnosis. This file is the
 investigation backlog, not an instruction to deploy or change infrastructure.
 
-## Evidence already collected
+**Current outcome:** the release is deployed and verified. Start with the
+[closeout table](#closeout-status--reviewed-september-18-2026) for completed and
+remaining work; the earlier observations below are preserved as history.
+
+## Initial evidence — September 16
 
 The investigation inspected:
 
@@ -23,8 +27,9 @@ The investigation inspected:
 - Discord onboarding, event intake, feedback lifecycle, and the earlier
   duplicate-bot incident. Live Discord permissions/messages were not inspected.
 
-No deployment, restart, publication, issue update, or credential inspection was
-performed. Publication verification checked the marker and `pack.toml`; it was
+During that initial inspection, no deployment, restart, publication, issue update,
+or credential inspection was performed. Publication verification checked the
+marker and `pack.toml`; it was
 not a complete server/client artifact comparison or a client join test.
 
 ### Runtime snapshot — September 16, approximately 04:09 UTC
@@ -60,11 +65,39 @@ changes. Current-source behavior was checked against Git objects/GitHub rather
 than inferred from local HEAD. No branch cleanup or checkout reset is part of
 this documentation work.
 
-## Follow-up investigations
+## Closeout status — reviewed September 18, 2026
 
-Execution record: [September 17 pre-merge readiness run](release-readiness-2026-09-17.md)
+The September 17 release completed successfully. Its
+[production receipt](history/production-deployment-2026-09-17.md) supersedes the
+old deployment/hold observations above. The normal release procedure is now in
+[Delivery operations](delivery-operations.md#normal-release-checklist).
+
+| Investigation | Current evidence | Remaining work |
+|---|---|---|
+| 1. Artifact identity | Verified this release: server/client markers, all 150 public indexed files, 7 mounted custom jars, and retained prod worldgen/vendored artifacts. | Builds are still independent and some dependencies float; this is not a reproducible-build guarantee. |
+| 2. Promotion contract | PR path exercised with identical-tree proof, main CI reuse, exact-pack join, fresh backup, handoff, and owner merge. | Dashboard/direct-ref/empty-window-script entry points are not one uniformly enforced approval policy; branches remain unprotected. |
+| 3. Backup recovery | Fresh approximately 25.6 GB deploy backup; September 18 header scan found world/SQLite contents, 11 zero-byte mounted-jar placeholders, and operational root-file omissions. | A complete recovery-input set, isolated restore drill, and off-site proof remain open. |
+| 4. Join gate | **Completed:** repaired credential-free launch, exact-pack join/dwell/cleanup proved, gate enabled and exercised in production workflow. | Keep a supported cached runtime on Arcturus; Microsoft login and GUI behavior are separate checks. |
+| 5. Feedback lifecycle | Code deployed and projections updating; September 18 bot logs explicitly report intake disabled without a usable `GITHUB_TOKEN`. | Operator provisions the scoped credential/recreates the sidecar, then genuine submission → issue → status/update and offline acceptance must pass. |
+| 6. Discord isolation | Production bot observed; no beta onboarding bot in the inspected runtime. | Guild permissions and end-to-end link/invite/unlink audit remain unverified. |
+| 7. Runtime drift | Beta's configured datapacks and staged inputs matched; shipped prod jars/retained assets verified; stale quest/guide inputs removed from load paths. | Full generated-runtime-config drift and ongoing monitoring remain outside that point-in-time proof. |
+| 8. Actionable status | CI reuse has evidence summaries; deployment receipt retained. Local dashboard now recognizes identical trees after squash promotion. | The dashboard change is uncommitted local work. Per-workflow history and automated release notifications remain follow-ups. |
+
+These remaining investigations do not undo the successful deployment. They also
+must not be silently marked complete because the release is live. Operational
+changes such as a restore drill or enabling a beta consumer need their own scoped
+work and owner; documentation cannot supply the missing runtime proof.
+
+The [September 18 read-only follow-up](history/operations-followup-2026-09-18.md)
+records the new coverage and configuration findings without exposing credentials
+or changing production.
+
+## Original investigation criteria
+
+Execution record: [September 17 pre-merge readiness run](history/release-readiness-2026-09-17.md)
 pins a newer candidate, verifies publication/custom artifacts, and records a HOLD
-with concrete blockers. It does not supersede the historical observations above.
+with concrete blockers. It is preserved as history; use the closeout table above
+for present status. The detailed criteria below explain what each proof requires.
 
 For each item, record the target revision, environment, evidence location, result,
 and remaining uncertainty. Assign an owner before beginning operational work.

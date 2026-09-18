@@ -1,27 +1,38 @@
 # Docs
 
-The single home for New Haven documentation that is not a per-mod or per-app
-README.
+## Start here
 
-- [CI and deploy performance](deploy-performance.md) — verified promotion CI reuse,
-  persistent Gradle caches, and beta/prod deployment timing.
+1. [How we ship](delivery.md) — a short introduction for a new developer.
+2. [Delivery operations](delivery-operations.md) — release checklist, commands,
+   stop conditions, diagnosis, and recovery boundaries.
+3. [Delivery status](STATUS.md) — latest recorded outcome and remaining proof.
 
-- [Client-join smoke](client-join-smoke.md) — credential-free headless launch,
-  exact-pack verification, and promotion identity checks.
+## Operational references
 
-- [Parked quests and Field Guide](parked-reference-features.md) — preserved feature
-  work, release exclusion, and migration behavior for existing beta data.
+- [Client-join smoke](client-join-smoke.md) — credential-free headless launch and
+  exact-pack/promotion identity checks.
+- [CI and deploy performance](deploy-performance.md) — verified CI reuse,
+  persistent caches, and measured timings.
+- [Investigation register](delivery-investigation-plan.md) — completed proof,
+  remaining uncertainty, and recovery/feedback/Discord follow-ups.
+- [Hot reload](hot-reload.md) — local development tooling, separate from releases.
+- [Parked quests and Field Guide](parked-reference-features.md) — preserved work
+  and migration behavior for retired runtime inputs.
 
-- [`modlist.md`](modlist.md) — the annotated mod table (Side column = install
-  side). Source for the generated views in [`client/mods-shared.md`](../client/mods-shared.md),
-  [`client/mods-client.md`](../client/mods-client.md), and [`modlists/`](modlists/) —
-  regenerate with `python3 scripts/gen-modlists.py` (CI runs `--check`).
-- [`pack-visual-quirks.md`](pack-visual-quirks.md) — living lookup for "what is
-  this?" screenshots: known visual quirks, causes, and where to look.
-- [`specs/`](specs/) — design-era specs (dog mod, hearthfolk, sea, survival,
-  structures, quests, vision). These are the references the mods were built
-  from, not current-state documentation; where a spec and the code disagree,
-  the code wins.
+## Pack references
 
-The mod build/deploy inventory lives in [`mods/manifest.toml`](../mods/manifest.toml),
-not here.
+- [Mod inventory](modlist.md) — source for generated client/server mod lists;
+  regenerate with `python3 scripts/gen-modlists.py` (CI checks it).
+- [Visual quirks](pack-visual-quirks.md) — known screenshot oddities and causes.
+- [Design specs](specs/) — frozen design references; current implementation wins.
+
+## History
+
+- [Production deployment, September 17](history/production-deployment-2026-09-17.md)
+  — successful release receipt, hashes, and verification limits.
+- [Historical delivery records](history/) — earlier readiness and status notes.
+- [Beta feedback](beta-feedback/) and [September 12 reconciliation](feedback-reconcile-2026-09-12.md)
+  — dated player observations, not live deployment status.
+
+The custom-mod build/deploy inventory is [`mods/manifest.toml`](../mods/manifest.toml).
+Query the live system before operating; a dated record is not a current health check.

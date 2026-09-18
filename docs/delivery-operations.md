@@ -3,12 +3,13 @@
 A reference for checking a release and finding the next useful action.
 Read [How we ship](delivery.md) first if the components are unfamiliar.
 
-**Source baseline:** GitHub `main` at `40decedf`, September 16, 2026. Live values
+**Source baseline:** GitHub `main` at `7a5216f9`, reviewed September 18, 2026. Live values
 below are discovered with commands, not assumed from a status document. The
 [investigation plan](delivery-investigation-plan.md) preserves dated observations
 and the proofs still missing.
 
-**Jump to:** [Deployed state](#1-what-is-deployed) ·
+**Jump to:** [Release checklist](#normal-release-checklist) ·
+[Deployed state](#1-what-is-deployed) ·
 [Queued jobs](#2-why-is-a-workflow-queued-or-blocked) ·
 [Client join](#3-the-deploy-is-green-but-a-player-cannot-join) ·
 [Failed handoff](#4-a-full-handoff-failed) ·
@@ -26,9 +27,64 @@ and the proofs still missing.
   resolve it with the operator rather than changing SSH trust or network exposure.
 - Commands in sections 1–3 and 5 inspect state. Sections 4, 6, and 7 explain
   recovery decisions; the tool table explicitly identifies mutating tools.
+- The release checklist includes explicit mutation boundaries. Run its steps
+  individually and inspect each result; it is not a single script to paste.
 - Inspect your branch/worktree before editing. The canonical checkout also holds
   beta runtime inputs. Use a separate working checkout for development as agreed
   with the maintainer; avoid resetting the shared runtime tree.
+
+## Normal release checklist
+
+The release owner is Michael unless another operator has been explicitly assigned.
+The assistant/operator gathers evidence and prepares the PR; the owner approves
+scope and the production merge. A green check is not that approval.
+
+| Step | Action and evidence | Stop when |
+|---|---|---|
+| 1. Pin | Choose an exact main SHA and record the current `release/prod` SHA. Review the **net diff**, including later reverts and excluded features. | Scope is ambiguous, the worktree is dirty, or the candidate changes underneath the review. |
+| 2. Check main | Find the successful main CI run for that SHA. Wait for it before opening/refreshing promotion CI. | CI is pending, failed, or canceled; another revision's green run is insufficient. |
+| 3. Check beta | Require healthy runtime, no quarantine, and deployed provenance matching the candidate tree. Verify its public client version/hash using section 1. | The marker/publication is stale, dirty, missing, or mismatched. |
+| 4. Prove join | Use the [client-join smoke](client-join-smoke.md) with verified candidate jars and the exact public pack hash. Record join, dwell, and cleanup; gather relevant player acceptance separately. | The desktop game is active, pack bytes changed, the client fails, or required acceptance remains unresolved. |
+| 5. Preflight prod | Inspect runtime, required preserved configuration/state, disk space, blocks, and backup/join settings. Review known limits with the owner. | Production is unhealthy/quarantined, required state is missing, or a safety gate is bypassed without an explicit release decision. |
+| 6. Prepare PR | Create a branch pinned to the candidate and a PR into `release/prod`. Include scope, evidence URLs/hashes, exclusions, and limitations. Verify the proposed merge tree matches tested beta. | Neither verified CI reuse nor the full required suite passes, or merge content differs from tested beta. |
+| 7. Owner merge | Confirm the release window and zero players. Keep desktop Minecraft closed through the workflow's join stage. The owner reviews and merges, preferably with **Create a merge commit**. | The owner has not approved, players are online, or evidence has become stale. |
+| 8. Observe | Follow Deploy Prod through join, backup, publication, restart, and health verification. | Any stage fails: use section 4; do not blindly rerun a stopped handoff. |
+| 9. Close out | Verify live server/public client markers against the **actual production merge SHA**, runtime health, bot state, and absence of quarantine. Record the backup and deployment receipt; ask players to relaunch. | Workflow success is the only evidence, or server/client/runtime observations disagree. |
+
+**Merge is the production-changing boundary.** The workflow takes the fresh
+backup at deployment time; a preflight inventory is not a new backup. An empty
+player count is also a momentary observation, not a reservation against new joins.
+
+For the player-count check, on Arcturus (read-only console query):
+
+```sh
+ssh -o BatchMode=yes -o ConnectTimeout=6 -o StrictHostKeyChecking=yes mzalea-mc \
+  'docker exec new-haven rcon-cli list'
+```
+
+Keep player names from that output private. The
+[September 17 deployment receipt](history/production-deployment-2026-09-17.md)
+is an example of the evidence to retain.
+
+### If beta only reloaded or skipped
+
+Silent reload and docs-only no-op runs do not advance the full-deploy marker.
+The production gate requires complete-tree equality with a healthy full beta
+deployment. If the selected release candidate needs that proof, an approved
+**manual full beta deployment** is required before promotion:
+
+```sh
+CANDIDATE_REF='<reviewed branch or tag pointing to the chosen candidate>'
+gh workflow run deploy-beta.yml --repo mzalea/new-haven --ref "$CANDIDATE_REF"
+```
+
+This publishes a beta client and restarts beta. Confirm the resulting run's SHA
+matches the pinned candidate, then repeat the beta checks. Documentation-only
+commits do not need their own production promotion.
+
+**Same source can reuse CI; changed pack bytes need new join evidence.** The
+generator resolves some client-only dependencies dynamically. We encountered
+exactly this with a 3D Skin Layers update during the September 17 release.
 
 ## 1. What is deployed?
 
@@ -148,6 +204,16 @@ CI cancels superseded runs on the same ref. Deploy workflows use
 promise every pending revision will deploy; GitHub concurrency can replace a
 pending run with a newer one.
 
+Promotion CI can legitimately show skipped mod/Compose/datapack/dashboard jobs.
+Read the block-check job's reuse summary: it must link a successful main run for
+the identical deployed beta tree and verified client publication. Only that proof
+allows `ci complete` to pass without repeating the suite. Missing evidence runs
+the full promotion suite. Wait for main CI and beta to finish before opening or
+refreshing the promotion PR; otherwise it cannot reuse their results yet.
+
+The persistent build runner already retains `~/.gradle`. CI no longer uploads and
+downloads it per mod job. See [measured CI behavior](deploy-performance.md).
+
 Operator blocks live in `~/.local/state/new-haven/pipeline-blocks.json`:
 
 ```sh
@@ -205,8 +271,11 @@ variable lookup is missing evidence, not proof of a value. The gate's script
 creates an isolated server and client clone; it consumes shared resources and
 refuses to compete with an interactive Minecraft client. Coordinate a test run.
 When enabled, the workflow first requires the public beta client to match the
-promoted SHA. Promoting an older candidate while beta has advanced can fail that
-check even if the candidate previously worked.
+healthy beta deployment marker. That marker's source tree must equal the complete
+production candidate tree; different merge SHAs are allowed, different content is
+not. Promoting an older candidate after beta advances can therefore fail the gate.
+Prism's GUI is not part of the smoke path; the credential-free cached-runtime
+launch is documented in [Client-join smoke](client-join-smoke.md).
 
 ### Client publication internals
 
@@ -271,6 +340,10 @@ This endpoint proves the collector is fresh, not that a release is safe or healt
 
 Known diagnostic cases:
 
+- **“27 behind” after a squash promotion:** this can be commit ancestry with no
+  file differences. Compare the exact commit trees below. A local dashboard fix
+  now clears this display for identical trees, but that UI change is not yet in
+  the shipped source baseline. Neither display is a substitute for runtime health.
 - **“No run found for desired branch”:** the provider fetches the latest 40 runs
   across the repo. An older successful prod run can fall out of that window. Query
   `deploy-prod.yml` directly before diagnosing a failed deployment.
@@ -280,6 +353,20 @@ Known diagnostic cases:
   handoff. Marker persistence is part of the deployment contract.
 - **A stopped stage:** this is an operator block at script checkpoints, not a
   stopped Minecraft container.
+
+Read-only source comparison (fill in the exact SHAs from section 1):
+
+```sh
+MAIN_SHA='<full main SHA>'
+PROD_SHA='<full release/prod SHA>'
+gh api "repos/mzalea/new-haven/git/commits/$MAIN_SHA" --jq '.tree.sha'
+gh api "repos/mzalea/new-haven/git/commits/$PROD_SHA" --jq '.tree.sha'
+```
+
+Equal tree hashes mean equal repository files, not equal Git ancestry. If history
+has diverged, the dashboard's fast-forward control may refuse the operation even
+when a reviewed promotion PR is possible. Do not force-push or redeploy merely to
+make an ancestry counter read zero.
 
 Dashboard writes include PR approval/merge, rerun/dispatch, stage blocking, and
 promotion. A main-PR merge checks fresh CI/mergeability state. The separate prod
@@ -312,6 +399,31 @@ print container environment or read `.env` files while diagnosing.
 If `/feedback` says queued but no issue appears, investigate the consumer and
 cursor. If `/feedback status` says unavailable, check projection publication and
 whether that environment actually has the lifecycle version deployed.
+
+### Feedback intake disabled
+
+If the current bot startup log reports `feedback: intake blocked (no GITHUB_TOKEN
+set)`, the issue-creation handler is disabled even if the bot and status projection
+are healthy. This was observed in the [September 18 follow-up](history/operations-followup-2026-09-18.md).
+
+The configuration owner must provision a fine-grained token for **only
+`mzalea/new-haven`, Issues read/write**, as `GITHUB_TOKEN` in the existing private
+`/opt/new-haven/server/discord-bot/.env` configuration. Do not paste the credential
+into a terminal transcript, issue, or this document. The assistant does not read
+or edit that file.
+
+After provisioning, from `/opt/new-haven/server` on the VPS, the operator can run:
+
+```sh
+docker compose up -d --no-build --no-deps discord-bot
+```
+
+This recreates the sidecar when its environment changes; it does not restart
+Minecraft. It can start processing retained reports, so preserve the outbox,
+cursor, and SQLite state. Confirm the disabled-intake message is gone, then have
+a real player submit a clearly identified verification note with `/feedback`.
+Check the resulting GitHub issue and `/feedback status`; follow the validated
+lifecycle interface for any further update/offline-delivery test.
 
 The optional [`compose.feedback.yml`](../server/beta/compose.feedback.yml) worker
 uses its own beta state and no Discord login. Enabling it requires operator-owned
@@ -351,6 +463,11 @@ file changes during archiving. It briefly stops only the bot for its SQLite copy
 
 The archive check proves a nonempty, listable tar file. It does not prove a
 consistent world, full host coverage, off-site protection, or a successful restore.
+The [September 18 header inspection](history/operations-followup-2026-09-18.md)
+found 11 zero-byte mod-jar placeholders and confirmed that operational data-root
+files such as whitelist/ops/bans and the feedback outbox are outside its selection.
+An isolated restore must provision the correct actual jars/Compose/configuration
+and account for those files; extracting this tar alone is not a full service restore.
 The restore command extracts to a separate directory; an operator must inspect
 and plan any live replacement. No restore drill was established by this
 investigation. See [the recovery proof plan](delivery-investigation-plan.md#3-prove-backup-coverage-and-recovery).
@@ -387,15 +504,15 @@ still downloads player data to temporary storage. Review effect, not just naming
 | Dashboard controls | [`server.ts`](../apps/pipeline-dashboard/src/server.ts), [`GitHub provider`](../apps/pipeline-dashboard/src/providers/github.ts) |
 | Onboarding and feedback | [`server/discord-bot/`](../server/discord-bot/) |
 
-Current prod holds are expressed in **three places**: prod Compose omits the Field
-Guide recipe, the workflow excludes new quest definitions from sync, and the prod
-activation script disables the quest-chapter mirror. The parity checker permits
-the intended Field Guide difference. Removing a hold requires reviewing all of
-these and existing runtime state; a source omission does not remove previously
-copied content by itself.
+Quests and the Field Guide are excluded from both release channels. During a
+stopped handoff, `park-reference-content.py` archives their old definitions,
+datapack, and dependency jars; progress and player state are not migration targets.
+See [parked feature details](parked-reference-features.md). Restoring a feature is
+a new reviewed change, not removal of the earlier production-only hold.
 
 On the documented `main` revision, `docs/deploy-performance.md` and
 `docs/hot-reload.md` provide additional context. Performance measurements are dated;
 older “promote PR” or “same artifact” prose is not stronger evidence than the
-implemented controls. Likewise, `docs/STATUS.md` is a dated work note, not a live
-deployment query. Update this reference when changing operational contracts.
+implemented controls. [`STATUS.md`](STATUS.md) points to the latest recorded
+delivery evidence and remaining work; section 1 remains the live-state query.
+Update this reference when changing operational contracts.
