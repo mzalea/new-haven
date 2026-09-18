@@ -20,6 +20,7 @@ def validate_publication(
     expected_channel: str,
     expected_sha: str,
     expected_version: str,
+    require_clean: bool = False,
 ) -> list[str]:
     errors: list[str] = []
     source = marker.get("source") if isinstance(marker.get("source"), dict) else {}
@@ -31,6 +32,8 @@ def validate_publication(
         errors.append(f"marker channel is {marker.get('channel')!r}, expected {expected_channel!r}")
     if source.get("sha") != expected_sha:
         errors.append(f"marker SHA is {source.get('sha')!r}, expected {expected_sha!r}")
+    if require_clean and (source.get("kind") != "github" or source.get("dirty") is not False):
+        errors.append("publication is not a clean GitHub revision")
     if marker.get("version") != expected_version:
         errors.append(f"marker version is {marker.get('version')!r}, expected {expected_version!r}")
 
@@ -67,6 +70,7 @@ def wait_for_publication(
     expected_version: str,
     timeout: int,
     interval: int,
+    require_clean: bool = False,
 ) -> dict[str, Any]:
     deadline = time.monotonic() + timeout
     last_error = "publication has not been checked"
@@ -78,7 +82,7 @@ def wait_for_publication(
             pack_toml = fetch(f"{base_url}/pack.toml", attempt)
             if not isinstance(marker, dict):
                 raise ValueError("publication marker is not a JSON object")
-            errors = validate_publication(marker, pack_toml, expected_channel, expected_sha, expected_version)
+            errors = validate_publication(marker, pack_toml, expected_channel, expected_sha, expected_version, require_clean)
             if not errors:
                 return marker
             last_error = "; ".join(errors)
@@ -97,6 +101,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--channel", choices=["beta", "prod"], required=True)
     parser.add_argument("--source-sha", required=True)
     parser.add_argument("--version", required=True)
+    parser.add_argument("--require-clean", action="store_true")
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--interval", type=int, default=5)
     parser.add_argument(
@@ -120,6 +125,7 @@ def main() -> int:
             args.channel,
             args.source_sha,
             args.version,
+            args.require_clean,
         )
         if errors:
             raise SystemExit("; ".join(errors))
@@ -131,6 +137,7 @@ def main() -> int:
             args.version,
             args.timeout,
             args.interval,
+            args.require_clean,
         )
     if args.emit_pack_sha:
         # Validation above guarantees pack_toml_sha256 is a 64-hex digest equal to the

@@ -95,3 +95,23 @@ it('rejects injection, unknown issue, body authority, and missing deployment pro
   await expect(applyFeedbackUpdate(db, { ...u, status: 'recorded', issueNumber: 999 })).rejects.toThrow('Unknown');
   expect(db.pendingDeliveries(uuid)).toHaveLength(0);
 });
+
+it('uses actual server component revision and artifact after a newer bot/client-only release', async () => {
+  const proof = await setup('prod');
+  const components = Object.fromEntries(['server', 'data', 'client', 'bot'].map(name => [name, {
+    source_sha: revision, input_hash: 'c'.repeat(64), applied_at: '2026-09-18T00:00:00Z',
+    ...(name === 'server' ? { artifacts: { 'newhaven-core': artifactSha256 } } : {}),
+  }]));
+  const marker = { schema_version: 1, kind: 'component_deployment', channel: 'prod', components,
+    evaluated_source: { sha: 'b'.repeat(40), kind: 'github', dirty: false },
+    inputs_by_channel: { prod: Object.fromEntries(Object.keys(components).map(name => [name, 'c'.repeat(64)])) } };
+  const markerPath = join(dir, '.newhaven-components.json');
+  await writeFile(markerPath, JSON.stringify(marker));
+  const update = { updateId: 'component', issueNumber: 42, status: 'available_on_live', operator: 'maintainer', revision, artifactSha256 };
+  await expect(applyFeedbackUpdate(db, { ...update, revision: 'b'.repeat(40) }, proof)).rejects.toThrow('component proof');
+  await writeFile(markerPath, JSON.stringify({ ...marker, evaluated_source: null }));
+  await expect(applyFeedbackUpdate(db, update, proof)).rejects.toThrow('component proof');
+  await writeFile(markerPath, JSON.stringify(marker));
+  expect(await applyFeedbackUpdate(db, update, proof)).toBe(true);
+  expect(db.getKv('feedback-evidence:component')).toContain('component_deployment');
+});

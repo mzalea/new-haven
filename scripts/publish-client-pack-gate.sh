@@ -59,8 +59,9 @@ fi
 
 # Mask global/system helpers entirely, then reset any repo-local helper before
 # the ephemeral gh helper. Preserve only non-secret commit identity in env.
-export GIT_AUTHOR_NAME="$(git config user.name)"
-export GIT_AUTHOR_EMAIL="$(git config user.email)"
+GIT_AUTHOR_NAME="$(git config user.name)"
+GIT_AUTHOR_EMAIL="$(git config user.email)"
+export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
 export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 export GIT_CONFIG_GLOBAL=/dev/null
@@ -83,6 +84,15 @@ git -C "$PACK_REPO" remote set-url origin https://github.com/mzalea/new-haven-pa
 git -C "$PACK_REPO" pull --ff-only
 
 python3 "$SCRIPT_ROOT/scripts/check-pipeline-block.py" "publish-${CHANNEL}-client"
+publish_args=()
+if [[ "${NH_CLIENT_RECOVERY:-0}" == 1 ]]; then
+  intermediate="$REPO/client/modpack"
+  [[ "$CHANNEL" != beta ]] || intermediate="$REPO/client/modpack-beta"
+  python3 "$SCRIPT_ROOT/scripts/recover-published-tree.py" --pack-repo "$PACK_REPO" \
+    --channel "$CHANNEL" --source-sha "$SOURCE_SHA" --version "$PACK_VERSION" \
+    --pack-hash "${NH_RECOVERY_PACK_HASH:-}" --destination "$intermediate"
+  publish_args=(--no-gen)
+fi
 NH_SOURCE_SHA="$SOURCE_SHA" \
 NH_SOURCE_KIND=github \
 NH_SOURCE_DIRTY=false \
@@ -91,7 +101,7 @@ NH_WORKFLOW_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-m
 PACK_REPO="$PACK_REPO" \
 PACKWIZ="${PACKWIZ_BIN:-${PACKWIZ:-$HOME/go/bin/packwiz}}" \
 NH_PUBLISH_STAGE_SHA="$SOURCE_SHA" \
-  bash "$SCRIPT_ROOT/scripts/publish-client-pack.sh" --channel "$CHANNEL"
+  bash "$SCRIPT_ROOT/scripts/publish-client-pack.sh" --channel "$CHANNEL" "${publish_args[@]}"
 
 # Verify the exact staged pack before the server is touched.
 #   PROD: block until it is publicly readable via GitHub Pages — players must be

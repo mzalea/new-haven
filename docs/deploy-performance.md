@@ -24,9 +24,10 @@ original main run and records both SHAs and the client-pack hash. API failure,
 missing evidence, or a mismatch runs the **full promotion suite** instead. No
 branch name such as `promote/*`, label, or typed assertion can authorize reuse.
 
-The production workflow's client-join smoke, fresh backup, operator block checks,
-and save-safe client/server handoff still execute. This is reuse of CI evidence,
-not promotion of immutable build artifacts or automatic permission to deploy.
+The [selective coordinator](operations/selective-deployments.md) runs join smoke
+when server/client inputs change, block checks for every action, and a save-safe
+handoff only when Minecraft needs restarting. Full snapshots default to `none`;
+`stopped` is explicit. CI reuse never grants production restart approval.
 
 ### Persistent Gradle cache, without Actions cache transfers
 

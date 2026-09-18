@@ -43,6 +43,18 @@ die() { echo "[$(date -u +%H:%M:%S)] FATAL: $*" >&2; exit 1; }
 
 _compose() { docker compose -f "$NH_COMPOSE_FILE" "$@"; }
 
+# Legacy direct entry points share the new target lock. Once component receipts
+# exist, require the coordinator so a direct restart cannot leave them stale.
+nh_lock_legacy_runtime() {
+  local data="$1"
+  [ -d "$data" ] && [ ! -L "$data" ] || die 'permanent runtime data missing/unsafe'
+  [ ! -L "$data/.newhaven-runtime.lock" ] || die 'runtime lock must not be a symlink'
+  exec 7>"$data/.newhaven-runtime.lock"
+  flock -w 1800 7 || die 'runtime mutation lock unavailable'
+  [ ! -e "$data/.newhaven-components.json" ] \
+    || die 'component-managed deployment: use selective-deploy.py to preserve applied receipts'
+}
+
 # Send one Minecraft server console command into the running container. Every
 # call is bounded by NH_CONSOLE_TIMEOUT: `timeout` execs `docker` directly (a
 # shell function is not a real command it can supervise), so the compose
@@ -91,6 +103,10 @@ nh_pre_stop_save() {
     return 0
   fi
 
+  if [ "${NH_REQUIRE_EMPTY:-0}" = 1 ]; then
+    nh_require_empty
+  fi
+
   # 1. Simple heads-up + countdown FIRST — world still live, players can wrap up.
   #    Announces at each mark and sleeps the real gap between them, so the total
   #    lead time is the first number (e.g. a true 60s warning), not one tick each.
@@ -109,6 +125,12 @@ nh_pre_stop_save() {
   done
   sleep "$prev" # ride out the final mark (e.g. 1s after "Restart in 1s")
 
+  # A player may have joined during the countdown. Refuse before freezing saves
+  # or kicking anyone; the preservation trap leaves the existing server running.
+  if [ "${NH_REQUIRE_EMPTY:-0}" = 1 ]; then
+    nh_require_empty
+  fi
+
   # 2. Save AFTER the countdown, then freeze writes.
   log "save-all flush"
   nh_console "save-all flush" || die "save-all flush failed — refusing to stop"
@@ -124,6 +146,22 @@ nh_pre_stop_save() {
   fi
   log "kicking players: ${kick_msg}"
   nh_console "kick @a ${kick_msg}" || true
+}
+
+nh_require_empty() {
+  local reply
+  if [ "$NH_CONSOLE" = pipe ]; then
+    reply="$(timeout "$NH_CONSOLE_TIMEOUT" docker exec "$NH_CONTAINER" mc-monitor status)" \
+      || die 'cannot verify player count; refusing restart'
+    [[ "$reply" =~ ^[^[:space:]]+[[:space:]]+:[[:space:]]+version=[^[:space:]]+[[:space:]]+online=0[[:space:]]+max=[0-9]+([[:space:]]|$) ]] \
+      || die 'server is occupied or player count is unknown; refusing restart'
+    return
+  fi
+  [ "$NH_CONSOLE" = rcon ] || die 'unsupported player-count console'
+  reply="$(nh_console list)" || die 'cannot verify player count; refusing restart'
+  reply="$(python3 -c 'import re,sys; print(re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", sys.stdin.read()).strip())' <<<"$reply")"
+  [[ "$reply" =~ ^There\ are\ 0\ of\ a\ max\ of\ [0-9]+\ players\ online:[[:space:]]*$ ]] \
+    || die 'production is occupied or player count is unknown; refusing restart'
 }
 
 # Graceful stop. Respects stop_grace_period via -t; mc-server-runner catches
@@ -347,6 +385,8 @@ nh_silent_reload() (
   # Keep transaction traps local to this call. Any unexpected error or signal
   # after the first live write restores every affected pack from the complete
   # backup assembled below.
+  # Invoked indirectly by this transaction's EXIT trap.
+  # shellcheck disable=SC2329
   _reload_exit() {
     local status="$1"
     trap - EXIT INT TERM
@@ -557,9 +597,15 @@ nh_write_failure_state() {
 # Before a clean save has completed, any failure leaves the live server running.
 # save-on is harmless before save-off and repairs cancellation immediately after it.
 nh_arm_live_preservation() {
-  trap 'rc=$?; if [ "$rc" -ne 0 ] && nh_is_running; then nh_console "save-on" || log "ERROR: could not restore autosave after pre-stop failure"; fi' EXIT
+  trap 'nh_preserve_live_on_exit "$?"' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
+}
+
+nh_preserve_live_on_exit() {
+  if [ "$1" -ne 0 ] && nh_is_running; then
+    nh_console "save-on" || log 'ERROR: could not restore autosave after pre-stop failure'
+  fi
 }
 
 nh_arm_quarantine() {
@@ -571,9 +617,15 @@ nh_arm_quarantine() {
   NH_HANDOFF_CHANNEL="$channel"
   NH_HANDOFF_PHASE="pre-stop"
   NH_HANDOFF_ARMED=1
-  trap 'rc=$?; if [ "${NH_HANDOFF_ARMED:-0}" = 1 ] && [ "$rc" -ne 0 ]; then nh_quarantine "$NH_HANDOFF_FAILURE_MARKER" "$NH_HANDOFF_CHANNEL" "$NH_HANDOFF_PHASE" "$rc"; fi' EXIT
+  trap 'nh_quarantine_on_exit "$?"' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
+}
+
+nh_quarantine_on_exit() {
+  if [ "${NH_HANDOFF_ARMED:-0}" = 1 ] && [ "$1" -ne 0 ]; then
+    nh_quarantine "$NH_HANDOFF_FAILURE_MARKER" "$NH_HANDOFF_CHANNEL" "$NH_HANDOFF_PHASE" "$1"
+  fi
 }
 
 nh_handoff_phase() {

@@ -179,7 +179,10 @@ def main() -> None:
             raise ValueError("clone contains a symlink outside its disposable root")
     if not re.fullmatch(r"[0-9a-f]{64}", args.expected_sha256):
         raise ValueError("an exact expected pack SHA-256 is required")
-    url = "https://pack.mzalea.com/beta/pack.toml"
+    url = os.environ.get("NH_SMOKE_PACK_URL", "https://pack.mzalea.com/beta/pack.toml")
+    if not (re.fullmatch(r"https://pack\.mzalea\.com/(?:beta/|handoff/(?:beta|prod)/[0-9a-f]{40}/)?pack\.toml", url)
+            or re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}/pack\.toml", url)):
+        raise ValueError("smoke pack must be a New Haven publication or immutable stage")
     with urllib.request.urlopen(url, timeout=30) as response:
         pack = response.read()
     if hashlib.sha256(pack).hexdigest() != args.expected_sha256:

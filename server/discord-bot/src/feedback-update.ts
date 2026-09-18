@@ -45,14 +45,36 @@ export async function applyFeedbackUpdate(db: BotDb, raw: unknown, proof?: { mar
   let evidence: unknown = null;
   if (env) {
     if (!proof || !u.revision || !u.artifactSha256) throw new Error('Deployment marker, mounted artifact, revision and digest required');
-    const marker = JSON.parse(await readFile(proof.markerPath, 'utf8'));
+    let marker;
+    try {
+      marker = JSON.parse(await readFile(join(dirname(proof.markerPath), '.newhaven-components.json'), 'utf8'));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+      marker = JSON.parse(await readFile(proof.markerPath, 'utf8'));
+    }
     try {
       await stat(join(dirname(proof.markerPath), '.newhaven-handoff-failure.json'));
       throw new Error('Deployment quarantined');
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
     }
-    if (marker.schema_version !== 1 || marker.kind !== 'server_deploy' || marker.channel !== env
+    if (marker.kind === 'component_deployment') {
+      const server = marker.components?.server;
+      const required = env === 'prod' ? ['server', 'data', 'client', 'bot'] : ['server', 'data', 'client'];
+      if (marker.schema_version !== 1 || marker.channel !== env
+          || (marker.uncertain !== undefined && (!Array.isArray(marker.uncertain) || marker.uncertain.length > 0))
+          || marker.evaluated_source?.kind !== 'github' || marker.evaluated_source?.dirty !== false
+          || !/^[a-f0-9]{40}$/.test(marker.evaluated_source?.sha ?? '')
+          || server?.source_sha !== u.revision || server?.artifacts?.['newhaven-core'] !== u.artifactSha256
+          || !Number.isFinite(Date.parse(server?.applied_at))
+          || !required.every(name => {
+            const entry = marker.components?.[name];
+            return /^[a-f0-9]{40}$/.test(entry?.source_sha ?? '') && /^[a-f0-9]{64}$/.test(entry?.input_hash ?? '')
+              && entry.input_hash === marker.inputs_by_channel?.[env]?.[name];
+          })) {
+        throw new Error('Server component proof does not match target revision/environment');
+      }
+    } else if (marker.schema_version !== 1 || marker.kind !== 'server_deploy' || marker.channel !== env
         || marker.source?.sha !== u.revision || marker.source?.dirty !== false || marker.source?.kind !== 'github'
         || !Number.isFinite(Date.parse(marker.health_verified_at))
         || marker.health_verified_at !== marker.completed_at) throw new Error('Deployment proof does not match target revision/environment');

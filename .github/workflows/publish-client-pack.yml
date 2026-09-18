@@ -49,11 +49,13 @@ jobs:
             test -n "$NH_BETA_ROOT"
             test ! -e "$NH_BETA_ROOT/server/beta/data/.newhaven-handoff-failure.json"
             test "$(docker inspect -f '{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' new-haven-beta 2>/dev/null)" = "true healthy"
-            cp "$NH_BETA_ROOT/server/beta/data/.newhaven-deploy.json" "$marker"
+            source="$NH_BETA_ROOT/server/beta/data/.newhaven-deploy.json"
+            test ! -e "$NH_BETA_ROOT/server/beta/data/.newhaven-components.json" || source="$NH_BETA_ROOT/server/beta/data/.newhaven-components.json"
+            cp "$source" "$marker"
           else
             ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
               "${PROD_USER}@${PROD_HOST}" \
-              "test ! -e '${PROD_ROOT}/server/data/.newhaven-handoff-failure.json' && test \"\$(docker inspect -f '{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' new-haven 2>/dev/null)\" = 'true healthy' && cat '${PROD_ROOT}/server/data/.newhaven-deploy.json'" > "$marker"
+              "test ! -e '${PROD_ROOT}/server/data/.newhaven-handoff-failure.json' && test \"\$(docker inspect -f '{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' new-haven 2>/dev/null)\" = 'true healthy' && if test -e '${PROD_ROOT}/server/data/.newhaven-components.json'; then cat '${PROD_ROOT}/server/data/.newhaven-components.json'; else cat '${PROD_ROOT}/server/data/.newhaven-deploy.json'; fi" > "$marker"
           fi
           python3 scripts/validate-client-recovery.py --channel "$CHANNEL" --marker "$marker" --github-output "$GITHUB_OUTPUT"
 
@@ -62,32 +64,6 @@ jobs:
         with:
           ref: ${{ steps.contract.outputs.source_sha }}
           path: deployed-source
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Build client custom mod jars
-        run: |
-          set -euo pipefail
-          # The client mod set comes from the DEPLOYED revision's manifest so the
-          # recovered pack matches what that server actually shipped. Recovery of
-          # a pre-manifest SHA fails loudly rather than guessing a mod list.
-          manifest="deployed-source/mods/manifest.toml"
-          if [ ! -f "$manifest" ]; then
-            echo "::error::$manifest missing — the deployed revision predates the mod manifest"
-            exit 1
-          fi
-          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py --manifest "$manifest" list client '!prebuilt')
-          if [ ${#mods[@]} -eq 0 ]; then
-            echo "::error::manifest lists no buildable client mods"
-            exit 1
-          fi
-          for mod in "${mods[@]}"; do
-            (cd "deployed-source/mods/$mod" && ./gradlew --no-daemon build)
-          done
 
       - name: Recheck server health and recover matching client
         env:
@@ -105,13 +81,17 @@ jobs:
             bash scripts/recover-client-pack.sh "$CHANNEL" "$marker" bash -c '
               test ! -e "$NH_BETA_ROOT/server/beta/data/.newhaven-handoff-failure.json"
               test "$(docker inspect -f "{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{end}}" new-haven-beta 2>/dev/null)" = "true healthy"
-              cat "$NH_BETA_ROOT/server/beta/data/.newhaven-deploy.json"
+              if test -e "$NH_BETA_ROOT/server/beta/data/.newhaven-components.json"; then
+                cat "$NH_BETA_ROOT/server/beta/data/.newhaven-components.json"
+              else
+                cat "$NH_BETA_ROOT/server/beta/data/.newhaven-deploy.json"
+              fi
             '
           else
             bash scripts/recover-client-pack.sh "$CHANNEL" "$marker" \
               ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
                 "${PROD_USER}@${PROD_HOST}" \
-                "test ! -e '${PROD_ROOT}/server/data/.newhaven-handoff-failure.json' && test \"\$(docker inspect -f '{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' new-haven 2>/dev/null)\" = 'true healthy' && cat '${PROD_ROOT}/server/data/.newhaven-deploy.json'"
+                "test ! -e '${PROD_ROOT}/server/data/.newhaven-handoff-failure.json' && test \"\$(docker inspect -f '{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' new-haven 2>/dev/null)\" = 'true healthy' && if test -e '${PROD_ROOT}/server/data/.newhaven-components.json'; then cat '${PROD_ROOT}/server/data/.newhaven-components.json'; else cat '${PROD_ROOT}/server/data/.newhaven-deploy.json'; fi"
           fi
 
       - name: Clean up SSH key

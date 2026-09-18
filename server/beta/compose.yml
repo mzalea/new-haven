@@ -195,8 +195,8 @@ services:
         # Wilder Flowers 1.1.0 (no deps) — new flower BLOCK art (wildflowers by mood +
         # clovers). Its worldgen is inert under SL by default; newhaven-worldgen-finish
         # folds its blocks into the native per-biome palette by overriding its biome tags.
-        wilder-flowers:1.1.0+1.21.1-neoforge
-        critters-and-companions:1.21.1-2.4.1
+        wilder-flowers:yWhjRH1D
+        critters-and-companions:hMjp6aKn
         # --- mob spawns baked at gen ---
         aquaculture:5pbz0ETj
         citadel:ZkgKf4xj

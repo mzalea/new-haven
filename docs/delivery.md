@@ -11,6 +11,12 @@ That persistent world is why deployment takes more care than replacing a website
 For commands and troubleshooting, use [Delivery operations](delivery-operations.md).
 For open engineering questions, use [the investigation plan](delivery-investigation-plan.md).
 
+**September 18 selective-deployment update:** the current action table, component
+receipts, restart approval hold and recovery contract are in
+[Selective deployments](operations/selective-deployments.md). The full-deploy
+walkthrough below describes the earlier baseline; its unconditional backup and
+whole-revision assumptions do not apply to component-managed releases.
+
 > **Source baseline:** GitHub `main` at
 > [`40decedf`](https://github.com/mzalea/new-haven/tree/40decedfc4faeb1a0dbf7df9cd3d65302f97ebca),
 > checked September 16, 2026.

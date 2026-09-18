@@ -120,9 +120,10 @@ export function collectServer(
     active: false,
     desired,
     deployed: {
-      sha: marker?.source?.sha ?? null,
-      version: marker?.version ?? null,
+      sha: marker?.components?.server?.source_sha ?? marker?.source?.sha ?? null,
+      version: marker?.components?.server?.version ?? marker?.version ?? null,
       dirty: marker?.source?.dirty ?? null,
+      evaluatedSha: marker?.evaluated_source?.sha ?? null,
     },
     runtime,
     handoffFailure: failure,
@@ -136,6 +137,7 @@ export async function collectClient(
   desired: DesiredRef,
   baseUrl: string,
   fetch: Provider["fetch"],
+  deployment: Marker | null = null,
 ): Promise<[ClientSnapshot, string[]]> {
   const errors: string[] = [];
   const markerUrl = `${baseUrl}/status.json`;
@@ -146,7 +148,7 @@ export async function collectClient(
   const markerMissing = Boolean(markerError && markerError.includes("404"));
   const packHash = packBody != null ? createHash("sha256").update(packBody, "utf-8").digest("hex") : null;
   const packVersion = packBody ? packVersionOf(packBody) : null;
-  const [status, reason] = evaluateClientStatus(desired, marker, packOk, markerMissing, packHash);
+  const [status, reason] = evaluateClientStatus(desired, marker, packOk, markerMissing, packHash, deployment);
   if (markerError && !markerMissing) errors.push(`${channel} marker: ${markerError}`);
   if (packError) errors.push(`${channel} pack: ${packError}`);
   return [
@@ -179,7 +181,8 @@ async function collectLaneRuntime(
 ): Promise<RemoteRead> {
   const runtime = lane.runtime;
   if (runtime.kind === "local") {
-    const marker = readLocalMarker(join(repoRoot, runtime.markerPath));
+    const componentPath = join(repoRoot, runtime.markerPath.replace(".newhaven-deploy.json", ".newhaven-components.json"));
+    const marker = existsSync(componentPath) ? readLocalMarker(componentPath) : readLocalMarker(join(repoRoot, runtime.markerPath));
     const failure = readLocalMarker(join(repoRoot, runtime.failurePath));
     const [state, error] = await provider.runtimeLocal(runtime.container);
     return [marker, failure, state, error];
@@ -237,7 +240,7 @@ export async function collectSnapshot(
     }
     servers[lane.id] = server;
     if (error) errors.push(`${lane.id}: ${error}`);
-    const [client, clientErrors] = await collectClient(lane.id, desiredLane, lane.client.baseUrl, activeProvider.fetch);
+    const [client, clientErrors] = await collectClient(lane.id, desiredLane, lane.client.baseUrl, activeProvider.fetch, marker);
     clients[lane.id] = client;
     errors.push(...clientErrors);
   }

@@ -1,0 +1,2 @@
+# Public pack configuration is an explicit input, not mutable publication state.
+revision = "6d02878ab7513c3d5238e241419fe031f5d96d45"

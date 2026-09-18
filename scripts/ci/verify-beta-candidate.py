@@ -16,11 +16,17 @@ SPEC = importlib.util.spec_from_file_location(
     "client_recovery", Path(__file__).resolve().parents[1] / "validate-client-recovery.py")
 recovery = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(recovery)
+COMPONENT_SPEC = importlib.util.spec_from_file_location(
+    "component_plan", Path(__file__).resolve().parents[1] / "deploy/component-plan.py")
+components = importlib.util.module_from_spec(COMPONENT_SPEC)
+COMPONENT_SPEC.loader.exec_module(components)
 
 
 def matching_beta_sha(repo: Path, target_sha: str, marker: dict) -> str:
     if not isinstance(marker, dict):
         raise ValueError("beta marker must be a JSON object")
+    if marker.get("kind") == "component_deployment":
+        return components.verify_evaluation(repo, target_sha, marker, "beta")
     errors = recovery.validate_marker(marker, "beta")
     if errors:
         raise ValueError("; ".join(errors))
@@ -45,6 +51,9 @@ def healthy_beta_marker(beta_root: Path) -> dict:
     ], text=True, timeout=10).strip()
     if health != "true healthy":
         raise ValueError("beta must be running and healthy")
+    component_path = data / ".newhaven-components.json"
+    if component_path.exists() or component_path.is_symlink():
+        return components.read_json(component_path)
     return json.loads((data / ".newhaven-deploy.json").read_text())
 
 

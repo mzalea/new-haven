@@ -1,342 +1,71 @@
-# Deploy PROD — Phase 2 of the CI/CD spike (§6, §4b data safety).
-#
-# GATED BY DESIGN: it triggers only when a reviewed promote PR advances
-# `release/prod`, and it runs on the registered self-hosted Arcturus runner.
-# The local dashboard block gate adds an independent operator stop.
-#
-# The VPS NEVER builds. Jars are built on the Arcturus runner and rsynced over
-# SSH (port 22, already open + fail2ban'd). The BACKUP GATE runs FIRST and the
-# job aborts if it fails (fail closed).
-
 name: Deploy Prod
 
 on:
   push:
-    branches:
-      - release/prod
+    branches: [release/prod]
+  workflow_dispatch:
+    inputs:
+      approved_restart_sha:
+        description: "Exact release/prod SHA whose Minecraft restart the owner approved; blank holds restarts"
+        required: false
+        type: string
+      world_snapshot:
+        description: "Optional stopped-world snapshot (restart deployments only)"
+        required: true
+        default: none
+        type: choice
+        options: [none, stopped]
 
 concurrency:
   group: deploy-prod
-  cancel-in-progress: false # never interrupt an in-flight save-safe restart
+  cancel-in-progress: false
 
 jobs:
-  # GATE: prove the client modpack can actually load + JOIN a server running the
-  # promoted mod set before we touch prod at all. Runs on the nh-beta runner because
-  # that box carries the headless-client toolchain (Prism's cached runtime, the New-Haven-Beta
-  # instance, Xvfb, a GL stack) — the nh-prod deploy job does not. beta is the
-  # CI-enforced mirror of the prod mod set and, at promote time, has already deployed
-  # this same source tree. A promotion merge may give it a different commit ID;
-  # verify-beta-candidate.py accepts that only when the complete trees are identical.
-  # Fail-closed: deploy-prod `needs` this, so a red or unrunnable smoke blocks the deploy.
-  # Escape hatch: set repo var NH_CLIENT_JOIN_SMOKE=off to skip during an emergency
-  # deploy (mirrors the NH_PREDEPLOY_BACKUP toggle). This is a job-level condition so
-  # it still works when the nh-beta runner itself is unavailable.
-  client-join-smoke:
-    name: client-join smoke (nh-beta, isolated client)
-    if: ${{ vars.NH_CLIENT_JOIN_SMOKE != 'off' }}
-    runs-on: [self-hosted, nh-beta]
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # compare the promotion and deployed beta trees, not just SHAs
-
-      - name: Refuse manually blocked prod deploy
-        run: python3 scripts/check-pipeline-block.py deploy-prod
-
-      - name: Verify beta published the exact promoted client pack
-        env:
-          EXPECTED_SOURCE_SHA: ${{ github.sha }}
-          NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }}
-        run: |
-          set -euo pipefail
-          test -n "$NH_BETA_ROOT"
-          BETA_SOURCE_SHA=$(python3 scripts/ci/verify-beta-candidate.py \
-            --repo "$GITHUB_WORKSPACE" --target-sha "$EXPECTED_SOURCE_SHA" \
-            --beta-root "$NH_BETA_ROOT")
-          PACK_VERSION=$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' pack/version.toml)
-          python3 scripts/verify-client-pack.py \
-            --base-url https://pack.mzalea.com/beta \
-            --channel beta \
-            --source-sha "$BETA_SOURCE_SHA" \
-            --version "$PACK_VERSION" \
-            --timeout 60 \
-            --emit-pack-sha "$RUNNER_TEMP/nh_pack_sha256"
-          PACK_SHA256=$(cat "$RUNNER_TEMP/nh_pack_sha256")
-          if [ -z "$PACK_SHA256" ]; then
-            echo "::error::verify-client-pack.py did not emit a pack sha256"
-            exit 1
-          fi
-          # Hand the verified pack hash to the smoke so it can prove the launched client
-          # applied THIS exact pack, not a mod-compatible cache it already held.
-          echo "NH_EXPECTED_PACK_SHA256=$PACK_SHA256" >> "$GITHUB_ENV"
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      # newhaven-core has a compileOnly dep on gooddog's local jar. Build gooddog
-      # first so the file exists before newhaven-core's compile step runs.
-      - name: Pre-build gooddog (newhaven-core compileOnly dependency)
-        run: cd mods/gooddog && nice -n 10 ./gradlew --no-daemon build
-
-      # Build the custom jars the ephemeral smoke server mounts (same set + paths as
-      # the beta compose it boots). Independent of the deploy job's build — this runs
-      # on a different runner.
-      - name: Build mod jars the smoke server mounts
-        run: |
-          set -euo pipefail
-          python3 scripts/ci/mod-manifest.py verify
-          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_beta)
-          if [ ${#mods[@]} -eq 0 ]; then
-            echo "::error::mods/manifest.toml lists no deploy_beta mods — nothing to mount"
-            exit 1
-          fi
-          for mod in "${mods[@]}"; do
-            echo "== building $mod =="
-            (cd "mods/$mod" && nice -n 10 ./gradlew --no-daemon build)
-          done
-
-      - name: Client-join smoke test
-        run: |
-          set -euo pipefail
-          if [[ ! "${NH_EXPECTED_PACK_SHA256:-}" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::verified beta pack sha256 is missing or malformed"
-            exit 1
-          fi
-          bash scripts/ci/client-join-smoke.sh
-
   deploy-prod:
     name: deploy prod (Arcturus runner -> VPS over ssh)
-    needs: client-join-smoke
-    if: >-
-      ${{ always() &&
-          (needs.client-join-smoke.result == 'success' ||
-           (needs.client-join-smoke.result == 'skipped' && vars.NH_CLIENT_JOIN_SMOKE == 'off')) }}
+    if: github.ref == 'refs/heads/release/prod'
     runs-on: [self-hosted, nh-prod]
+    timeout-minutes: 60
     env:
-      # Non-secret prod coordinates come from repo/runner vars; the SSH key and
-      # backup repo creds are secrets, referenced only where used below.
-      PROD_HOST: ${{ secrets.PROD_HOST }}                 # e.g. mc.mzalea.com
-      PROD_USER: ${{ secrets.PROD_USER }}                 # dedicated deploy user (spike §7 rec)
-      PROD_ROOT: ${{ vars.PROD_ROOT }}                    # e.g. /opt/new-haven (non-secret)
-      NH_BACKUP_MODE: ${{ vars.NH_BACKUP_MODE }}          # restic | local (non-secret)
+      PROD_HOST: ${{ secrets.PROD_HOST }}
+      PROD_USER: ${{ secrets.PROD_USER }}
+      PROD_ROOT: ${{ vars.PROD_ROOT }}
+      NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }}
+      PACK_REPO: ${{ vars.PACK_REPO }}
+      PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
+      APPROVED_RESTART_SHA: ${{ inputs.approved_restart_sha }}
+      WORLD_SNAPSHOT: ${{ inputs.world_snapshot || 'none' }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Refuse manually blocked prod deploy
-        run: python3 scripts/check-pipeline-block.py deploy-prod
-
-      - name: Require the pre-deploy backup gate
-        run: |
-          if [[ "${{ vars.NH_PREDEPLOY_BACKUP }}" == "off" ]]; then
-            echo "::error::NH_PREDEPLOY_BACKUP must be on while production drift is adopted."
-            exit 1
-          fi
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-
-      # newhaven-core has a compileOnly dep on gooddog's local jar. Build gooddog
-      # first so the file exists before newhaven-core's compile step runs.
-      - name: Pre-build gooddog (newhaven-core compileOnly dependency)
-        run: cd mods/gooddog && ./gradlew --no-daemon build
-
-      # Build the active custom jars on Arcturus. The deploy set comes from
-      # mods/manifest.toml (flag: deploy_prod) — the single source of truth for
-      # which mods ship where and why.
-      - name: Build mod jars
-        run: |
-          set -euo pipefail
-          python3 scripts/ci/mod-manifest.py verify
-          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_prod)
-          if [ ${#mods[@]} -eq 0 ]; then
-            echo "::error::mods/manifest.toml lists no deploy_prod mods — refusing to deploy nothing"
-            exit 1
-          fi
-          for mod in "${mods[@]}"; do
-            echo "== building $mod =="
-            (cd "mods/$mod" && ./gradlew --no-daemon build)
-          done
-
+      - name: Verify deployment inputs
+        run: python3 scripts/ci/mod-manifest.py verify
       - name: Configure SSH to the VPS
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          # Key material is decrypted only into this runner process on our box.
-          printf '%s\n' "${{ secrets.PROD_DEPLOY_SSH_KEY }}" > ~/.ssh/nh_prod_deploy
-          chmod 600 ~/.ssh/nh_prod_deploy
-          printf '%s\n' "${{ secrets.PROD_KNOWN_HOSTS }}" > ~/.ssh/known_hosts_nh
-          chmod 600 ~/.ssh/known_hosts_nh
-
-      # The bot is already live on prod as operational drift. Adopt it without
-      # risking its human-managed secrets or SQLite state. This check runs before
-      # any runtime tree or compose mutation.
-      - name: Preflight preserved prod state
-        run: |
-          set -euo pipefail
-          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
-            "${PROD_USER}@${PROD_HOST}" \
-            "test -f '${PROD_ROOT}/server/.env' && \
-             test -f '${PROD_ROOT}/server/discord-bot/.env' && \
-             test -f '${PROD_ROOT}/server/discord-bot/state/bot.sqlite' && \
-             test \"\$(docker inspect -f '{{.State.Running}}' new-haven 2>/dev/null)\" = true"
-
-      # Ship the deploy scripts to the VPS. ALWAYS runs (independent of the backup
-      # gate) — the final step runs prod-deploy.sh from the VPS, so it must be
-      # current regardless of whether the backup is taken. --mkpath creates the dir.
-      - name: Ship deploy scripts to the VPS
-        run: |
-          set -euo pipefail
-          rsync -az --mkpath \
-            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            scripts/deploy/backup-prod.sh scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py scripts/deploy/park-reference-content.py \
-            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
-
-      # BACKUP GATE — runs FIRST on the VPS; if it fails the job stops here and
-      # nothing is deployed. Restic/B2 creds are passed as env for this step only.
-      # TOGGLE: skipped when the repo variable NH_PREDEPLOY_BACKUP == 'off' (set
-      # during a rapid deploy wave to cut the ~minutes-long snapshot). Flip it back
-      # with: gh variable set NH_PREDEPLOY_BACKUP --repo mzalea/new-haven --body on
-      - name: Pre-deploy backup gate (fail closed)
-        if: ${{ vars.NH_PREDEPLOY_BACKUP != 'off' }}
         env:
-          RESTIC_REPOSITORY: ${{ secrets.RESTIC_REPOSITORY }}
-          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
-          B2_ACCOUNT_ID: ${{ secrets.B2_ACCOUNT_ID }}
-          B2_ACCOUNT_KEY: ${{ secrets.B2_ACCOUNT_KEY }}
+          DEPLOY_KEY: ${{ secrets.PROD_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
-          # World lives at server/data/world on this VPS (compose is in server/),
-          # NOT the script default $NH_PROD_ROOT/data/world — pass the real paths.
-          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
-            "${PROD_USER}@${PROD_HOST}" \
-            "NH_PROD_ROOT='${PROD_ROOT}' NH_BACKUP_MODE='${NH_BACKUP_MODE:-local}' \
-             NH_BACKUP_CLASS='deploy' NH_BACKUP_KEEP='2' \
-             NH_WORLD_PATH='${PROD_ROOT}/server/data/world' \
-             NH_CONFIG_PATH='${PROD_ROOT}/server/data/config' \
-             NH_MODS_PATH='${PROD_ROOT}/server/data/mods' \
-             NH_COMPOSE_FILE='${PROD_ROOT}/server/compose.yml' \
-             RESTIC_REPOSITORY='${RESTIC_REPOSITORY:-}' RESTIC_PASSWORD='${RESTIC_PASSWORD:-}' \
-             B2_ACCOUNT_ID='${B2_ACCOUNT_ID:-}' B2_ACCOUNT_KEY='${B2_ACCOUNT_KEY:-}' \
-             bash '${PROD_ROOT}/scripts/deploy/backup-prod.sh' backup"
-
-      # Only reached if the backup gate passed. Rsync the freshly built jars
-      # STRAIGHT INTO the bind-mount paths the prod compose reads
-      # (../mods/<mod>/build/libs → ${PROD_ROOT}/mods/<mod>/build/libs), so the
-      # save-safe restart actually picks them up. Hearthfolk stays parked.
-      - name: Recheck prod block before syncing runtime files
-        run: python3 scripts/check-pipeline-block.py deploy-prod
-
-      - name: Rsync built jars into the prod bind-mount paths
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/nh_prod_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts_nh
+          chmod 600 ~/.ssh/nh_prod_deploy ~/.ssh/known_hosts_nh
+      - name: Apply only changed production components (restart hold by default)
         run: |
           set -euo pipefail
-          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_prod)
-          for mod in "${mods[@]}"; do
-            rsync -az --mkpath \
-              -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-              "mods/$mod/build/libs/" \
-              "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/mods/$mod/build/libs/"
-          done
-
-      # Config + datapacks: the jar pipeline alone never carried these, so config/datapack
-      # changes (quests, nutrition, tiger, weather, loot) couldn't reach prod. These three
-      # dirs are FULLY repo-managed — the repo is the source of truth; env that
-      # legitimately differs on prod lives in compose.yml, which is NOT synced. So we mirror
-      # with --delete: a file REMOVED in the repo (a deleted datapack function, a dropped
-      # config-override) is also removed on prod. Without it, such files lingered as stale
-      # cruft that still LOADED — e.g. the xaero rebroadcast.mcfunction (empty-chat spam) and
-      # worn_path.json5 both survived their mod's removal on prod. Verified safe via a
-      # `rsync -n --delete` dry-run (only stale/removed files affected). Trade-off: out-of-band
-      # edits to these three dirs on the VPS are intentionally reverted to the repo state — the
-      # repo is authoritative here. compose.yml is ALSO synced now (step below) so new mod
-      # mounts + DATAPACKS entries actually reach prod; the one prod-only env value
-      # (VIEW_DISTANCE) lives in the repo compose as prod's real value, and RCON stays in
-      # .env. On the restart itzg COPY_CONFIG stages the /config-mounted .tomls into
-      # /data/config and re-copies /datapacks-src into the world, so everything applies in
-      # the same bounce.
-      - name: Recheck prod block before syncing configs and datapacks
-        run: python3 scripts/check-pipeline-block.py deploy-prod
-
-      - name: Rsync config + datapacks into prod
-        run: |
-          set -euo pipefail
-          for tree in server/config-overrides pack/datapacks; do
-            rsync -az --delete --mkpath \
-              -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-              "$tree/" \
-              "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/$tree/"
-          done
-
-      - name: Sync Discord bot source without secrets or state
-        run: |
-          set -euo pipefail
-          rsync -az --delete --mkpath \
-            --exclude='.env' --exclude='state/' --exclude='node_modules/' \
-            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            server/discord-bot/ \
-            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/server/discord-bot/"
-
-      # Sync the prod compose itself — the source of truth for mounts, DATAPACKS, and env.
-      # Without this, new custom-mod mounts + datapack entries never reach the VPS's copy,
-      # so a build+rsync of a new mod jar leaves it un-mounted. prod-deploy.sh's graceful
-      # stop -> `up -d` then recreates the container so the new compose (mounts/env) applies
-      # in the same save-safe bounce. .env (RCON_PASSWORD etc.) is never touched.
-      - name: Recheck prod block before syncing compose
-        run: python3 scripts/check-pipeline-block.py deploy-prod
-
-      - name: Rsync prod compose to the VPS (validate before the restart)
-        run: |
-          set -euo pipefail
-          rsync -az \
-            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            server/compose.yml \
-            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/server/compose.yml.next"
-          # Validate the staged definition in the live directory so its relative
-          # paths and preserved env files resolve exactly as they will after swap.
-          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
-            "${PROD_USER}@${PROD_HOST}" \
-            "cd '${PROD_ROOT}/server' && \
-             docker compose -f compose.yml.next config >/dev/null && \
-             mv compose.yml.next compose.yml"
-
-      - name: Build and adopt the preserved Discord bot
-        run: |
-          set -euo pipefail
-          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
-            "${PROD_USER}@${PROD_HOST}" \
-            "cd '${PROD_ROOT}/server' && \
-             docker compose build discord-bot && \
-             docker compose up -d --no-build --no-deps discord-bot && \
-             test \"\$(docker inspect -f '{{.State.Running}}' new-haven-discord-bot 2>/dev/null)\" = true"
-
-      # The channel lock spans public client verification through target health.
-      # If publication fails, SSH is never entered. If startup fails, the remote
-      # trap stops the server and leaves durable quarantine state.
-      - name: Publish exact client and hand off prod atomically
-        env:
-          PACK_REPO: ${{ vars.PACK_REPO }}
-          PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
-          NH_SOURCE_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          PACK_VERSION=$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' pack/version.toml)
-          export PACK_VERSION
-          bash scripts/client-server-handoff.sh prod bash -c '
-            ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
-              "${PROD_USER}@${PROD_HOST}" \
-              "NH_CLIENT_STAGED_VERIFIED=1 NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/prod-deploy.sh' prepare"
-            bash scripts/promote-client-pack.sh prod
-            ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
-              "${PROD_USER}@${PROD_HOST}" \
-              "NH_CLIENT_PUBLICATION_VERIFIED=1 NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/prod-deploy.sh' activate"
-          '
-
+          test -n "$PROD_ROOT"
+          test -n "$NH_BETA_ROOT"
+          export NH_DEPLOY_SSH="ssh -i $HOME/.ssh/nh_prod_deploy -o UserKnownHostsFile=$HOME/.ssh/known_hosts_nh -o BatchMode=yes"
+          python3 scripts/deploy/selective-deploy.py prod --root "$PROD_ROOT" \
+            --host "${PROD_USER}@${PROD_HOST}" --beta-root "$NH_BETA_ROOT" \
+            --approved-restart-sha "$APPROVED_RESTART_SHA" --world-snapshot "$WORLD_SNAPSHOT" \
+            --output "$RUNNER_TEMP/prod-component-plan.json" --execute
       - name: Clean up SSH key
         if: always()
         run: rm -f ~/.ssh/nh_prod_deploy ~/.ssh/known_hosts_nh

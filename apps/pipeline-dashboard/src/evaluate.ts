@@ -105,10 +105,31 @@ export function evaluateServerStatus(
   if (runtime.status === "FAIL") return ["FAIL", "runtime unhealthy"];
   if (runtime.status === "UNKNOWN") return ["UNKNOWN", runtime.summary ?? "runtime unknown"];
   if (!deployed) return ["UNKNOWN", "healthy runtime, exact deployed SHA unknown"];
+  if (deployed.kind === "component_deployment") {
+    if (!completeComponents(deployed)) return ["WARN", "component deployment incomplete or invalid"];
+    if (runtime.health !== "healthy") return ["UNKNOWN", "component release needs verified runtime health"];
+    if (deployed.evaluated_source?.sha !== desired.sha) return ["WARN", "desired revision has not been evaluated"];
+    if (deployed.components?.client?.version !== desired.version) return ["WARN", "applied client version differs from desired"];
+    return ["OK", "healthy runtime; all component inputs match the evaluated desired revision"];
+  }
   if (deployed.source?.dirty) return ["WARN", "running a dirty deployment"];
   if (deployed.version !== desired.version) return ["WARN", "deployed version differs from desired"];
   if (deployed.source?.sha !== desired.sha) return ["WARN", "deployed SHA differs from desired"];
   return ["OK", "runtime and deployed marker match desired state"];
+}
+
+export function completeComponents(marker: Marker): boolean {
+  if (marker.schema_version !== 1 || marker.kind !== "component_deployment"
+      || (marker.uncertain !== undefined && (!Array.isArray(marker.uncertain) || marker.uncertain.length > 0))
+      || !["beta", "prod"].includes(marker.channel ?? "")
+      || marker.evaluated_source?.kind !== "github" || marker.evaluated_source?.dirty !== false
+      || !/^[0-9a-f]{40}$/.test(marker.evaluated_source?.sha ?? "")) return false;
+  const names = marker.channel === "prod" ? ["server", "data", "client", "bot"] : ["server", "data", "client"];
+  return names.every(name => {
+    const entry = marker.components?.[name];
+    return entry && /^[0-9a-f]{40}$/.test(entry.source_sha) && /^[0-9a-f]{64}$/.test(entry.input_hash)
+      && entry.input_hash === marker.inputs_by_channel?.[marker.channel!]?.[name];
+  }) && /^[0-9a-f]{64}$/.test(marker.components?.client?.pack_sha256 ?? "");
 }
 
 export function evaluateClientStatus(
@@ -117,6 +138,7 @@ export function evaluateClientStatus(
   packOk: boolean,
   markerMissing = false,
   packHash: string | null = null,
+  deployment: Marker | null = null,
 ): [Status, string] {
   if (!packOk) return ["FAIL", "pack URL unreachable"];
   if (!published) {
@@ -126,6 +148,16 @@ export function evaluateClientStatus(
   }
   if (published.pack_toml_sha256 && published.pack_toml_sha256 !== packHash) {
     return ["WARN", "publication marker does not match the reachable pack"];
+  }
+  if (deployment?.kind === "component_deployment") {
+    if (!completeComponents(deployment) || deployment.evaluated_source?.sha !== desired.sha) {
+      return ["WARN", "desired component deployment is incomplete or not evaluated"];
+    }
+    const client = deployment.components!.client!;
+    if (published.source?.sha !== client.source_sha || packHash !== client.pack_sha256 || published.version !== desired.version) {
+      return ["WARN", "public client differs from the applied component receipt"];
+    }
+    return ["OK", "published pack matches the applied client component"];
   }
   if (published.version !== desired.version) return ["WARN", "published version differs from desired"];
   if (published.source?.sha !== desired.sha) return ["WARN", "published SHA differs from desired"];

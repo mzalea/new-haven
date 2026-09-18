@@ -65,7 +65,8 @@ esac
 # Derive it from the resolved compose path rather than assuming a fixed `server/`
 # prefix — prod supports both `$NH_ROOT/server/compose.yml` and the flatter
 # `$NH_ROOT/compose.yml`, and the world moves with the compose.
-export NH_WORLD_DATAPACKS="$(dirname "$NH_COMPOSE_FILE")/data/world/datapacks"
+NH_WORLD_DATAPACKS="$(dirname "$NH_COMPOSE_FILE")/data/world/datapacks"
+export NH_WORLD_DATAPACKS
 
 # Test/inspection seam: print the resolved paths and exit before any side effect.
 if [ "${NH_RESOLVE_ONLY:-0}" = "1" ]; then
@@ -88,6 +89,10 @@ export NH_DATAPACKS_SRC="$REPO_ROOT/pack/datapacks"
 
 # shellcheck source=lib-safe-restart.sh
 source "$SCRIPT_DIR/lib-safe-restart.sh"
+exec 8>"$NH_RELOAD_LOCK"
+flock -w "$NH_RELOAD_LOCK_TIMEOUT" 8 || die 'channel handoff lock unavailable'
+unset NH_RELOAD_LOCK
+nh_lock_legacy_runtime "$(dirname "$NH_COMPOSE_FILE")/data"
 
 [ -f "$NH_COMPOSE_FILE" ] || die "$CHANNEL compose not found at $NH_COMPOSE_FILE"
 

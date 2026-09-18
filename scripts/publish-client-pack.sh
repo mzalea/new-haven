@@ -5,10 +5,10 @@
 # just: bump the server mod set (or a client jar) -> run this -> done.
 #
 # What it does:
-#   0. SEEDS the local intermediate (client/modpack[-beta]/) from PACK_REPO — the
-#      authoritative pack source. gen-client-pack.sh updates an EXISTING pack
+#   0. SEEDS the local intermediate (client/modpack[-beta]/) from the public
+#      PACK_REPO revision pinned in client/pack-seed.toml. gen-client-pack.sh updates an EXISTING pack
 #      (preserving pack.toml metadata, bumping mod versions), so the local dir
-#      must exist and hold the current pack.  It is gitignored, so on a fresh CI
+#      must exist and hold that seed pack. It is gitignored, so on a fresh CI
 #      checkout it is ABSENT — this seed step is what makes CI work from clean.
 #   1. Regenerates the channel's modpack tree from the matching server compose.yml.
 #   2. applies pack/version.toml to pack.toml so the published client advertises
@@ -20,8 +20,8 @@
 #      quoted packwiz pre-launch command, only replacing it if the bytes changed.
 #   5. Commits + pushes only if the pack repo has a diff. Pages redeploys in ~1 min.
 #
-# PACK_REPO (new-haven-pack) is the AUTHORITATIVE pack source; client/modpack* are
-# pure intermediates seeded from it and gitignored in this repo.
+# PACK_REPO (new-haven-pack) holds the pinned seed and publication destinations;
+# client/modpack* are generated intermediates, gitignored in this repo.
 #
 # Channel routing:
 #   prod  reads server/compose.yml       -> seeds from PACK_REPO root,  syncs to PACK_REPO root (pack.mzalea.com)
@@ -236,28 +236,32 @@ if [[ ! -d "$PACK_REPO/.git" ]]; then
   exit 1
 fi
 
-# SEED the local intermediate from PACK_REPO (the authoritative pack) unless we're
+# SEED the local intermediate from the pinned PACK_REPO revision unless we're
 # publishing an already-built tree (--no-gen). gen-client-pack.sh requires the
 # output dir to pre-exist and updates the pack in place; on a fresh CI checkout the
 # gitignored client/modpack* dir is absent, so we recreate it from PACK_REPO here.
 # Mirror the rsync-back excludes so destination-only files never enter packwiz's index.
 if [[ -z "$NO_GEN" ]]; then
-  if [[ -d "$LIVE_DEST" ]]; then
-    echo "== seed $SRC from $LIVE_DEST (active channel pack) =="
-    mkdir -p "$SRC"
-    rsync -a --delete \
-      --exclude='.git/' \
-      --exclude='CNAME' \
-      --exclude='beta/' \
-      --exclude='handoff/' \
-      --exclude='New-Haven.zip' \
-      --exclude='migrate-map.*' \
-      --exclude='status.json' \
-      "$LIVE_DEST/" "$SRC/"
-  else
-    echo "== no existing pack at $DEST — first-ever $CHANNEL channel; starting empty =="
-    mkdir -p "$SRC"
-  fi
+  SEED_SHA="$(python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb"))["revision"])' "$REPO/client/pack-seed.toml")"
+  [[ "$SEED_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "ERROR: invalid pinned pack seed" >&2; exit 1; }
+  seed_ref="$SEED_SHA"
+  [[ "$CHANNEL" != beta ]] || seed_ref="$SEED_SHA:beta"
+  seed_dir="$(mktemp -d)"
+  trap 'rm -rf -- "$seed_dir"' EXIT
+  git -C "$PACK_REPO" archive "$seed_ref" | tar -xf - -C "$seed_dir"
+  echo "== seed $SRC from pinned public pack $seed_ref =="
+  mkdir -p "$SRC"
+  rsync -a --delete \
+    --exclude='.git/' \
+    --exclude='CNAME' \
+    --exclude='beta/' \
+    --exclude='handoff/' \
+    --exclude='New-Haven.zip' \
+    --exclude='migrate-map.*' \
+    --exclude='status.json' \
+    "$seed_dir/" "$SRC/"
+  rm -rf -- "$seed_dir"
+  trap - EXIT
 
   echo "== regenerate client pack ($CHANNEL) =="
   "$REPO/scripts/gen-client-pack.sh" --channel "$CHANNEL"
@@ -316,7 +320,11 @@ if git -C "$PACK_REPO" diff --cached --quiet; then
   echo "  no changes to publish — $CHANNEL pack already current"
   exit 0
 fi
-STAMP="$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo local)"
+if [[ "${NH_SOURCE_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
+  STAMP="${NH_SOURCE_SHA:0:8}"
+else
+  STAMP="$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo local)"
+fi
 COMMIT_MSG="publish: $CHANNEL client pack @ new-haven $STAMP"
 git -C "$PACK_REPO" commit -m "$COMMIT_MSG"
 git -C "$PACK_REPO" push

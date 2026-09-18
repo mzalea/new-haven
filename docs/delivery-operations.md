@@ -18,6 +18,13 @@ and the proofs still missing.
 
 ## Before using the commands
 
+For component-managed releases, start with
+[Selective deployments](operations/selective-deployments.md). Read
+`.newhaven-components.json` alongside the legacy full-deploy marker: unchanged
+components intentionally retain older applied SHAs. Production restart-required
+plans are held unless the owner approves the exact candidate SHA; world snapshots
+default to `none`. Legacy mutating tools refuse component-managed runtimes.
+
 - GitHub commands need `gh` authenticated for `mzalea/new-haven`. Use the team's
   access setup; never copy credentials into docs, issues, or command output.
 - Local container and service commands run **on Arcturus**. Repository script

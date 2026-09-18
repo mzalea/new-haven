@@ -257,41 +257,12 @@ class LauncherIsolationTest(unittest.TestCase):
 
 
 class WorkflowGateTest(unittest.TestCase):
-    def test_exact_beta_publication_is_verified_before_smoke(self) -> None:
-        publication = PROD_WORKFLOW.index("Verify beta published the exact promoted client pack")
-        smoke = PROD_WORKFLOW.index("Client-join smoke test")
-        self.assertLess(publication, smoke)
-        self.assertIn('--source-sha "$BETA_SOURCE_SHA"', PROD_WORKFLOW)
-        self.assertLess(PROD_WORKFLOW.index("verify-beta-candidate.py"),
-                        PROD_WORKFLOW.index("python3 scripts/verify-client-pack.py"))
-        self.assertIn('--target-sha "$EXPECTED_SOURCE_SHA"', PROD_WORKFLOW)
-
-    def test_prod_deploy_needs_smoke(self) -> None:
-        deploy = PROD_WORKFLOW.index("  deploy-prod:")
-        self.assertIn("    needs: client-join-smoke", PROD_WORKFLOW[deploy:])
-
-    def test_disabled_gate_does_not_require_the_beta_runner(self) -> None:
-        smoke = PROD_WORKFLOW.index("  client-join-smoke:")
-        deploy = PROD_WORKFLOW.index("  deploy-prod:")
-        smoke_job = PROD_WORKFLOW[smoke:deploy]
-        deploy_job = PROD_WORKFLOW[deploy:]
-        self.assertIn("if: ${{ vars.NH_CLIENT_JOIN_SMOKE != 'off' }}", smoke_job)
-        self.assertNotIn("steps.gate.outputs", smoke_job)
-        self.assertIn("needs.client-join-smoke.result == 'success'", deploy_job)
-        self.assertIn(
-            "needs.client-join-smoke.result == 'skipped' && vars.NH_CLIENT_JOIN_SMOKE == 'off'",
-            deploy_job,
-        )
-
-    def test_verified_pack_sha_is_handed_to_the_smoke(self) -> None:
-        # The verify step must emit the pack sha and export it; the smoke step must
-        # receive it, so the join gate can prove exact-pack identity, not just compat.
-        self.assertIn("--emit-pack-sha", PROD_WORKFLOW)
-        self.assertIn('echo "NH_EXPECTED_PACK_SHA256=$PACK_SHA256" >> "$GITHUB_ENV"', PROD_WORKFLOW)
-        smoke = PROD_WORKFLOW.index("Client-join smoke test")
-        smoke_step = PROD_WORKFLOW[smoke:]
-        self.assertNotIn("NH_EXPECTED_PACK_SHA256: ${{ env.NH_EXPECTED_PACK_SHA256 }}", smoke_step)
-        self.assertIn('"${NH_EXPECTED_PACK_SHA256:-}" =~ ^[0-9a-f]{64}$', smoke_step)
+    def test_prod_uses_selective_coordinator_with_beta_evidence_and_restart_hold(self) -> None:
+        self.assertIn("selective-deploy.py prod", PROD_WORKFLOW)
+        self.assertIn('--beta-root "$NH_BETA_ROOT"', PROD_WORKFLOW)
+        self.assertIn('--approved-restart-sha "$APPROVED_RESTART_SHA"', PROD_WORKFLOW)
+        self.assertIn("APPROVED_RESTART_SHA: ${{ inputs.approved_restart_sha }}", PROD_WORKFLOW)
+        self.assertNotIn("NH_CLIENT_JOIN_SMOKE", PROD_WORKFLOW)
 
 
 if __name__ == "__main__":

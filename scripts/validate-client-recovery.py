@@ -3,10 +3,35 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 from pathlib import Path
 from typing import Any
+
+
+def recovery_contract(marker: dict[str, Any], channel: str) -> dict[str, Any]:
+    if marker.get("kind") != "component_deployment":
+        errors = validate_marker(marker, channel)
+        if errors:
+            raise ValueError("; ".join(errors))
+        return {"source_sha": marker["source"]["sha"], "version": marker["version"], "pack_sha256": ""}
+    spec = importlib.util.spec_from_file_location("components", Path(__file__).parent / "deploy/component-plan.py")
+    components = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(components)
+    components.validate_state(marker, channel)
+    if marker.get("uncertain"):
+        raise ValueError("component deployment is uncertain")
+    evaluated = marker.get("evaluated_source", {})
+    if not isinstance(evaluated, dict) or evaluated.get("kind") != "github" or evaluated.get("dirty") is not False or not components.valid_hash(evaluated.get("sha"), components.SHA):
+        raise ValueError("component deployment is incomplete")
+    required = {"server", "data", "client"} | ({"bot"} if channel == "prod" else set())
+    if not required.issubset(marker["components"]):
+        raise ValueError("component deployment is incomplete")
+    client = marker["components"]["client"]
+    if not components.valid_hash(client.get("pack_sha256"), components.HASH) or not isinstance(client.get("version"), str) or not client["version"]:
+        raise ValueError("client recovery identity missing")
+    return {"source_sha": client["source_sha"], "version": client["version"], "pack_sha256": client["pack_sha256"]}
 
 
 def validate_marker(marker: dict[str, Any], channel: str) -> list[str]:
@@ -37,6 +62,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--channel", choices=["beta", "prod"], required=True)
     parser.add_argument("--marker", type=Path, required=True)
     parser.add_argument("--github-output", type=Path)
+    parser.add_argument("--field", choices=("source_sha", "version", "pack_sha256"))
     return parser.parse_args()
 
 
@@ -48,14 +74,15 @@ def main() -> int:
         raise SystemExit(f"cannot read server marker: {exc}") from exc
     if not isinstance(marker, dict):
         raise SystemExit("server marker is not a JSON object")
-    errors = validate_marker(marker, args.channel)
-    if errors:
-        raise SystemExit("; ".join(errors))
+    contract = recovery_contract(marker, args.channel)
     if args.github_output:
         with args.github_output.open("a", encoding="utf-8") as output:
-            output.write(f"source_sha={marker['source']['sha']}\n")
-            output.write(f"version={marker['version']}\n")
-    print(f"recovery contract: {args.channel} {marker['source']['sha']} ({marker['version']})")
+            output.write(f"source_sha={contract['source_sha']}\n")
+            output.write(f"version={contract['version']}\n")
+    if args.field:
+        print(contract[args.field])
+    else:
+        print(f"recovery contract: {args.channel} {contract['source_sha']} ({contract['version']})")
     return 0
 
 

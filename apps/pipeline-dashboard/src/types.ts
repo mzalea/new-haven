@@ -81,6 +81,12 @@ export interface ClientSpec {
 
 // ---- external marker file shape (read-only) --------------------------------
 export interface Marker {
+  kind?: string;
+  uncertain?: string[];
+  channel?: string;
+  evaluated_source?: { sha?: string; kind?: string; dirty?: boolean };
+  components?: Record<string, { source_sha: string; input_hash: string; version?: string; pack_sha256?: string }>;
+  inputs_by_channel?: Record<string, Record<string, string | null>>;
   schema_version?: number;
   source?: { sha?: string; kind?: string; dirty?: boolean };
   version?: string;
@@ -252,7 +258,7 @@ export interface ServerSnapshot {
   reason: string;
   active: boolean;
   desired: DesiredRef;
-  deployed: { sha: string | null; version: string | null; dirty: boolean | null };
+  deployed: { sha: string | null; version: string | null; dirty: boolean | null; evaluatedSha?: string | null };
   runtime: RuntimeSummary;
   handoffFailure: Marker | null;
   observedAt: string;

@@ -68,6 +68,7 @@ export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 
 # shellcheck source=lib-safe-restart.sh
 source "$SCRIPT_DIR/lib-safe-restart.sh"
+nh_lock_legacy_runtime "$NH_BETA_ROOT/server/beta/data"
 
 write_beta_marker() {
   local marker="$NH_BETA_ROOT/server/beta/data/.newhaven-deploy.json"

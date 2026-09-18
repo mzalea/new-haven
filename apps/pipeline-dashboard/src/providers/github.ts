@@ -144,8 +144,9 @@ async function remoteRead(
   sshHost: string,
   run: RunFn,
 ): Promise<RemoteRead> {
+  const componentPath = markerPath.replace(".newhaven-deploy.json", ".newhaven-components.json");
   const script =
-    `if [ -f '${markerPath}' ]; then cat '${markerPath}'; else echo null; fi; ` +
+    `if [ -e '${componentPath}' ] || [ -L '${componentPath}' ]; then cat '${componentPath}'; elif [ -f '${markerPath}' ]; then cat '${markerPath}'; else echo null; fi; ` +
     `printf '\\n__FAILURE__\\n'; ` +
     `if [ -f '${failurePath}' ]; then cat '${failurePath}'; else echo null; fi; ` +
     `printf '\\n__STATE__\\n'; ` +

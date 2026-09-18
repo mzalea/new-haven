@@ -95,6 +95,13 @@ def reuse_evidence(repo: Path, target_sha: str, event_name: str, event: dict,
 
     marker = beta.healthy_beta_marker(Path(beta_root))
     beta_sha = beta.matching_beta_sha(repo, target_sha, marker)
+    # Component equivalence is enough for compatibility, not for skipping tests
+    # of changed CI/tooling/docs. Reuse still requires the complete tested tree.
+    if marker.get("kind") == "component_deployment":
+        trees = [subprocess.check_output(["git", "-C", str(repo), "rev-parse", sha + "^{tree}"], text=True).strip()
+                 for sha in (target_sha, beta_sha)]
+        if trees[0] != trees[1]:
+            raise ValueError("CI reuse requires the complete evaluated beta tree")
     # Query only this workflow, this exact SHA, main, and push events. Never reuse
     # a promotion run or walk backwards to cherry-pick a green result after a failure.
     endpoint = f"repos/{repository}/actions/workflows/ci.yml/runs"
@@ -107,7 +114,8 @@ def reuse_evidence(repo: Path, target_sha: str, event_name: str, event: dict,
     version_text = subprocess.check_output(
         ["git", "-C", str(repo), "show", f"{target_sha}:pack/version.toml"], text=True, timeout=15)
     version = tomllib.loads(version_text)["version"]
-    if marker.get("version") != version:
+    client_record = marker.get("components", {}).get("client") if marker.get("kind") == "component_deployment" else None
+    if (client_record.get("version") if client_record else marker.get("version")) != version:
         raise ValueError("beta server version differs from the candidate")
     nonce = time.time_ns()
     client = json.loads(publication.fetch("https://pack.mzalea.com/beta/status.json", nonce))
@@ -116,7 +124,10 @@ def reuse_evidence(repo: Path, target_sha: str, event_name: str, event: dict,
         raise ValueError("beta publication marker is malformed")
     if client["source"].get("kind") != "github" or client["source"].get("dirty") is not False:
         raise ValueError("beta publication is not a clean GitHub release")
-    errors = publication.validate_publication(client, pack, "beta", beta_sha, version)
+    publication_sha = client_record["source_sha"] if client_record else beta_sha
+    errors = publication.validate_publication(client, pack, "beta", publication_sha, version)
+    if client_record and client.get("pack_toml_sha256") != client_record.get("pack_sha256"):
+        raise ValueError("public pack differs from the applied client receipt")
     if errors:
         raise ValueError("; ".join(errors))
 

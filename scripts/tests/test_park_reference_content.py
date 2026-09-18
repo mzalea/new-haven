@@ -107,8 +107,8 @@ class ReleaseContentTests(unittest.TestCase):
                             text.index('python3 "$SCRIPT_DIR/park-reference-content.py"'))
             self.assertLess(text.index('python3 "$SCRIPT_DIR/park-reference-content.py"'),
                             text.index("\nnh_start"))
-        self.assertIn("scripts/deploy/park-reference-content.py", (
-            ROOT / ".github/workflows/deploy-prod.yml").read_text())
+        runtime = (ROOT / "scripts/deploy/component-runtime.py").read_text()
+        self.assertLess(runtime.index('HERE / "park-reference-content.py"'), runtime.index('nh_start; nh_wait_healthy'))
 
     def test_unrelated_rail_balance_remains(self):
         config = tomllib.loads((ROOT / "server/config-overrides/create-server.toml").read_text())
