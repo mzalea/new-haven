@@ -8,7 +8,44 @@ import type { SnapshotStore } from "./store.ts";
 import { clientSpecView, controlBranch, controlWorkflow, triggerDecision } from "./spec.ts";
 import { loadPipelineBlocks, setPipelineBlock } from "./blocks.ts";
 import { healthzPayload } from "./evaluate.ts";
+import { runCommand } from "./command.ts";
 import { LOG_POLL_MS, LOG_STREAM_MAX_MS } from "./config.ts";
+
+// The contract does SSH + gh round trips; well beyond the default CMD timeout.
+const CONTRACT_TIMEOUT_MS = 120_000;
+
+interface ContractResult {
+  pass: boolean;
+  checks: Array<{ check: string; pass: boolean; evidence: string }>;
+}
+
+// Evaluate the machine-checkable promotion contract for a candidate SHA.
+// Returns null when no contract command is configured (bare test boots).
+async function evaluateContract(
+  options: ServerOptions, candidate: string,
+): Promise<ContractResult | null> {
+  const argv = options.contractCommand
+    ? [...options.contractCommand, candidate]
+    : options.repoRoot
+      ? ["python3", join(options.repoRoot, "scripts", "verify-delivery.py"),
+         "contract", "--json", "--repo", options.repoRoot, "--candidate", candidate]
+      : null;
+  if (!argv) return null;
+  const result = await runCommand(argv, CONTRACT_TIMEOUT_MS);
+  // Exit 1 = contract evaluated and failed (stdout still carries the JSON);
+  // anything unparseable is reported as a failing contract, never a pass.
+  try {
+    const parsed = JSON.parse(result.stdout) as ContractResult;
+    if (typeof parsed.pass === "boolean" && Array.isArray(parsed.checks)) return parsed;
+  } catch {
+    // fall through
+  }
+  return {
+    pass: false,
+    checks: [{ check: "contract_evaluation", pass: false,
+               evidence: (result.error ?? result.stderr ?? "no output").slice(0, 300) }],
+  };
+}
 
 const CSP = "default-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'";
 const STATIC: Record<string, { file: string; type: string }> = {
@@ -26,6 +63,13 @@ export interface ServerOptions {
   // file so the promote guard reads a known state instead of the operator's
   // live machine state.
   blocksPath?: string;
+  // Repo root for the promotion-contract evaluation (scripts/verify-delivery.py).
+  // Used to build the default contract command; ignored when contractCommand is set.
+  repoRoot?: string;
+  // Test seam: full argv evaluating the contract for a candidate SHA appended
+  // as the final argument. Must print the contract JSON on stdout. When neither
+  // this nor repoRoot is provided, the contract check is skipped (bare test boots).
+  contractCommand?: string[];
 }
 
 export function createDashboardServer(store: SnapshotStore, options: ServerOptions): Server {
@@ -276,6 +320,18 @@ export function createDashboardServer(store: SnapshotStore, options: ServerOptio
       const comparison = await store.provider.compare(baseSha, headSha);
       if (comparison.status !== "ahead") {
         sendJson(res, { ok: false, error: `not a fast-forward of ${downstream.desired.branch} (${comparison.status ?? "unknown"})` }, 409);
+        return;
+      }
+      // THE promotion contract (scripts/verify-delivery.py): every check must
+      // pass before the ref moves. The gates above stay layered on top.
+      const contract = await evaluateContract(options, headSha);
+      if (contract && !contract.pass) {
+        const failing = contract.checks.filter((check) => !check.pass);
+        sendJson(res, {
+          ok: false,
+          error: `promotion contract failed: ${failing.map((check) => check.check).join(", ")}`,
+          checks: contract.checks,
+        }, 409);
         return;
       }
       await store.provider.updateRef(downstream.desired.branch, headSha, false);

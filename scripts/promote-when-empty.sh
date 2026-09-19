@@ -52,6 +52,13 @@ fi
 git merge-base --is-ancestor "$PROD_SHA" "$TARGET_SHA" \
   || die "target $(git rev-parse --short "$TARGET_SHA") is NOT a fast-forward of release/prod; inspect divergence before promoting."
 
+# --- 1b. the machine-checkable promotion contract ---------------------------
+# Every check must pass (identical-tree healthy beta, green CI, no drift, no
+# block, backup readiness, restore proof, join gate). This IS the policy;
+# the empty-window wait below stays layered on top.
+python3 "$(git rev-parse --show-toplevel)/scripts/verify-delivery.py" contract --candidate "$TARGET_SHA" >&2 \
+  || die "promotion contract failed for $(git rev-parse --short "$TARGET_SHA"); fix the failing checks before promoting"
+
 log "APPROVED promotion target: $(git rev-parse --short "$TARGET_SHA") ($(git log -1 --format=%s "$TARGET_SHA"))"
 log "commits release/prod..target to ship:"
 git log --oneline "$PROD_SHA..$TARGET_SHA" | sed 's/^/    /' >&2

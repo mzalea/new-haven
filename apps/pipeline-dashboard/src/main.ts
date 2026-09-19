@@ -36,7 +36,7 @@ async function main(): Promise<number> {
   const args = parse();
   const store = new SnapshotStore(args.repoRoot, args.refreshSeconds);
   store.start();
-  const server = createDashboardServer(store, { webDir: args.webDir });
+  const server = createDashboardServer(store, { webDir: args.webDir, repoRoot: args.repoRoot });
   await new Promise<void>((ready) => server.listen(args.port, "127.0.0.1", ready));
   console.error(`pipeline dashboard on http://127.0.0.1:${args.port} (repo-root ${args.repoRoot})`);
 

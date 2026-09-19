@@ -2,6 +2,13 @@
 """Prove the live servers run what git says they should.
 
     verify-delivery.py drift {beta|prod} [--json] [--repo PATH] [--allowlist PATH]
+    verify-delivery.py contract --candidate SHA [--json] [--repo PATH]
+
+`contract` is THE machine-checkable promotion policy (investigation item 2):
+every checklist entry must pass before release/prod may advance to the
+candidate. Consumers (`/api/promote`, `promote-when-empty.sh`) refuse on any
+failure; the existing typed-confirm / empty-player / fast-forward gates stay
+layered on top.
 
 Read-only. Compares an environment's live managed files against the git
 content of the revision its deploy marker records:
@@ -317,6 +324,200 @@ def collect_drift(channel_name: str, repo: Path, allowlist_path: Path) -> dict[s
     return report
 
 
+# --- the promotion contract -------------------------------------------------
+
+GH_REPO = os.environ.get("GH_REPO", "mzalea/new-haven")
+RESTORE_PROOF = Path(os.environ.get(
+    "NH_RESTORE_PROOF", str(Path.home() / ".local/state/new-haven/restore-proof.json")))
+RESTORE_PROOF_MAX_DAYS = 30
+
+_BETA_SPEC = importlib.util.spec_from_file_location(
+    "verify_beta_candidate", HERE / "ci" / "verify-beta-candidate.py")
+assert _BETA_SPEC and _BETA_SPEC.loader
+_beta_mod = importlib.util.module_from_spec(_BETA_SPEC)
+_BETA_SPEC.loader.exec_module(_beta_mod)
+
+
+def gh_json(endpoint: str) -> Any:
+    result = subprocess.run(["gh", "api", endpoint], capture_output=True,
+                            text=True, timeout=30)
+    if result.returncode != 0:
+        raise Unverifiable(f"gh api {endpoint} failed: {result.stderr.strip()[:200]}")
+    return json.loads(result.stdout)
+
+
+def gh_variable(name: str) -> str:
+    result = subprocess.run(["gh", "variable", "get", name, "--repo", GH_REPO],
+                            capture_output=True, text=True, timeout=30)
+    if result.returncode != 0:
+        raise Unverifiable(f"gh variable get {name} failed: {result.stderr.strip()[:200]}")
+    return result.stdout.strip()
+
+
+def contract_checks(candidate: str, repo: Path) -> list[dict[str, Any]]:
+    checks: list[dict[str, Any]] = []
+
+    def add(name: str, passed: bool, evidence: str) -> None:
+        checks.append({"check": name, "pass": passed, "evidence": evidence})
+
+    def guard(name: str, fn) -> Any:
+        """Run one check; any failure records a failing entry, never a crash."""
+        try:
+            return fn()
+        except Unverifiable as err:
+            add(name, False, f"unverifiable: {err}")
+        except Exception as err:  # a broken check must fail the contract loudly
+            add(name, False, f"check crashed: {err}")
+        return None
+
+    # 1+2. Beta rehearsal + identical tree: only a candidate whose complete
+    # git tree equals the healthy, non-quarantined deployed beta qualifies.
+    def beta_proof() -> str | None:
+        beta_root = Path(CHANNELS["beta"]["root"])
+        marker = _beta_mod.healthy_beta_marker(beta_root)
+        beta_sha = _beta_mod.matching_beta_sha(repo, candidate, marker)
+        add("beta_ran_it", True,
+            f"healthy beta {beta_sha[:12]} has the candidate's exact source tree")
+        return beta_sha
+
+    beta_sha = guard("beta_ran_it", beta_proof)
+
+    # 3. That beta revision passed main CI (push run, completed, success).
+    if beta_sha:
+        def ci_green() -> None:
+            runs = gh_json(
+                f"repos/{GH_REPO}/actions/workflows/ci.yml/runs"
+                f"?branch=main&head_sha={beta_sha}&per_page=5")
+            for run in runs.get("workflow_runs", []):
+                if (run.get("event") == "push" and run.get("status") == "completed"
+                        and run.get("conclusion") == "success"):
+                    add("candidate_tree_green", True,
+                        f"main CI run {run['id']} succeeded for beta {beta_sha[:12]}")
+                    return
+            add("candidate_tree_green", False,
+                f"no successful completed main push CI run for {beta_sha[:12]}")
+        guard("candidate_tree_green", ci_green)
+    else:
+        add("candidate_tree_green", False, "skipped: no proven beta revision")
+
+    # 4. Beta itself shows no unexplained drift from its deployed revision.
+    def beta_drift() -> None:
+        report = collect_drift("beta", repo, HERE / "drift-allowlist.toml")
+        if report["drift"]:
+            first = report["drift"][0]
+            add("beta_drift_clean", False,
+                f"{len(report['drift'])} unexplained finding(s); first: "
+                f"{first['kind']} {first['path']}")
+        else:
+            add("beta_drift_clean", True,
+                f"clean ({len(report['expected'])} allowlisted)")
+    guard("beta_drift_clean", beta_drift)
+
+    # 5. No operator stop on the prod deploy control.
+    def block_check() -> None:
+        result = subprocess.run(
+            [sys.executable, str(HERE / "check-pipeline-block.py"), "deploy-prod"],
+            capture_output=True, text=True, timeout=15)
+        add("no_pipeline_block", result.returncode == 0,
+            "deploy-prod is not blocked" if result.returncode == 0
+            else result.stdout.strip()[:200] or "deploy-prod is blocked")
+    guard("no_pipeline_block", block_check)
+
+    # 6. Backup pipeline ready: gate armed and the read-only coverage plan
+    # passes on the VPS (the fresh archive itself is taken inside the
+    # promotion's stopped window, so pre-flight readiness is what's checkable).
+    # The CANDIDATE's backup script is piped over stdin — the VPS copy is only
+    # refreshed by the deploy this promotion would fire, so testing it would
+    # test yesterday's logic.
+    def backup_ready() -> None:
+        armed = gh_variable("NH_PREDEPLOY_BACKUP")
+        if armed == "off":
+            add("backup_pipeline_ready", False, "NH_PREDEPLOY_BACKUP is off")
+            return
+        script = git_file_bytes(repo, candidate, "scripts/deploy/backup-prod.py")
+        if script is None:
+            add("backup_pipeline_ready", False,
+                "candidate has no scripts/deploy/backup-prod.py")
+            return
+        prod = CHANNELS["prod"]
+        ssh_run(prod["ssh"],
+                f"NH_PROD_ROOT='{prod['root']}' python3 - plan >/dev/null",
+                stdin=script.decode("utf-8"))
+        add("backup_pipeline_ready", True,
+            "gate armed; candidate's stopped-world coverage plan passes on the VPS")
+    guard("backup_pipeline_ready", backup_ready)
+
+    # 7. Restore proof: a dated isolated-restore drill within policy age.
+    # Bootstrap grace: until the first stopped-world archive exists there is
+    # nothing new-format to drill against — pass with an explicit note.
+    def restore_proof() -> None:
+        prod = CHANNELS["prod"]
+        latest = ssh_run(prod["ssh"],
+                         f"cat '{prod['root']}/backups/latest' 2>/dev/null || true").strip()
+        if not latest:
+            add("restore_proof_fresh", True,
+                "bootstrap: no stopped-world archive exists yet; first "
+                "promotion creates one, then a drill is required")
+            return
+        # Only a #248-format archive (carries recovery-manifest.json) can be
+        # drilled; a pre-#248 tar grants the same bootstrap grace.
+        has_manifest = ssh_run(
+            prod["ssh"],
+            f"tar -tf '{latest}' recovery-manifest.json >/dev/null 2>&1 "
+            f"&& echo yes || echo no").strip()
+        if has_manifest != "yes":
+            add("restore_proof_fresh", True,
+                f"bootstrap: latest archive {latest} is pre-#248 format "
+                "(no recovery manifest); the next promotion writes a "
+                "drillable one, then a drill is required")
+            return
+        if not RESTORE_PROOF.exists():
+            add("restore_proof_fresh", False,
+                f"archive {latest} exists but no restore drill is recorded "
+                f"({RESTORE_PROOF})")
+            return
+        proof = json.loads(RESTORE_PROOF.read_text(encoding="utf-8"))
+        from datetime import datetime, timezone
+        drilled = datetime.fromisoformat(proof["completed_at"].replace("Z", "+00:00"))
+        age = (datetime.now(timezone.utc) - drilled).days
+        if proof.get("result") != "pass":
+            add("restore_proof_fresh", False, f"last drill result: {proof.get('result')}")
+        elif age > RESTORE_PROOF_MAX_DAYS:
+            add("restore_proof_fresh", False,
+                f"last passing drill is {age} days old (max {RESTORE_PROOF_MAX_DAYS})")
+        else:
+            add("restore_proof_fresh", True,
+                f"passing drill {age} days old against {proof.get('archive', '?')}")
+    guard("restore_proof_fresh", restore_proof)
+
+    # 8. The client-join smoke gate is armed (the smoke itself runs inside the
+    # deploy workflow this promotion will fire).
+    def join_gate() -> None:
+        value = gh_variable("NH_CLIENT_JOIN_SMOKE")
+        add("join_gate_armed", value == "on",
+            f"NH_CLIENT_JOIN_SMOKE is {value!r}")
+    guard("join_gate_armed", join_gate)
+
+    return checks
+
+
+def run_contract(candidate: str, repo: Path) -> dict[str, Any]:
+    try:
+        sha = run_git(repo, "rev-parse", "--verify", candidate + "^{commit}").strip()
+    except subprocess.CalledProcessError as err:
+        raise Unverifiable(f"candidate does not resolve: {err.stderr.strip()[:100]}") from err
+    checks = contract_checks(sha, repo)
+    return {"candidate": sha, "pass": all(c["pass"] for c in checks), "checks": checks}
+
+
+def print_contract(report: dict[str, Any]) -> None:
+    print(f"candidate: {report['candidate'][:12]}")
+    for check in report["checks"]:
+        mark = "PASS" if check["pass"] else "FAIL"
+        print(f"  {mark}  {check['check']:<22} {check['evidence']}")
+    print(f"result:    {'PASS — promotion permitted' if report['pass'] else 'FAIL — do not promote'}")
+
+
 def print_report(report: dict[str, Any]) -> None:
     deployed = report.get("deployed", {})
     print(f"channel:  {report['channel']}")
@@ -342,14 +543,24 @@ def main() -> int:
     drift.add_argument("--repo", type=Path, default=REPO_DEFAULT)
     drift.add_argument("--allowlist", type=Path, default=HERE / "drift-allowlist.toml")
     drift.add_argument("--json", action="store_true")
+    contract = sub.add_parser("contract", help="evaluate the promotion contract")
+    contract.add_argument("--candidate", required=True)
+    contract.add_argument("--repo", type=Path, default=REPO_DEFAULT)
+    contract.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
     try:
-        report = collect_drift(args.channel, args.repo, args.allowlist)
+        if args.command == "drift":
+            report = collect_drift(args.channel, args.repo, args.allowlist)
+        else:
+            report = run_contract(args.candidate, args.repo)
     except Unverifiable as err:
-        payload = {"channel": args.channel, "unverifiable": str(err)}
+        payload = {"command": args.command, "unverifiable": str(err)}
         print(json.dumps(payload) if args.json else f"UNVERIFIABLE: {err}", file=sys.stderr)
         return 2
+    if args.command == "contract":
+        print(json.dumps(report, indent=2)) if args.json else print_contract(report)
+        return 0 if report["pass"] else 1
     if args.json:
         print(json.dumps(report, indent=2))
     else:

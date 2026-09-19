@@ -4,6 +4,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 
@@ -130,6 +131,116 @@ class DriftFixture(unittest.TestCase):
         report = self.drift()
         self.assertEqual(report["drift"], [])
         self.assertEqual(len(report["errors"]), 2)  # both jars unrecorded
+
+
+class ContractFixture(unittest.TestCase):
+    """Contract composition with all external seams patched: the point under
+    test is that every check reports, failures compose into a refusal, and a
+    crashed check fails loudly instead of passing silently."""
+
+    def setUp(self) -> None:
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempdir.cleanup)
+        self.repo = Path(self.tempdir.name)
+        git(self.repo, "init", "-q")
+        (self.repo / "f").write_text("x")
+        (self.repo / "scripts/deploy").mkdir(parents=True)
+        (self.repo / "scripts/deploy/backup-prod.py").write_text("# coverage plan stub\n")
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-qm", "candidate")
+        self.sha = git(self.repo, "rev-parse", "HEAD")
+
+        self.patches = {
+            "healthy_beta_marker": lambda root: {"source": {"sha": "beta" * 10}},
+            "matching_beta_sha": lambda repo, target, marker: "b" * 40,
+            "gh_json": lambda endpoint: {"workflow_runs": [
+                {"id": 1, "event": "push", "status": "completed", "conclusion": "success"}]},
+            "gh_variable": lambda name: "on",
+            "ssh_run": lambda host, script, stdin="": "",
+            "collect_drift": lambda channel, repo, allowlist: {"drift": [], "expected": []},
+            "block_rc": 0,
+        }
+
+    def run_patched(self) -> dict:
+        real_run = vd.subprocess.run
+
+        def fake_run(argv, **kwargs):
+            if any("check-pipeline-block.py" in str(a) for a in argv):
+                class R:
+                    returncode = self.patches["block_rc"]
+                    stdout = "blocked" if self.patches["block_rc"] else ""
+                return R()
+            return real_run(argv, **kwargs)
+
+        with unittest.mock.patch.object(vd._beta_mod, "healthy_beta_marker", self.patches["healthy_beta_marker"]), \
+             unittest.mock.patch.object(vd._beta_mod, "matching_beta_sha", self.patches["matching_beta_sha"]), \
+             unittest.mock.patch.object(vd, "gh_json", self.patches["gh_json"]), \
+             unittest.mock.patch.object(vd, "gh_variable", self.patches["gh_variable"]), \
+             unittest.mock.patch.object(vd, "ssh_run", self.patches["ssh_run"]), \
+             unittest.mock.patch.object(vd, "collect_drift", self.patches["collect_drift"]), \
+             unittest.mock.patch.object(vd.subprocess, "run", fake_run):
+            return vd.run_contract(self.sha, self.repo)
+
+    def test_all_green_passes_with_full_checklist(self) -> None:
+        report = self.run_patched()
+        self.assertTrue(report["pass"])
+        names = [c["check"] for c in report["checks"]]
+        self.assertEqual(names, [
+            "beta_ran_it", "candidate_tree_green", "beta_drift_clean",
+            "no_pipeline_block", "backup_pipeline_ready",
+            "restore_proof_fresh", "join_gate_armed"])
+        self.assertTrue(all(c["pass"] for c in report["checks"]))
+
+    def test_single_failure_refuses_promotion(self) -> None:
+        self.patches["gh_variable"] = lambda name: "off" if name == "NH_PREDEPLOY_BACKUP" else "on"
+        report = self.run_patched()
+        self.assertFalse(report["pass"])
+        failing = [c["check"] for c in report["checks"] if not c["pass"]]
+        self.assertEqual(failing, ["backup_pipeline_ready"])
+
+    def test_no_beta_proof_fails_dependent_checks_not_crashes(self) -> None:
+        def raise_it(root):
+            raise ValueError("beta handoff is quarantined")
+        self.patches["healthy_beta_marker"] = raise_it
+        report = self.run_patched()
+        self.assertFalse(report["pass"])
+        by_name = {c["check"]: c for c in report["checks"]}
+        self.assertFalse(by_name["beta_ran_it"]["pass"])
+        self.assertIn("quarantined", by_name["beta_ran_it"]["evidence"])
+        self.assertFalse(by_name["candidate_tree_green"]["pass"])
+
+    def test_operator_block_fails_contract(self) -> None:
+        self.patches["block_rc"] = 1
+        report = self.run_patched()
+        by_name = {c["check"]: c for c in report["checks"]}
+        self.assertFalse(by_name["no_pipeline_block"]["pass"])
+
+    def test_bootstrap_grace_without_archive_then_hard_requirement(self) -> None:
+        # no archive on the VPS -> bootstrap pass
+        report = self.run_patched()
+        by_name = {c["check"]: c for c in report["checks"]}
+        self.assertTrue(by_name["restore_proof_fresh"]["pass"])
+        self.assertIn("bootstrap", by_name["restore_proof_fresh"]["evidence"])
+        # pre-#248 archive (no recovery manifest) -> still bootstrap grace
+        self.patches["ssh_run"] = lambda host, script, stdin="": (
+            "/opt/new-haven/backups/x.tar\n" if "backups/latest" in script
+            else "no" if "tar -tf" in script else "")
+        report = self.run_patched()
+        by_name = {c["check"]: c for c in report["checks"]}
+        self.assertTrue(by_name["restore_proof_fresh"]["pass"])
+        self.assertIn("pre-#248", by_name["restore_proof_fresh"]["evidence"])
+        # drillable archive exists, no drill recorded -> hard fail
+        self.patches["ssh_run"] = lambda host, script, stdin="": (
+            "/opt/new-haven/backups/x.tar\n" if "backups/latest" in script
+            else "yes" if "tar -tf" in script else "")
+        with unittest.mock.patch.object(vd, "RESTORE_PROOF", Path(self.tempdir.name) / "nope.json"):
+            report = self.run_patched()
+        by_name = {c["check"]: c for c in report["checks"]}
+        self.assertFalse(by_name["restore_proof_fresh"]["pass"])
+
+    def test_unresolvable_candidate_is_unverifiable(self) -> None:
+        with self.assertRaises(vd.Unverifiable):
+            vd.run_contract("deadbeef", self.repo)
 
 
 if __name__ == "__main__":

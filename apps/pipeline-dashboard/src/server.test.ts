@@ -76,6 +76,7 @@ function hit(url: string, opts: { method?: string; headers?: Record<string, stri
 
 async function boot(
   overrides: Partial<Pick<FakeProvider, "players" | "compareStatus" | "treeShas">> = {},
+  serverOverrides: { contractCommand?: string[] } = {},
 ): Promise<{ store: SnapshotStore; server: Server; base: string; provider: FakeProvider }> {
   const provider = new FakeProvider();
   Object.assign(provider, overrides);
@@ -86,7 +87,7 @@ async function boot(
   // the promote guard is not swayed by whatever deploy-prod block is set on the
   // box running the tests (that ambient state used to fail this suite in CI).
   const blocksPath = join(tmpdir(), `nh-dashboard-blocks-${randomUUID()}.json`);
-  const server = createDashboardServer(store, { webDir, blocksPath });
+  const server = createDashboardServer(store, { webDir, blocksPath, ...serverOverrides });
   await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
   const port = (server.address() as AddressInfo).port;
   return { store, server, base: `http://127.0.0.1:${port}`, provider };
@@ -215,6 +216,57 @@ test("promote guards: confirm, empty, and fast-forward", async () => {
       const res = await hit(`${base}/api/promote`, { method: "POST", headers, body: JSON.stringify({ confirm: "PROMOTE PROD" }) });
       assert.equal(res.status, 200);
       assert.deepEqual(provider.updateRefCalls, [["release/prod", "mainsha", false]]);
+    } finally {
+      await stop(store, server);
+    }
+  }
+});
+
+test("promote enforces the delivery contract when configured", async () => {
+  const headersFor = (base: string): Record<string, string> =>
+    ({ "Content-Type": "application/json", Origin: base });
+  const body = JSON.stringify({ confirm: "PROMOTE PROD" });
+  const stub = (payload: unknown): string[] =>
+    ["node", "-e", `console.log(JSON.stringify(${JSON.stringify(payload)}))`, "--"];
+
+  // failing contract -> 409 with the failing check named, no ref update
+  {
+    const failing = { pass: false, checks: [
+      { check: "beta_drift_clean", pass: false, evidence: "1 unexplained finding" },
+      { check: "join_gate_armed", pass: true, evidence: "on" },
+    ] };
+    const { store, server, base, provider } = await boot({}, { contractCommand: stub(failing) });
+    try {
+      const res = await hit(`${base}/api/promote`, { method: "POST", headers: headersFor(base), body });
+      assert.equal(res.status, 409);
+      const parsed = JSON.parse(res.text) as { error: string; checks: unknown[] };
+      assert.match(parsed.error, /beta_drift_clean/);
+      assert.equal(parsed.checks.length, 2);
+      assert.equal(provider.updateRefCalls.length, 0);
+    } finally {
+      await stop(store, server);
+    }
+  }
+  // passing contract -> promotion proceeds
+  {
+    const passing = { pass: true, checks: [{ check: "join_gate_armed", pass: true, evidence: "on" }] };
+    const { store, server, base, provider } = await boot({}, { contractCommand: stub(passing) });
+    try {
+      const res = await hit(`${base}/api/promote`, { method: "POST", headers: headersFor(base), body });
+      assert.equal(res.status, 200);
+      assert.deepEqual(provider.updateRefCalls, [["release/prod", "mainsha", false]]);
+    } finally {
+      await stop(store, server);
+    }
+  }
+  // garbage output from the contract command -> refuse, never promote
+  {
+    const { store, server, base, provider } = await boot({}, { contractCommand: ["node", "-e", "console.log('not json')", "--"] });
+    try {
+      const res = await hit(`${base}/api/promote`, { method: "POST", headers: headersFor(base), body });
+      assert.equal(res.status, 409);
+      assert.match(JSON.parse(res.text).error, /contract failed/);
+      assert.equal(provider.updateRefCalls.length, 0);
     } finally {
       await stop(store, server);
     }
