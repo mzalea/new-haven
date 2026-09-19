@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import tempfile
 from datetime import datetime, timezone
@@ -51,6 +52,43 @@ def infer_source(repo: Path | None, explicit_sha: str | None, explicit_dirty: bo
     except (subprocess.CalledProcessError, FileNotFoundError):
         return sha, dirty
     return sha, dirty
+
+
+def infer_tree_sha(repo: Path | None, source_sha: str | None, explicit: str | None) -> str | None:
+    """Tree identity of the deployed source. Squash promotion rewrites commit
+    IDs without changing files, so downstream identity checks compare trees.
+    Explicit wins (prod's synced tree has no git objects; the runner computes
+    it); otherwise derive from the repo checkout. Never fails the deploy."""
+    if explicit:
+        candidate = explicit.strip().lower()
+        return candidate if re.fullmatch(r"[0-9a-f]{40}", candidate) else None
+    if repo is None or not repo.exists() or not source_sha:
+        return None
+    try:
+        candidate = run_git(repo, "rev-parse", f"{source_sha}^{{tree}}")
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+    return candidate if re.fullmatch(r"[0-9a-f]{40}", candidate) else None
+
+
+# Every uncommented bind mount that lands a jar in the server's mods dir —
+# custom builds and vendored jars alike. Host path resolves against the
+# compose file's directory, mirroring docker compose semantics.
+_JAR_MOUNT_RE = re.compile(r'^\s*-\s*"?([^:"#]+\.jar):/data/mods/([^:"]+\.jar)')
+
+
+def mounted_jar_hashes(compose: Path) -> dict[str, str | None]:
+    """Container-side jar name -> sha256 of the mounted host file (None when
+    the host file is absent: the marker records the gap instead of hiding it)."""
+    jars: dict[str, str | None] = {}
+    for line in compose.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        m = _JAR_MOUNT_RE.match(line)
+        if m:
+            host = (compose.parent / m.group(1)).resolve()
+            jars[m.group(2)] = sha256_file(host)
+    return jars
 
 
 def parse_pack_version(repo: Path | None, explicit_version: str | None) -> str:
@@ -105,6 +143,7 @@ def build_payload(args: argparse.Namespace) -> dict[str, Any]:
         "sha": source_sha,
         "kind": args.source_kind,
         "dirty": source_dirty,
+        "tree_sha": infer_tree_sha(repo, source_sha, args.tree_sha),
     }
     workflow: dict[str, Any] | None = None
     if args.workflow_run_id or args.workflow_url:
@@ -127,6 +166,10 @@ def build_payload(args: argparse.Namespace) -> dict[str, Any]:
 
     if args.kind == "server_deploy":
         payload["health_verified_at"] = completed_at
+        if args.compose:
+            compose = Path(args.compose)
+            if compose.exists():
+                payload["jars"] = mounted_jar_hashes(compose)
     elif args.kind == "client_publish":
         payload["pack_toml_sha256"] = sha256_file(Path(args.pack_toml) if args.pack_toml else None)
     else:
@@ -149,6 +192,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--source-sha")
     parser.add_argument("--source-kind", default="local")
     parser.add_argument("--source-dirty")
+    parser.add_argument("--tree-sha", help="explicit source tree SHA (40-hex); inferred from --repo when omitted")
+    parser.add_argument("--compose", help="compose file whose /data/mods jar mounts are hashed into the marker")
     parser.add_argument("--workflow-run-id")
     parser.add_argument("--workflow-url")
     parser.add_argument("--pack-toml")
