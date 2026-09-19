@@ -117,6 +117,7 @@ export interface DockerState {
 export interface CommitMeta {
   title: string;
   date: string | null;
+  treeSha?: string | null;
 }
 export interface Comparison {
   status?: string;
@@ -148,6 +149,7 @@ export interface DesiredRef {
   version: string | null;
   title: string | null;
   committedAt: string | null;
+  treeSha?: string | null;
 }
 export interface StageHealth {
   status: Status;

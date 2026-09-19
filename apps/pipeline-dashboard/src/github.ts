@@ -114,12 +114,14 @@ async function githubPackVersion(ref: string, repo: string, run: RunFn): Promise
 
 async function githubCommitMeta(sha: string, repo: string, run: RunFn): Promise<CommitMeta> {
   const data = (await ghJson(["api", `repos/${repo}/commits/${sha}`], run)) as {
-    commit?: { message?: string; committer?: { date?: string }; author?: { date?: string } };
+    commit?: { message?: string; committer?: { date?: string }; author?: { date?: string }; tree?: { sha?: string } };
   };
   const commit = data.commit ?? {};
   const title = String(commit.message ?? "").split("\n")[0] ?? "";
   const date = commit.committer?.date ?? commit.author?.date ?? null;
-  return { title, date: isoTimestamp(date) };
+  const tree = commit.tree?.sha;
+  const treeSha = typeof tree === "string" && /^[0-9a-f]{40}$/.test(tree) ? tree : null;
+  return { title, date: isoTimestamp(date), treeSha };
 }
 
 // Pull {pr, title} out of a commit message, handling both squash merges

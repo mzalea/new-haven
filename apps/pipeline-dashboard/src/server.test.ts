@@ -17,11 +17,14 @@ class FakeProvider implements Provider {
   readonly label = "fake";
   players = 0;
   compareStatus = "ahead";
+  treeShas: Record<string, string | null> = {};
   updateRefCalls: Array<[string, string, boolean]> = [];
   fetch: FetchFn = async () => [false, null, "HTTP 404"];
   async refSha(ref: string): Promise<string> { return ref === "main" ? "mainsha" : "prodsha"; }
   async packVersion(): Promise<string> { return "1.0"; }
-  async commitMeta(): Promise<{ title: string; date: null }> { return { title: "t", date: null }; }
+  async commitMeta(sha: string): Promise<{ title: string; date: null; treeSha: string | null }> {
+    return { title: "t", date: null, treeSha: this.treeShas[sha] ?? null };
+  }
   async listRuns(): Promise<[]> { return []; }
   async listRunners(): Promise<[]> { return []; }
   async runtimeLocal(): Promise<[null, string]> { return [null, "no docker"]; }
@@ -72,7 +75,7 @@ function hit(url: string, opts: { method?: string; headers?: Record<string, stri
 }
 
 async function boot(
-  overrides: Partial<Pick<FakeProvider, "players" | "compareStatus">> = {},
+  overrides: Partial<Pick<FakeProvider, "players" | "compareStatus" | "treeShas">> = {},
 ): Promise<{ store: SnapshotStore; server: Server; base: string; provider: FakeProvider }> {
   const provider = new FakeProvider();
   Object.assign(provider, overrides);
@@ -169,6 +172,24 @@ test("promote guards: confirm, empty, and fast-forward", async () => {
     try {
       const res = await hit(`${base}/api/promote`, { method: "POST", headers, body: JSON.stringify({ confirm: "PROMOTE PROD" }) });
       assert.equal(res.status, 409);
+      assert.equal(provider.updateRefCalls.length, 0);
+    } finally {
+      await stop(store, server);
+    }
+  }
+  // squash promotion left identical trees under different SHAs -> 409 "already
+  // in sync", not a confusing fast-forward refusal, and no ref update
+  {
+    const tree = "a".repeat(40);
+    const { store, server, base, provider } = await boot({
+      compareStatus: "diverged",
+      treeShas: { mainsha: tree, prodsha: tree },
+    });
+    const headers = { "Content-Type": "application/json", Origin: base };
+    try {
+      const res = await hit(`${base}/api/promote`, { method: "POST", headers, body: JSON.stringify({ confirm: "PROMOTE PROD" }) });
+      assert.equal(res.status, 409);
+      assert.match(JSON.parse(res.text).error, /already in sync/);
       assert.equal(provider.updateRefCalls.length, 0);
     } finally {
       await stop(store, server);

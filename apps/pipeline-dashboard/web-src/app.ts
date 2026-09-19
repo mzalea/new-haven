@@ -416,10 +416,13 @@ function renderPromotion(data: Snapshot): string {
   if (promotion.error || behind === null || behind === undefined) {
     return gate("unverified", "Promotion", "drift unknown");
   }
-  if (promotion.inSync === true || behind === 0) {
-    return gate("synced", "Promotion &mdash; in sync", "prod matches main &middot; <b>0 behind</b>");
+  if (promotion.inSync === true) {
+    return gate("synced", "Production is up to date", "source matches main &middot; <b>0 pending changes</b>");
   }
-  return gate("promote", "Promotion &mdash; ready",
+  if (promotion.status !== "ahead" || behind === 0) {
+    return gate("unverified", "Promotion &mdash; review needed", "source differs or equality is unverified; review the branch comparison");
+  }
+  return gate("promote", "Promotion &mdash; changes pending",
     `prod is <b>${behind} behind main</b> &middot; promote when empty`,
     renderStaged(promotion.staged ?? []));
 }
