@@ -25,8 +25,8 @@ import type {
   StageHealth,
   Status,
 } from "./types.ts";
-import type { Provider } from "./providers/index.ts";
-import { makeProvider } from "./providers/index.ts";
+import type { Provider } from "./github.ts";
+import { GitHubActionsProvider } from "./github.ts";
 import { loadPipelineBlocks } from "./blocks.ts";
 import { PIPELINE_SPEC, controlBearingSteps, deriveControls } from "./spec.ts";
 import {
@@ -78,12 +78,41 @@ export async function collectDesiredAndPipeline(
       const meta = await provider.commitMeta(entry.sha);
       entry.title = meta.title;
       entry.committedAt = meta.date;
+      entry.treeSha = meta.treeSha ?? null;
     }
     runs = await provider.listRuns(40);
   } catch (err) {
     errors.push(`${provider.label}: ${err instanceof Error ? err.message : String(err)}`);
   }
   return [desired, runs, errors];
+}
+
+// Source equality, not commit ancestry, determines whether anything is pending.
+// Squash promotion changes commit IDs without changing the deployed files.
+export async function collectPromotion(
+  upstream: DesiredRef,
+  downstream: DesiredRef,
+  provider: Pick<Provider, "compare">,
+): Promise<Promotion> {
+  const unknown: Promotion = { behindBy: null, inSync: null, error: null };
+  if (!upstream.sha || !downstream.sha) return unknown;
+  if (upstream.sha === downstream.sha || (upstream.treeSha && upstream.treeSha === downstream.treeSha)) {
+    return { behindBy: 0, inSync: true, status: "identical", error: null, staged: [] };
+  }
+  try {
+    const comparison = await provider.compare(downstream.sha, upstream.sha);
+    const promotion: Promotion = {
+      behindBy: comparison.aheadBy ?? null,
+      inSync: false,
+      error: null,
+      // Divergent history can list already-shipped commits; don't call them pending.
+      staged: comparison.status === "ahead" ? comparison.commits ?? [] : [],
+    };
+    if (comparison.status !== undefined) promotion.status = comparison.status;
+    return promotion;
+  } catch (err) {
+    return { ...unknown, error: err instanceof Error ? err.message : String(err) };
+  }
 }
 
 export async function collectRunnerHealth(
@@ -192,7 +221,7 @@ export async function collectSnapshot(
   provider?: Provider,
   spec: Spec = PIPELINE_SPEC,
 ): Promise<Snapshot> {
-  const activeProvider = provider ?? makeProvider(spec.provider);
+  const activeProvider = provider ?? new GitHubActionsProvider();
   const controls = deriveControls(spec);
   const [desired, runs, errors] = await collectDesiredAndPipeline(spec, activeProvider);
 
@@ -242,28 +271,12 @@ export async function collectSnapshot(
     errors.push(...clientErrors);
   }
 
-  // Promotion drift: commits on the upstream lane (main) not yet on the downstream
-  // lane (release/prod). Best-effort; a failed compare shows "not verified".
+  // Metadata already contains tree identities, so squash equality needs no extra
+  // API calls. Runtime/deploy health is still evaluated separately above.
   let promotion: Promotion = { behindBy: null, inSync: null, error: null };
   const [upstream, downstream] = spec.lanes;
   if (upstream && downstream) {
-    const headSha = desired[upstream.desiredKey]!.sha;
-    const baseSha = desired[downstream.desiredKey]!.sha;
-    if (headSha && baseSha) {
-      try {
-        const comparison = await activeProvider.compare(baseSha, headSha);
-        const ahead = comparison.aheadBy ?? null;
-        promotion = {
-          behindBy: ahead,
-          inSync: comparison.status === "identical" || ahead === 0,
-          error: null,
-          staged: comparison.commits ?? [],
-        };
-        if (comparison.status !== undefined) promotion.status = comparison.status;
-      } catch (err) {
-        promotion = { behindBy: null, inSync: null, error: err instanceof Error ? err.message : String(err) };
-      }
-    }
+    promotion = await collectPromotion(desired[upstream.desiredKey]!, desired[downstream.desiredKey]!, activeProvider);
   }
 
   const [runnerHealth, runnerErrors] = await collectRunnerHealth(spec, activeProvider);

@@ -1,5 +1,7 @@
 # Ports
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins.
+
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 > 2026-07-05: Added edit-log prompt; no port status changes.
 

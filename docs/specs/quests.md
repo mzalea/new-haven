@@ -1,5 +1,7 @@
 # Quests
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins.
+
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 > 2026-09-11: Welcome food grant enabled (4 bread, ID 20002101, quest 20000101). FTB mergeClaimedRewards persistence fix shipped via TeamDataMergeClaimsMixin. Quest voice pass applied — removed meta-tutorial language; text now reads as plain server guidance.
 > 2026-09-11: Reduced new scope to five Getting Settled acknowledgements only; existing Engineering & Rail is unchanged. Broad chapter drafts and community imports are not included.

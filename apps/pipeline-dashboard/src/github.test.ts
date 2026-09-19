@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { CommandResult, RuntimeSpec } from "../types.ts";
+import type { CommandResult, RuntimeSpec } from "./types.ts";
 import { GitHubActionsProvider } from "./github.ts";
 
 const ok = (stdout: string): CommandResult => ({ ok: true, stdout, stderr: "", error: null });
@@ -133,7 +133,16 @@ test("commitMeta returns the title line and normalized date", async () => {
   const run = async (): Promise<CommandResult> =>
     ok(JSON.stringify({ commit: { message: "fix: thing\n\nbody", committer: { date: "2026-08-24T02:50:40Z" } } }));
   const provider = new GitHubActionsProvider({ run });
-  assert.deepEqual(await provider.commitMeta("abc"), { title: "fix: thing", date: "2026-08-24T02:50:40Z" });
+  assert.deepEqual(await provider.commitMeta("abc"), { title: "fix: thing", date: "2026-08-24T02:50:40Z", treeSha: null });
+});
+
+test("commitMeta includes validated tree identity for squash-promotion equality", async () => {
+  for (const tree of ["a".repeat(40), "invalid", "", null]) {
+    const run = async (): Promise<CommandResult> =>
+      ok(JSON.stringify({ commit: { message: "release", tree: { sha: tree } } }));
+    const provider = new GitHubActionsProvider({ run });
+    assert.equal((await provider.commitMeta("release")).treeSha, tree === "a".repeat(40) ? tree : null);
+  }
 });
 
 test("serverMetrics throttles RCON: a second poll within TTL skips rcon-cli and reuses the cached reading", async () => {

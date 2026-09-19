@@ -81,7 +81,7 @@ old deployment/hold observations above. The normal release procedure is now in
 | 5. Feedback lifecycle | Code deployed and projections updating; September 18 bot logs explicitly report intake disabled without a usable `GITHUB_TOKEN`. | Operator provisions the scoped credential/recreates the sidecar, then genuine submission → issue → status/update and offline acceptance must pass. |
 | 6. Discord isolation | Production bot observed; no beta onboarding bot in the inspected runtime. | Guild permissions and end-to-end link/invite/unlink audit remain unverified. |
 | 7. Runtime drift | Beta's configured datapacks and staged inputs matched; shipped prod jars/retained assets verified; stale quest/guide inputs removed from load paths. | Full generated-runtime-config drift and ongoing monitoring remain outside that point-in-time proof. |
-| 8. Actionable status | CI reuse has evidence summaries; deployment receipt retained. Local dashboard now recognizes identical trees after squash promotion. | The dashboard change is uncommitted local work. Per-workflow history and automated release notifications remain follow-ups. |
+| 8. Actionable status | CI reuse has evidence summaries; deployment receipt retained. Local dashboard now recognizes identical trees after squash promotion. | The dashboard change is committed on PR #249. Per-workflow history and automated release notifications remain follow-ups. |
 
 These remaining investigations do not undo the successful deployment. They also
 must not be silently marked complete because the release is live. Operational

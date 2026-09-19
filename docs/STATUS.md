@@ -1,6 +1,6 @@
 # Delivery status
 
-**Reviewed September 18, 2026.** This is a recorded handoff, not a live monitor.
+**Reviewed September 19, 2026.** This is a recorded handoff, not a live monitor.
 Use the [runtime checks](delivery-operations.md#1-what-is-deployed) before acting.
 
 ## Shipped
@@ -18,27 +18,48 @@ Use the [runtime checks](delivery-operations.md#1-what-is-deployed) before actin
 [Production receipt](history/production-deployment-2026-09-17.md) ·
 [Normal release checklist](delivery-operations.md#normal-release-checklist)
 
-## Closeout and remaining proof
+## September 19 triage (clean-implementation pass, Phase 0)
 
-- Feedback has a concrete configuration blocker: the current bot reported intake
-  disabled with no usable `GITHUB_TOKEN`. The operator must provision the scoped
-  credential and recreate only the sidecar before genuine feedback acceptance.
-- Human acceptance: normal production play and feedback/status/update delivery
-  are not recorded as complete.
-- Recovery: archive-header inspection found zero-byte mounted-jar placeholders
-  and operational files outside the selection. The restore drill must supply
-  those inputs; standalone restore and off-site recovery remain unproven.
-- Discord permissions/identity-isolation audit and dashboard history/notification
-  improvements remain follow-ups.
-- The local source-tree-aware dashboard fix and the separate
-  `chore/condense-and-orient` refactors are not part of the deployed release.
-- This documentation closeout is prepared separately on
-  `docs/pipeline-runbook-closeout`; it is not a production change or approval to
-  merge unrelated local refactors.
+- **#246 merged** — runbook closeout docs are on main.
+- **#247 closed** — selective deployment retired in favor of the single-path
+  pipeline; its reproducibility hardening was extracted to **#250** (exact
+  version-ID pins for every client input + `verify-client-pins.py`).
+- **#248 open, verified ready** — backup coverage fix (bind-source bytes,
+  isolated-recovery tests); awaiting owner merge, then the restore drill.
+- **#249 open** — condense/orient refactors plus the squash-aware dashboard
+  promotion work, now committed (tree-SHA equality in `collectPromotion()` and
+  the promote guard; three-state promotion panel).
+- Repo hygiene: squash-residue branches deleted, both stashes dropped
+  (quest-era rescue superseded by the parked archive), stale `/tmp/opencode`
+  worktrees removed, `main` fast-forwarded.
+
+## Now — clean-implementation plan
+
+Phased plan agreed September 19 (see the session plan; phases land as
+evening-sized PRs):
+
+1. **Phase 0 — settle in-flight state**: merge #249/#250, owner merges #248. *(this pass)*
+2. **Phase 1 — drift detection + artifact identity**: enrich deploy markers with
+   jar hashes/tree SHA; new `scripts/verify-delivery.py drift` + allowlist.
+3. **Phase 2 — promotion contract**: `verify-delivery.py contract` checklist
+   consumed by `/api/promote` and `promote-when-empty.sh`; one real promotion
+   through the gate proves it.
+4. **Phase 3 — backup/restore proof**: land #248, then `restore-proof` drill
+   writing a dated proof the contract checks (30-day freshness).
+5. **Phase 4 — pack/config identity**: CI-enforced `pack/version.toml` bumps;
+   datapack version identity.
+6. **Phase 5 (optional)** — backpack/villagers test gaps, contract readiness
+   panel in the dashboard.
+
+## Remaining proof (unchanged from September 18 closeout)
+
+- Feedback intake blocked on a scoped `GITHUB_TOKEN` for the bot sidecar;
+  operator provisions the credential and recreates only the sidecar, then
+  genuine submission → issue → status/update acceptance must pass.
+- Human acceptance of normal production play is not recorded.
+- Recovery: isolated restore and off-site proof remain open (#248 + Phase 3).
+- Discord permissions/identity-isolation audit remains a follow-up.
 
 The [investigation register](delivery-investigation-plan.md#closeout-status--reviewed-september-18-2026)
 states the evidence and limits for each work area. Use GitHub issues for product
 work; the [September 12 board](history/status-2026-09-12.md) is historical.
-
-[September 18 read-only follow-up](history/operations-followup-2026-09-18.md)
-records the backup coverage and disabled-intake evidence.

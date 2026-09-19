@@ -1,5 +1,7 @@
-// GitHub Actions provider: wrappers over gh/docker/ssh/mc-monitor via the
-// injected RunFn/FetchFn.
+// GitHub Actions collector: wrappers over gh/docker/ssh/mc-monitor via the
+// injected RunFn/FetchFn. The Provider interface below is the injection seam the
+// store/collect/server type against (and tests fake) — not a multi-backend
+// abstraction; GitHub Actions + docker + local markers is the only backend.
 import type {
   CommitMeta,
   Comparison,
@@ -15,9 +17,8 @@ import type {
   ServerPerformance,
   SparkMetrics,
   StagedCommit,
-} from "../types.ts";
-import type { Provider } from "./provider.ts";
-import { fetchUrl, runCommand } from "../command.ts";
+} from "./types.ts";
+import { fetchUrl, runCommand } from "./command.ts";
 import {
   METRIC_MARKERS,
   isoTimestamp,
@@ -28,7 +29,7 @@ import {
   performanceError,
   rollupPrChecks,
   sparkError,
-} from "../evaluate.ts";
+} from "./evaluate.ts";
 import {
   CMD_TIMEOUT,
   GH_REPO,
@@ -40,7 +41,43 @@ import {
   SPARK_SETTLE_MS,
   SPARK_TIMEOUT,
   SSH_TIMEOUT,
-} from "../config.ts";
+} from "./config.ts";
+
+// The collector contract the store/collect/server depend on, kept as an interface
+// so tests can inject a fake. GitHubActionsProvider is its one implementation.
+export interface Provider {
+  readonly label: string;
+  fetch: FetchFn;
+  refSha(ref: string): Promise<string>;
+  packVersion(ref: string): Promise<string>;
+  commitMeta(sha: string): Promise<CommitMeta>;
+  listRuns(limit?: number): Promise<RunRecord[]>;
+  listRunners(): Promise<Runner[]>;
+  runtimeLocal(container: string): Promise<[DockerState | null, string | null]>;
+  runtimeRemote(
+    markerPath: string,
+    failurePath: string,
+    container: string,
+    sshHost: string,
+  ): Promise<RemoteRead>;
+  playerCount(runtime: RuntimeSpec): Promise<[number | null, number | null, string | null]>;
+  serverLog(runtime: RuntimeSpec, tail?: number): Promise<[boolean, string]>;
+  /** Live health metrics (tps/mspt/cpu/entities/log stalls) for one runtime. */
+  serverMetrics(runtime: RuntimeSpec): Promise<ServerPerformance>;
+  /** Spark's rolling TPS/tick/CPU windows via the console (slow-polled). */
+  sparkMetrics(runtime: RuntimeSpec): Promise<SparkMetrics>;
+  runLogs(runId: string): Promise<[boolean, string]>;
+  rerun(runId: string): Promise<RunHandle>;
+  dispatch(workflow: string, ref: string, inputs: Record<string, string>): Promise<RunHandle>;
+  compare(base: string, head: string): Promise<Comparison>;
+  /** Move a branch to `sha`; force=false must reject a non fast-forward. */
+  updateRef(branch: string, sha: string, force?: boolean): Promise<void>;
+  listOpenPrs(): Promise<PullRequest[]>;
+  /** Submit an approving review on a PR. */
+  approvePr(number: number): Promise<void>;
+  /** Squash-merge a PR and delete its branch. */
+  mergePr(number: number): Promise<void>;
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- upstream JSON is untyped
 type Json = any;
@@ -77,12 +114,14 @@ async function githubPackVersion(ref: string, repo: string, run: RunFn): Promise
 
 async function githubCommitMeta(sha: string, repo: string, run: RunFn): Promise<CommitMeta> {
   const data = (await ghJson(["api", `repos/${repo}/commits/${sha}`], run)) as {
-    commit?: { message?: string; committer?: { date?: string }; author?: { date?: string } };
+    commit?: { message?: string; committer?: { date?: string }; author?: { date?: string }; tree?: { sha?: string } };
   };
   const commit = data.commit ?? {};
   const title = String(commit.message ?? "").split("\n")[0] ?? "";
   const date = commit.committer?.date ?? commit.author?.date ?? null;
-  return { title, date: isoTimestamp(date) };
+  const tree = commit.tree?.sha;
+  const treeSha = typeof tree === "string" && /^[0-9a-f]{40}$/.test(tree) ? tree : null;
+  return { title, date: isoTimestamp(date), treeSha };
 }
 
 // Pull {pr, title} out of a commit message, handling both squash merges

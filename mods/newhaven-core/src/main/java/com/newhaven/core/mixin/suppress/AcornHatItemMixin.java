@@ -1,7 +1,7 @@
 package com.newhaven.core.mixin.suppress;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.newhaven.core.NewHavenCoreConfig;
+import com.newhaven.core.BuffSuppressionEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,9 +31,7 @@ public class AcornHatItemMixin {
 
     @ModifyReturnValue(method = "getDefaultAttributeModifiers", at = @At("RETURN"), require = 0, expect = 0)
     private ItemAttributeModifiers newhaven_core$stripHealthBuff(ItemAttributeModifiers original) {
-        if (original == null
-                || !NewHavenCoreConfig.BUFF_SUPPRESSION_ENABLED.get()
-                || !NewHavenCoreConfig.SUPPRESS_CRITTERSANDCOMPANIONS.get()) {
+        if (original == null || !BuffSuppressionEvents.crittersActive()) {
             return original;
         }
         List<ItemAttributeModifiers.Entry> kept = original.modifiers().stream()

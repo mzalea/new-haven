@@ -3,7 +3,6 @@ package com.newhaven.core;
 import com.mojang.logging.LogUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 import xaero.pac.common.server.api.OpenPACServerAPI;
 
@@ -29,7 +28,7 @@ public final class OpacBridge {
     /** True when the Open Parties and Claims mod is present. Cheap after the first call. */
     public static boolean isLoaded() {
         if (present == null) {
-            present = ModList.get().isLoaded("openpartiesandclaims");
+            present = SoftBridge.resolve("openpartiesandclaims");
         }
         return present;
     }

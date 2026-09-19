@@ -262,6 +262,17 @@ export function createDashboardServer(store: SnapshotStore, options: ServerOptio
         sendJson(res, { ok: false, error: "already in sync" }, 409);
         return;
       }
+      // Squash promotion rewrites commit IDs without changing the deployed
+      // files; identical trees mean there is nothing to promote (mirrors
+      // collectPromotion's source-equality rule).
+      const [headMeta, baseMeta] = await Promise.all([
+        store.provider.commitMeta(headSha),
+        store.provider.commitMeta(baseSha),
+      ]);
+      if (headMeta.treeSha && headMeta.treeSha === baseMeta.treeSha) {
+        sendJson(res, { ok: false, error: "already in sync (identical source tree)" }, 409);
+        return;
+      }
       const comparison = await store.provider.compare(baseSha, headSha);
       if (comparison.status !== "ahead") {
         sendJson(res, { ok: false, error: `not a fast-forward of ${downstream.desired.branch} (${comparison.status ?? "unknown"})` }, 409);

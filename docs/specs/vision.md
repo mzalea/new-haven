@@ -1,5 +1,7 @@
 # Vision — New Haven
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins.
+
 > Edit changelog: Agents making substantive edits should add a timestamped note here.
 > 2026-07-10: Updated the worldgen north-star implementation from the retired Tectonic/Terralith path to the active Still Life + Lithosphere stack.
 > 2026-07-05: Added edit-log prompt; no vision changes.

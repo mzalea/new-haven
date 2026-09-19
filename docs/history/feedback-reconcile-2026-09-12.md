@@ -1,5 +1,7 @@
 # Feedback reconciliation — 2026-09-12
 
+> **Historical snapshot.** A dated, point-in-time record kept for provenance. It is **not** live status — query the running system (see [`../delivery-operations.md`](../delivery-operations.md)) before acting on anything here.
+
 Reconciles open, stage-labeled GitHub feedback issues (`mzalea/new-haven`) against
 what actually landed on `main`, inspecting this worktree plus merged PRs **#199–#225**.
 

@@ -501,7 +501,7 @@ still downloads player data to temporary storage. Review effect, not just naming
 | Client generation | [`gen-client-pack.sh`](../scripts/gen-client-pack.sh) |
 | Marker schema/writing | [`write-status-marker.py`](../scripts/deploy/write-status-marker.py) |
 | Compose parity and its exceptions | [`check-compose-mirror.py`](../scripts/ci/check-compose-mirror.py) |
-| Dashboard controls | [`server.ts`](../apps/pipeline-dashboard/src/server.ts), [`GitHub provider`](../apps/pipeline-dashboard/src/providers/github.ts) |
+| Dashboard controls | [`server.ts`](../apps/pipeline-dashboard/src/server.ts), [`GitHub provider`](../apps/pipeline-dashboard/src/github.ts) |
 | Onboarding and feedback | [`server/discord-bot/`](../server/discord-bot/) |
 
 Quests and the Field Guide are excluded from both release channels. During a

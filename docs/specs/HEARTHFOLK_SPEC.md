@@ -1,5 +1,7 @@
 # Spec — New Haven Villagers (working name: Hearthfolk)
 
+> **Frozen design reference.** A design-era spec the mods were built from, not current-state documentation. Where this and the code disagree, the code wins.
+
 Server-driven NeoForge 1.21.1 mod (custom — not yet in [modlist.md](../modlist.md)).
 **Predominantly server-side** (see Law 6; captain ruling
 [notes/hearthfolk-rulings-2026-07-10.md](../../notes/hearthfolk-rulings-2026-07-10.md) §2):

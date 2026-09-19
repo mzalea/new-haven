@@ -4,8 +4,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DesiredRef, PerfSample, ServerSnapshot, Snapshot, SparkMetrics, Spec } from "./types.ts";
-import type { Provider } from "./providers/index.ts";
-import { makeProvider } from "./providers/index.ts";
+import type { Provider } from "./github.ts";
+import { GitHubActionsProvider } from "./github.ts";
 import { PIPELINE_SPEC } from "./spec.ts";
 import { collectSnapshot } from "./collect.ts";
 import { evaluateServerPerformance, nowUtc, sparkError } from "./evaluate.ts";
@@ -87,7 +87,7 @@ export class SnapshotStore {
     this.repoRoot = repoRoot;
     this.refreshSeconds = refreshSeconds;
     this.spec = spec;
-    this.provider = provider ?? makeProvider(spec.provider);
+    this.provider = provider ?? new GitHubActionsProvider();
     this.current = initialSnapshot(spec);
     for (const lane of spec.lanes) this.perfHistory.set(lane.id, this.loadHistory(lane.id));
   }
