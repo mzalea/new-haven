@@ -46,7 +46,8 @@ The archive is retained locally; it is not automatically included in the existin
 world/mods/config backup selection. Include it explicitly in any later archive or
 restore plan that needs these retired inputs.
 
-This change is prepared for review. It does not itself restart beta or production.
-Merging to main runs beta delivery; production still requires its separate release
-decision. Quest/guide acceptance is no longer a prerequisite for this release once
-their exclusion and migration have been verified.
+The removal landed in PR #242 and reached production through PR #244 on September
+17. Exclusion and migration were verified in the
+[deployment receipt](history/production-deployment-2026-09-17.md). Quest/guide
+acceptance is outside this release's scope. Future feature work needs a new
+reviewed change and its own acceptance evidence before either is reintroduced.

@@ -1,5 +1,10 @@
 # Release readiness — September 17, 2026
 
+> Frozen pre-deployment investigation record. The later release succeeded; see
+> [the final production receipt](production-deployment-2026-09-17.md) and
+> [current delivery status](../STATUS.md). HOLD and pending-merge statements below
+> describe earlier checkpoints, not the current runtime.
+
 ## Latest update: client-join hurdle repaired
 
 The `fix/client-join-headless` repair passed three real isolated client-join runs
@@ -12,7 +17,7 @@ The cause was Prism's account dialog, even with `--offline`. The repaired gate u
 a disposable copy of Prism's cached runtime and explicitly runs packwiz plus the
 offline Minecraft entry point, without account credentials. It does not prove
 Microsoft login, GUI behavior, or gameplay acceptance. See
-[the smoke runbook](client-join-smoke.md) for its exact contract and limitations.
+[the smoke runbook](../client-join-smoke.md) for its exact contract and limitations.
 
 The production candidate check now permits a different merge SHA only if its
 complete Git tree equals the clean, healthy deployed beta revision's tree. It
@@ -53,7 +58,7 @@ checks. The PR is left unmerged for Michael; production was not advanced.
 The complete PR CI suite also passed:
 [run 35184933201](https://github.com/mzalea/new-haven/actions/runs/35184933201).
 
-This is the execution record for the [delivery runbook](delivery-operations.md),
+This is the execution record for the [delivery runbook](../delivery-operations.md),
 not a standing approval. Evidence was collected beginning at 04:47 UTC. Recheck
 the pinned revisions and runtime identity when resuming.
 
