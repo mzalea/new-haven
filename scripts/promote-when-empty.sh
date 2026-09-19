@@ -16,12 +16,13 @@
 #
 # Usage: scripts/promote-when-empty.sh [TARGET_REF]
 #   TARGET_REF   ref/SHA to ship (default: github/main)
-# Env: EMPTY_MINUTES (default 12), POLL_SECONDS (90), MAX_WAIT_HOURS (6),
+# Env: EMPTY_MINUTES (default 1 — two 30s polls; raise for busy evenings),
+#      POLL_SECONDS (30), MAX_WAIT_HOURS (6),
 #      PROD_SSH_HOST (mzalea-mc), PROD_CONTAINER (new-haven), GH_REPO (mzalea/new-haven)
 set -euo pipefail
 
-EMPTY_MINUTES="${EMPTY_MINUTES:-12}"
-POLL_SECONDS="${POLL_SECONDS:-90}"
+EMPTY_MINUTES="${EMPTY_MINUTES:-1}"
+POLL_SECONDS="${POLL_SECONDS:-30}"
 MAX_WAIT_HOURS="${MAX_WAIT_HOURS:-6}"
 PROD_SSH_HOST="${PROD_SSH_HOST:-mzalea-mc}"
 PROD_CONTAINER="${PROD_CONTAINER:-new-haven}"
