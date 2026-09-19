@@ -243,5 +243,43 @@ class ContractFixture(unittest.TestCase):
             vd.run_contract("deadbeef", self.repo)
 
 
+class RestoreProofGuards(unittest.TestCase):
+    """The drill's refusal paths; the boot path itself is exercised by the
+    real weekend drill against a live archive."""
+
+    def proof(self, ssh_stub) -> dict:
+        with unittest.mock.patch.object(vd, "ssh_run", ssh_stub):
+            return vd.run_restore_proof(Path("."), None, keep=False)
+
+    def test_no_archive_is_unverifiable(self) -> None:
+        with self.assertRaises(vd.Unverifiable) as ctx:
+            self.proof(lambda host, script, stdin="": "")
+        self.assertIn("no archive", str(ctx.exception))
+
+    def test_pre_248_archive_is_not_drillable(self) -> None:
+        def stub(host, script, stdin=""):
+            if "backups/latest" in script:
+                return "/opt/new-haven/backups/old.tar\n"
+            if "tar -tf" in script:
+                return "no"
+            return ""
+        with self.assertRaises(vd.Unverifiable) as ctx:
+            self.proof(stub)
+        self.assertIn("pre-#248", str(ctx.exception))
+
+    def test_insufficient_disk_refuses_before_fetching(self) -> None:
+        def stub(host, script, stdin=""):
+            if "backups/latest" in script:
+                return "/opt/new-haven/backups/new.tar\n"
+            if "tar -tf" in script:
+                return "yes"
+            if "stat -c" in script:
+                return str(10**15)  # 1 PB archive
+            return ""
+        with self.assertRaises(vd.Unverifiable) as ctx:
+            self.proof(stub)
+        self.assertIn("insufficient disk", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
