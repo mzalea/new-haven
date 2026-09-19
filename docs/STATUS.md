@@ -18,47 +18,39 @@ Use the [runtime checks](delivery-operations.md#1-what-is-deployed) before actin
 [Production receipt](history/production-deployment-2026-09-17.md) ·
 [Normal release checklist](delivery-operations.md#normal-release-checklist)
 
-## September 19 triage (clean-implementation pass, Phase 0)
+## September 19 — clean-implementation pass (Phases 0–4 COMPLETE)
 
-- **#246 merged** — runbook closeout docs are on main.
-- **#247 closed** — selective deployment retired in favor of the single-path
-  pipeline; its reproducibility hardening was extracted to **#250** (exact
-  version-ID pins for every client input + `verify-client-pins.py`).
-- **#248 open, verified ready** — backup coverage fix (bind-source bytes,
-  isolated-recovery tests); awaiting owner merge, then the restore drill.
-- **#249 open** — condense/orient refactors plus the squash-aware dashboard
-  promotion work, now committed (tree-SHA equality in `collectPromotion()` and
-  the promote guard; three-state promotion panel).
-- Repo hygiene: squash-residue branches deleted, both stashes dropped
-  (quest-era rescue superseded by the parked archive), stale `/tmp/opencode`
-  worktrees removed, `main` fast-forwarded.
+- **Phase 0 (triage/hygiene):** #246 merged; #247 closed (pins extracted to
+  #250); #248 merged; #249 merged (squash-aware promotion detection); residue
+  branches, stashes, and stale worktrees swept.
+- **Phase 1 (#251, merged):** deploy markers carry `source.tree_sha` + hashes
+  of every mounted jar; `scripts/verify-delivery.py drift {beta|prod}` compares
+  live managed state to git at the deployed revision. **Live: beta clean, prod
+  clean.**
+- **Phases 2–4 (#252, merged):** `verify-delivery.py contract` is the
+  machine-checkable promotion policy (7 checks), enforced by `/api/promote`
+  and `promote-when-empty.sh`; `restore-proof` drill subcommand; CI gate
+  requiring a `pack/version.toml` bump for client-visible changes. Also fixed
+  #248's backup placement: the stopped-world backup now runs inside the
+  handoff window, the early gate is the read-only coverage plan.
+  **Live contract dry-run: PASS 7/7 for `github/main`.**
 
-## Now — clean-implementation plan
+## Now — remaining live proof
 
-Phased plan agreed September 19 (see the session plan; phases land as
-evening-sized PRs):
-
-1. **Phase 0 — settle in-flight state**: merge #249/#250, owner merges #248. *(this pass)*
-2. **Phase 1 — drift detection + artifact identity**: enrich deploy markers with
-   jar hashes/tree SHA; new `scripts/verify-delivery.py drift` + allowlist.
-3. **Phase 2 — promotion contract**: `verify-delivery.py contract` checklist
-   consumed by `/api/promote` and `promote-when-empty.sh`; one real promotion
-   through the gate proves it.
-4. **Phase 3 — backup/restore proof**: land #248, then `restore-proof` drill
-   writing a dated proof the contract checks (30-day freshness).
-5. **Phase 4 — pack/config identity**: CI-enforced `pack/version.toml` bumps;
-   datapack version identity.
-6. **Phase 5 (optional)** — backpack/villagers test gaps, contract readiness
+1. **Next promotion** (empty window, `promote-when-empty.sh` or the dashboard):
+   first end-to-end run of the contract path and the relocated stopped-world
+   backup; produces the first #248-format archive.
+2. **Restore drill** after that promotion: `verify-delivery.py restore-proof`
+   (~60 GB scratch; fetches the archive, verified extraction, hermetic loopback
+   boot, dated proof). From the first drillable archive on, the contract
+   hard-requires a passing drill within 30 days.
+3. Feedback intake still blocked on a scoped `GITHUB_TOKEN` for the bot
+   sidecar (operator provisions the credential, recreates only the sidecar,
+   then genuine submission → issue → status/update acceptance must pass).
+4. Human acceptance of normal production play is not recorded.
+5. Discord permissions/identity-isolation audit remains a follow-up.
+6. **Phase 5 (optional):** backpack/villagers test gaps; contract readiness
    panel in the dashboard.
-
-## Remaining proof (unchanged from September 18 closeout)
-
-- Feedback intake blocked on a scoped `GITHUB_TOKEN` for the bot sidecar;
-  operator provisions the credential and recreates only the sidecar, then
-  genuine submission → issue → status/update acceptance must pass.
-- Human acceptance of normal production play is not recorded.
-- Recovery: isolated restore and off-site proof remain open (#248 + Phase 3).
-- Discord permissions/identity-isolation audit remains a follow-up.
 
 The [investigation register](delivery-investigation-plan.md#closeout-status--reviewed-september-18-2026)
 states the evidence and limits for each work area. Use GitHub issues for product
