@@ -130,6 +130,20 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "-> mods=$jm datapacks=$datapacks trees=$trees compose=$compose shared=$shared"
 
+          # Client-visible change => pack/version.toml must bump in the same
+          # change set (players' launchers key updates off that version).
+          # Skipped for promotion PRs (their diff spans everything already
+          # released) and when the diff could not be determined.
+          if [ -n "$changed" ] && [ "${{ github.event_name == 'pull_request' && github.base_ref == 'release/prod' }}" != "true" ]; then
+            base_arg=""
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              base_arg="--base origin/${{ github.base_ref }}"
+            elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+              base_arg="--base ${{ github.event.before }}"
+            fi
+            printf '%s\n' "$changed" | python3 scripts/ci/check-pack-version.py $base_arg
+          fi
+
   # --- Build + GameTest each changed mod in one job ---------------------------
   # Which mods build, and which also run GameTests, is defined by
   # mods/manifest.toml (flags: ci, gametest). Prebuilt mods (newhaven-trees)
