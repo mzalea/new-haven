@@ -1,0 +1,17 @@
+# Intentional, documented divergence between live servers and git.
+# Consumed by scripts/verify-delivery.py drift. Every entry needs:
+#   path     — fnmatch glob, repo-relative
+#   channels — which environments it applies to
+#   reason   — why this is deliberate, with a doc pointer
+#
+# The known beta canary relaxations (short countdown, short stability window,
+# skipped Pages gate — docs/deploy-performance.md) are workflow/env-level and
+# never appear as file drift, so they need no entry. Add entries only when a
+# live drift run surfaces a divergence that is confirmed deliberate; an empty
+# list means "everything managed must match git exactly".
+
+# Example:
+# [[allow]]
+# path = "server/config-overrides/some-mod.toml"
+# channels = ["beta"]
+# reason = "beta-only tuning per docs/<doc>.md#section"
