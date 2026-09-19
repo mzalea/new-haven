@@ -51,7 +51,13 @@ write_prod_marker() {
     --version "${NH_VERSION:-}"
     --source-sha "${NH_SOURCE_SHA:-}"
     --source-kind "${NH_SOURCE_KIND:-local}"
+    --compose "$NH_COMPOSE_FILE"
   )
+  # /opt/new-haven is a synced tree with no git objects; the runner computes the
+  # tree SHA and passes it through SSH. Absent var -> marker records null.
+  if [ -n "${NH_SOURCE_TREE_SHA:-}" ]; then
+    cmd+=(--tree-sha "$NH_SOURCE_TREE_SHA")
+  fi
   if [ -n "${NH_WORKFLOW_RUN_ID:-}" ] && [ -n "${GITHUB_SERVER_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
     workflow_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${NH_WORKFLOW_RUN_ID}"
   elif [ -n "${NH_WORKFLOW_URL:-}" ]; then
