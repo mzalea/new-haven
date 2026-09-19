@@ -140,6 +140,16 @@ production workflow. Historical releases used promotion PRs; the current dashboa
 can directly fast-forward the branch after typed confirmation, an operator-block
 check, an empty-player check, and a Git ancestry check.
 
+**Identity is source-tree equality, not commit ancestry.** Squash promotion
+rewrites commit IDs without changing the deployed files, so every identity
+decision compares Git trees: the dashboard's promotion panel and promote handler
+treat identical trees as in sync, and a promotion PR may reuse green main CI only
+under the fail-closed identical-tree + healthy-beta proof
+([`reuse-promotion-ci.py`](../scripts/ci/reuse-promotion-ci.py), detailed in
+[`deploy-performance.md`](deploy-performance.md)). These are the same rule applied
+at different gates; consolidating them into one machine-checkable promotion
+contract is investigation item 2.
+
 **Fast-forward** means the target includes the existing branch history. It says
 nothing about whether the candidate works. The dashboard promotion handler does
 not itself require green CI, beta acceptance, or a reviewed promotion PR.
