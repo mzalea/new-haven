@@ -3,20 +3,26 @@
 The home for New Haven documentation that is not a per-mod or per-app README.
 Grouped by how current each doc is, so you can tell live from frozen at a glance.
 
+## Start here
+
+1. [`delivery.md`](delivery.md) — how we ship: a short introduction for a new
+   developer; stages, handoff, what "done" proves.
+2. [`delivery-operations.md`](delivery-operations.md) — release checklist, commands,
+   stop conditions, diagnosis, and recovery boundaries.
+3. [`STATUS.md`](STATUS.md) — latest recorded outcome, in-flight board, and
+   remaining proof.
+
 ## Operate — live, kept current
 
-- [`delivery.md`](delivery.md) — **start here.** How we ship: stages, handoff, what
-  "done" proves.
-- [`delivery-operations.md`](delivery-operations.md) — commands, diagnostics, and
-  recovery for the live pipeline.
-- [`STATUS.md`](STATUS.md) — the current in-flight board (what's being worked right now).
 - [`delivery-investigation-plan.md`](delivery-investigation-plan.md) — live register of
-  open engineering questions.
+  open engineering questions: completed proof, remaining uncertainty, and
+  recovery/feedback/Discord follow-ups.
 - [`client-join-smoke.md`](client-join-smoke.md) — credential-free headless launch,
   exact-pack verification, and promotion identity checks.
-- [`hot-reload.md`](hot-reload.md) — dev-only live method-body hot-swap.
 - [`deploy-performance.md`](deploy-performance.md) — measured deploy-time notes, verified
   promotion CI reuse, and persistent Gradle caches.
+- [`hot-reload.md`](hot-reload.md) — dev-only live method-body hot-swap, separate
+  from releases.
 
 ## Reference — pack & mods
 
@@ -38,10 +44,12 @@ Grouped by how current each doc is, so you can tell live from frozen at a glance
 
 ## History — dated snapshots
 
-- [`history/`](history/) — dated, point-in-time records kept for provenance. **Not** live
-  status; query the running system before acting on them.
+- [Production deployment, September 17](history/production-deployment-2026-09-17.md)
+  — successful release receipt, hashes, and verification limits.
+- [`history/`](history/) — all dated, point-in-time records kept for provenance.
+  **Not** live status; query the running system before acting on them.
 
 ---
 
-The mod build/deploy inventory lives in [`mods/manifest.toml`](../mods/manifest.toml),
-not here.
+The custom-mod build/deploy inventory is [`mods/manifest.toml`](../mods/manifest.toml).
+Query the live system before operating; a dated record is not a current health check.

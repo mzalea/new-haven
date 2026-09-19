@@ -1,11 +1,9 @@
 # Release readiness — September 17, 2026
 
-> **Historical snapshot.** A dated, point-in-time record kept for provenance. It is **not** live status — query the running system (see [`../delivery-operations.md`](../delivery-operations.md)) before acting on anything here.
-
-**Current result: quests/guide removal is live on beta; the client-join hurdle is
-repaired (three real isolated joins passed, gate restored to `on`). No production
-promotion was performed; the feedback lifecycle's live acceptance remains
-unverified.**
+> Frozen pre-deployment investigation record. The later release succeeded; see
+> [the final production receipt](production-deployment-2026-09-17.md) and
+> [current delivery status](../STATUS.md). HOLD and pending-merge statements below
+> describe earlier checkpoints, not the current runtime.
 
 ## Latest update: client-join hurdle repaired
 
@@ -19,7 +17,7 @@ The cause was Prism's account dialog, even with `--offline`. The repaired gate u
 a disposable copy of Prism's cached runtime and explicitly runs packwiz plus the
 offline Minecraft entry point, without account credentials. It does not prove
 Microsoft login, GUI behavior, or gameplay acceptance. See
-[the smoke runbook](client-join-smoke.md) for its exact contract and limitations.
+[the smoke runbook](../client-join-smoke.md) for its exact contract and limitations.
 
 The production candidate check now permits a different merge SHA only if its
 complete Git tree equals the clean, healthy deployed beta revision's tree. It
