@@ -157,6 +157,14 @@ The dashboard also has a direct fast-forward control behind typed confirmation,
 an operator block, and player-count/ancestry checks. It is a separate operational
 path, not a substitute for the PR checklist.
 
+**The promotion contract is the machine-checkable policy.** Every promotion
+path — the dashboard's promote control and `promote-when-empty.sh` — evaluates
+`scripts/verify-delivery.py contract --candidate <sha>` and refuses on any
+failing check: identical-tree healthy beta, green main CI for that tree, no
+unexplained beta drift, no operator block, backup pipeline readiness, a fresh
+isolated-restore proof, and an armed join gate. Where this contract and older
+prose differ, the contract wins; changing policy means changing the contract.
+
 **Identity is source-tree equality, not commit ancestry.** Squash promotion
 rewrites commit IDs without changing the deployed files, so every identity
 decision compares Git trees: the dashboard's promotion panel and promote handler

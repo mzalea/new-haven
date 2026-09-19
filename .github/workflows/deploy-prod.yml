@@ -198,33 +198,22 @@ jobs:
             scripts/deploy/backup-prod.sh scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py scripts/deploy/park-reference-content.py \
             "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
 
-      # BACKUP GATE — runs FIRST on the VPS; if it fails the job stops here and
-      # nothing is deployed. Restic/B2 creds are passed as env for this step only.
+      # BACKUP COVERAGE GATE — runs FIRST on the VPS; if it fails the job stops
+      # here and nothing is deployed. The stopped-world backup itself (#248)
+      # requires an already-stopped server, so it runs inside the handoff below;
+      # this early gate is the read-only `plan` pass that fail-closes on missing
+      # or malformed recovery inputs BEFORE any downtime begins.
       # TOGGLE: skipped when the repo variable NH_PREDEPLOY_BACKUP == 'off' (set
       # during a rapid deploy wave to cut the ~minutes-long snapshot). Flip it back
       # with: gh variable set NH_PREDEPLOY_BACKUP --repo mzalea/new-haven --body on
-      - name: Pre-deploy backup gate (fail closed)
+      - name: Backup coverage gate (fail closed, read-only)
         if: ${{ vars.NH_PREDEPLOY_BACKUP != 'off' }}
-        env:
-          RESTIC_REPOSITORY: ${{ secrets.RESTIC_REPOSITORY }}
-          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
-          B2_ACCOUNT_ID: ${{ secrets.B2_ACCOUNT_ID }}
-          B2_ACCOUNT_KEY: ${{ secrets.B2_ACCOUNT_KEY }}
         run: |
           set -euo pipefail
-          # World lives at server/data/world on this VPS (compose is in server/),
-          # NOT the script default $NH_PROD_ROOT/data/world — pass the real paths.
           ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
             "${PROD_USER}@${PROD_HOST}" \
-            "NH_PROD_ROOT='${PROD_ROOT}' NH_BACKUP_MODE='${NH_BACKUP_MODE:-local}' \
-             NH_BACKUP_CLASS='deploy' NH_BACKUP_KEEP='2' \
-             NH_WORLD_PATH='${PROD_ROOT}/server/data/world' \
-             NH_CONFIG_PATH='${PROD_ROOT}/server/data/config' \
-             NH_MODS_PATH='${PROD_ROOT}/server/data/mods' \
-             NH_COMPOSE_FILE='${PROD_ROOT}/server/compose.yml' \
-             RESTIC_REPOSITORY='${RESTIC_REPOSITORY:-}' RESTIC_PASSWORD='${RESTIC_PASSWORD:-}' \
-             B2_ACCOUNT_ID='${B2_ACCOUNT_ID:-}' B2_ACCOUNT_KEY='${B2_ACCOUNT_KEY:-}' \
-             bash '${PROD_ROOT}/scripts/deploy/backup-prod.sh' backup"
+            "NH_PROD_ROOT='${PROD_ROOT}' \
+             bash '${PROD_ROOT}/scripts/deploy/backup-prod.sh' plan"
 
       # Only reached if the backup gate passed. Rsync the freshly built jars
       # STRAIGHT INTO the bind-mount paths the prod compose reads
@@ -323,6 +312,12 @@ jobs:
           PACK_REPO: ${{ vars.PACK_REPO }}
           PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
           NH_SOURCE_SHA: ${{ github.sha }}
+          NH_PREDEPLOY_BACKUP: ${{ vars.NH_PREDEPLOY_BACKUP }}
+          NH_BACKUP_MODE: ${{ vars.NH_BACKUP_MODE }}
+          RESTIC_REPOSITORY: ${{ secrets.RESTIC_REPOSITORY }}
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+          B2_ACCOUNT_ID: ${{ secrets.B2_ACCOUNT_ID }}
+          B2_ACCOUNT_KEY: ${{ secrets.B2_ACCOUNT_KEY }}
         run: |
           set -euo pipefail
           PACK_VERSION=$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' pack/version.toml)
@@ -335,6 +330,20 @@ jobs:
             ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
               "${PROD_USER}@${PROD_HOST}" \
               "NH_CLIENT_STAGED_VERIFIED=1 NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_TREE_SHA='${TREE_SHA}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/prod-deploy.sh' prepare"
+            # STOPPED-WORLD BACKUP (#248): runs in the window prepare just opened —
+            # the server is save-safely stopped, so the archive is consistent. A
+            # failure aborts the handoff before client activation; prod stays in
+            # its durable stopped state for the operator. Promotions run in the
+            # empty-player window, so this extends downtime for nobody.
+            if [ "'${NH_PREDEPLOY_BACKUP:-on}'" != "off" ]; then
+              ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+                "${PROD_USER}@${PROD_HOST}" \
+                "NH_PROD_ROOT='${PROD_ROOT}' NH_BACKUP_MODE='${NH_BACKUP_MODE:-local}' \
+                 NH_BACKUP_CLASS='deploy' NH_BACKUP_KEEP='2' \
+                 RESTIC_REPOSITORY='${RESTIC_REPOSITORY:-}' RESTIC_PASSWORD='${RESTIC_PASSWORD:-}' \
+                 B2_ACCOUNT_ID='${B2_ACCOUNT_ID:-}' B2_ACCOUNT_KEY='${B2_ACCOUNT_KEY:-}' \
+                 bash '${PROD_ROOT}/scripts/deploy/backup-prod.sh' backup"
+            fi
             bash scripts/promote-client-pack.sh prod
             ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
               "${PROD_USER}@${PROD_HOST}" \
