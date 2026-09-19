@@ -12,8 +12,11 @@ Grouped by how current each doc is, so you can tell live from frozen at a glance
 - [`STATUS.md`](STATUS.md) — the current in-flight board (what's being worked right now).
 - [`delivery-investigation-plan.md`](delivery-investigation-plan.md) — live register of
   open engineering questions.
+- [`client-join-smoke.md`](client-join-smoke.md) — credential-free headless launch,
+  exact-pack verification, and promotion identity checks.
 - [`hot-reload.md`](hot-reload.md) — dev-only live method-body hot-swap.
-- [`deploy-performance.md`](deploy-performance.md) — measured deploy-time notes.
+- [`deploy-performance.md`](deploy-performance.md) — measured deploy-time notes, verified
+  promotion CI reuse, and persistent Gradle caches.
 
 ## Reference — pack & mods
 

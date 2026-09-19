@@ -238,21 +238,22 @@ class LauncherIsolationTest(unittest.TestCase):
         # when PRISM_ROOT itself is a mount point; placing it beside the root does not.
         self.assertIn('mktemp -d "$PRISM_ROOT/.nh-cljoin-prism.XXXXXX"', SMOKE_SCRIPT)
         self.assertNotIn('PRISM_APPDIR="$WORK/prism"', SMOKE_SCRIPT)
-        self.assertIn(".nh-cljoin-prism.*", SMOKE_SCRIPT)
+        self.assertIn("for name in libraries assets meta java; do", SMOKE_SCRIPT)
+        self.assertNotIn('for entry in "$PRISM_ROOT"/*', SMOKE_SCRIPT)
 
     def test_cleanup_does_not_match_the_real_instance(self) -> None:
         self.assertNotIn('pkill -9 -f "instances/$PRISM_INSTANCE/natives"', SMOKE_SCRIPT)
         self.assertNotIn('pkill -9 -f -- "$PRISM_APPDIR"', SMOKE_SCRIPT)
-        self.assertIn('[[ "$arg" == *"$PRISM_APPDIR"* ]]', SMOKE_SCRIPT)
+        self.assertIn('kill -TERM -"$CLIENT_PGID"', SMOKE_SCRIPT)
+        self.assertNotIn("/proc/", SMOKE_SCRIPT)
 
     def test_client_log_is_inside_the_cloned_root(self) -> None:
         assignment = 'CLIENT_LOG="$CLIENT_INSTANCE_DIR/.minecraft/logs/latest.log"'
         self.assertIn(assignment, SMOKE_SCRIPT)
 
-    def test_pack_hash_is_reset_before_client_launch(self) -> None:
-        reset = SMOKE_SCRIPT.index('reset-pack-hash "$PACKWIZ_JSON"')
-        launch = SMOKE_SCRIPT.index("setsid bash -c")
-        self.assertLess(reset, launch)
+    def test_client_adapter_receives_expected_hash(self) -> None:
+        self.assertIn('"$REPO_ROOT/scripts/ci/cljoin-launch.py"', SMOKE_SCRIPT)
+        self.assertIn('"$PRISM_INSTANCE" "$GAME_PORT" "$NH_EXPECTED_PACK_SHA256"', SMOKE_SCRIPT)
 
 
 class WorkflowGateTest(unittest.TestCase):
@@ -260,7 +261,10 @@ class WorkflowGateTest(unittest.TestCase):
         publication = PROD_WORKFLOW.index("Verify beta published the exact promoted client pack")
         smoke = PROD_WORKFLOW.index("Client-join smoke test")
         self.assertLess(publication, smoke)
-        self.assertIn('--source-sha "$EXPECTED_SOURCE_SHA"', PROD_WORKFLOW)
+        self.assertIn('--source-sha "$BETA_SOURCE_SHA"', PROD_WORKFLOW)
+        self.assertLess(PROD_WORKFLOW.index("verify-beta-candidate.py"),
+                        PROD_WORKFLOW.index("python3 scripts/verify-client-pack.py"))
+        self.assertIn('--target-sha "$EXPECTED_SOURCE_SHA"', PROD_WORKFLOW)
 
     def test_prod_deploy_needs_smoke(self) -> None:
         deploy = PROD_WORKFLOW.index("  deploy-prod:")

@@ -2,8 +2,45 @@
 
 > **Historical snapshot.** A dated, point-in-time record kept for provenance. It is **not** live status — query the running system (see [`../delivery-operations.md`](../delivery-operations.md)) before acting on anything here.
 
-**Current result: quests/guide removal is live on beta; production readiness is
-still HOLD because client-join proof is missing.**
+**Current result: quests/guide removal is live on beta; the client-join hurdle is
+repaired (three real isolated joins passed, gate restored to `on`). No production
+promotion was performed; the feedback lifecycle's live acceptance remains
+unverified.**
+
+## Latest update: client-join hurdle repaired
+
+The `fix/client-join-headless` repair passed three real isolated client-join runs
+against deployed beta `a5791d8c`, with pack SHA-256
+`18ded9b7cbba0f41169e545475f2c7402986305a57e20958e161da7b77fbb0cc`.
+The final run also verified all installed mod hashes against the packwiz inventory.
+Each run joined as `SmokeBot`, stayed ten seconds, and completed teardown.
+
+The cause was Prism's account dialog, even with `--offline`. The repaired gate uses
+a disposable copy of Prism's cached runtime and explicitly runs packwiz plus the
+offline Minecraft entry point, without account credentials. It does not prove
+Microsoft login, GUI behavior, or gameplay acceptance. See
+[the smoke runbook](client-join-smoke.md) for its exact contract and limitations.
+
+The production candidate check now permits a different merge SHA only if its
+complete Git tree equals the clean, healthy deployed beta revision's tree. It
+still verifies the exact beta client publication before the smoke.
+
+`NH_CLIENT_JOIN_SMOKE` was restored to `on` and read back. The pre-deploy backup
+setting is also on. Production remains healthy at `04fb7187`, with unchanged
+September 5 Minecraft/bot start times and 105 GiB free at preflight.
+
+**Next boundary:** review/merge the repair into main, let beta complete, then
+re-pin/recheck that final candidate before preparing production promotion. No
+production branch update, deployment, or publication was performed. The earlier
+missing-join and merge-SHA findings below are superseded by this evidence; the
+feedback lifecycle's live acceptance remains an explicitly unverified release
+condition. Quests and the Field Guide were removed by merged PR #242.
+
+## Earlier investigation record
+
+**Result: HOLD. Pre-merge checks ran; this candidate is not yet merge-ready.**
+(Superseded by the client-join repair above.)
+
 No production-promotion PR was opened. No production branch update, deployment,
 restart, backup, publication, or configuration change was performed.
 
