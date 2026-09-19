@@ -28,6 +28,25 @@ class VerifyClientPackTests(unittest.TestCase):
         }
         self.assertEqual(verify_client_pack.validate_publication(marker, pack, "beta", "abc", "test"), [])
 
+    def test_require_clean_rejects_dirty_or_non_github_publication(self) -> None:
+        pack = b'version = "test"\n'
+        marker = {"schema_version": 1, "kind": "client_publish", "channel": "beta", "version": "test",
+                  "source": {"sha": "abc", "kind": "github", "dirty": False},
+                  "pack_toml_sha256": hashlib.sha256(pack).hexdigest()}
+        self.assertEqual(verify_client_pack.validate_publication(marker, pack, "beta", "abc", "test", True), [])
+        marker["source"]["dirty"] = True
+        self.assertIn("publication is not a clean GitHub revision",
+                      verify_client_pack.validate_publication(marker, pack, "beta", "abc", "test", True))
+
+    def test_same_source_sha_cannot_substitute_stale_artifact_bytes(self) -> None:
+        pack = b'version = "test"\nname = "stale"\n'
+        marker = {"schema_version": 1, "kind": "client_publish", "channel": "beta", "version": "test",
+                  "source": {"sha": "abc"}, "pack_toml_sha256": hashlib.sha256(pack).hexdigest()}
+        expected = hashlib.sha256(b'version = "test"\nname = "current"\n').hexdigest()
+        self.assertEqual(verify_client_pack.validate_publication(marker, pack, "beta", "abc", "test"), [])
+        self.assertIn("public pack.toml differs from the expected artifact",
+                      verify_client_pack.validate_publication(marker, pack, "beta", "abc", "test", expected_pack_sha=expected))
+
     def test_rejects_stale_sha(self) -> None:
         pack = b"pack"
         marker = {

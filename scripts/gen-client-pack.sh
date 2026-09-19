@@ -4,8 +4,8 @@
 # Why a generator: the client must run the SAME mod versions as the server or it
 # can't join. server/compose.yml (MODRINTH_PROJECTS) is the source of truth for the
 # both-sided set; we mirror its exact slug:VERSION_ID pins. Client-only render/UI
-# mods (Sodium, Iris, JEI, atmosphere) are NOT on the server, so latest is
-# fine for those. Vendored (CurseForge) + active custom jars are hosted as raw files.
+# mods (Sodium, Iris, JEI, atmosphere) have explicit version pins here too.
+# Vendored (CurseForge) + active custom jars are hosted as raw files.
 #
 # Update flow: change the server mod set -> re-run this -> publish client/modpack/.
 #
@@ -90,9 +90,9 @@ VENDORED_JARS=(
   "$REPO/mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar"
 )
 
-# --- client-only mods (not on the server; latest compatible build is fine) ---
+# --- client-only mods (not on the server; explicit tested version IDs) ---
 #     Slugs per client/mods-client.md + client/settings.md §2.
-#     Use "slug=VERSION_ID" to PIN — needed when latest overshoots the locked
+#     Require "slug=VERSION_ID" — latest can overshoot the locked
 #     NeoForge 21.1.235 (e.g. JEI 19.42+ requires 21.1.238; 19.39.0.372 is the
 #     newest JEI that runs on 235).
 CLIENT_ONLY=(
@@ -102,24 +102,26 @@ CLIENT_ONLY=(
   # version (ZywXpLC6). The now-false "Bone Meal won't get consumed" tooltip is stripped client-side
   # by newhaven-core's WinemakerTooltipCleanup (a tooltip event), so no resource pack is needed.
   lets-do-vinery=ZywXpLC6
-  sodium iris immediatelyfast entityculling jei=zHNxmOqp appleskin jade
+  sodium=uMOpc5uV iris=KduFYu4t immediatelyfast=OUpXxw4n entityculling=5zRIon6w jei=zHNxmOqp appleskin=uAKA6Laj jade=eYz2YBGT
   # Minimap comes from compose above; adding it here overwrote the exact server
   # pin with latest and shipped 26.5.0 with incompatible OPAC 0.29.3. Keep World
   # Map reproducible too; 1.44.2 accepts the pinned Minimap / OPAC pair.
   xaeros-world-map=55gtOc9Y
-  ambientsounds sound-physics-remastered cool-rain-reforged
-  not-enough-animations 3dskinlayers subtle-effects travelers-titles particle-rain
+  ambientsounds=RZyxhsqY sound-physics-remastered=Dd2tmpsk cool-rain-reforged=SwSSfJQQ
+  not-enough-animations=eYNogep3 3dskinlayers=5s6lxsQW subtle-effects=s3Fo4cDk travelers-titles=2y01mBUy particle-rain=k32OBTlL
+  # Pin the client-only dependency closure too; packwiz must not select latest.
+  cloth-config=izKINKFg creativecore=fdEYikBb fzzy-config=uG7oHgw6
   # client settings/keybind profile (Default Options) + its config-screen lib; pinned to
   # the 21.1.235-compatible versions already shipped in the packs (latter overshoots 235).
   default-options=1zt17WsC yacl=7TVdVtxF
 )
 
 # --- shaderpack: bundled, but ships OFF (config/iris.properties). GTX 1080 floor. ---
-SHADERPACKS=( sildurs-enhanced-default-shaders )
+SHADERPACKS=( sildurs-enhanced-default-shaders=va1R00mK )
 
 echo "== clean previous mod set =="
 rm -f mods/*.pw.toml mods/*.jar shaderpacks/*.pw.toml
-$PACKWIZ refresh >/dev/null
+"$PACKWIZ" refresh >/dev/null
 
 echo "== both-sided set from $COMPOSE (exact version pins) =="
 # Pull the MODRINTH_PROJECTS block (8-space block-scalar lines), split slug:token.
@@ -163,27 +165,24 @@ for line in "${server_mods[@]}"; do
       fi
 done
 
-echo "== client-only render/UI/atmosphere mods (latest, or pinned via slug=ID) =="
+echo "== client-only render/UI/atmosphere mods (exact version pins) =="
 for entry in "${CLIENT_ONLY[@]}"; do
-  if [[ "$entry" == *=* ]]; then
-    slug="${entry%%=*}"; vid="${entry#*=}"
-    if ! packwiz_add --project-id "$slug" --version-id "$vid"; then
-      echo "ERROR: failed to add client mod $slug @ $vid" >&2
-      exit 1
-    fi
-    echo "  pin  $slug @ $vid"
-  else
-    if ! packwiz_add "$entry"; then
-      echo "ERROR: failed to add client mod $entry" >&2
-      exit 1
-    fi
-    echo "  add  $entry"
+  [[ "$entry" =~ ^[a-z0-9-]+=[A-Za-z0-9]{8}$ ]] \
+    || { echo "ERROR: client mod needs an exact version ID: $entry" >&2; exit 1; }
+  slug="${entry%%=*}"; vid="${entry#*=}"
+  if ! packwiz_add --project-id "$slug" --version-id "$vid"; then
+    echo "ERROR: failed to add client mod $slug @ $vid" >&2
+    exit 1
   fi
+  echo "  pin  $slug @ $vid"
 done
 
 echo "== shaderpack (bundled, ships off) =="
-for slug in "${SHADERPACKS[@]}"; do
-  if ! packwiz_add "$slug"; then
+for entry in "${SHADERPACKS[@]}"; do
+  [[ "$entry" =~ ^[a-z0-9-]+=[A-Za-z0-9]{8}$ ]] \
+    || { echo "ERROR: shader needs an exact version ID: $entry" >&2; exit 1; }
+  slug="${entry%%=*}"; vid="${entry#*=}"
+  if ! packwiz_add --project-id "$slug" --version-id "$vid"; then
     echo "ERROR: failed to add shaderpack $slug" >&2
     exit 1
   fi
@@ -282,6 +281,10 @@ cp "$JEI_BLACKLIST_SOURCE" config/jei/blacklist.json
 python3 "$REPO/scripts/ci/validate-client-jei.py" --pack-dir "$PACK"
 
 echo "== refresh index =="
+python3 "$REPO/scripts/ci/verify-client-pins.py" --compose "$COMPOSE" --pack "$PACK"
 python3 "$REPO/scripts/verify-map-compat.py" --compose "$COMPOSE" --pack "$PACK"
-$PACKWIZ refresh
-echo "== done: $($PACKWIZ list | wc -l) metafile mods + $(ls mods/*.jar 2>/dev/null | wc -l) raw jars =="
+"$PACKWIZ" refresh
+shopt -s nullglob
+raw_jars=(mods/*.jar)
+shopt -u nullglob
+echo "== done: $("$PACKWIZ" list | wc -l) metafile mods + ${#raw_jars[@]} raw jars =="
