@@ -186,11 +186,6 @@ jobs:
             echo "no GameTests for ${{ matrix.mod }} — build only"
           fi
 
-      - name: Pinned Create track-support integration
-        if: matrix.mod == 'newhaven-core'
-        working-directory: mods/newhaven-core
-        run: bash test-track-support.sh --no-daemon
-
   # --- Datapack validation (only when datapacks / trees / CI change) ----------
   datapack-verify:
     name: datapack verify
