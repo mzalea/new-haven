@@ -258,6 +258,10 @@ services:
         create-railways-navigator:hjpv7klQ
         create-connected:klOWKza5
         create-power-loader:3Y4r0ItR
+        # Bogie blocks/styles for trains. Registers blocks: removing it later
+        # leaves holes in any trains built with its bogies. Needs Create >=6.0.7
+        # (pinned 6.0.10); its old Steam 'n' Rails mixin conflict is fixed.
+        blocks-bogies:pYKBpa97
         interiors:gBrfZy6S
         open-parties-and-claims:h4aUy171
         # Server-side Xaero profile enforcement. Lets New Haven allow narrow radar
