@@ -529,8 +529,11 @@ services:
       - "127.0.0.1:{port}:25565"
       - "127.0.0.1:{rcon_port}:25575"
     environment:
-      # Hermetic boot: serve exactly the restored mods; no downloads.
-      MODRINTH_PROJECTS: ""
+      # MODRINTH_PROJECTS is deliberately NOT overridden: blanking it makes
+      # itzg REMOVE its previously-managed mods from the restored /data/mods
+      # (learned in drill attempt 2 — dependency check then fails). The
+      # restored data dir already holds every managed jar, so a normal boot
+      # diff-syncs to zero downloads.
       MOTD: "NEW HAVEN RESTORE DRILL — not the real server"
 """
 
@@ -577,9 +580,39 @@ def run_restore_proof(repo: Path, workdir: Path | None, keep: bool) -> dict[str,
     result = "fail"
     try:
         if not tar_local.exists() or tar_local.stat().st_size != size:
-            print(f"  ...   fetching {size / 1e9:.1f}GB archive (scp)")
-            subprocess.run(["scp", f"{prod['ssh']}:{latest}", str(tar_local)], check=True)
-        step("archive_fetched", True, f"{tar_local}")
+            # Chunked dd-over-ssh, resumable: single 60GB+ ssh streams have hit
+            # "message authentication code incorrect" on this path before; a
+            # failed chunk retries without restarting the transfer.
+            chunk_mb = 512
+            print(f"  ...   fetching {size / 1e9:.1f}GB archive (chunked ssh, {chunk_mb}MB chunks)")
+            offset = tar_local.stat().st_size if tar_local.exists() else 0
+            offset -= offset % (chunk_mb * 1024 * 1024)  # drop any torn tail chunk
+            with tar_local.open("r+b" if tar_local.exists() else "wb") as out:
+                out.truncate(offset)
+                out.seek(offset)
+                while offset < size:
+                    skip = offset // (1024 * 1024)
+                    for attempt in range(5):
+                        got = subprocess.run(
+                            ["ssh", prod["ssh"],
+                             f"dd if='{latest}' bs=1M skip={skip} count={chunk_mb} status=none"],
+                            capture_output=True)
+                        if got.returncode == 0 and got.stdout:
+                            break
+                        print(f"  ...   chunk @{skip}MiB failed (attempt {attempt + 1}); retrying")
+                    else:
+                        raise Unverifiable(f"chunk @{skip}MiB failed 5 times")
+                    out.write(got.stdout)
+                    offset += len(got.stdout)
+                    if len(got.stdout) < chunk_mb * 1024 * 1024 and offset < size:
+                        raise Unverifiable(f"short chunk @{skip}MiB before EOF ({offset}/{size})")
+            if tar_local.stat().st_size != size:
+                raise Unverifiable(f"fetched {tar_local.stat().st_size} bytes, expected {size}")
+        remote_sum = ssh_run(prod["ssh"], f"sha256sum '{latest}'").split()[0]
+        local_sum = _marker_mod.sha256_file(tar_local)
+        if local_sum != remote_sum:
+            raise Unverifiable("fetched archive hash differs from the VPS copy")
+        step("archive_fetched", True, f"{tar_local} (sha256 verified vs VPS)")
 
         if target.exists():
             shutil.rmtree(target)
@@ -601,7 +634,9 @@ def run_restore_proof(repo: Path, workdir: Path | None, keep: bool) -> dict[str,
         compose = ["docker", "compose", "-p", container,
                    "-f", str(server_dir / "compose.yml"), "-f", str(server_dir / "compose.drill.yml")]
         subprocess.run([*compose, "up", "-d", "--no-deps", "minecraft"], check=True, timeout=300)
-        deadline = time.monotonic() + 900
+        # First boot of a restored full-size world walks every spawn chunk;
+        # give it 30 minutes before calling it dead.
+        deadline = time.monotonic() + 1800
         health = "starting"
         while time.monotonic() < deadline:
             health = subprocess.run(
@@ -616,11 +651,21 @@ def run_restore_proof(repo: Path, workdir: Path | None, keep: bool) -> dict[str,
                                      capture_output=True, text=True, timeout=30)
             step("console_answers", listing.returncode == 0, listing.stdout.strip()[:120] or listing.stderr.strip()[:120])
             result = "pass" if listing.returncode == 0 else "fail"
+        if result != "pass":
+            # Preserve the evidence a failed boot leaves behind.
+            logs = subprocess.run(["docker", "logs", "--tail", "150", container],
+                                  capture_output=True, text=True)
+            print("---- drill container log tail ----")
+            print(logs.stdout[-6000:] or logs.stderr[-6000:])
+            print("---- end log tail ----")
     finally:
         subprocess.run(["docker", "rm", "-f", container], capture_output=True)
         if not keep:
             shutil.rmtree(target, ignore_errors=True)
-            tar_local.unlink(missing_ok=True)
+            # The tar is the expensive artifact (chunked 60GB+ fetch): only
+            # discard it after a PASSING drill; a failed drill retries free.
+            if result == "pass":
+                tar_local.unlink(missing_ok=True)
 
     proof = {
         "completed_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
