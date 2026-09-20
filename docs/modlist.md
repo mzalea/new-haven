@@ -259,6 +259,7 @@ Create as **cozy settlement infrastructure** — mills, kitchens, trains, harbor
 | Create Railways Navigator | beta-0.9.1-C6 | Both | Optional train timetables/navigation. Beta jar; upstream docs say `0.9+` also needs DragonLib, so treat as a live-smoke gate, not a launch assumption. |
 | Create: Connected | 1.3.2 | Both | QoL blocks for building contraptions |
 | Create: Power Loader | 2.0.5 | Both | Chunk loaders to keep routes and mills running when players scatter; prefer admin gating or recipe disable until live cap testing. |
+| Create: Blocks & Bogies | 1.0.6 | Both | Bogie blocks/styles for trains. Registers blocks — removal leaves holes in built trains, so treat as a keep-forever once on prod. Needs Create ≥6.0.7 (pinned 6.0.10); old Steam 'n' Rails mixin conflict fixed upstream. |
 
 Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: Design n' Decor.
 
