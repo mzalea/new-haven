@@ -195,7 +195,7 @@ jobs:
           set -euo pipefail
           rsync -az --mkpath \
             -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            scripts/deploy/backup-prod.sh scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py scripts/deploy/park-reference-content.py \
+            scripts/deploy/backup-prod.sh scripts/deploy/backup-prod.py scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py scripts/deploy/park-reference-content.py \
             "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
 
       # BACKUP COVERAGE GATE — runs FIRST on the VPS; if it fails the job stops
