@@ -11,10 +11,6 @@ description = "Server-side world behavior for the New Haven pack: chunk-load gro
 [[mixins]]
 config = "newhaven_core.mixins.json"
 
-# The plugin skips this config's mixins without Create. With Create installed, hook drift is fatal:
-# silently allowing unsupported tracks would defeat the server-authoritative placement restriction.
-[[mixins]]
-config = "newhaven_core.create.mixins.json"
 
 # Buff-suppression mixins target OTHER mods' classes (Beachparty, Critters & Companions).
 # Kept in a separate required:false config so a signature/name mismatch or an absent mod
