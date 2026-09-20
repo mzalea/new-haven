@@ -153,8 +153,13 @@ refresh_prod_import_zip() {
   # yielding `.../java-jar` / `bootstrap.jarhttps://...` and an execve failure on macOS
   # (where $INST_JAVA / $INST_MC_DIR contain "Library/Application Support/"). The
   # PreLaunchCommand below is written in that canonical form; QSettings parses it back to
-  #   "$INST_JAVA" -jar "$INST_MC_DIR/packwiz-installer-bootstrap.jar" https://pack.mzalea.com/pack.toml
+  #   "$INST_JAVA" -jar "$INST_MC_DIR/packwiz-installer-bootstrap.jar" -g -s client https://pack.mzalea.com/pack.toml
   # (verified against Qt 6.11.1 QSettings). Do NOT drop the outer quotes or the backslashes.
+  # -g (--no-gui): a pre-launch sync must never open an AWT window — without it
+  # packwiz-installer-bootstrap dies with "Can't connect to X11 window server"
+  # on any headless/Wayland/no-DISPLAY launch. -s client applies the client side
+  # only. This matches the invocation the client-join smoke verifies headless
+  # (scripts/ci/cljoin-launch.py).
   cat > "$root/instance.cfg" <<'CFG'
 [General]
 ConfigVersion=1.2
@@ -162,7 +167,7 @@ InstanceType=OneSix
 name=New Haven
 iconKey=newhaven
 OverrideCommands=true
-PreLaunchCommand="\"$INST_JAVA\" -jar \"$INST_MC_DIR/packwiz-installer-bootstrap.jar\" https://pack.mzalea.com/pack.toml"
+PreLaunchCommand="\"$INST_JAVA\" -jar \"$INST_MC_DIR/packwiz-installer-bootstrap.jar\" -g -s client https://pack.mzalea.com/pack.toml"
 OverrideMemory=true
 MinMemAlloc=2048
 MaxMemAlloc=8192
