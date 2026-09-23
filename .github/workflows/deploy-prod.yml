@@ -177,6 +177,10 @@ jobs:
       # The bot is already live on prod as operational drift. Adopt it without
       # risking its human-managed secrets or SQLite state. This check runs before
       # any runtime tree or compose mutation.
+      # The server must be running — except after a quarantined handoff, which
+      # stops it on purpose and leaves .newhaven-handoff-failure.json whose
+      # recorded recovery action is to rerun this workflow. Accepting that
+      # marker is what makes the rerun possible at all.
       - name: Preflight preserved prod state
         run: |
           set -euo pipefail
@@ -185,7 +189,8 @@ jobs:
             "test -f '${PROD_ROOT}/server/.env' && \
              test -f '${PROD_ROOT}/server/discord-bot/.env' && \
              test -f '${PROD_ROOT}/server/discord-bot/state/bot.sqlite' && \
-             test \"\$(docker inspect -f '{{.State.Running}}' new-haven 2>/dev/null)\" = true"
+             { test \"\$(docker inspect -f '{{.State.Running}}' new-haven 2>/dev/null)\" = true || \
+               test -f '${PROD_ROOT}/server/data/.newhaven-handoff-failure.json'; }"
 
       # Ship the deploy scripts to the VPS. ALWAYS runs (independent of the backup
       # gate) — the final step runs prod-deploy.sh from the VPS, so it must be

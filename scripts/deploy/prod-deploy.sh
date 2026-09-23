@@ -88,6 +88,14 @@ if [[ "$MODE" == "prepare" ]]; then
   [[ "${NH_CLIENT_STAGED_VERIFIED:-}" == "1" ]] \
     || die "exact prod client stage was not verified; refusing countdown"
   export NH_CLIENT_UPDATE="${NH_CLIENT_UPDATE:-1}"
+  # A prior handoff that failed after the stop boundary leaves the server down
+  # with a durable failure marker whose recorded action is "rerun the prod
+  # handoff". That rerun re-enters here with nothing to save or stop: the
+  # stopped window it needs is already open, so hand it straight back.
+  if [[ -f "$FAILURE_MARKER" ]] && ! nh_is_running; then
+    log "=== PROD already stopped with a durable handoff marker; reusing the open stopped window ==="
+    exit 0
+  fi
   nh_arm_live_preservation
   nh_pre_stop_save
   nh_arm_quarantine "$FAILURE_MARKER" prod
