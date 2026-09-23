@@ -243,7 +243,7 @@ class ContractFixture(unittest.TestCase):
         # pre-#248 archive (no recovery manifest) -> still bootstrap grace
         self.patches["ssh_run"] = lambda host, script, stdin="": (
             "/opt/new-haven/backups/x.tar\n" if "backups/latest" in script
-            else "no" if "tar -tf" in script else "")
+            else "no" if "-tf" in script else "")
         report = self.run_patched()
         by_name = {c["check"]: c for c in report["checks"]}
         self.assertTrue(by_name["restore_proof_fresh"]["pass"])
@@ -251,7 +251,7 @@ class ContractFixture(unittest.TestCase):
         # drillable archive exists, no drill recorded -> hard fail
         self.patches["ssh_run"] = lambda host, script, stdin="": (
             "/opt/new-haven/backups/x.tar\n" if "backups/latest" in script
-            else "yes" if "tar -tf" in script else "")
+            else "yes" if "-tf" in script else "")
         with unittest.mock.patch.object(vd, "RESTORE_PROOF", Path(self.tempdir.name) / "nope.json"):
             report = self.run_patched()
         by_name = {c["check"]: c for c in report["checks"]}
@@ -279,7 +279,7 @@ class RestoreProofGuards(unittest.TestCase):
         def stub(host, script, stdin=""):
             if "backups/latest" in script:
                 return "/opt/new-haven/backups/old.tar\n"
-            if "tar -tf" in script:
+            if "-tf" in script:
                 return "no"
             return ""
         with self.assertRaises(vd.Unverifiable) as ctx:
@@ -290,7 +290,7 @@ class RestoreProofGuards(unittest.TestCase):
         def stub(host, script, stdin=""):
             if "backups/latest" in script:
                 return "/opt/new-haven/backups/new.tar\n"
-            if "tar -tf" in script:
+            if "-tf" in script:
                 return "yes"
             if "stat -c" in script:
                 return str(10**15)  # 1 PB archive

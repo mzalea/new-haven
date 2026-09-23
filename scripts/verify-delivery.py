@@ -466,7 +466,7 @@ def contract_checks(candidate: str, repo: Path) -> list[dict[str, Any]]:
         # drilled; a pre-#248 tar grants the same bootstrap grace.
         has_manifest = ssh_run(
             prod["ssh"],
-            f"tar -tf '{latest}' recovery-manifest.json >/dev/null 2>&1 "
+            f"tar --occurrence=1 -tf '{latest}' recovery-manifest.json >/dev/null 2>&1 "
             f"&& echo yes || echo no").strip()
         if has_manifest != "yes":
             add("restore_proof_fresh", True,
@@ -563,7 +563,7 @@ def run_restore_proof(repo: Path, workdir: Path | None, keep: bool) -> dict[str,
     latest = ssh_run(prod["ssh"], f"cat '{prod['root']}/backups/latest' 2>/dev/null || true").strip()
     if not latest:
         raise Unverifiable("no archive recorded at backups/latest on the VPS")
-    has_manifest = ssh_run(prod["ssh"], f"tar -tf '{latest}' recovery-manifest.json >/dev/null 2>&1 && echo yes || echo no").strip()
+    has_manifest = ssh_run(prod["ssh"], f"tar --occurrence=1 -tf '{latest}' recovery-manifest.json >/dev/null 2>&1 && echo yes || echo no").strip()
     if has_manifest != "yes":
         raise Unverifiable(f"latest archive {latest} is pre-#248 format; nothing drillable yet")
     size = int(ssh_run(prod["ssh"], f"stat -c %s '{latest}'").strip())

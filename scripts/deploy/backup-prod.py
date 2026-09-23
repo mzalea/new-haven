@@ -153,12 +153,16 @@ def create_archive(root, output, mounts):
         # Serialize regular hard-linked files as bytes. Symlinks are rejected by
         # archive_inputs, and the restore format deliberately accepts no links.
         with output.open("xb") as stream, tarfile.open(fileobj=stream, mode="w", dereference=True) as archive:
-            archive_inputs(archive, root, paths)
-            archive.add(database, arcname="server/discord-bot/state/bot.sqlite")
+            # Manifest FIRST. `tar -tf ARCHIVE recovery-manifest.json` is how the
+            # delivery contract identifies a drillable archive, and tar reads
+            # sequentially — with the manifest last that probe scanned the entire
+            # archive (44s on a 60G tar, the whole cost of evaluating a promotion).
             body = json.dumps(manifest, indent=2, sort_keys=True).encode()
             info = tarfile.TarInfo("recovery-manifest.json")
             info.size, info.mode = len(body), 0o600
             archive.addfile(info, io.BytesIO(body))
+            archive_inputs(archive, root, paths)
+            archive.add(database, arcname="server/discord-bot/state/bot.sqlite")
         os.chmod(output, 0o600)
     validate_archive(output)
 
