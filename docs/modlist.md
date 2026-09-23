@@ -8,6 +8,7 @@
 > 2026-07-15: Lane 07 decor audit (`lane-07-decor-audit`, --docs-only). Filled version strings for all 21 Atmosphere + Building mods that had `latest`. 3 CUT (Eating Animation Fabric-only, Wearable Lanterns no build, Invisible Item Frames no build). 3 HOLD (Particle Rain beta, Critters and Companions Naturalist-overlap, Trash Cans dep-chain). Side corrected on Invisible Item Frames (Both→Client). New deps flagged: Moonlight Lib (Supplementaries), CreativeCore (AmbientSounds), Puzzles Lib (Diagonal pair), Fzzy Config (Subtle Effects). Slug corrections: cool-rain-reforged, 3dskinlayers, lets-do-hearth-timber, labels. Let's Do API (do-api) archived at 1.20.2 — Hearth & Timber 1.0.x uses Architectury API instead. Cross-lane flag: Let's Do cooking mods (Lane 03) should verify their 1.21.1 builds similarly.
 > 2026-07-14: Lane 09 — added Side column to every table. Custom mods section added for gooddog/tempo/sleepatdusk/foodeffects. Side values sourced from mod function (atmosphere/UI = client; server-only events in source = server; gameplay/items/blocks = both). Counts: Both = 67, Client = 16, Server = 7, Client-Optional = 0. Required client mods (must install): Sodium, Iris, ImmediatelyFast, Entity Culling, JEI, AppleSkin, Jade, Xaero's Minimap, Xaero's World Map, ModelFix, all atmosphere mods. Optional client mods: shader pack. Surprise: Hearthfolk, Tempo, SleepAtDusk, and FoodEffects are server-only (no client events in source); GoodDog is both-sided (registers items).
 > 2026-07-18: Corrected custom-mod side classifications. The 2026-07-14 "no client events → server-only" heuristic was wrong — install side is forced by *registered content*, not event handlers: any block/item/entity/profession/mob-effect enters a client-synced registry, so a vanilla client without the mod disconnects on join. Reclassified Hearthfolk (items/blocks/professions/entity + client renderer), Tempo (block + entity types), and FoodEffects (items + mob-effect) Server→Both. SleepAtDusk stays Server (registers nothing; behavior-only). This was launch-blocking: those three had to reach the client or players couldn't connect.
+> 2026-09-22: Hearthfolk archived out of the repo — code lives on the `archive/hearthfolk` branch and the local graveyard bundle. The newhaven-villagers ambient stub remains the shipped villager layer.
 
 Loader locked: **NeoForge 1.21.1** throughout. Confirm exact versions + download URLs before packwiz assembly.
 
@@ -271,7 +272,6 @@ Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: D
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
 | Open Parties and Claims | 0.29.3 | Both | Land claiming; compose pin h4aUy171, paired with Xaero's Minimap 26.4.2 |
-| Hearthfolk | custom — in development | Both | Server-driven villager economy and player-run shop stands. Registers synced content and ships a client villager renderer, so it must install on both sides. Code in `mods/hearthfolk/`. |
 
 Quests and the Field Guide are parked as [separate feature work](parked-reference-features.md).
 FTB Quests/Library/Teams and Patchouli are not part of the release mod set.

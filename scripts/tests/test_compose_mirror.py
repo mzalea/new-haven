@@ -67,8 +67,8 @@ class ComposeMirrorTests(unittest.TestCase):
             problems = ccm.mount_problems(manifest_path=mut)
             self.assertTrue(any("tempo" in p for p in problems))
 
-    def test_parked_mod_mount_fails(self) -> None:
-        # hearthfolk is parked (no deploy flags): uncommenting its mount must fail.
+    def test_unmanifested_mod_mount_fails(self) -> None:
+        # hearthfolk is archived (no manifest entry): mounting its jar must fail.
         with tempfile.TemporaryDirectory() as tmp:
             mut = _beta_variant(
                 tmp,

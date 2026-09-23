@@ -16,8 +16,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  * A tiny server-wide queue of runaways whose owner was <em>offline</em> when the
  * dog ran away — the one case a per-player attachment can't record, because it
  * isn't loaded. Drained into the owner's roster on their next login
- * ({@link Homecoming#reconcile}). Uses the same {@code SavedData} idiom as
- * hearthfolk's {@code VillageRegistry}.
+ * ({@link Homecoming#reconcile}).
  */
 public final class PackPending extends SavedData {
 

@@ -1,8 +1,0 @@
-{
-  "order": 0,
-  "structure_tag": "hearthfolk:chart_shipwrecks",
-  "distance_tier": "near",
-  "emerald_cost": 8,
-  "decoration": "minecraft:red_x",
-  "name": "item.hearthfolk.sea_chart.shipwreck"
-}

@@ -1,8 +1,0 @@
-{
-  "order": 1,
-  "structure_tag": "hearthfolk:chart_coastal_ruins",
-  "distance_tier": "mid",
-  "emerald_cost": 14,
-  "decoration": "minecraft:target_point",
-  "name": "item.hearthfolk.sea_chart.coastal_ruin"
-}

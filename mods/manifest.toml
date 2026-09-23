@@ -54,17 +54,6 @@ client = true
 prebuilt = false
 status = "active — both-sided; registers Pet Whistle + Home Marker items"
 
-[mods.hearthfolk]
-name = "Hearthfolk"
-jar = "hearthfolk-0.1.0.jar"
-ci = true
-gametest = true
-deploy_beta = false
-deploy_prod = false
-client = false
-prebuilt = false
-status = "parked — the newhaven-villagers scenery stub ships in its place"
-
 [mods.newhaven-backpack]
 name = "New Haven Backpack"
 jar = "newhaven-backpack-0.1.0.jar"

@@ -17,11 +17,11 @@ the [docs index](docs/README.md) separates current guidance from historical note
 ## Layout
 
 ```
-mods/          eight custom mods (MIT), each with its own README.
+mods/          seven custom mods (MIT), each with its own README.
                manifest.toml is the single source of truth for what builds,
                tests, and ships where — CI and the deploy/client-pack
                pipelines all read it:
-               gooddog, hearthfolk, tempo, newhaven-core, newhaven-backpack,
+               gooddog, tempo, newhaven-core, newhaven-backpack,
                newhaven-inventory, newhaven-trees, newhaven-villagers.
                Each builds with ./gradlew jar; newhaven-trees ships a
                prebuilt data-only jar (see its README).
@@ -41,7 +41,7 @@ systemd/       dashboard user service.
 LICENSE        MIT (covers the custom mods).
 ```
 
-Mod naming: bare names (`gooddog`, `hearthfolk`, `tempo`) are standalone
+Mod naming: bare names (`gooddog`, `tempo`) are standalone
 player-facing mods with their own identity; `newhaven-*` mods are
 pack-specific infrastructure.
 

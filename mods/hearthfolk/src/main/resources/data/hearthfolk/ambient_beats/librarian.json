@@ -1,8 +1,0 @@
-{
-  "profession": "minecraft:librarian",
-  "particle": "minecraft:enchant",
-  "sound": "minecraft:item.book.page_turn",
-  "sound_interval_ticks": 160,
-  "held_item": "minecraft:book",
-  "extra": null
-}
