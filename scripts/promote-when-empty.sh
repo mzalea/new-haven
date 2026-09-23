@@ -34,10 +34,26 @@ die() { log "ERROR: $*"; exit 1; }
 
 players_online() {
   # Echoes an integer player count, or nothing if prod is unreachable.
-  local line
-  line=$(timeout 15 ssh -o BatchMode=yes -o ConnectTimeout=6 "$PROD_SSH_HOST" \
-    "docker exec $PROD_CONTAINER rcon-cli list" 2>/dev/null) || return 1
-  printf '%s\n' "$line" | grep -oE 'are [0-9]+ of' | grep -oE '[0-9]+' | head -1
+  # A container that is verifiably NOT running while the durable
+  # handoff-failure marker is present is a quarantined stopped window: zero
+  # players by construction, and the marker's recorded recovery action is to
+  # rerun the handoff this promotion fires. Plain unreachability (ssh down,
+  # rcon flake on a running server) still counts as not-empty.
+  local line state
+  if line=$(timeout 15 ssh -o BatchMode=yes -o ConnectTimeout=6 "$PROD_SSH_HOST" \
+    "docker exec $PROD_CONTAINER rcon-cli list" 2>/dev/null); then
+    printf '%s\n' "$line" | grep -oE 'are [0-9]+ of' | grep -oE '[0-9]+' | head -1
+    return 0
+  fi
+  state=$(timeout 15 ssh -o BatchMode=yes -o ConnectTimeout=6 "$PROD_SSH_HOST" \
+    "docker inspect -f '{{.State.Running}}' $PROD_CONTAINER 2>/dev/null; \
+     test -f /opt/new-haven/server/data/.newhaven-handoff-failure.json && echo marker" \
+    2>/dev/null) || return 1
+  if printf '%s\n' "$state" | grep -qx false && printf '%s\n' "$state" | grep -qx marker; then
+    echo 0
+    return 0
+  fi
+  return 1
 }
 
 # --- 1. resolve + fast-forward-guard the target -----------------------------
