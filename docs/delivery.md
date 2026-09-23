@@ -102,8 +102,8 @@ a real player can launch the pack and join.
 
 The custom-mod build/shipping inventory is
 [`mods/manifest.toml`](../mods/manifest.toml). Good Dog must build before Core,
-which compiles against its local jar. Hearthfolk is parked but still tested;
-New Haven Trees ships a prebuilt jar instead of a Gradle build.
+which compiles against its local jar. New Haven Trees ships a prebuilt jar
+instead of a Gradle build.
 
 ### 3. Merge to main and inspect the beta path
 

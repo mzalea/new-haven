@@ -7,7 +7,7 @@ the source of truth) by `scripts/gen-modlists.py`. Do not hand-edit;
 edit `docs/modlist.md` and regenerate. `--check` verifies no drift (CI
 runs it).
 
-- `client/mods-shared.md` — Side=Both (90): install on client and server
+- `client/mods-shared.md` — Side=Both (89): install on client and server
 - `client/mods-client.md` — Side=Client (19): client install only, split required vs optional per CLIENT_SETTINGS.md
 - `server-only.md` — Side=Server (5): server install only; carries the compose reconciliation audit
 - `modlist.csv` — one machine-readable file, all sides

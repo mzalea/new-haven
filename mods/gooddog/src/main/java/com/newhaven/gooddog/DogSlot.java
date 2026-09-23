@@ -10,8 +10,7 @@ import net.minecraft.core.UUIDUtil;
 /**
  * One dog's slot in a player's pack — the authoritative identity that outlives
  * the wolf entity. {@code dogId} is stable across a runaway/return; the live
- * Wolf carries a {@code DOG_ID} back-pointer ({@link ModAttachments}). Mirrors
- * hearthfolk's {@code Resident} (stable residentId + mutable entityUuid).
+ * Wolf carries a {@code DOG_ID} back-pointer ({@link ModAttachments}).
  *
  * <p>{@code home} is a {@link GlobalPos} so it stays dimension-correct.
  * {@code returnDay} is the world day-index an AWAY dog is due home on (-1 when

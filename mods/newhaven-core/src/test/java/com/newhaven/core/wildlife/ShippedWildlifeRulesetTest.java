@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Parity gate on the shipped ruleset: every {@code data/newhaven_core/wildlife/*.json} the mod ships
  * must parse with the real codec into a governed biome with at least one spawn row — so a hand-edit
- * that breaks a file is caught in CI, not discovered live as a silently-vanilla biome. Mirrors
- * Hearthfolk's shipped-data parity approach, walking the classpath instead of a fixed role list.
+ * that breaks a file is caught in CI, not discovered live as a silently-vanilla biome. Walks
+ * the classpath instead of a fixed role list.
  */
 class ShippedWildlifeRulesetTest {
 

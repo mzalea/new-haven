@@ -15,8 +15,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Server datapack reload listener for {@code data/newhaven_core/wildlife/*.json}. Parses each file
  * with {@link WildlifeRulesetCodec} and republishes into {@link WildlifeRuleset}. Registered on
- * {@code AddReloadListenerEvent} so it runs on server start and every {@code /reload} — the same
- * lifecycle as Hearthfolk's {@code SeasonOverrideLoader}, which is the pattern this mirrors.
+ * {@code AddReloadListenerEvent} so it runs on server start and every {@code /reload}.
  *
  * <p>The file named {@code defaults} is the global tuning; every other file is a per-biome ruleset
  * keyed by its {@code "biome"} field. A file that fails to parse is logged and skipped, never crashing

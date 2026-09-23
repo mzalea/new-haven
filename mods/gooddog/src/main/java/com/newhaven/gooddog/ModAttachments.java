@@ -31,7 +31,7 @@ public final class ModAttachments {
 
     /**
      * A live Good Dog's stable {@code dogId}, on the Wolf — the entity → slot
-     * back-pointer (hearthfolk's residentId-on-the-villager). Empty = a plain
+     * back-pointer. Empty = a plain
      * wolf. Serialized so it survives save/load; not copied (wolves don't respawn).
      */
     public static final Supplier<AttachmentType<Optional<UUID>>> DOG_ID =

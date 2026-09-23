@@ -31,7 +31,7 @@ class ClientVisibleTests(unittest.TestCase):
             ".github/workflows/ci.yml",
             "apps/pipeline-dashboard/src/collect.ts",
             "scripts/verify-delivery.py",
-            "mods/hearthfolk/src/X.java",  # not a client mod in this fixture
+            "mods/newhaven-villagers/src/X.java",  # not a client mod in this fixture
             "server/config-overrides/mod.toml",
         ]
         self.assertEqual(cpv.client_visible(changed, CLIENT_MODS), [])

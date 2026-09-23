@@ -1,7 +1,0 @@
-{
-  "comment": "Placeholder cube using a vanilla texture so the client needs no custom art yet. A proper market-stand model is a NEEDS-EYES follow-up.",
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/oak_planks"
-  }
-}
