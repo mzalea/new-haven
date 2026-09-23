@@ -5,7 +5,7 @@ Custom Minecraft modpack and server rig.
 - **Minecraft:** 1.21.1
 - **Loader:** NeoForge 21.1.235
 - **Java:** 21
-- **Seed:** locked to `424015194276`; worldgen pinned to the zips in `pack/worldgen/`
+- Worldgen pinned to the zips in `pack/worldgen/`
 
 ## Joining or operating the project
 
@@ -17,12 +17,10 @@ the [docs index](docs/README.md) separates current guidance from historical note
 ## Layout
 
 ```
-mods/          seven custom mods (MIT), each with its own README.
+mods/          custom mods (MIT), each with its own README.
                manifest.toml is the single source of truth for what builds,
                tests, and ships where — CI and the deploy/client-pack
-               pipelines all read it:
-               gooddog, tempo, newhaven-core, newhaven-backpack,
-               newhaven-inventory, newhaven-trees, newhaven-villagers.
+               pipelines all read it.
                Each builds with ./gradlew jar; newhaven-trees ships a
                prebuilt data-only jar (see its README).
 mods-vendored/ pinned third-party jars; provenance in PATCHES.md.
@@ -67,7 +65,7 @@ New to the repo? The five-minute orientation:
 
 **The essentials**
 
-- **Custom mods** live in `mods/` — eight standalone Gradle builds. Build one with
+- **Custom mods** live in `mods/` — standalone Gradle builds. Build one with
   `./gradlew jar` (or `./gradlew build` to also run its tests + gametests) inside
   `mods/<mod>/`. `mods/manifest.toml` is the single source of truth for what builds,
   tests, and ships where — CI and the deploy/client-pack pipelines all read it.
