@@ -178,3 +178,102 @@ else:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RegeneratedExclusionTests(BackupCoverageTests):
+    """BlueMap's rendered tiles are derived output and must not be archived (#275)."""
+
+    def test_bluemap_web_is_excluded_but_its_state_is_kept(self):
+        web = self.root / "server/data/bluemap/web/maps/world/tiles/0/x0/z0.png"
+        web.parent.mkdir(parents=True, exist_ok=True)
+        web.write_text("rendered tile bytes")
+        state = self.root / "server/data/bluemap/pluginState.json"
+        state.write_text('{"kept": true}')
+
+        backup.create_archive(self.root, self.archive, self.mounts)
+        with tarfile.open(self.archive) as archive:
+            names = set(archive.getnames())
+            manifest = json.loads(archive.extractfile("recovery-manifest.json").read())
+
+        self.assertNotIn("server/data/bluemap/web/maps/world/tiles/0/x0/z0.png", names)
+        self.assertFalse([n for n in names if n.startswith("server/data/bluemap/web")],
+                         "no rendered tile path may be archived")
+        self.assertIn("server/data/bluemap/pluginState.json", names)
+        self.assertIn("server/data/bluemap/web", manifest["regenerated_not_archived"])
+
+    def test_estimate_ignores_excluded_inputs(self):
+        paths, _ = backup.sources(self.root, self.mounts)
+        before = backup.estimate_bytes(self.root, paths)
+        web = self.root / "server/data/bluemap/web/big.png"
+        web.parent.mkdir(parents=True, exist_ok=True)
+        web.write_bytes(b"x" * 100_000)
+        self.assertEqual(backup.estimate_bytes(self.root, paths), before,
+                         "regenerated output must not inflate the space estimate")
+
+    def test_estimate_counts_real_inputs(self):
+        paths, _ = backup.sources(self.root, self.mounts)
+        before = backup.estimate_bytes(self.root, paths)
+        (self.root / "server/data/world/region/r.0.1.mca").write_bytes(b"y" * 50_000)
+        self.assertEqual(backup.estimate_bytes(self.root, paths), before + 50_000)
+
+
+class SpaceGuardTests(BackupCoverageTests):
+    """#275: a mid-tar ENOSPC left a partial archive and a stopped prod server."""
+
+    def _statvfs(self, free_bytes):
+        class Result:
+            f_frsize = 1
+            f_bavail = free_bytes
+        return Result()
+
+    def test_insufficient_space_fails_before_writing_anything(self):
+        backups = self.root / "backups"
+        backups.mkdir()
+        with patch.dict(os.environ, {"NH_PROD_ROOT": str(self.root), "NH_BACKUP_MODE": "local"}), \
+             patch("sys.argv", ["backup-prod.py", "backup"]), \
+             patch.object(backup, "docker", side_effect=[json.dumps(self.mounts), "false"]), \
+             patch.object(backup.os, "statvfs", return_value=self._statvfs(1024)), \
+             patch.object(backup, "create_archive") as create:
+            with self.assertRaisesRegex(ValueError, "insufficient space"):
+                backup.main()
+        create.assert_not_called()
+        self.assertEqual(list(backups.glob("*.tar*")), [],
+                         "no archive or partial may be left behind")
+
+    def test_prune_runs_before_the_write_so_peak_is_not_keep_plus_one(self):
+        backups = self.root / "backups"
+        backups.mkdir()
+        for name in ("new-haven-prod-deploy-20260101-000000-aaaaaaaa.tar",
+                     "new-haven-prod-deploy-20260102-000000-bbbbbbbb.tar",
+                     "new-haven-prod-deploy-20260103-000000-cccccccc.tar"):
+            (backups / name).write_text("archive bytes")
+        seen = {}
+
+        def record(root, output, mounts):
+            seen["during_write"] = len(list(backups.glob("new-haven-prod-deploy-*.tar")))
+            output.write_bytes(b"new archive")
+
+        with patch.dict(os.environ, {"NH_PROD_ROOT": str(self.root), "NH_BACKUP_MODE": "local",
+                                     "NH_BACKUP_KEEP": "2"}), \
+             patch("sys.argv", ["backup-prod.py", "backup"]), \
+             patch.object(backup, "docker", side_effect=[json.dumps(self.mounts), "false", "false"]), \
+             patch.object(backup, "create_archive", side_effect=record):
+            backup.main()
+
+        # one survivor retained while the new one is written, never keep+1
+        self.assertEqual(seen["during_write"], 1)
+        self.assertEqual(len(list(backups.glob("new-haven-prod-deploy-*.tar"))), 2)
+
+    def test_prune_never_removes_the_last_surviving_archive(self):
+        backups = self.root / "backups"
+        backups.mkdir()
+        only = backups / "new-haven-prod-deploy-20260101-000000-aaaaaaaa.tar"
+        only.write_text("the only archive")
+        with patch.dict(os.environ, {"NH_PROD_ROOT": str(self.root), "NH_BACKUP_MODE": "local",
+                                     "NH_BACKUP_KEEP": "1"}), \
+             patch("sys.argv", ["backup-prod.py", "backup"]), \
+             patch.object(backup, "docker", side_effect=[json.dumps(self.mounts), "false"]), \
+             patch.object(backup, "create_archive", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                backup.main()
+        self.assertTrue(only.exists(), "a failed write must still leave something restorable")

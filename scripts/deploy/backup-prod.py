@@ -81,10 +81,36 @@ def sqlite_snapshot(source, destination):
         connection.close()
 
 
+# BlueMap's rendered web tiles are derived output — BlueMap rebuilds them from the
+# restored world. They outweigh the world itself (36G vs 35G), so archiving them
+# doubled every recovery tar for no recovery value. Its small state files stay.
+REGENERATED = (("server", "data", "bluemap", "web"),)
+
+
 def excluded(relative):
     return any(part.startswith(".env") or part in ("node_modules", ".git", ".newhaven-rollback")
                for part in relative.parts) or relative.name.startswith(("DistantHorizons.sqlite", ".newhaven-runtime.lock")) \
-        or relative.parts[:3] == ("server", "data", "backups")
+        or relative.parts[:3] == ("server", "data", "backups") \
+        or any(relative.parts[:len(prefix)] == prefix for prefix in REGENERATED)
+
+
+def estimate_bytes(root, paths):
+    """Sum the bytes tar will actually write, skipping excluded inputs."""
+    total = 0
+    def walk(path):
+        nonlocal total
+        relative = path.relative_to(root)
+        if excluded(relative):
+            return
+        mode = path.lstat().st_mode
+        if stat.S_ISDIR(mode):
+            for child in path.iterdir():
+                walk(child)
+        elif stat.S_ISREG(mode):
+            total += path.stat().st_size
+    for path in paths:
+        walk(path)
+    return total
 
 
 def archive_inputs(archive, root, paths):
@@ -122,7 +148,8 @@ def create_archive(root, output, mounts):
                     "bind_mounts": [{"source": str(Path(mount["Source"]).relative_to(root)), "destination": mount["Destination"]} for mount in mounts],
                     "artifacts": {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in jars},
                     "sqlite_sha256": hashlib.sha256(database.read_bytes()).hexdigest(),
-                    "private_configuration_required": ["server/.env", "server/discord-bot/.env"]}
+                    "private_configuration_required": ["server/.env", "server/discord-bot/.env"],
+                    "regenerated_not_archived": ["/".join(prefix) for prefix in REGENERATED]}
         # Serialize regular hard-linked files as bytes. Symlinks are rejected by
         # archive_inputs, and the restore format deliberately accepts no links.
         with output.open("xb") as stream, tarfile.open(fileobj=stream, mode="w", dereference=True) as archive:
@@ -214,9 +241,15 @@ def main():
     mounts = json.loads(docker(container, "{{json .Mounts}}"))
     paths, jars = sources(root, mounts)
     if args.action == "plan":
+        estimate = estimate_bytes(root, paths)
+        statvfs = os.statvfs(backup_dir if backup_dir.exists() else backup_dir.parent)
+        free = statvfs.f_bavail * statvfs.f_frsize
         print(json.dumps({"roots": [str(path.relative_to(root)) for path in paths],
                           "bind_jar_count": len(jars), "world_snapshot_requires_stopped_server": True,
-                          "private_configuration_required": ["server/.env", "server/discord-bot/.env"]}, indent=2))
+                          "private_configuration_required": ["server/.env", "server/discord-bot/.env"],
+                          "regenerated_not_archived": ["/".join(prefix) for prefix in REGENERATED],
+                          "estimated_archive_bytes": estimate, "free_bytes": free,
+                          "fits": free >= int(estimate * 1.05) + (1 << 30)}, indent=2))
         return
     with runtime_lock(root):
         stopped(container)
@@ -227,9 +260,27 @@ def main():
             raise ValueError("invalid backup class")
         keep = int(os.environ.get("NH_BACKUP_KEEP", "2"))
         backup_dir.mkdir(parents=True, exist_ok=True)
+        existing = sorted(backup_dir.glob(f"new-haven-prod-{backup_class}-*.tar"), reverse=True)
+        # Prune BEFORE writing, not after: retaining `keep` archives while a new one
+        # is still being written needs keep+1 archives' worth of disk, which is how
+        # the promotion of 0eecd393 filled the VPS (#275). Never drop below one
+        # surviving archive, so a failed write still leaves something restorable.
+        if keep > 0:
+            for old in existing[max(keep - 1, 1):]:
+                old.unlink()
         label = f"new-haven-prod-{backup_class}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.tar"
         final = backup_dir / label
         partial = backup_dir / (label + ".partial")
+        # Fail closed on space BEFORE writing a byte. A mid-tar ENOSPC leaves a
+        # partial archive and, on the deploy path, a stopped server.
+        estimate = estimate_bytes(root, paths)
+        statvfs = os.statvfs(backup_dir)
+        free = statvfs.f_bavail * statvfs.f_frsize
+        required = int(estimate * 1.05) + (1 << 30)
+        if free < required:
+            raise ValueError(
+                f"insufficient space for the recovery archive: need ~{required // (1 << 30)}G "
+                f"(estimate {estimate // (1 << 30)}G + margin), {free // (1 << 30)}G free in {backup_dir}")
         create_archive(root, partial, mounts)
         stopped(container)
         if mode == "restic":
@@ -240,9 +291,6 @@ def main():
         latest = backup_dir / ".latest.next"
         latest.write_text(str(final) + "\n")
         latest.replace(backup_dir / "latest")
-        if keep > 0:
-            for old in sorted(backup_dir.glob(f"new-haven-prod-{backup_class}-*.tar"), reverse=True)[keep:]:
-                old.unlink()
         print(f"Verified stopped-world recovery backup: {final}")
 
 
