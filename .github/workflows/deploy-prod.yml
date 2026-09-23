@@ -129,13 +129,6 @@ jobs:
       - name: Refuse manually blocked prod deploy
         run: python3 scripts/check-pipeline-block.py deploy-prod
 
-      - name: Require the pre-deploy backup gate
-        run: |
-          if [[ "${{ vars.NH_PREDEPLOY_BACKUP }}" == "off" ]]; then
-            echo "::error::NH_PREDEPLOY_BACKUP must be on while production drift is adopted."
-            exit 1
-          fi
-
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -203,16 +196,13 @@ jobs:
             scripts/deploy/backup-prod.sh scripts/deploy/backup-prod.py scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py scripts/deploy/park-reference-content.py \
             "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
 
-      # BACKUP COVERAGE GATE — runs FIRST on the VPS; if it fails the job stops
-      # here and nothing is deployed. The stopped-world backup itself (#248)
-      # requires an already-stopped server, so it runs inside the handoff below;
-      # this early gate is the read-only `plan` pass that fail-closes on missing
-      # or malformed recovery inputs BEFORE any downtime begins.
-      # TOGGLE: skipped when the repo variable NH_PREDEPLOY_BACKUP == 'off' (set
-      # during a rapid deploy wave to cut the ~minutes-long snapshot). Flip it back
-      # with: gh variable set NH_PREDEPLOY_BACKUP --repo mzalea/new-haven --body on
-      - name: Backup coverage gate (fail closed, read-only)
-        if: ${{ vars.NH_PREDEPLOY_BACKUP != 'off' }}
+      # RECOVERY COVERAGE GATE — read-only, runs FIRST on the VPS; if it fails the
+      # job stops here and nothing is deployed. This takes no archive (backups are
+      # on demand now); it is the `plan` pass that fail-closes on missing or
+      # malformed recovery inputs — unknown mounts, empty bind jars, symlinked
+      # sources — before any downtime begins. It also reports the estimated archive
+      # size and free space, so a disk problem is visible before it bites.
+      - name: Recovery coverage gate (fail closed, read-only)
         run: |
           set -euo pipefail
           ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
@@ -335,20 +325,15 @@ jobs:
             ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
               "${PROD_USER}@${PROD_HOST}" \
               "NH_CLIENT_STAGED_VERIFIED=1 NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_TREE_SHA='${TREE_SHA}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/prod-deploy.sh' prepare"
-            # STOPPED-WORLD BACKUP (#248): runs in the window prepare just opened —
-            # the server is save-safely stopped, so the archive is consistent. A
-            # failure aborts the handoff before client activation; prod stays in
-            # its durable stopped state for the operator. Promotions run in the
-            # empty-player window, so this extends downtime for nobody.
-            if [ "'${NH_PREDEPLOY_BACKUP:-on}'" != "off" ]; then
-              ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
-                "${PROD_USER}@${PROD_HOST}" \
-                "NH_PROD_ROOT='${PROD_ROOT}' NH_BACKUP_MODE='${NH_BACKUP_MODE:-local}' \
-                 NH_BACKUP_CLASS='deploy' NH_BACKUP_KEEP='2' \
-                 RESTIC_REPOSITORY='${RESTIC_REPOSITORY:-}' RESTIC_PASSWORD='${RESTIC_PASSWORD:-}' \
-                 B2_ACCOUNT_ID='${B2_ACCOUNT_ID:-}' B2_ACCOUNT_KEY='${B2_ACCOUNT_KEY:-}' \
-                 bash '${PROD_ROOT}/scripts/deploy/backup-prod.sh' backup"
-            fi
+            # No stopped-world backup here. It used to run in this window and was
+            # the longest part of a promotion (a ~60G tar of a 35G world, most of
+            # it BlueMap's regenerable tiles) and it filled the VPS disk (#275).
+            # Backups are taken on demand now:
+            #   ssh mzalea-mc "NH_PROD_ROOT=/opt/new-haven NH_BACKUP_CLASS=manual \
+            #     bash /opt/new-haven/scripts/deploy/backup-prod.sh backup"
+            # The server must be stopped for a consistent world snapshot. The
+            # promotion contract reports the age of the newest archive without
+            # blocking, so a stale backup is visible rather than enforced.
             bash scripts/promote-client-pack.sh prod
             ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
               "${PROD_USER}@${PROD_HOST}" \

@@ -187,16 +187,35 @@ class ContractFixture(unittest.TestCase):
         names = [c["check"] for c in report["checks"]]
         self.assertEqual(names, [
             "beta_ran_it", "candidate_tree_green", "beta_drift_clean",
-            "no_pipeline_block", "backup_pipeline_ready",
+            "no_pipeline_block", "backup_age",
             "restore_proof_fresh", "join_gate_armed"])
         self.assertTrue(all(c["pass"] for c in report["checks"]))
 
     def test_single_failure_refuses_promotion(self) -> None:
-        self.patches["gh_variable"] = lambda name: "off" if name == "NH_PREDEPLOY_BACKUP" else "on"
+        self.patches["block_rc"] = 1
         report = self.run_patched()
         self.assertFalse(report["pass"])
         failing = [c["check"] for c in report["checks"] if not c["pass"]]
-        self.assertEqual(failing, ["backup_pipeline_ready"])
+        self.assertEqual(failing, ["no_pipeline_block"])
+
+    def test_backup_age_is_advisory_and_never_blocks(self) -> None:
+        # backups are taken on demand (#275); a stale or missing archive must be
+        # reported, not enforced, or the promotion gate silently means less
+        original = self.patches["ssh_run"]
+
+        def no_archive(target, command, stdin=None):
+            if command.lstrip().startswith("ls -t"):
+                return ""
+            return original(target, command, stdin=stdin)
+
+        self.patches["ssh_run"] = no_archive
+        self.addCleanup(lambda: self.patches.__setitem__("ssh_run", original))
+        report = self.run_patched()
+        by_name = {c["check"]: c for c in report["checks"]}
+        self.assertTrue(report["pass"], "a missing backup must not refuse a promotion")
+        self.assertTrue(by_name["backup_age"]["pass"])
+        self.assertTrue(by_name["backup_age"]["advisory"])
+        self.assertIn("no recovery archive", by_name["backup_age"]["evidence"])
 
     def test_no_beta_proof_fails_dependent_checks_not_crashes(self) -> None:
         def raise_it(root):

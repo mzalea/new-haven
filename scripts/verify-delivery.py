@@ -39,6 +39,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -357,8 +358,14 @@ def gh_variable(name: str) -> str:
 def contract_checks(candidate: str, repo: Path) -> list[dict[str, Any]]:
     checks: list[dict[str, Any]] = []
 
-    def add(name: str, passed: bool, evidence: str) -> None:
-        checks.append({"check": name, "pass": passed, "evidence": evidence})
+    def add(name: str, passed: bool, evidence: str, advisory: bool = False) -> None:
+        # An advisory check reports and never gates: it always passes, and callers
+        # can style it differently. Used for backup age, which should keep the
+        # operator honest without refusing a promotion.
+        entry = {"check": name, "pass": passed, "evidence": evidence}
+        if advisory:
+            entry["advisory"] = True
+        checks.append(entry)
 
     def guard(name: str, fn) -> Any:
         """Run one check; any failure records a failing entry, never a crash."""
@@ -423,29 +430,25 @@ def contract_checks(candidate: str, repo: Path) -> list[dict[str, Any]]:
             else result.stdout.strip()[:200] or "deploy-prod is blocked")
     guard("no_pipeline_block", block_check)
 
-    # 6. Backup pipeline ready: gate armed and the read-only coverage plan
-    # passes on the VPS (the fresh archive itself is taken inside the
-    # promotion's stopped window, so pre-flight readiness is what's checkable).
-    # The CANDIDATE's backup script is piped over stdin — the VPS copy is only
-    # refreshed by the deploy this promotion would fire, so testing it would
-    # test yesterday's logic.
-    def backup_ready() -> None:
-        armed = gh_variable("NH_PREDEPLOY_BACKUP")
-        if armed == "off":
-            add("backup_pipeline_ready", False, "NH_PREDEPLOY_BACKUP is off")
-            return
-        script = git_file_bytes(repo, candidate, "scripts/deploy/backup-prod.py")
-        if script is None:
-            add("backup_pipeline_ready", False,
-                "candidate has no scripts/deploy/backup-prod.py")
-            return
+    # 6. Backup age: ADVISORY ONLY, never blocks. Promotions no longer take a
+    # stopped-world archive (#275), so this reports how old the newest one is and
+    # leaves the judgement to the operator. The deploy still runs the read-only
+    # recovery coverage plan, which fail-closes on malformed recovery inputs.
+    def backup_age() -> None:
         prod = CHANNELS["prod"]
-        ssh_run(prod["ssh"],
-                f"NH_PROD_ROOT='{prod['root']}' python3 - plan >/dev/null",
-                stdin=script.decode("utf-8"))
-        add("backup_pipeline_ready", True,
-            "gate armed; candidate's stopped-world coverage plan passes on the VPS")
-    guard("backup_pipeline_ready", backup_ready)
+        newest = ssh_run(
+            prod["ssh"],
+            f"ls -t {prod['root']}/backups/new-haven-prod-*.tar 2>/dev/null | head -1",
+        ).strip()
+        if not newest:
+            add("backup_age", True, "ADVISORY: no recovery archive on the VPS", advisory=True)
+            return
+        epoch = ssh_run(prod["ssh"], f"stat -c %Y '{newest}'").strip()
+        days = (time.time() - int(epoch)) / 86400
+        add("backup_age", True,
+            f"ADVISORY: newest archive is {days:.1f} days old ({Path(newest).name})",
+            advisory=True)
+    guard("backup_age", backup_age)
 
     # 7. Restore proof: a dated isolated-restore drill within policy age.
     # Bootstrap grace: until the first stopped-world archive exists there is
