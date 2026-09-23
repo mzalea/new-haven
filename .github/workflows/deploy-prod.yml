@@ -325,9 +325,13 @@ jobs:
             ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
               "${PROD_USER}@${PROD_HOST}" \
               "NH_CLIENT_STAGED_VERIFIED=1 NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_TREE_SHA='${TREE_SHA}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/prod-deploy.sh' prepare"
-            # No stopped-world backup here. It used to run in this window and was
-            # the longest part of a promotion (a ~60G tar of a 35G world, most of
-            # it BlueMap's regenerable tiles) and it filled the VPS disk (#275).
+            # No stopped-world backup here. It used to run in this window, was the
+            # longest part of a promotion (a ~60G tar of a 35G world, mostly
+            # regenerable BlueMap tiles), and it filled the VPS disk (#275).
+            # NOTE: this whole block is a single-quoted argument to bash -c. A bare
+            # apostrophe here, even inside a comment, closes that quote and breaks
+            # the script. That is exactly how run 35928159446 failed. Never write
+            # a possessive or contraction in this block.
             # Backups are taken on demand now:
             #   ssh mzalea-mc "NH_PROD_ROOT=/opt/new-haven NH_BACKUP_CLASS=manual \
             #     bash /opt/new-haven/scripts/deploy/backup-prod.sh backup"
