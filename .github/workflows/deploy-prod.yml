@@ -218,7 +218,7 @@ jobs:
       # Only reached if the backup gate passed. Rsync the freshly built jars
       # STRAIGHT INTO the bind-mount paths the prod compose reads
       # (../mods/<mod>/build/libs → ${PROD_ROOT}/mods/<mod>/build/libs), so the
-      # save-safe restart actually picks them up. Hearthfolk stays parked.
+      # save-safe restart actually picks them up.
       - name: Recheck prod block before syncing runtime files
         run: python3 scripts/check-pipeline-block.py deploy-prod
 

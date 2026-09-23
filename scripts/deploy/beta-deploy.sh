@@ -195,7 +195,8 @@ log "mirrored zz_newhaven_create_tweaks -> $create_tweaks_dst"
 # Remove parked feature inputs only while stopped; keep progress and player saves.
 python3 "$SCRIPT_DIR/park-reference-content.py" "$NH_BETA_ROOT/server/beta/data"
 
-# Hearthfolk is parked, but its old bind-mount target can survive in persistent
+# Hearthfolk is archived (archive/hearthfolk branch), but its old bind-mount
+# target can survive in persistent
 # /data after the mount is removed. Purge that exact retired artifact while the
 # server is stopped so NeoForge cannot discover a stale or empty jar.
 rm -f "$NH_BETA_ROOT/server/beta/data/mods/hearthfolk.jar"

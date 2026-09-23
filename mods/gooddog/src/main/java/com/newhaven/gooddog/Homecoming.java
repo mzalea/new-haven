@@ -29,7 +29,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class Homecoming {
 
-    /** ~5 s between homecoming sweeps (hearthfolk driver throttle idiom). */
+    /** ~5 s between homecoming sweeps. */
     private static final int CHECK_INTERVAL = 100;
 
     @SubscribeEvent

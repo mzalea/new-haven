@@ -1,8 +1,0 @@
-{
-  "profession": "minecraft:cartographer",
-  "particle": "minecraft:crit",
-  "sound": "minecraft:ui.cartography_table.take_result",
-  "sound_interval_ticks": 220,
-  "held_item": "minecraft:map",
-  "extra": null
-}

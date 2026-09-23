@@ -1,8 +1,0 @@
-{
-  "order": 2,
-  "structure_tag": "hearthfolk:chart_monuments",
-  "distance_tier": "far",
-  "emerald_cost": 22,
-  "decoration": "minecraft:monument",
-  "name": "item.hearthfolk.sea_chart.monument"
-}

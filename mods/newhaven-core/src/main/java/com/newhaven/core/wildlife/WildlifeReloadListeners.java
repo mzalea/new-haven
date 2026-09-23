@@ -7,8 +7,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
 /**
  * Registers newhaven-core's server-data reload listeners so the wildlife ruleset loads from the
- * datapack and re-applies on every {@code /reload} — no mod rebuild, no restart. Mirrors Hearthfolk's
- * {@code HearthfolkReloadListeners}.
+ * datapack and re-applies on every {@code /reload} — no mod rebuild, no restart.
  */
 @EventBusSubscriber(modid = NewHavenCoreMod.MOD_ID)
 public final class WildlifeReloadListeners {

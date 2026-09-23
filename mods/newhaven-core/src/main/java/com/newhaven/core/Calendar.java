@@ -28,8 +28,7 @@ public final class Calendar {
     /**
      * The current sub-season key ("LATE_SPRING") read live from Serene Seasons — the authority the
      * crops and weather actually follow — or computed from the day count when Serene Seasons is absent
-     * or the reflective read fails. Reflective so the pack builds and runs with or without the mod,
-     * mirroring {@code hearthfolk}'s SeasonBridge.
+     * or the reflective read fails. Reflective so the pack builds and runs with or without the mod.
      */
     public static String subSeasonKey(Level level, long totalDays) {
         if (!ModList.get().isLoaded(SERENE_SEASONS)) {

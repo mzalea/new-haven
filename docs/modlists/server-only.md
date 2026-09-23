@@ -13,7 +13,7 @@
 ## Reconciliation vs server/compose.yml
 
 - MODRINTH_PROJECTS slugs: 102; CDN jars: 4; custom jar bind-mounts: 7
-- Modlist shipping rows: 114 (server-relevant: 95)
+- Modlist shipping rows: 113 (server-relevant: 94)
 
 ### Compose slugs with no modlist row (libraries are expected here — verify the rest)
 
@@ -59,7 +59,6 @@
 - Create: Bells & Whistles
 - Create: Copycats+
 - Fairy Lights
-- Hearthfolk
 - Let's Do Structures
 - Revamped Shipwrecks
 - Right Click Harvest

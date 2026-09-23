@@ -148,10 +148,10 @@ dependencies {
     // keys — the same fastutil Minecraft 1.21.1 bundles, so the test speaks production's types exactly.
     testImplementation 'it.unimi.dsi:fastutil:8.5.12'
     // Gson is a standalone library Minecraft ships; it lets the FeedbackCommand outbox-line test parse
-    // JSON without booting Minecraft (same use as hearthfolk's codec tests).
+    // JSON without booting Minecraft.
     testImplementation 'com.google.code.gson:gson:2.10.1'
     // SLF4J API so the Minecraft-free wildlife-ruleset codec (which logs skipped rows) class-loads in
-    // unit tests — Minecraft provides it at runtime; same test dep hearthfolk's codecs use.
+    // unit tests — Minecraft provides it at runtime.
     testImplementation 'org.slf4j:slf4j-api:2.0.9'
 }
 

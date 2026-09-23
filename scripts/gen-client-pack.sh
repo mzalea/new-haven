@@ -73,8 +73,8 @@ EXCLUDE_SERVER_ONLY="bluemap chunky servercore spark"
 
 # --- custom jars that are ACTIVE both-sided on the server (host as raw files) ---
 #     The set and the jar filenames come from mods/manifest.toml (flag: client) —
-#     the single source of truth. Server-only (gooddog), parked (hearthfolk), and
-#     removed mods carry client=false there. To take a mod both-sided, flip its
+#     the single source of truth. Server-only (gooddog) and removed mods carry
+#     client=false there. To take a mod both-sided, flip its
 #     manifest flag; this script follows.
 CUSTOM_JARS=()
 while IFS= read -r mod; do
