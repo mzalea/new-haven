@@ -1,6 +1,9 @@
 # Local settings / secrets
 .env
 
+# Local-only scraped server data (player data stays off the remote)
+docs/local/
+
 # Python / editor cruft
 *.pyc
 *.part

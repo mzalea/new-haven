@@ -472,6 +472,10 @@ The restore command extracts to a separate directory; an operator must inspect
 and plan any live replacement. No restore drill was established by this
 investigation. See [the recovery proof plan](delivery-investigation-plan.md#3-prove-backup-coverage-and-recovery).
 
+[`operations/backup-recovery.md`](operations/backup-recovery.md) details the versioned
+recovery archive: what it includes, the private configuration it deliberately excludes,
+and the read-only `plan` and isolated `restore` drills.
+
 ### Choose the tool by its effect
 
 These are **mutating tools**, not first-day copy/paste exercises. Read the script
@@ -486,6 +490,8 @@ at the intended revision and coordinate use on a shared environment.
 | `scripts/hot-reload/` | Local development JVM/class-reload loop; does not deliver code to the shared Docker servers |
 | `scripts/promote-when-empty.sh` | Waits on prod player counts, then pushes a pinned revision to the production branch |
 | Publish Client Pack workflow | Republishes the client for a verified healthy deployed server |
+| `server/config-overrides/build_structure_curation.py` | Regenerates the tracked CristelLib/Towns&Towers enable-toggle configs and the `zz_newhaven_structures` datapack from the curated list in the script; overwrites those files in the tree, changes nothing live until a deploy |
+| `server/discord-bot/src/feedback-update-cli.ts` | Commits a feedback status change into the bot's live SQLite state and queues the player notification; run by hand, see [`server/discord-bot/FEEDBACK.md`](../server/discord-bot/FEEDBACK.md) |
 
 `reset-beta.sh` and `scripts/hot-reload/` are present on the documented `main`
 baseline; older feature checkouts may lack them. The clone script's `--dry-run`

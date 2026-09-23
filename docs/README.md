@@ -23,6 +23,9 @@ Grouped by how current each doc is, so you can tell live from frozen at a glance
   promotion CI reuse, and persistent Gradle caches.
 - [`hot-reload.md`](hot-reload.md) — dev-only live method-body hot-swap, separate
   from releases.
+- [`operations/backup-recovery.md`](operations/backup-recovery.md) — what the versioned
+  recovery archive covers, the private configuration it excludes, and the read-only
+  plan/extraction drills.
 
 ## Reference — pack & mods
 
@@ -34,13 +37,7 @@ Grouped by how current each doc is, so you can tell live from frozen at a glance
   known visual quirks, causes, and where to look.
 - [`parked-reference-features.md`](parked-reference-features.md) — preserved feature work
   (quests, Field Guide), release exclusion, and migration behavior for existing beta data.
-
-## Design references — frozen
-
-- [`specs/`](specs/) — design-era specs (dog mod, hearthfolk, sea, survival, structures,
-  quests, vision, client settings). These are the references the mods were built from,
-  **not** current-state documentation; where a spec and the code disagree, the code wins.
-  (Player-facing client settings live in [`client/settings.md`](../client/settings.md).)
+- [`client/settings.md`](../client/settings.md) — player-facing recommended client settings.
 
 ## History — dated snapshots
 

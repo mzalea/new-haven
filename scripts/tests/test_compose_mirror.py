@@ -68,16 +68,16 @@ class ComposeMirrorTests(unittest.TestCase):
             self.assertTrue(any("tempo" in p for p in problems))
 
     def test_unmanifested_mod_mount_fails(self) -> None:
-        # hearthfolk is archived (no manifest entry): mounting its jar must fail.
+        # A jar with no manifest entry must fail the mount check.
         with tempfile.TemporaryDirectory() as tmp:
             mut = _beta_variant(
                 tmp,
                 '      - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro',
                 '      - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro\n'
-                '      - ../../mods/hearthfolk/build/libs/hearthfolk-0.1.0.jar:/data/mods/hearthfolk.jar:ro',
+                '      - ../../mods/retired-mod/build/libs/retired-mod-0.1.0.jar:/data/mods/retired-mod.jar:ro',
             )
             problems = ccm.mount_problems(beta_path=mut)
-            self.assertTrue(any("hearthfolk" in p for p in problems))
+            self.assertTrue(any("retired-mod" in p for p in problems))
 
 
 if __name__ == "__main__":

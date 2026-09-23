@@ -33,8 +33,7 @@ client/        mod lists (client-side and shared) + client settings.
 scripts/       CI validation, deploy, client-pack generation.
 apps/          pipeline-dashboard (see its README).
 docs/          operator + pack docs: modlist.md (mod-set source, generated
-               views in client/ + docs/modlists/), pack-visual-quirks.md,
-               specs/ (design-era references).
+               views in client/ + docs/modlists/), pack-visual-quirks.md.
 systemd/       dashboard user service.
 LICENSE        MIT (covers the custom mods).
 ```
@@ -84,10 +83,11 @@ New to the repo? The five-minute orientation:
   same pipeline state.
 - `scripts/hot-reload/` — local rapid-iteration tooling.
 - Operator-only scripts: `promote-when-empty.sh`, `clone-prod-player-to-beta.sh`,
-  `reset-beta.sh`.
+  `reset-beta.sh`, `gen-servers-dat.py` (hand-run; rewrites the tracked binary
+  `client/modpack/servers.dat` so New Haven is already in the multiplayer list on
+  first launch).
 - `server/config-overrides/` — game-balance tuning (mod configs), not automation.
 - `server/discord-bot/` — onboarding/whitelist sidecar, separate from the deploy path.
-- `docs/specs/` — frozen design references; the live docs are elsewhere in `docs/`.
 
 ## Dashboard
 

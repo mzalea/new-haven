@@ -1,0 +1,235 @@
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location(
+    "gen_modlists", ROOT / "scripts" / "gen-modlists.py"
+)
+assert SPEC and SPEC.loader
+gm = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(gm)
+
+
+def _row(name, side="Both", notes="", version="1.0", category="Test"):
+    return {"name": name, "side": side, "notes": notes,
+            "version": version, "category": category}
+
+
+class NormTests(unittest.TestCase):
+    def test_connector_and_loader_words_dropped(self) -> None:
+        # the slug and the display name must collapse to the same key
+        self.assertEqual(gm.norm("Friends & Foes"), gm.norm("friends-and-foes-forge"))
+
+    def test_punctuation_and_case_ignored(self) -> None:
+        self.assertEqual(gm.norm("YUNG's API"), gm.norm("yungs-api"))
+
+    def test_distinct_mods_do_not_collapse(self) -> None:
+        self.assertNotEqual(gm.norm("Create"), gm.norm("Create: Dragons Plus"))
+
+
+class SlugNoteTests(unittest.TestCase):
+    def test_explicit_slug_extracted(self) -> None:
+        rows = [_row("Storage Labels", notes="Modrinth slug `labels` (x6r7yhfi)")]
+        self.assertEqual(gm.slug_note_map(rows), {"labels": "Storage Labels"})
+
+    def test_row_without_slug_note_absent(self) -> None:
+        self.assertEqual(gm.slug_note_map([_row("Sodium")]), {})
+
+
+class ReconcileTests(unittest.TestCase):
+    def test_explicit_slug_note_matches(self) -> None:
+        rows = [_row("Storage Labels", notes="Modrinth slug `labels`")]
+        out = gm.reconcile(rows, ["labels"], [], [], [])
+        self.assertNotIn("- `labels`", out)
+
+    def test_name_match_claims_slug(self) -> None:
+        out = gm.reconcile([_row("Sodium")], ["sodium"], [], [], [])
+        self.assertNotIn("- `sodium`", out)
+
+    def test_unmatched_slug_is_reported(self) -> None:
+        out = gm.reconcile([_row("Sodium")], ["some-unlisted-mod"], [], [], [])
+        self.assertIn("- `some-unlisted-mod`", out)
+
+    def test_ambiguous_containment_is_reported_not_guessed(self) -> None:
+        # when a slug is contained in more than one row name the match is
+        # ambiguous, so it must be reported rather than assigned arbitrarily
+        rows = [_row("Let's Do: Vinery"), _row("Let's Do: Meadow")]
+        out = gm.reconcile(rows, ["letsdo"], [], [], [])
+        self.assertIn("- `letsdo`", out)
+
+    def test_unique_containment_claims_the_only_candidate(self) -> None:
+        # documents the real behaviour of the containment pass: an addon slug
+        # that uniquely contains a base row name DOES claim that row, so an
+        # addon needing its own row will not be reported while the base row
+        # is unclaimed
+        out = gm.reconcile([_row("Create")], ["create-connected"], [], [], [])
+        self.assertNotIn("- `create-connected`", out)
+
+    def test_datapack_delivered_row_not_flagged(self) -> None:
+        # regression: a row shipped as a datapack has no MODRINTH slug, and must
+        # not be reported as a row with no compose source
+        rows = [_row("Revamped Shipwrecks")]
+        out = gm.reconcile(rows, [], [], [], [], ["revamped_shipwrecks"])
+        self.assertNotIn("- Revamped Shipwrecks", out)
+
+    def test_row_with_no_source_at_all_is_flagged(self) -> None:
+        out = gm.reconcile([_row("Phantom Mod")], [], [], [], [])
+        self.assertIn("- Phantom Mod", out)
+
+    def test_client_only_row_is_not_reconciled_against_compose(self) -> None:
+        # compose describes the server; Client rows are out of scope either way
+        out = gm.reconcile([_row("Iris", side="Client")], [], [], [], [])
+        self.assertNotIn("- Iris", out)
+
+
+class ParseShippingRowsTests(unittest.TestCase):
+    def _parse(self, text: str):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "modlist.md"
+            path.write_text(text, encoding="utf-8")
+            original = gm.MODLIST
+            gm.MODLIST = path
+            try:
+                return gm.parse_shipping_rows()
+            finally:
+                gm.MODLIST = original
+
+    def test_shipping_row_parsed_with_category(self) -> None:
+        rows = self._parse(
+            "## Shipping\n\n### Cooking\n"
+            "| Mod | Version | Side | Notes |\n"
+            "|-----|---------|------|-------|\n"
+            "| Farmer's Delight | 1.3.2 | Both | Core framework |\n"
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["name"], "Farmer's Delight")
+        self.assertEqual(rows[0]["side"], "Both")
+        self.assertEqual(rows[0]["version"], "1.3.2")
+        self.assertEqual(rows[0]["category"], "Cooking")
+
+    def test_gate_table_is_skipped_entirely(self) -> None:
+        rows = self._parse(
+            "## Shipping\n\n### Fishing\n"
+            "| Mod | Gate | Side | Notes |\n"
+            "|-----|------|------|-------|\n"
+            "| Fishing Real | feel-test | Both | candidate |\n"
+        )
+        self.assertEqual(rows, [])
+
+    def test_state_table_is_skipped_entirely(self) -> None:
+        rows = self._parse(
+            "## Shipping\n\n"
+            "| Mod | State | Side | Notes |\n"
+            "|-----|-------|------|-------|\n"
+            "| Something | parked | Both | x |\n"
+        )
+        self.assertEqual(rows, [])
+
+    def test_rows_outside_shipping_ignored(self) -> None:
+        rows = self._parse(
+            "## Deferred (post-launch)\n\n"
+            "| Mod | Version | Side | Notes |\n"
+            "|-----|---------|------|-------|\n"
+            "| Scuba Gear | 1.0 | Both | later |\n"
+        )
+        self.assertEqual(rows, [])
+
+    def test_non_install_side_value_rejected(self) -> None:
+        rows = self._parse(
+            "## Shipping\n\n"
+            "| Mod | Version | Side | Notes |\n"
+            "|-----|---------|------|-------|\n"
+            "| Bogus | 1.0 | Maybe | not an install side |\n"
+        )
+        self.assertEqual(rows, [])
+
+    def test_bold_and_backticks_stripped_from_name(self) -> None:
+        rows = self._parse(
+            "## Shipping\n\n"
+            "| Mod | Version | Side | Notes |\n"
+            "|-----|---------|------|-------|\n"
+            "| `zz_newhaven_diet` | overlay | Server | datapack |\n"
+        )
+        self.assertEqual(rows[0]["name"], "zz_newhaven_diet")
+
+    def test_table_without_version_column_still_parses(self) -> None:
+        rows = self._parse(
+            "## Shipping\n\n"
+            "| Mod | Side | Notes |\n"
+            "|-----|------|-------|\n"
+            "| spark | Server | profiler |\n"
+        )
+        self.assertEqual(rows[0]["name"], "spark")
+        self.assertEqual(rows[0]["version"], "")
+
+
+class ParseComposeTests(unittest.TestCase):
+    COMPOSE_TEXT = (
+        "services:\n"
+        "  mc:\n"
+        "    environment:\n"
+        "      MODRINTH_PROJECTS: |\n"
+        "        sodium:AANobbMI\n"
+        "        # a comment line inside the block\n"
+        "        jei:u6dRKJwZ\n"
+        "      OTHER_KEY: value\n"
+        "    volumes:\n"
+        '      - "../mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar:/data/mods/b.jar:ro"\n'
+        '      - "../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro"\n'
+        '      #- "../mods/retired/build/libs/retired-0.1.0.jar:/data/mods/retired.jar:ro"\n'
+        '      - "../pack/datapacks/revamped_shipwrecks:/datapacks-src/revamped_shipwrecks:ro"\n'
+        '      - "../pack/worldgen/lithosphere 1.7 15.08.2025.zip:/datapacks-src/l.zip:ro"\n'
+    )
+
+    def _parse(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "compose.yml"
+            path.write_text(self.COMPOSE_TEXT, encoding="utf-8")
+            original = gm.COMPOSE
+            gm.COMPOSE = path
+            try:
+                return gm.parse_compose()
+            finally:
+                gm.COMPOSE = original
+
+    def test_slugs_parsed_and_comments_skipped(self) -> None:
+        slugs = self._parse()[0]
+        self.assertEqual(slugs, ["sodium", "jei"])
+
+    def test_env_block_ends_at_next_key(self) -> None:
+        self.assertNotIn("OTHER_KEY", self._parse()[0])
+
+    def test_vendored_jar_collected(self) -> None:
+        self.assertIn("backpacked-neoforge-1.21.1-3.0.5.jar", self._parse()[1])
+
+    def test_commented_custom_mount_ignored(self) -> None:
+        custom = self._parse()[2]
+        self.assertIn("gooddog", custom)
+        self.assertNotIn("retired", custom)
+
+    def test_datapack_mounts_collected(self) -> None:
+        self.assertIn("revamped_shipwrecks", self._parse()[4])
+
+
+class RepoStateTests(unittest.TestCase):
+    def test_repo_modlist_is_fully_reconciled(self) -> None:
+        # both directions of the compose reconciliation must be clean; a new mod
+        # added to compose without a modlist row should fail here, not silently
+        slugs, other, custom, zips, datapacks = gm.parse_compose()
+        out = gm.reconcile(gm.parse_shipping_rows(), slugs, other, custom,
+                           zips, datapacks)
+        body = out.split("### Compose slugs with no modlist row", 1)[1]
+        unmatched_slugs, unmatched_rows = body.split(
+            "### Shipping Both/Server rows with no compose slug", 1)
+        self.assertIn("- none", unmatched_slugs,
+                      f"compose slugs missing a modlist row:\n{unmatched_slugs}")
+        self.assertIn("- none", unmatched_rows,
+                      f"modlist rows with no compose source:\n{unmatched_rows}")
+
+
+if __name__ == "__main__":
+    unittest.main()

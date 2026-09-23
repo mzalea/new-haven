@@ -10,7 +10,7 @@ Locks the two contracts the fishing baseline must never regress:
       defines #newhaven:rare_fish, every fish it lists is actually catchable from
       fish.json, and the rival name (#newhaven:chef_fish) appears nowhere in the
       tree. (The retired FTB fishing chapter that once consumed this tag is no
-      longer shipped; see docs/specs/quests.md.)
+      longer shipped.)
 
 It also asserts every JSON file the datapack ships parses.
 """

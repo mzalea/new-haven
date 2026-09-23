@@ -153,3 +153,48 @@ class RecoveryMarkerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FailureStateWriterTests(unittest.TestCase):
+    """nh_write_failure_state must work with NH_VERSION unset.
+
+    Regression: it invoked write-status-marker.py with --version "" and no
+    --repo, so outside CI the writer could not resolve a version and exited.
+    That made nh_mark_stopped fail after the server had already stopped, which
+    tripped the quarantine and left `activate` refusing to run (it requires the
+    durable stopped-handoff marker this writes).
+    """
+
+    LIB = ROOT / "scripts" / "deploy" / "lib-safe-restart.sh"
+    WRITER = ROOT / "scripts" / "deploy" / "write-status-marker.py"
+
+    def _run(self, marker: Path, env_extra: dict[str, str]):
+        env = {k: v for k, v in os.environ.items() if k != "NH_VERSION"}
+        env["NH_STATUS_WRITER"] = str(self.WRITER)
+        env.update(env_extra)
+        return subprocess.run(
+            ["bash", "-c",
+             f'source "{self.LIB}"; '
+             f'nh_write_failure_state "{marker}" beta server-stop "msg" "action"'],
+            capture_output=True, text=True, env=env,
+        )
+
+    def test_marker_written_without_nh_version(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            marker = Path(tempdir) / "failure.json"
+            result = self._run(marker, {})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(marker.exists(), "durable stopped-handoff marker not written")
+            data = json.loads(marker.read_text(encoding="utf-8"))
+            self.assertEqual(data["kind"], "handoff_failure")
+            self.assertEqual(data["channel"], "beta")
+            # falls back to pack/version.toml rather than failing
+            self.assertTrue(data["version"], "version should resolve from pack/version.toml")
+
+    def test_explicit_nh_version_still_wins(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            marker = Path(tempdir) / "failure.json"
+            result = self._run(marker, {"NH_VERSION": "9.9.9-test"})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = json.loads(marker.read_text(encoding="utf-8"))
+            self.assertEqual(data["version"], "9.9.9-test")
