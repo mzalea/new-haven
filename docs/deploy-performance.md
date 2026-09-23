@@ -38,7 +38,6 @@ Measured before this change on September 17:
 
 | Job | Build/tests | Cache transfer | Total |
 |---|---:|---:|---:|
-| Hearthfolk | 39 s | 164 s | 209 s |
 | Core, including Create integration | 60 s | 115 s | 181 s |
 | Inventory | 5 s | 54 s | 65 s |
 

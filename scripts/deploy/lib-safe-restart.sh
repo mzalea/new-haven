@@ -539,10 +539,17 @@ nh_quarantine() {
 
 nh_write_failure_state() {
   local marker="$1" channel="$2" stage="$3" message="$4" action="$5"
-  python3 "${NH_STATUS_WRITER:?NH_STATUS_WRITER must point to write-status-marker.py}" \
+  local writer="${NH_STATUS_WRITER:?NH_STATUS_WRITER must point to write-status-marker.py}"
+  # Pass --repo so the writer can fall back to pack/version.toml when NH_VERSION
+  # is unset. Without it a manual (non-CI) run cannot write the durable stopped
+  # state, which both trips the quarantine and leaves `activate` refusing to run.
+  local repo_root
+  repo_root="$(cd "$(dirname "$writer")/../.." && pwd)"
+  python3 "$writer" \
     --kind handoff_failure \
     --channel "$channel" \
     --output "$marker" \
+    --repo "$repo_root" \
     --version "${NH_VERSION:-}" \
     --source-sha "${NH_SOURCE_SHA:-}" \
     --source-kind "${NH_SOURCE_KIND:-local}" \

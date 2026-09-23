@@ -98,6 +98,7 @@ services:
         /datapacks-src/zz_newhaven_supp_tuning
         /datapacks-src/zz_newhaven_cdp_tweaks
         /datapacks-src/zz_newhaven_create_tweaks
+        /datapacks-src/newhaven-declutter-v1
         /datapacks-src/zz_newhaven_diet
         /datapacks-src/zz_newhaven_recipe_fixes
         /datapacks-src/zz_newhaven_limestone_unify
@@ -200,7 +201,6 @@ services:
         critters-and-companions:hMjp6aKn
         # --- mob spawns baked at gen ---
         aquaculture:5pbz0ETj
-        citadel:ZkgKf4xj
         friends-and-foes-forge:zeGwtTNo
         # Naturalist + Ecologics animal roster. Creature spawns bake at gen so both
         # are GEN-set. GeckoLib above is their shared dep. Naturalist's six duplicates
@@ -317,9 +317,8 @@ services:
       # mod's version changes.
       # gooddog = the never-die dog (runaway -> home at your bed next morning, cap 3). Server-only.
       - ../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
-      # newhaven-villagers = ambient-scenery stub (articulated arms + no trading), stands in
-      # for the archived hearthfolk economy (archive/hearthfolk branch). It swaps the villager
-      # renderer — never mount a revived hearthfolk alongside it.
+      # newhaven-villagers = ambient-scenery stub (articulated arms + no trading). It swaps
+      # the villager renderer — never mount another villager-renderer mod alongside it.
       - ../mods/newhaven-villagers/build/libs/newhaven-villagers-0.1.0.jar:/data/mods/newhaven-villagers.jar:ro
       # tempo + newhaven-core = the time/seasons/growth system (ACTIVE — pairs with
       # the SS/Better Days/No Night Skip defer layer + newhaven-crops datapack).
@@ -505,6 +504,9 @@ services:
       - "../pack/datapacks/zz_newhaven_supp_tuning:/datapacks-src/zz_newhaven_supp_tuning:ro"
       - "../pack/datapacks/zz_newhaven_cdp_tweaks:/datapacks-src/zz_newhaven_cdp_tweaks:ro"
       - "../pack/datapacks/zz_newhaven_create_tweaks:/datapacks-src/zz_newhaven_create_tweaks:ro"
+      # Disables the Schematicannon auto-build toolchain recipes; the matching items are
+      # hidden from JEI via client/config/jei/blacklist.json.
+      - "../pack/datapacks/newhaven-declutter-v1:/datapacks-src/newhaven-declutter-v1:ro"
       - "../pack/datapacks/zz_newhaven_diet:/datapacks-src/zz_newhaven_diet:ro"
       # Disables 4 broken upstream recipes (create netherite_backtank ×2, createdeco:placard,
       # wilderflowers pink-dye milling) that spam RecipeManager parse errors at boot.

@@ -5,7 +5,7 @@ Custom Minecraft modpack and server rig.
 - **Minecraft:** 1.21.1
 - **Loader:** NeoForge 21.1.235
 - **Java:** 21
-- **Seed:** locked to `424015194276`; worldgen pinned to the zips in `pack/worldgen/`
+- Worldgen pinned to the zips in `pack/worldgen/`
 
 ## Joining or operating the project
 
@@ -17,12 +17,10 @@ the [docs index](docs/README.md) separates current guidance from historical note
 ## Layout
 
 ```
-mods/          seven custom mods (MIT), each with its own README.
+mods/          custom mods (MIT), each with its own README.
                manifest.toml is the single source of truth for what builds,
                tests, and ships where — CI and the deploy/client-pack
-               pipelines all read it:
-               gooddog, tempo, newhaven-core, newhaven-backpack,
-               newhaven-inventory, newhaven-trees, newhaven-villagers.
+               pipelines all read it.
                Each builds with ./gradlew jar; newhaven-trees ships a
                prebuilt data-only jar (see its README).
 mods-vendored/ pinned third-party jars; provenance in PATCHES.md.
@@ -35,8 +33,7 @@ client/        mod lists (client-side and shared) + client settings.
 scripts/       CI validation, deploy, client-pack generation.
 apps/          pipeline-dashboard (see its README).
 docs/          operator + pack docs: modlist.md (mod-set source, generated
-               views in client/ + docs/modlists/), pack-visual-quirks.md,
-               specs/ (design-era references).
+               views in client/ + docs/modlists/), pack-visual-quirks.md.
 systemd/       dashboard user service.
 LICENSE        MIT (covers the custom mods).
 ```
@@ -67,7 +64,7 @@ New to the repo? The five-minute orientation:
 
 **The essentials**
 
-- **Custom mods** live in `mods/` — eight standalone Gradle builds. Build one with
+- **Custom mods** live in `mods/` — standalone Gradle builds. Build one with
   `./gradlew jar` (or `./gradlew build` to also run its tests + gametests) inside
   `mods/<mod>/`. `mods/manifest.toml` is the single source of truth for what builds,
   tests, and ships where — CI and the deploy/client-pack pipelines all read it.
@@ -86,10 +83,11 @@ New to the repo? The five-minute orientation:
   same pipeline state.
 - `scripts/hot-reload/` — local rapid-iteration tooling.
 - Operator-only scripts: `promote-when-empty.sh`, `clone-prod-player-to-beta.sh`,
-  `reset-beta.sh`.
+  `reset-beta.sh`, `gen-servers-dat.py` (hand-run; rewrites the tracked binary
+  `client/modpack/servers.dat` so New Haven is already in the multiplayer list on
+  first launch).
 - `server/config-overrides/` — game-balance tuning (mod configs), not automation.
 - `server/discord-bot/` — onboarding/whitelist sidecar, separate from the deploy path.
-- `docs/specs/` — frozen design references; the live docs are elsewhere in `docs/`.
 
 ## Dashboard
 

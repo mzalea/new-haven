@@ -28,8 +28,3 @@ Minecraft 1.21.1 · NeoForge · Java 21 · mod id `tempo` · version 0.1.0 · MI
 ```
 cd mods/tempo && ./gradlew build
 ```
-
-## Design
-
-Configuration and tuning intent are documented in `config.md` in the project
-archive (`~/projects/new-haven-archive/docs/specs/`) and in git history.

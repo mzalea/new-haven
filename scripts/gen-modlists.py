@@ -25,8 +25,8 @@ REPO = Path(__file__).resolve().parent.parent
 MODLIST = REPO / "docs" / "modlist.md"
 COMPOSE = REPO / "server" / "compose.yml"
 
-# Required client mods per CLIENT_SETTINGS.md §2 (names as they appear in
-# modlist.md). Used to split client-only.md into required vs optional.
+# Required client mods (names as they appear in modlist.md). Used to split
+# client-only.md into required vs optional.
 CLIENT_REQUIRED = {
     "Sodium", "Iris", "ImmediatelyFast", "Entity Culling", "ModelFix",
     "JEI", "AppleSkin", "Jade", "Xaero's Minimap", "Xaero's World Map",
@@ -114,7 +114,9 @@ def parse_compose():
         if m:
             custom.append(m.group(1))
     zips = re.findall(r"pack/worldgen/([^:]+?\.zip)", text)
-    return slugs, other, custom, zips
+    # Datapack dir mounts — some modlist entries ship as a datapack rather than a jar.
+    datapacks = re.findall(r"pack/datapacks/([\w-]+):", text)
+    return slugs, other, custom, zips, datapacks
 
 
 def norm(s):
@@ -135,7 +137,7 @@ def slug_note_map(rows):
     return out
 
 
-def reconcile(rows, slugs, cdn, custom, zips):
+def reconcile(rows, slugs, cdn, custom, zips, datapacks=()):
     explicit = slug_note_map(rows)
     server_side = [r for r in rows if r["side"] in ("Both", "Server")]
     matched_rows = set()
@@ -151,9 +153,10 @@ def reconcile(rows, slugs, cdn, custom, zips):
             matched_rows.add(by_norm[norm(slug)])
         else:
             pending.append(slug)
-    # containment pass only after all exact matches are claimed, and only
-    # when the containment hit is unique (stops `create-connected` from
-    # matching the base "Create" row)
+    # containment pass only after all exact matches are claimed, and only when
+    # the containment hit is unique. Note this still lets an addon slug claim a
+    # shorter base row (`create-connected` -> "Create"), so an addon missing its
+    # own row can go unreported; add an explicit `slug` note to pin either one.
     for slug in pending:
         ns = norm(slug)
         hits = [n for nn, n in by_norm.items()
@@ -165,7 +168,7 @@ def reconcile(rows, slugs, cdn, custom, zips):
             unmatched_slugs.append(slug)
     # custom jars, CDN jars, and worldgen zips arrive outside MODRINTH_PROJECTS
     other_sources = [norm(c) for c in custom] + [norm(c) for c in cdn] \
-        + [norm(z) for z in zips]
+        + [norm(z) for z in zips] + [norm(d) for d in datapacks]
     unmatched_mods = [
         r["name"] for r in server_side
         if r["name"] not in matched_rows
@@ -180,7 +183,9 @@ def reconcile(rows, slugs, cdn, custom, zips):
     lines.append(f"- Modlist shipping rows: {len(rows)} "
                  f"(server-relevant: {len(server_side)})")
     lines.append("")
-    lines.append("### Compose slugs with no modlist row (libraries are expected here — verify the rest)")
+    # Libraries carry their own rows under `### Libraries & APIs`, so anything
+    # listed here is a real documentation gap.
+    lines.append("### Compose slugs with no modlist row")
     lines.append("")
     for s in sorted(unmatched_slugs):
         lines.append(f"- `{s}`")
@@ -210,7 +215,7 @@ def table(rows, cols=("Mod", "Version", "Category", "Notes")):
 def render():
     """Return {repo-relative path: content} for every generated file."""
     rows = parse_shipping_rows()
-    slugs, other, custom, zips = parse_compose()
+    slugs, other, custom, zips, datapacks = parse_compose()
 
     both = [r for r in rows if r["side"] == "Both"]
     server = [r for r in rows if r["side"] == "Server"]
@@ -221,7 +226,7 @@ def render():
         HEADER + f"# Shared mods (install on client AND server) — {len(both)}\n\n"
         + table(both))
 
-    recon = reconcile(rows, slugs, other, custom, zips)
+    recon = reconcile(rows, slugs, other, custom, zips, datapacks)
     files["docs/modlists/server-only.md"] = (
         HEADER + f"# Server-only mods — {len(server)}\n\n" + table(server)
         + "\n" + recon)
@@ -230,7 +235,7 @@ def render():
     opt = [r for r in client if r["name"] not in CLIENT_REQUIRED]
     files["client/mods-client.md"] = (
         HEADER + f"# Client-only mods — {len(client)}\n\n"
-        + f"## Required ({len(req)}) — per CLIENT_SETTINGS.md §2\n\n" + table(req)
+        + f"## Required ({len(req)})\n\n" + table(req)
         + f"\n## Optional ({len(opt)})\n\n" + table(opt))
 
     buf = io.StringIO()
@@ -248,7 +253,7 @@ def render():
         "runs it).\n\n"
         f"- `client/mods-shared.md` — Side=Both ({len(both)}): install on client and server\n"
         f"- `client/mods-client.md` — Side=Client ({len(client)}): client install only, "
-        "split required vs optional per CLIENT_SETTINGS.md\n"
+        "split required vs optional\n"
         f"- `server-only.md` — Side=Server ({len(server)}): server install only; "
         "carries the compose reconciliation audit\n"
         "- `modlist.csv` — one machine-readable file, all sides\n")

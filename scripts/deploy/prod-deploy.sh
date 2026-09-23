@@ -133,6 +133,11 @@ python3 "$SCRIPT_DIR/park-reference-content.py" "$NH_PROD_ROOT/server/data"
 # server is stopped so NeoForge cannot discover a stale or empty jar.
 rm -f "$NH_PROD_ROOT/server/data/mods/hearthfolk.jar"
 
+# Citadel was dropped from MODRINTH_PROJECTS (no mod in the pack declares it as a
+# dependency). REMOVE_OLD_MODS is "false", so itzg leaves the downloaded jar in
+# place; purge it while stopped or NeoForge keeps loading it.
+rm -f "$NH_PROD_ROOT"/server/data/mods/citadel-*.jar
+
 # 4. Bring it back up.
 nh_handoff_phase "target-startup"
 nh_start

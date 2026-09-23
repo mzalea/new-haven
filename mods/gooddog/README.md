@@ -31,7 +31,3 @@ cd mods/gooddog && ./gradlew build
 
 The mod jar lands in `build/libs/` (e.g. `gooddog-0.1.0.jar`). Requires a Java 21
 toolchain (auto-provisioned via the foojay resolver).
-
-## Design
-
-Full design lives in `DOG_MOD_SPEC.md` in the project archive (`~/projects/new-haven-archive/docs/specs/`) and in git history.
