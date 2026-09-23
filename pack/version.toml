@@ -4,7 +4,7 @@ bofa|2026-01-05|-9.62|PAPA JOHN'S #3582 01/03 PURCHASE XXXXX17272 FL#1 	bofa 	20
 bofa|2026-01-06|-1.36|KEEP THE CHANGE TRANSFER TO ACCT 8601 FOR 01/06/26#1 	bofa 	2026-01-06|-1.36|KEEP THE CHANGE TRANSFER TO ACCT 8601 FOR 01/06/26#1 	2026-01-06 	KEEP THE CHANGE TRANSFER TO ACCT 8601 FOR 01/06/26 	Keep the Change 	-1.36 	1429.35 	0 	0 	  	2026-09-20T02:48:14.609Z 	2026-09-20T02:48:14.609Z 	  	Checking 	  	 # New Haven client-facing pack version.
 # 0.x because the pack is playable but still in first-year kink-ironing.
 # midsummer.1 marks the first tracked version during the Year 1 midsummer pass.
-version = "0.4.0-midsummer.3"
+version = "0.4.0-midsummer.4"
 phase = "midsummer-kink-ironing"
 minecraft_year = 1
 season = "midsummer"
