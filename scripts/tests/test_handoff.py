@@ -320,3 +320,47 @@ echo SURVIVED
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("SURVIVED", result.stdout)
             self.assertEqual(list(data.glob("*progress*")), [])
+
+
+class HandoffRearmPhaseTests(HandoffProgressTests):
+    """activate re-arms against an already-stopped server; that is not pre-stop.
+
+    The first real deploy recorded pre-stop twice, the second in the middle of the
+    trail, because arming always published pre-stop.
+    """
+
+    def test_prepare_then_activate_records_one_pre_stop(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            # prepare leg
+            self._harness(temp, """
+nh_arm_quarantine "$MARKER" beta
+nh_handoff_phase server-stop
+nh_mark_stopped "$MARKER" beta
+""")
+            # activate leg: re-arms with the stopped marker already present
+            result = self._harness(temp, """
+nh_arm_quarantine "$MARKER" beta
+nh_handoff_phase runtime-swap
+nh_handoff_phase target-startup
+""")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            _, progress = self._paths(temp)
+            names = [p["name"] for p in json.loads(progress.read_text(encoding="utf-8"))["phases"]]
+            self.assertEqual(names.count("pre-stop"), 1, f"one pre-stop expected, got {names}")
+            self.assertEqual(names, ["pre-stop", "server-stop", "client-activation",
+                                     "runtime-swap", "target-startup"])
+
+    def test_rearm_still_quarantines_with_a_real_phase(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            self._harness(temp, 'nh_arm_quarantine "$MARKER" beta\nnh_mark_stopped "$MARKER" beta\n')
+            result = self._harness(temp, """
+nh_arm_quarantine "$MARKER" beta
+nh_handoff_phase target-startup
+false
+""")
+            self.assertEqual(result.returncode, 1)
+            failure, _ = self._paths(temp)
+            payload = json.loads(failure.read_text(encoding="utf-8"))
+            self.assertEqual(payload["failure"]["stage"], "target-startup")
