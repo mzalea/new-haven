@@ -70,6 +70,52 @@ test("server surfaces an actionable quarantine state", () => {
   assert.equal(reason, "quarantined after handoff failure at client publish: re-run the publish");
 });
 
+
+// ---- deploy progress -------------------------------------------------------
+// The normal stopped window writes a handoff_failure marker (it doubles as the
+// baton activate needs), so without a progress marker beside it the dashboard
+// called every healthy deploy FAILED.
+const progressAt = (secondsAgo: number, sha = "abc", phase = "runtime-swap"): Marker => ({
+  source: { sha },
+  started_at: new Date(Date.now() - secondsAgo * 1000).toISOString(),
+  phase,
+});
+
+test("a deploy in flight reads as deploying, not as a quarantine", () => {
+  const failure: Marker = { source: { sha: "abc" }, failure: { stage: "client-activation", action: "rerun" } };
+  const [status, reason] = evaluateServerStatus(
+    desired("abc", "1.0"), null, healthyRuntime, failure, progressAt(30));
+  assert.equal(status, "DEPLOYING");
+  assert.match(reason, /deploying: runtime-swap, 30s elapsed/);
+});
+
+test("a stale progress marker stops hiding the quarantine", () => {
+  const failure: Marker = { source: { sha: "abc" }, failure: { stage: "target-startup", action: "rerun" } };
+  const [status] = evaluateServerStatus(
+    desired("abc", "1.0"), null, healthyRuntime, failure, progressAt(99_999));
+  assert.equal(status, "FAIL");
+});
+
+test("progress from a different deploy never masks a quarantine", () => {
+  const failure: Marker = { source: { sha: "abc" }, failure: { stage: "target-startup", action: "rerun" } };
+  const [status] = evaluateServerStatus(
+    desired("abc", "1.0"), null, healthyRuntime, failure, progressAt(10, "different"));
+  assert.equal(status, "FAIL");
+});
+
+test("deploying outranks an unhealthy runtime while the server is down", () => {
+  const downRuntime = summarizeRuntime("beta", { Running: false, Status: "exited" }, null);
+  const [status] = evaluateServerStatus(
+    desired("abc", "1.0"), null, downRuntime, null, progressAt(15));
+  assert.equal(status, "DEPLOYING");
+});
+
+test("deploying never outranks anything once the progress marker is gone", () => {
+  const downRuntime = summarizeRuntime("beta", { Running: false, Status: "exited" }, null);
+  const [status] = evaluateServerStatus(desired("abc", "1.0"), null, downRuntime, null, null);
+  assert.equal(status, "FAIL");
+});
+
 // ---- client ----------------------------------------------------------------
 test("client is OK when published matches desired", () => {
   const marker: Marker = { source: { sha: "abc" }, version: "1.0" };

@@ -4,8 +4,8 @@ import type { CommandResult, RuntimeSpec } from "./types.ts";
 import { GitHubActionsProvider } from "./github.ts";
 
 const ok = (stdout: string): CommandResult => ({ ok: true, stdout, stderr: "", error: null });
-const local = (container: string): RuntimeSpec => ({ kind: "local", container, markerPath: "", failurePath: "" });
-const remote = (container: string, sshHost: string): RuntimeSpec => ({ kind: "remote", container, sshHost, markerPath: "", failurePath: "" });
+const local = (container: string): RuntimeSpec => ({ kind: "local", container, markerPath: "", failurePath: "", progressPath: "" });
+const remote = (container: string, sshHost: string): RuntimeSpec => ({ kind: "remote", container, sshHost, markerPath: "", failurePath: "", progressPath: "" });
 
 test("provider routes reads through the injected runner, no live gh", async () => {
   const calls: string[][] = [];

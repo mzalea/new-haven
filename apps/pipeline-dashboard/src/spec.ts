@@ -24,6 +24,7 @@ export const PIPELINE_SPEC: Spec = {
         container: BETA_CONTAINER,
         markerPath: "server/beta/data/.newhaven-deploy.json",
         failurePath: "server/beta/data/.newhaven-handoff-failure.json",
+        progressPath: "server/beta/data/.newhaven-handoff-progress.json",
       },
       client: { baseUrl: `${PACK_HOST}/beta` },
       steps: [
@@ -58,6 +59,7 @@ export const PIPELINE_SPEC: Spec = {
         container: PROD_CONTAINER,
         markerPath: "/opt/new-haven/server/data/.newhaven-deploy.json",
         failurePath: "/opt/new-haven/server/data/.newhaven-handoff-failure.json",
+        progressPath: "/opt/new-haven/server/data/.newhaven-handoff-progress.json",
       },
       client: { baseUrl: PACK_HOST },
       steps: [

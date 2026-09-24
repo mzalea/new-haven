@@ -28,7 +28,9 @@ class FakeProvider implements Provider {
   async listRuns(): Promise<[]> { return []; }
   async listRunners(): Promise<[]> { return []; }
   async runtimeLocal(): Promise<[null, string]> { return [null, "no docker"]; }
-  async runtimeRemote(): Promise<RemoteRead> { return [null, null, null, "no ssh"]; }
+  async runtimeRemote(): Promise<RemoteRead> {
+    return { marker: null, failure: null, progress: null, state: null, error: "no ssh" };
+  }
   async playerCount(): Promise<[number, number, null]> { return [this.players, 20, null]; }
   async serverLog(): Promise<[boolean, string]> { return [true, "server log line"]; }
   async runLogs(): Promise<[boolean, string]> { return [true, "run log line"]; }

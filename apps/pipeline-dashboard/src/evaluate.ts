@@ -18,7 +18,7 @@ import type {
   StageHealth,
   Status,
 } from "./types.ts";
-import { DEAD_FLOOR_SECONDS, STALE_FLOOR_SECONDS } from "./config.ts";
+import { DEAD_FLOOR_SECONDS, DEPLOY_BUDGET_SECONDS, STALE_FLOOR_SECONDS } from "./config.ts";
 
 export function nowUtc(): string {
   return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -32,7 +32,7 @@ export function isoTimestamp(value: string | null | undefined): string | null {
 }
 
 export function severityRank(status: string): number {
-  return { OK: 0, WAITING: 0, WARN: 1, UNKNOWN: 2, BLOCKED: 3, FAIL: 4 }[status] ?? 2;
+  return { OK: 0, WAITING: 0, DEPLOYING: 0, WARN: 1, UNKNOWN: 2, BLOCKED: 3, FAIL: 4 }[status] ?? 2;
 }
 
 export function evaluateRunnerHealth(runners: Runner[], requiredLabels: string[]): StageHealth {
@@ -89,12 +89,39 @@ export function summarizeRuntime(
   };
 }
 
+// A handoff in flight is not a failure. Checked before the failure marker because
+// the normal stopped window writes one: nh_mark_stopped records the stopped state
+// as kind handoff_failure, which is also the baton activate needs to exist.
+// Deliberately strict, so staleness falls through to FAIL rather than hiding a
+// real quarantine behind a forgotten progress file.
+export function evaluateDeployProgress(
+  progress: Marker | null,
+  failure: Marker | null,
+  budgetSeconds: number,
+  now: number = Date.now(),
+): [Status, string] | null {
+  if (!progress?.started_at) return null;
+  // a progress file from a different deploy than the failure it sits beside is
+  // stale by definition
+  if (failure && progress.source?.sha !== failure.source?.sha) return null;
+  const started = Date.parse(progress.started_at);
+  if (Number.isNaN(started)) return null;
+  const elapsed = Math.floor((now - started) / 1000);
+  if (elapsed < 0 || elapsed > budgetSeconds) return null;
+  const phase = progress.phase ?? "in progress";
+  return ["DEPLOYING", `deploying: ${phase}, ${elapsed}s elapsed`];
+}
+
 export function evaluateServerStatus(
   desired: DesiredRef,
   deployed: Marker | null,
   runtime: RuntimeSummary,
   failure: Marker | null = null,
+  progress: Marker | null = null,
+  budgetSeconds: number = DEPLOY_BUDGET_SECONDS,
 ): [Status, string] {
+  const deploying = evaluateDeployProgress(progress, failure, budgetSeconds);
+  if (deploying) return deploying;
   if (failure) {
     const detail = failure.failure ?? {};
     return [

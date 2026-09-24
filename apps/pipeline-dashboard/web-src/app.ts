@@ -5,7 +5,7 @@
 // break a handler.
 
 // ---- shapes (mirror the server's /api/status + /api/config) ---------------
-type Status = "OK" | "WAITING" | "WARN" | "BLOCKED" | "FAIL" | "UNKNOWN" | "LIVE";
+type Status = "OK" | "WAITING" | "DEPLOYING" | "WARN" | "BLOCKED" | "FAIL" | "UNKNOWN" | "LIVE";
 interface ClientStep { kind: string; title: string; display?: string; control?: string; role?: string }
 interface ClientLane { id: string; title: string; refName: string; desiredKey: string; ref: string; steps: ClientStep[] }
 interface ClientSpec { lanes: ClientLane[]; promotion: { label: string }; triggerDenylist: string[] }
@@ -82,8 +82,8 @@ let consoleStream: EventSource | null = null;
 
 const ORIGIN = window.location.origin;
 const LABELS: Record<string, string> = {
-  OK: "On target", WAITING: "Waiting", WARN: "Attention", BLOCKED: "Blocked",
-  FAIL: "Failed", UNKNOWN: "Not verified", LIVE: "Running",
+  OK: "On target", WAITING: "Waiting", DEPLOYING: "Deploying", WARN: "Attention",
+  BLOCKED: "Blocked", FAIL: "Failed", UNKNOWN: "Not verified", LIVE: "Running",
 };
 
 // ---- small helpers ---------------------------------------------------------
@@ -101,7 +101,7 @@ const badge = (status: string): string => `<span class="badge status-${status}">
 const canTrigger = (control: string | undefined): boolean =>
   Boolean(control) && !SPEC.triggerDenylist.includes(control as string);
 const severityRank = (status: string): number =>
-  ({ OK: 0, WAITING: 0, LIVE: 0, WARN: 1, UNKNOWN: 2, BLOCKED: 3, FAIL: 4 })[status] ?? 2;
+  ({ OK: 0, WAITING: 0, LIVE: 0, DEPLOYING: 0, WARN: 1, UNKNOWN: 2, BLOCKED: 3, FAIL: 4 })[status] ?? 2;
 function displayStatus(entity: { status?: string; active?: boolean }): string {
   if (entity.status === "BLOCKED") return "BLOCKED";
   return entity.active ? "LIVE" : entity.status ?? "UNKNOWN";
@@ -145,7 +145,7 @@ function controlledStage(data: Snapshot, name: string, controlId: string): Contr
   return { ...stage, runnerReason, blocked: false };
 }
 function effectiveServer(server: Server, deployStage: ControlledStage): Server {
-  if (deployStage.active) return { ...server, status: "WAITING", reason: "restart in progress", active: false };
+  if (server.status === "DEPLOYING") return server;
   if (deployStage.status === "WAITING" && server.status !== "FAIL") {
     return { ...server, status: "WAITING", reason: deployStage.reason, active: false };
   }
