@@ -116,7 +116,7 @@ CLIENT_ONLY=(
   default-options=1zt17WsC yacl=7TVdVtxF
 )
 
-# --- shaderpack: bundled, but ships OFF (config/iris.properties). GTX 1080 floor. ---
+# --- shaderpack: bundled and ON by default (config/iris.properties). GTX 1080 floor. ---
 SHADERPACKS=( sildurs-enhanced-default-shaders=va1R00mK )
 
 echo "== clean previous mod set =="
@@ -177,7 +177,7 @@ for entry in "${CLIENT_ONLY[@]}"; do
   echo "  pin  $slug @ $vid"
 done
 
-echo "== shaderpack (bundled, ships off) =="
+echo "== shaderpack (bundled, on by default) =="
 for entry in "${SHADERPACKS[@]}"; do
   [[ "$entry" =~ ^[a-z0-9-]+=[A-Za-z0-9]{8}$ ]] \
     || { echo "ERROR: shader needs an exact version ID: $entry" >&2; exit 1; }
@@ -188,6 +188,32 @@ for entry in "${SHADERPACKS[@]}"; do
   fi
   echo "  add  $slug"
 done
+
+# Iris loads the pack named by shaderPack= in config/iris.properties. That file is
+# hand-kept in the pack repo, so a shaderpack version bump that renames the zip
+# (v1.19 -> v1.20) silently left every client on vanilla rendering. Seed the name
+# from the packwiz metafile so the two can never disagree again.
+SHADER_FILENAME="$(python3 -c '
+import glob, sys, tomllib
+files = glob.glob("shaderpacks/*.pw.toml")
+if len(files) != 1:
+    sys.exit(f"expected exactly one shaderpack metafile, found {files}")
+print(tomllib.loads(open(files[0], "rb").read())["filename"])
+')"
+[[ -f config/iris.properties ]] || { echo "ERROR: config/iris.properties missing" >&2; exit 1; }
+python3 - "$SHADER_FILENAME" <<'PY'
+import sys
+from pathlib import Path
+name = sys.argv[1]
+path = Path("config/iris.properties")
+lines = path.read_text(encoding="utf-8").splitlines()
+keys = [i for i, line in enumerate(lines) if line.startswith("shaderPack=")]
+if len(keys) != 1:
+    sys.exit(f"{path}: expected exactly one shaderPack= line, found {len(keys)}")
+lines[keys[0]] = f"shaderPack={name}"
+path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
+echo "  seed config/iris.properties shaderPack=$SHADER_FILENAME"
 
 echo "== raw-hosted jars (custom + vendored) =="
 for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do

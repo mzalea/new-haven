@@ -72,5 +72,30 @@ class ClientResourceTests(unittest.TestCase):
             self.assertEqual(options.read_text(encoding="utf-8"), original_options)
 
 
+class ShaderpackSelectionTests(unittest.TestCase):
+    def make_pack(self, root: Path, bundled: str, selected: str) -> None:
+        (root / "shaderpacks").mkdir(parents=True)
+        (root / "config").mkdir()
+        (root / "shaderpacks" / "sildurs.pw.toml").write_text(
+            f'name = "Sildurs"\nfilename = "{bundled}"\nside = "client"\n', encoding="utf-8"
+        )
+        (root / "config" / "iris.properties").write_text(
+            f"enableShaders=true\nshaderPack={selected}\n", encoding="utf-8"
+        )
+
+    def test_selected_shaderpack_must_be_bundled(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.make_pack(root, "Sildurs v1.20 Fancy.zip", "Sildurs v1.19 Fancy.zip")
+            with self.assertRaisesRegex(ValueError, "not a bundled shaderpack"):
+                VALIDATOR.validate_shaderpack_selection(root)
+
+    def test_matching_shaderpack_passes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.make_pack(root, "Sildurs v1.20 Fancy.zip", "Sildurs v1.20 Fancy.zip")
+            VALIDATOR.validate_shaderpack_selection(root)
+
+
 if __name__ == "__main__":
     unittest.main()

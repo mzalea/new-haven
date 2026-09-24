@@ -158,10 +158,37 @@ def validate_activation_config(path: Path) -> None:
         )
 
 
+def validate_shaderpack_selection(pack_dir: Path) -> None:
+    # Iris loads whatever shaderPack= names; a name that matches no bundled zip
+    # silently drops every player to vanilla rendering.
+    metafiles = sorted((pack_dir / "shaderpacks").glob("*.pw.toml"))
+    bundled: set[str] = set()
+    for metafile in metafiles:
+        try:
+            filename = tomllib.loads(metafile.read_text(encoding="utf-8")).get("filename")
+        except (OSError, tomllib.TOMLDecodeError) as exc:
+            raise ValueError(f"{metafile}: invalid or missing TOML: {exc}") from exc
+        if isinstance(filename, str):
+            bundled.add(filename)
+    iris = pack_dir / "config" / "iris.properties"
+    try:
+        lines = iris.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        raise ValueError(f"{iris}: missing: {exc}") from exc
+    selected = [line[len("shaderPack="):] for line in lines if line.startswith("shaderPack=")]
+    if len(selected) != 1:
+        raise ValueError(f"{iris}: expected exactly one shaderPack= line, found {len(selected)}")
+    if selected[0] not in bundled:
+        raise ValueError(
+            f"{iris}: shaderPack={selected[0]!r} is not a bundled shaderpack {sorted(bundled)}"
+        )
+
+
 def validate_generated_pack(pack_dir: Path) -> None:
     installed = pack_dir / "resourcepacks" / PACK_NAME
     validate_resource_pack(installed)
     validate_activation_config(pack_dir / "config" / "defaultoptions-common.toml")
+    validate_shaderpack_selection(pack_dir)
 
     for options in (
         pack_dir / "options.txt",
