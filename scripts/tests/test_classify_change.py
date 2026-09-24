@@ -1,0 +1,125 @@
+"""Change classification decides whether a push restarts a live server.
+
+Guessing wrong toward "skip" silently ships nothing; guessing wrong toward
+"full" only costs a restart. Every ambiguous case must therefore land on full.
+"""
+from __future__ import annotations
+
+import importlib.util
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location(
+    "classify_change", ROOT / "scripts" / "ci" / "classify-change.py")
+assert SPEC and SPEC.loader
+classify_change = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(classify_change)
+classify = classify_change.classify
+
+
+class ClassifyTests(unittest.TestCase):
+    def test_empty_or_indeterminate_diff_is_full(self) -> None:
+        self.assertEqual(classify([]), "full")
+        self.assertEqual(classify(["", "   "]), "full")
+
+    def test_mod_source_is_full(self) -> None:
+        self.assertEqual(classify(["mods/newhaven-core/src/Main.java"]), "full")
+
+    def test_compose_is_full(self) -> None:
+        self.assertEqual(classify(["server/compose.yml"]), "full")
+
+    def test_plain_datapack_is_a_silent_reload(self) -> None:
+        self.assertEqual(classify(["pack/datapacks/zz_newhaven_diet/data/x/recipe/a.json"]),
+                         "datapack")
+
+    def test_worldgen_datapack_still_needs_a_restart(self) -> None:
+        for path in (
+            "pack/datapacks/zz_newhaven_structures/data/m/worldgen/structure_set/s.json",
+            "pack/datapacks/x/data/m/dimension_type/d.json",
+            "pack/datapacks/x/data/m/biome_modifier/b.json",
+        ):
+            self.assertEqual(classify([path]), "full", path)
+
+    def test_datapack_mixed_with_shipping_content_is_full(self) -> None:
+        self.assertEqual(
+            classify(["pack/datapacks/x/data/m/recipe/a.json", "mods/tempo/src/T.java"]),
+            "full")
+
+    def test_datapack_alongside_non_shipping_paths_still_reloads(self) -> None:
+        self.assertEqual(
+            classify(["pack/datapacks/x/data/m/recipe/a.json", "docs/modlist.md"]),
+            "datapack")
+
+    def test_docs_and_dashboard_are_a_noop(self) -> None:
+        self.assertEqual(classify(["docs/delivery.md",
+                                   "apps/pipeline-dashboard/src/evaluate.ts"]), "noop")
+
+    def test_deploy_mechanics_and_tests_are_a_noop(self) -> None:
+        # how a deploy runs is not what the running server runs, and the VPS copy
+        # is rsynced at the start of the next deploy
+        self.assertEqual(classify(["scripts/deploy/lib-safe-restart.sh",
+                                   "scripts/tests/test_handoff.py"]), "noop")
+
+    def test_client_pack_generator_is_never_a_noop(self) -> None:
+        # gen-client-pack.sh decides what players install
+        self.assertEqual(classify(["scripts/gen-client-pack.sh"]), "full")
+
+    def test_manifest_tooling_is_never_a_noop(self) -> None:
+        # mod-manifest.py decides which mods ship
+        self.assertEqual(classify(["scripts/ci/mod-manifest.py"]), "full")
+
+    def test_client_tree_is_never_a_noop(self) -> None:
+        self.assertEqual(classify(["client/config/jei/blacklist.json"]), "full")
+
+    def test_the_three_transparency_commits_are_a_noop(self) -> None:
+        # the real change set from #282, #283 and #284
+        self.assertEqual(classify([
+            "apps/pipeline-dashboard/src/collect.ts",
+            "apps/pipeline-dashboard/web-src/app.ts",
+            "apps/pipeline-dashboard/web/styles.css",
+            "scripts/deploy/beta-deploy.sh",
+            "scripts/deploy/lib-safe-restart.sh",
+            "scripts/deploy/prod-deploy.sh",
+            "scripts/deploy/write-status-marker.py",
+            "scripts/tests/test_handoff.py",
+        ]), "noop")
+
+
+
+class WorkflowWiringTests(unittest.TestCase):
+    """Both channels must classify through the same script, and prod must gate on it."""
+
+    def _workflow(self, name: str) -> str:
+        return (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+
+    def test_both_channels_use_the_shared_classifier(self) -> None:
+        for name in ("deploy-beta.yml", "deploy-prod.yml"):
+            self.assertIn("scripts/ci/classify-change.py", self._workflow(name), name)
+
+    def test_neither_channel_keeps_its_own_inline_classifier(self) -> None:
+        # the inline rules drifted out of sync once already by simply never
+        # existing on prod; a second copy must not reappear
+        for name in ("deploy-beta.yml", "deploy-prod.yml"):
+            body = self._workflow(name)
+            self.assertNotIn("only_datapacks", body, name)
+            self.assertNotIn("all_nonship", body, name)
+
+    def test_prod_skips_the_restart_and_the_smoke_on_a_noop(self) -> None:
+        body = self._workflow("deploy-prod.yml")
+        self.assertIn("needs.detect.outputs.mode != 'noop'", body)
+        # the expensive smoke job must be skipped too, not just the deploy
+        smoke = body.split("client-join-smoke:", 1)[1].split("deploy-prod:", 1)[0]
+        self.assertIn("needs.detect.outputs.mode != 'noop'", smoke)
+
+    def test_prod_records_a_noop_promotion_instead_of_leaving_the_marker_stale(self) -> None:
+        body = self._workflow("deploy-prod.yml")
+        self.assertIn("record-noop:", body)
+        job = body.split("record-noop:", 1)[1]
+        self.assertIn("needs.detect.outputs.mode == 'noop'", job)
+        # it must refuse rather than claim a health or a state it did not observe
+        self.assertIn("refusing to refresh the marker", job)
+        self.assertIn(".newhaven-handoff-failure.json", job)
+
+if __name__ == "__main__":
+    unittest.main()

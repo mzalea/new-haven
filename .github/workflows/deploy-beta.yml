@@ -51,34 +51,10 @@ jobs:
           else
             changed="$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)"
           fi
-          if [ -z "$changed" ]; then
-            echo "mode=full" >> "$GITHUB_OUTPUT"
-            echo "indeterminate diff -> full deploy (fail-safe)"
-            exit 0
-          fi
           echo "changed files:"; printf '%s\n' "$changed"
-          # Worldgen datapacks need a restart (silent-reload fails closed on them).
-          worldgen='(worldgen|dimension|dimension_type|/structure(s|_set)?/|biome_modifier|structure_modifier)'
-          # Paths that never affect the running server.
-          nonship='^(docs/|apps/pipeline-dashboard/|\.github/|README|LICENSE)'
-          only_datapacks=true; any_datapack=false; all_nonship=true
-          while IFS= read -r f; do
-            [ -z "$f" ] && continue
-            if printf '%s\n' "$f" | grep -qE '^pack/datapacks/'; then
-              any_datapack=true
-              printf '%s\n' "$f" | grep -qE "$worldgen" && only_datapacks=false
-            else
-              only_datapacks=false
-            fi
-            printf '%s\n' "$f" | grep -qE "$nonship" || all_nonship=false
-          done <<< "$changed"
-          if [ "$any_datapack" = true ] && [ "$only_datapacks" = true ]; then
-            echo "mode=datapack" >> "$GITHUB_OUTPUT"; echo "-> datapack-only: silent reload (no restart)"
-          elif [ "$all_nonship" = true ]; then
-            echo "mode=noop" >> "$GITHUB_OUTPUT"; echo "-> nothing shippable: skip"
-          else
-            echo "mode=full" >> "$GITHUB_OUTPUT"; echo "-> full deploy"
-          fi
+          mode="$(printf '%s\n' "$changed" | python3 scripts/ci/classify-change.py)"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "-> $mode"
 
       - name: Set up JDK 21
         if: steps.detect.outputs.mode == 'full'
