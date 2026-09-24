@@ -290,3 +290,12 @@ body.stale .updated { color: var(--fail); }
   .control-bar { align-items: start; flex-direction: column; }
   .workflow-row { grid-template-columns: 1fr auto; }
 }
+
+/* Deploy phase trail. The running phase is the last entry and is measured
+   against now, so it keeps ticking while the handoff is in flight. */
+.phase { color: var(--muted); }
+.phase-now { color: var(--run); font-weight: 600; }
+.phase-arrow { color: var(--muted); opacity: .5; padding: 0 .35em; }
+/* NB: .link is the rail connector above, so the inline run button needs its own class */
+.linkbtn { padding: 0; border: 0; background: none; color: var(--link); cursor: pointer; font: inherit; }
+.linkbtn:hover { text-decoration: underline; }

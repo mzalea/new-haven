@@ -82,6 +82,7 @@ write_beta_marker() {
     --source-sha "${NH_SOURCE_SHA:-}"
     --source-kind "${NH_SOURCE_KIND:-local}"
     --compose "$NH_COMPOSE_FILE"
+    --progress-file "$NH_BETA_ROOT/server/beta/data/.newhaven-handoff-progress.json"
   )
   if [ -n "${NH_SOURCE_TREE_SHA:-}" ]; then
     cmd+=(--tree-sha "$NH_SOURCE_TREE_SHA")

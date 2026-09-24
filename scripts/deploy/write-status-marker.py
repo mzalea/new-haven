@@ -18,6 +18,10 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+def parse_utc(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
 def parse_bool(value: str | None) -> bool | None:
     if value is None:
         return None
@@ -187,6 +191,20 @@ def build_payload(args: argparse.Namespace) -> dict[str, Any]:
 
     if args.kind == "server_deploy":
         payload["health_verified_at"] = completed_at
+        # Fold in what the handoff recorded about itself. Best-effort on purpose:
+        # a marker write failure keeps the channel quarantined, so a malformed or
+        # missing progress file must never cost downtime for a duration readout.
+        if args.progress_file:
+            try:
+                progress = read_existing(Path(args.progress_file))
+                if progress:
+                    started = progress["started_at"]
+                    payload["started_at"] = started
+                    payload["phases"] = progress.get("phases", [])
+                    payload["duration_seconds"] = max(
+                        0, int((parse_utc(completed_at) - parse_utc(started)).total_seconds()))
+            except Exception:
+                pass
         if args.compose:
             compose = Path(args.compose)
             if compose.exists():
@@ -231,6 +249,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--workflow-url")
     parser.add_argument("--pack-toml")
     parser.add_argument("--phase", help="handoff_progress: the phase now entered")
+    parser.add_argument("--progress-file",
+                        help="server_deploy: fold this handoff_progress marker in as timing")
     parser.add_argument("--failure-stage")
     parser.add_argument("--failure-message")
     parser.add_argument("--failure-action")
