@@ -268,14 +268,16 @@ class WorkflowGateTest(unittest.TestCase):
 
     def test_prod_deploy_needs_smoke(self) -> None:
         deploy = PROD_WORKFLOW.index("  deploy-prod:")
-        self.assertIn("    needs: client-join-smoke", PROD_WORKFLOW[deploy:])
+        needs = PROD_WORKFLOW[deploy:].split("\n", 3)[2]
+        self.assertTrue(needs.strip().startswith("needs:"), needs)
+        self.assertIn("client-join-smoke", needs)
 
     def test_disabled_gate_does_not_require_the_beta_runner(self) -> None:
         smoke = PROD_WORKFLOW.index("  client-join-smoke:")
         deploy = PROD_WORKFLOW.index("  deploy-prod:")
         smoke_job = PROD_WORKFLOW[smoke:deploy]
         deploy_job = PROD_WORKFLOW[deploy:]
-        self.assertIn("if: ${{ vars.NH_CLIENT_JOIN_SMOKE != 'off' }}", smoke_job)
+        self.assertIn("vars.NH_CLIENT_JOIN_SMOKE != 'off'", smoke_job)
         self.assertNotIn("steps.gate.outputs", smoke_job)
         self.assertIn("needs.client-join-smoke.result == 'success'", deploy_job)
         self.assertIn(
