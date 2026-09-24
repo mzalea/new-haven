@@ -34,10 +34,17 @@ interface ServerPerformance {
   stalls: number | null; farChunk: number | null; msptHistory: number[];
   spark?: SparkMetrics | null; history?: PerfSample[]; error: string | null;
 }
+interface DeployProgress {
+  started_at?: string; phase?: string; phase_at?: string;
+  phases?: Array<{ name: string; at: string }>;
+  workflow?: { run_id?: number | string; url?: string };
+}
 interface Server {
   status?: Status; reason?: string; active?: boolean; desired?: Desired;
-  deployed?: { sha: string | null; version: string | null; dirty: boolean | null };
+  deployed?: { sha: string | null; version: string | null; dirty: boolean | null;
+               durationSeconds?: number | null };
   runtime?: Runtime; players?: Players; observedAt?: string; performance?: ServerPerformance;
+  progress?: DeployProgress | null;
 }
 interface PullRequest {
   number: number; title: string; author: string; headRef: string; baseRef: string;
@@ -620,6 +627,28 @@ function renderRunners(data: Snapshot): string {
   return `<span class="runner-label">Runners</span>${rendered}`;
 }
 const row = (label: string, value: string): string => `<div class="row"><div class="label">${label}</div><div>${value}</div></div>`;
+// Per-phase durations from the trail the deploy itself recorded. The last phase
+// is still running, so it is measured against now rather than a successor.
+function phaseTrail(progress: DeployProgress): string {
+  const phases = progress.phases ?? [];
+  if (!phases.length) return "";
+  const parts = phases.map((entry, index) => {
+    const from = Date.parse(entry.at);
+    const next = index + 1 < phases.length ? Date.parse(phases[index + 1]!.at) : Date.now();
+    const secs = Number.isNaN(from) || Number.isNaN(next) ? null : Math.max(0, Math.round((next - from) / 1000));
+    const running = index + 1 === phases.length;
+    const label = `${esc(entry.name)}${secs === null ? "" : ` ${secs}s`}`;
+    return `<span class="phase${running ? " phase-now" : ""}">${label}</span>`;
+  });
+  return parts.join('<span class="phase-arrow">&rarr;</span>');
+}
+
+function deployElapsed(progress: DeployProgress): string {
+  const started = Date.parse(progress.started_at ?? "");
+  if (Number.isNaN(started)) return "unknown";
+  return `${Math.max(0, Math.round((Date.now() - started) / 1000))}s`;
+}
+
 function serverDetail(name: string, server: Server): string {
   const players = server.players;
   const playersText = players && typeof players.online === "number"
@@ -631,8 +660,31 @@ function serverDetail(name: string, server: Server): string {
     ${row("Deployed", `<span class="mono">${shortSha(server.deployed?.sha ?? null)}</span> &middot; ${esc(fmt(server.deployed?.version))}`)}
     ${row("Runtime", esc(fmt(server.runtime?.summary)))}
     ${row("Players", playersText)}
+    ${lastDeployRow(server)}
+    ${progressRows(server)}
     ${row("Observed", esc(fmt(server.observedAt)))}</section>`;
 }
+function lastDeployRow(server: Server): string {
+  const secs = server.deployed?.durationSeconds;
+  if (typeof secs !== "number") return "";
+  const mins = Math.floor(secs / 60);
+  return row("Last deploy", esc(mins ? `${mins}m ${secs % 60}s` : `${secs}s`));
+}
+
+function progressRows(server: Server): string {
+  const progress = server.progress;
+  if (!progress?.started_at) return "";
+  const runId = progress.workflow?.run_id;
+  // the deploy marker has carried workflow.run_id all along; nothing read it
+  const runCell = runId
+    ? `<button class="linkbtn" data-action="console" data-run-id="${esc(String(runId))}" `
+      + `data-title="Deploy">run ${esc(String(runId))}</button>`
+    : "not recorded";
+  return `${row("Elapsed", esc(deployElapsed(progress)))}
+    ${row("Phases", phaseTrail(progress) || "none recorded")}
+    ${row("Workflow", runCell)}`;
+}
+
 function clientDetail(name: string, client: Client): string {
   const packUrl = client.packUrl;
   const markerUrl = client.markerUrl;
@@ -643,6 +695,20 @@ function clientDetail(name: string, client: Client): string {
     ${row("Pack", packUrl?.ok ? `<a href="${esc(packUrl.url)}">reachable</a>` : esc(fmt(packUrl?.error)))}
     ${row("Marker", markerUrl?.ok ? `<a href="${esc(markerUrl.url)}">reachable</a>` : esc(fmt(markerUrl?.summary ?? markerUrl?.error)))}</section>`;
 }
+let autoOpenedFor: string | null = null;
+function maybeAutoOpenServerLog(data: Snapshot): void {
+  for (const lane of SPEC.lanes) {
+    const server = data.servers?.[lane.id] as Server | undefined;
+    const progress = server?.progress;
+    if (!progress?.started_at || progress.phase !== "target-startup") continue;
+    const key = `${lane.id}:${progress.started_at}`;
+    if (autoOpenedFor === key) return;
+    autoOpenedFor = key;
+    if (el("console").hidden) openServerLog(lane.id, `${lane.title} server`);
+    return;
+  }
+}
+
 function renderDiagnostics(data: Snapshot): string {
   const workflows = collectControlledStages(data).map((stage) =>
     `<div class="workflow-row"><strong>${esc(stage.name)}</strong>${badge(displayStatus(stage))}
@@ -924,6 +990,7 @@ function openServerLog(laneId: string, title: string): void {
 // ---- top-level render ------------------------------------------------------
 function renderAll(data: Snapshot): void {
   currentData = data;
+  maybeAutoOpenServerLog(data);
   el("summary").innerHTML = `${badge(displayStatus(data.overall))}<span>${esc(data.overall.reason)}</span>`;
   renderFreshness();
   const attention = el("attention");

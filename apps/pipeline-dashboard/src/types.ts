@@ -87,6 +87,8 @@ export interface Marker {
   pack_toml_sha256?: string;
   workflow?: { run_id?: number | string; url?: string };
   failure?: { stage?: string; message?: string; action?: string };
+  // server_deploy: folded in from the handoff's own progress trail
+  duration_seconds?: number;
   // handoff_progress only
   started_at?: string;
   phase?: string;
@@ -260,7 +262,8 @@ export interface ServerSnapshot {
   reason: string;
   active: boolean;
   desired: DesiredRef;
-  deployed: { sha: string | null; version: string | null; dirty: boolean | null };
+  deployed: { sha: string | null; version: string | null; dirty: boolean | null;
+              durationSeconds: number | null };
   runtime: RuntimeSummary;
   handoffFailure: Marker | null;
   progress: Marker | null;

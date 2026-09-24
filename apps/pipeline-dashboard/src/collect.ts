@@ -152,6 +152,7 @@ export function collectServer(
     deployed: {
       sha: marker?.source?.sha ?? null,
       version: marker?.version ?? null,
+      durationSeconds: typeof marker?.duration_seconds === "number" ? marker.duration_seconds : null,
       dirty: marker?.source?.dirty ?? null,
     },
     runtime,

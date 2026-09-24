@@ -170,5 +170,65 @@ class HandoffProgressPayloadTests(unittest.TestCase):
             self.assertEqual(payload["kind"], "handoff_progress")
 
 
+class DeployDurationTests(unittest.TestCase):
+    """server_deploy folds in the handoff's own timing, and never fails doing it.
+
+    A marker write failure keeps the channel quarantined, so a missing or corrupt
+    progress file must cost a duration readout and nothing else.
+    """
+
+    def _server_deploy(self, output, progress_file):
+        return subprocess.run(
+            [sys.executable, str(MODULE_PATH), "--kind", "server_deploy",
+             "--channel", "beta", "--output", str(output), "--version", "1.2.3-test",
+             "--source-sha", "a" * 40, "--progress-file", str(progress_file)],
+            capture_output=True, text=True)
+
+    def _progress(self, path, seconds_ago):
+        from datetime import datetime, timedelta, timezone
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        started = (now - timedelta(seconds=seconds_ago)).isoformat().replace("+00:00", "Z")
+        path.write_text(json.dumps({
+            "started_at": started, "phase": "deployment-marker",
+            "source": {"sha": "a" * 40},
+            "phases": [{"name": "pre-stop", "at": started}],
+        }), encoding="utf-8")
+
+    def test_duration_and_phases_are_folded_in(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            progress = temp / "progress.json"
+            self._progress(progress, 432)
+            out = temp / "deploy.json"
+            result = self._server_deploy(out, progress)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(payload["duration_seconds"], 432)
+            self.assertEqual([p["name"] for p in payload["phases"]], ["pre-stop"])
+
+    def test_corrupt_progress_file_still_writes_a_valid_marker(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            progress = temp / "progress.json"
+            progress.write_text("{not json", encoding="utf-8")
+            out = temp / "deploy.json"
+            result = self._server_deploy(out, progress)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+            self.assertNotIn("duration_seconds", payload)
+            self.assertEqual(payload["kind"], "server_deploy")
+            self.assertIn("health_verified_at", payload)
+
+    def test_missing_progress_file_still_writes_a_valid_marker(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            out = temp / "deploy.json"
+            result = self._server_deploy(out, temp / "absent.json")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+            self.assertNotIn("duration_seconds", payload)
+            self.assertEqual(payload["kind"], "server_deploy")
+
+
 if __name__ == "__main__":
     unittest.main()

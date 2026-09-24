@@ -52,6 +52,7 @@ write_prod_marker() {
     --source-sha "${NH_SOURCE_SHA:-}"
     --source-kind "${NH_SOURCE_KIND:-local}"
     --compose "$NH_COMPOSE_FILE"
+    --progress-file "$NH_PROD_ROOT/server/data/.newhaven-handoff-progress.json"
   )
   # /opt/new-haven is a synced tree with no git objects; the runner computes the
   # tree SHA and passes it through SSH. Absent var -> marker records null.
