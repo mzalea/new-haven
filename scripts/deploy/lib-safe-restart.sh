@@ -580,8 +580,15 @@ nh_arm_quarantine() {
   NH_HANDOFF_FAILURE_MARKER="$marker"
   NH_HANDOFF_CHANNEL="$channel"
   NH_HANDOFF_ARMED=1
-  # via the helper so the deploy becomes visible the moment it is armed
-  nh_handoff_phase "pre-stop"
+  # Publish "pre-stop" only on the prepare leg, so the deploy becomes visible the
+  # moment it is armed. activate re-arms against an already-stopped server (it
+  # hard-requires the stopped marker to exist), and labelling that pre-stop put a
+  # second, false pre-stop in the middle of the phase trail.
+  if [ -f "$marker" ]; then
+    NH_HANDOFF_PHASE="re-armed"
+  else
+    nh_handoff_phase "pre-stop"
+  fi
   trap 'rc=$?; if [ "${NH_HANDOFF_ARMED:-0}" = 1 ] && [ "$rc" -ne 0 ]; then nh_quarantine "$NH_HANDOFF_FAILURE_MARKER" "$NH_HANDOFF_CHANNEL" "$NH_HANDOFF_PHASE" "$rc"; fi' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
