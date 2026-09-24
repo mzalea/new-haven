@@ -132,6 +132,27 @@ def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
             tmp_path.unlink()
 
 
+# Enough to show the whole handoff (six phases today) with room to spare, bounded so
+# a stuck retry loop cannot grow the marker without limit.
+PHASE_HISTORY_LIMIT = 12
+
+
+def read_existing(path: Path) -> dict[str, Any] | None:
+    """Previous marker at this path, or None if absent/unreadable.
+
+    Never raises: a corrupt progress marker must not break the deploy that is
+    trying to report its own progress.
+    """
+    try:
+        with path.open(encoding="utf-8") as handle:
+            existing = json.load(handle)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(existing, dict) or not existing.get("started_at"):
+        return None
+    return existing
+
+
 def build_payload(args: argparse.Namespace) -> dict[str, Any]:
     repo = Path(args.repo).resolve() if args.repo else None
     source_dirty = parse_bool(args.source_dirty)
@@ -172,6 +193,17 @@ def build_payload(args: argparse.Namespace) -> dict[str, Any]:
                 payload["jars"] = mounted_jar_hashes(compose)
     elif args.kind == "client_publish":
         payload["pack_toml_sha256"] = sha256_file(Path(args.pack_toml) if args.pack_toml else None)
+    elif args.kind == "handoff_progress":
+        # prepare and activate are separate processes, so carry started_at and the
+        # phase trail forward from any marker already on disk for this same source.
+        previous = read_existing(Path(args.output))
+        carry = previous if previous and previous.get("source", {}).get("sha") == source_sha else None
+        payload["started_at"] = carry["started_at"] if carry else completed_at
+        payload["phase"] = args.phase
+        payload["phase_at"] = completed_at
+        phases = list(carry["phases"]) if carry and isinstance(carry.get("phases"), list) else []
+        phases.append({"name": args.phase, "at": completed_at})
+        payload["phases"] = phases[-PHASE_HISTORY_LIMIT:]
     else:
         payload["failure"] = {
             "stage": args.failure_stage,
@@ -184,7 +216,8 @@ def build_payload(args: argparse.Namespace) -> dict[str, Any]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Write an atomic New Haven status marker")
-    parser.add_argument("--kind", choices=["server_deploy", "client_publish", "handoff_failure"], required=True)
+    parser.add_argument("--kind", choices=["server_deploy", "client_publish", "handoff_failure",
+                                           "handoff_progress"], required=True)
     parser.add_argument("--channel", choices=["beta", "prod"], required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--repo")
@@ -197,6 +230,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--workflow-run-id")
     parser.add_argument("--workflow-url")
     parser.add_argument("--pack-toml")
+    parser.add_argument("--phase", help="handoff_progress: the phase now entered")
     parser.add_argument("--failure-stage")
     parser.add_argument("--failure-message")
     parser.add_argument("--failure-action")

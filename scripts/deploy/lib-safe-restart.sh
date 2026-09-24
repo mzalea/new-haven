@@ -535,6 +535,9 @@ nh_quarantine() {
   nh_write_failure_state "$marker" "$channel" "$stage" \
     "target server handoff exited with status $status after client activation began; quarantine $stop_state" \
     "verify $NH_CONTAINER is stopped, repair the target, and rerun the $channel handoff; do not restart the previous server"
+  # Drop the progress marker only after the failure state is durable, so a real
+  # quarantine goes loud immediately instead of waiting for the staleness budget.
+  nh_remove_progress_state
 }
 
 nh_write_failure_state() {
@@ -576,15 +579,54 @@ nh_arm_quarantine() {
   fi
   NH_HANDOFF_FAILURE_MARKER="$marker"
   NH_HANDOFF_CHANNEL="$channel"
-  NH_HANDOFF_PHASE="pre-stop"
   NH_HANDOFF_ARMED=1
+  # via the helper so the deploy becomes visible the moment it is armed
+  nh_handoff_phase "pre-stop"
   trap 'rc=$?; if [ "${NH_HANDOFF_ARMED:-0}" = 1 ] && [ "$rc" -ne 0 ]; then nh_quarantine "$NH_HANDOFF_FAILURE_MARKER" "$NH_HANDOFF_CHANNEL" "$NH_HANDOFF_PHASE" "$rc"; fi' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
 }
 
+# Sibling of the failure marker. A separate file on purpose: the failure marker is
+# also the handoff baton (activate refuses to run without it, and several consumers
+# test its existence), so it cannot carry "a deploy is underway".
+nh_progress_marker_path() {
+  local marker="${NH_HANDOFF_FAILURE_MARKER:-}"
+  case "$(basename -- "$marker")" in
+    .newhaven-handoff-failure.json) ;;
+    *) return 1 ;;
+  esac
+  printf '%s/.newhaven-handoff-progress.json' "$(dirname -- "$marker")"
+}
+
+nh_write_progress_state() {
+  local phase="$1" progress
+  progress="$(nh_progress_marker_path)" || return 1
+  python3 "${NH_STATUS_WRITER:?NH_STATUS_WRITER must point to write-status-marker.py}" \
+    --kind handoff_progress \
+    --channel "${NH_HANDOFF_CHANNEL:?}" \
+    --output "$progress" \
+    --repo "$(cd "$(dirname "${NH_STATUS_WRITER}")/../.." && pwd)" \
+    --version "${NH_VERSION:-}" \
+    --source-sha "${NH_SOURCE_SHA:-}" \
+    --source-kind "${NH_SOURCE_KIND:-local}" \
+    --source-dirty "${NH_SOURCE_DIRTY:-false}" \
+    --workflow-run-id "${NH_WORKFLOW_RUN_ID:-}" \
+    --workflow-url "${NH_WORKFLOW_URL:-}" \
+    --phase "$phase"
+}
+
+# Best-effort by design: this runs inside the save-off window, so reporting
+# progress must never be able to abort a deploy.
 nh_handoff_phase() {
   NH_HANDOFF_PHASE="$1"
+  nh_write_progress_state "$1" || log "WARN: could not write progress marker for phase $1"
+}
+
+nh_remove_progress_state() {
+  local progress
+  progress="$(nh_progress_marker_path)" || return 0
+  rm -f "$progress"
 }
 
 nh_mark_stopped() {
@@ -592,6 +634,9 @@ nh_mark_stopped() {
   nh_write_failure_state "$marker" "$channel" "client-activation" \
     "server stopped save-safely; live client activation has not completed" \
     "rerun the $channel handoff to activate the verified client and target server"
+  # The promote window runs on the GitHub runner with no VPS process alive, so
+  # label it before this shell exits or it reads as a gap.
+  nh_handoff_phase "client-activation"
   NH_HANDOFF_ARMED=0
   trap - EXIT INT TERM
 }
@@ -599,6 +644,7 @@ nh_mark_stopped() {
 nh_complete_handoff() {
   local marker="$1"
   rm -f "$marker"
+  nh_remove_progress_state
   NH_HANDOFF_ARMED=0
   trap - EXIT INT TERM
 }

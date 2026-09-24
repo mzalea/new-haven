@@ -57,6 +57,7 @@ export interface Provider {
   runtimeRemote(
     markerPath: string,
     failurePath: string,
+    progressPath: string,
     container: string,
     sshHost: string,
   ): Promise<RemoteRead>;
@@ -179,6 +180,7 @@ async function dockerState(container: string, run: RunFn): Promise<[DockerState 
 async function remoteRead(
   markerPath: string,
   failurePath: string,
+  progressPath: string,
   container: string,
   sshHost: string,
   run: RunFn,
@@ -187,14 +189,21 @@ async function remoteRead(
     `if [ -f '${markerPath}' ]; then cat '${markerPath}'; else echo null; fi; ` +
     `printf '\\n__FAILURE__\\n'; ` +
     `if [ -f '${failurePath}' ]; then cat '${failurePath}'; else echo null; fi; ` +
+    `printf '\\n__PROGRESS__\\n'; ` +
+    `if [ -f '${progressPath}' ]; then cat '${progressPath}'; else echo null; fi; ` +
     `printf '\\n__STATE__\\n'; ` +
     `docker inspect -f '{{json .State}}' ${container} 2>/dev/null || echo null`;
   const result = await run(sshWrap(sshHost, script), SSH_TIMEOUT);
-  if (!result.ok) return [null, null, null, result.error || result.stderr || "ssh failed"];
+  if (!result.ok) {
+    return { marker: null, failure: null, progress: null, state: null,
+             error: result.error || result.stderr || "ssh failed" };
+  }
   const [markersText = "", stateText = ""] = result.stdout.split("\n__STATE__\n");
-  const [markerText = "", failureText = ""] = markersText.split("\n__FAILURE__\n");
+  const [markerText = "", rest = ""] = markersText.split("\n__FAILURE__\n");
+  const [failureText = "", progressText = ""] = rest.split("\n__PROGRESS__\n");
   const marker = parseMarker(markerText.trim());
   const failure = parseMarker(failureText.trim());
+  const progress = parseMarker(progressText.trim());
   let state: DockerState | null = null;
   const trimmedState = stateText.trim();
   if (trimmedState && trimmedState !== "null") {
@@ -204,7 +213,7 @@ async function remoteRead(
       state = null;
     }
   }
-  return [marker, failure, state, null];
+  return { marker, failure, progress, state, error: null };
 }
 
 async function mcPlayerCount(
@@ -371,8 +380,8 @@ export class GitHubActionsProvider implements Provider {
     return dockerState(container, this.run);
   }
 
-  runtimeRemote(markerPath: string, failurePath: string, container: string, sshHost: string): Promise<RemoteRead> {
-    return remoteRead(markerPath, failurePath, container, sshHost, this.run);
+  runtimeRemote(markerPath: string, failurePath: string, progressPath: string, container: string, sshHost: string): Promise<RemoteRead> {
+    return remoteRead(markerPath, failurePath, progressPath, container, sshHost, this.run);
   }
 
   playerCount(runtime: RuntimeSpec): Promise<[number | null, number | null, string | null]> {

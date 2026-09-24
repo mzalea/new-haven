@@ -39,7 +39,7 @@ test("control-bearing steps reproduce the flat stage order", () => {
 
 test("clientSpecView omits infrastructure but keeps what the renderer needs", () => {
   const view = JSON.stringify(clientSpecView(PIPELINE_SPEC));
-  for (const secret of ["sshHost", "container", "markerPath", "failurePath", "mzalea-mc", "new-haven-beta", "workflow"]) {
+  for (const secret of ["sshHost", "container", "markerPath", "failurePath", "progressPath", "mzalea-mc", "new-haven-beta", "workflow"]) {
     assert.equal(view.includes(secret), false, `must not leak ${secret}`);
   }
   for (const needed of ["beta", "prod", "Client pack", "publish-beta-client", "promotion"]) {

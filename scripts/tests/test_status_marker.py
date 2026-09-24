@@ -117,5 +117,58 @@ class MountedJarTests(unittest.TestCase):
             self.assertIn("health_verified_at", payload)
 
 
+class HandoffProgressPayloadTests(unittest.TestCase):
+    """handoff_progress carries a deploy across the prepare/activate process split."""
+
+    def _write(self, output, phase, sha):
+        subprocess.run(
+            [sys.executable, str(MODULE_PATH), "--kind", "handoff_progress",
+             "--channel", "beta", "--output", str(output), "--phase", phase,
+             "--source-sha", sha, "--version", "1.2.3-test"],
+            check=True, capture_output=True)
+        return json.loads(output.read_text(encoding="utf-8"))
+
+    def test_started_at_survives_the_prepare_activate_split(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            out = Path(tempdir) / "progress.json"
+            first = self._write(out, "pre-stop", "a" * 40)
+            second = self._write(out, "runtime-swap", "a" * 40)
+            self.assertEqual(second["started_at"], first["started_at"])
+            self.assertEqual(second["phase"], "runtime-swap")
+            self.assertEqual([p["name"] for p in second["phases"]],
+                             ["pre-stop", "runtime-swap"])
+
+    def test_a_different_source_starts_a_new_deploy(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            out = Path(tempdir) / "progress.json"
+            self._write(out, "pre-stop", "a" * 40)
+            second = self._write(out, "pre-stop", "b" * 40)
+            self.assertEqual([p["name"] for p in second["phases"]], ["pre-stop"])
+
+    def test_phase_history_is_capped(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            out = Path(tempdir) / "progress.json"
+            for index in range(marker.PHASE_HISTORY_LIMIT + 5):
+                payload = self._write(out, f"phase-{index}", "a" * 40)
+            self.assertEqual(len(payload["phases"]), marker.PHASE_HISTORY_LIMIT)
+            self.assertEqual(payload["phases"][-1]["name"],
+                             f"phase-{marker.PHASE_HISTORY_LIMIT + 4}")
+
+    def test_corrupt_previous_marker_does_not_break_the_write(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            out = Path(tempdir) / "progress.json"
+            out.write_text("{not json", encoding="utf-8")
+            payload = self._write(out, "pre-stop", "a" * 40)
+            self.assertEqual(payload["phase"], "pre-stop")
+            self.assertTrue(payload["started_at"])
+
+    def test_progress_payload_carries_no_failure_block(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            out = Path(tempdir) / "progress.json"
+            payload = self._write(out, "pre-stop", "a" * 40)
+            self.assertNotIn("failure", payload)
+            self.assertEqual(payload["kind"], "handoff_progress")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -140,9 +140,10 @@ export function collectServer(
   failure: Marker | null,
   state: DockerState | null,
   error: string | null,
+  progress: Marker | null = null,
 ): ServerSnapshot {
   const runtime: RuntimeSummary = summarizeRuntime(name, state, error);
-  const [status, reason] = evaluateServerStatus(desired, marker, runtime, failure);
+  const [status, reason] = evaluateServerStatus(desired, marker, runtime, failure, progress);
   return {
     status,
     reason,
@@ -155,6 +156,7 @@ export function collectServer(
     },
     runtime,
     handoffFailure: failure,
+    progress,
     observedAt: nowUtc(),
     players: { online: null, max: null, error: null },
   };
@@ -210,10 +212,12 @@ async function collectLaneRuntime(
   if (runtime.kind === "local") {
     const marker = readLocalMarker(join(repoRoot, runtime.markerPath));
     const failure = readLocalMarker(join(repoRoot, runtime.failurePath));
+    const progress = readLocalMarker(join(repoRoot, runtime.progressPath));
     const [state, error] = await provider.runtimeLocal(runtime.container);
-    return [marker, failure, state, error];
+    return { marker, failure, progress, state, error };
   }
-  return provider.runtimeRemote(runtime.markerPath, runtime.failurePath, runtime.container, runtime.sshHost ?? "");
+  return provider.runtimeRemote(runtime.markerPath, runtime.failurePath, runtime.progressPath,
+                                runtime.container, runtime.sshHost ?? "");
 }
 
 export async function collectSnapshot(
@@ -251,8 +255,9 @@ export async function collectSnapshot(
   const clients: Record<string, ClientSnapshot> = {};
   for (const lane of spec.lanes) {
     const desiredLane = desired[lane.desiredKey]!;
-    const [marker, failure, state, error] = await collectLaneRuntime(repoRoot, lane, activeProvider);
-    const server = collectServer(lane.id, desiredLane, marker, failure, state, error);
+    const { marker, failure, progress, state, error } =
+      await collectLaneRuntime(repoRoot, lane, activeProvider);
+    const server = collectServer(lane.id, desiredLane, marker, failure, state, error, progress);
     try {
       const [online, max, playerError] = await activeProvider.playerCount(lane.runtime);
       server.players = { online, max, error: playerError };

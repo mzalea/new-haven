@@ -2,7 +2,7 @@
 // pipeline-block file (read by scripts/check-pipeline-block.py) and the
 // deploy/publish marker files (written by scripts/deploy/write-status-marker.py).
 
-export type Status = "OK" | "WAITING" | "WARN" | "BLOCKED" | "FAIL" | "UNKNOWN";
+export type Status = "OK" | "WAITING" | "DEPLOYING" | "WARN" | "BLOCKED" | "FAIL" | "UNKNOWN";
 export type Role = "check" | "server" | "client";
 export type StepKind = "source" | "stage" | "server" | "client" | "players";
 
@@ -23,6 +23,7 @@ export interface RuntimeSpec {
   container: string;
   markerPath: string;
   failurePath: string;
+  progressPath: string;
   sshHost?: string;
 }
 export interface Step {
@@ -84,8 +85,13 @@ export interface Marker {
   source?: { sha?: string; kind?: string; dirty?: boolean };
   version?: string;
   pack_toml_sha256?: string;
-  workflow?: { run_id?: string; url?: string };
+  workflow?: { run_id?: number | string; url?: string };
   failure?: { stage?: string; message?: string; action?: string };
+  // handoff_progress only
+  started_at?: string;
+  phase?: string;
+  phase_at?: string;
+  phases?: { name: string; at: string }[];
 }
 
 // ---- provider outputs ------------------------------------------------------
@@ -136,12 +142,13 @@ export interface RunHandle {
   runId: string | null;
   url: string | null;
 }
-export type RemoteRead = readonly [
-  marker: Marker | null,
-  failure: Marker | null,
-  state: DockerState | null,
-  error: string | null,
-];
+export interface RemoteRead {
+  marker: Marker | null;
+  failure: Marker | null;
+  progress: Marker | null;
+  state: DockerState | null;
+  error: string | null;
+}
 
 // ---- snapshot (internal /api/status shape) ---------------------------------
 export interface DesiredRef {
@@ -256,6 +263,7 @@ export interface ServerSnapshot {
   deployed: { sha: string | null; version: string | null; dirty: boolean | null };
   runtime: RuntimeSummary;
   handoffFailure: Marker | null;
+  progress: Marker | null;
   observedAt: string;
   players: PlayerCount;
   performance?: ServerPerformance;

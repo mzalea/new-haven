@@ -46,6 +46,7 @@ body.stale .updated { color: var(--fail); }
 .status-OK { color: var(--ok); background: rgba(63,185,80,.08); }
 .status-WAITING { color: var(--run); background: rgba(88,166,255,.10); }
 .status-LIVE { color: var(--run); background: rgba(88,166,255,.12); }
+.status-DEPLOYING { color: var(--run); background: rgba(88,166,255,.12); }
 .status-WARN { color: var(--warn); background: rgba(227,179,65,.10); }
 .status-BLOCKED { color: #ff9c72; background: rgba(248,81,73,.10); }
 .status-FAIL { color: var(--fail); background: rgba(248,81,73,.12); }

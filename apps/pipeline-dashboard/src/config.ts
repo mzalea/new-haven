@@ -49,3 +49,9 @@ export const DEAD_FLOOR_SECONDS = 180;
 // Fields requested from the runs API; also the shape Provider.listRuns returns.
 export const RUN_JSON_FIELDS =
   "workflowName,displayTitle,headBranch,headSha,event,status,conclusion,createdAt,updatedAt,url";
+
+// Upper bound on how long a handoff may report "deploying" before the dashboard
+// stops believing the progress marker and falls back to the failure marker.
+// Derived from the deploy's own budgets: NH_STOP_GRACE 120 + NH_HEALTH_TIMEOUT 600
+// + the client publish gate 300, plus slack for the rsyncs between them.
+export const DEPLOY_BUDGET_SECONDS = 1500;

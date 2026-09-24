@@ -198,3 +198,125 @@ class FailureStateWriterTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             data = json.loads(marker.read_text(encoding="utf-8"))
             self.assertEqual(data["version"], "9.9.9-test")
+
+
+class HandoffProgressTests(unittest.TestCase):
+    """The normal stopped window must be reported as progress, not as a failure.
+
+    Before this, nh_handoff_phase only assigned a shell variable and the phase
+    reached disk solely through the quarantine trap, so a healthy deploy left no
+    trace at all and the dashboard read the stopped window as FAILED.
+    """
+
+    LIB = ROOT / "scripts" / "deploy" / "lib-safe-restart.sh"
+    WRITER = ROOT / "scripts" / "deploy" / "write-status-marker.py"
+
+    def _harness(self, temp: Path, body: str) -> subprocess.CompletedProcess:
+        data = temp / "data"
+        data.mkdir(exist_ok=True)
+        marker = data / ".newhaven-handoff-failure.json"
+        script = f"""
+set -euo pipefail
+source '{self.LIB}'
+_compose() {{ :; }}
+export NH_STATUS_WRITER='{self.WRITER}'
+export NH_STOP_GRACE=30 NH_SERVICE=minecraft NH_CONTAINER=test
+export NH_VERSION=1.2.3 NH_SOURCE_SHA={'a' * 40} NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false
+export NH_CLIENT_PUBLICATION_VERIFIED=1
+MARKER='{marker}'
+{body}
+"""
+        return subprocess.run(["bash", "-c", script], check=False,
+                              capture_output=True, text=True)
+
+    def _paths(self, temp: Path) -> tuple[Path, Path]:
+        return (temp / "data" / ".newhaven-handoff-failure.json",
+                temp / "data" / ".newhaven-handoff-progress.json")
+
+    def test_arming_publishes_the_deploy_immediately(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            result = self._harness(temp, 'nh_arm_quarantine "$MARKER" beta\nnh_complete_handoff "$MARKER"\n')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            # removed by complete, so capture it mid-flight instead
+            result = self._harness(temp, 'nh_arm_quarantine "$MARKER" beta\n')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            _, progress = self._paths(temp)
+            payload = json.loads(progress.read_text(encoding="utf-8"))
+            self.assertEqual(payload["kind"], "handoff_progress")
+            self.assertEqual(payload["channel"], "beta")
+            self.assertEqual(payload["phase"], "pre-stop")
+            self.assertTrue(payload["started_at"])
+
+    def test_phases_accumulate_across_the_handoff(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            result = self._harness(temp, """
+nh_arm_quarantine "$MARKER" beta
+nh_handoff_phase server-stop
+nh_mark_stopped "$MARKER" beta
+nh_handoff_phase runtime-swap
+""")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            failure, progress = self._paths(temp)
+            payload = json.loads(progress.read_text(encoding="utf-8"))
+            self.assertEqual([p["name"] for p in payload["phases"]],
+                             ["pre-stop", "server-stop", "client-activation", "runtime-swap"])
+            self.assertEqual(payload["phase"], "runtime-swap")
+            # the stopped baton still exists; activate refuses to run without it
+            self.assertTrue(failure.exists())
+            self.assertEqual(json.loads(failure.read_text(encoding="utf-8"))["kind"],
+                             "handoff_failure")
+
+    def test_quarantine_removes_progress_and_keeps_the_failure_marker(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            result = self._harness(temp, """
+nh_arm_quarantine "$MARKER" beta
+nh_handoff_phase target-startup
+false
+""")
+            self.assertEqual(result.returncode, 1)
+            failure, progress = self._paths(temp)
+            self.assertFalse(progress.exists(), "a real quarantine must go loud immediately")
+            payload = json.loads(failure.read_text(encoding="utf-8"))
+            self.assertEqual(payload["failure"]["stage"], "target-startup")
+
+    def test_completion_removes_both_markers(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            result = self._harness(temp, """
+nh_arm_quarantine "$MARKER" beta
+nh_mark_stopped "$MARKER" beta
+nh_complete_handoff "$MARKER"
+""")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            failure, progress = self._paths(temp)
+            self.assertFalse(failure.exists())
+            self.assertFalse(progress.exists())
+
+    def test_progress_failure_never_aborts_the_deploy(self) -> None:
+        # an unexpected marker basename must refuse to derive a path to rm, and
+        # the deploy must carry on regardless
+        with tempfile.TemporaryDirectory() as tempdir:
+            temp = Path(tempdir)
+            data = temp / "data"
+            data.mkdir()
+            odd = data / "failure.json"
+            script = f"""
+set -euo pipefail
+source '{self.LIB}'
+_compose() {{ :; }}
+export NH_STATUS_WRITER='{self.WRITER}'
+export NH_STOP_GRACE=30 NH_SERVICE=minecraft NH_CONTAINER=test
+export NH_CLIENT_PUBLICATION_VERIFIED=1
+nh_arm_quarantine '{odd}' beta
+nh_handoff_phase server-stop
+nh_complete_handoff '{odd}'
+echo SURVIVED
+"""
+            result = subprocess.run(["bash", "-c", script], check=False,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("SURVIVED", result.stdout)
+            self.assertEqual(list(data.glob("*progress*")), [])
