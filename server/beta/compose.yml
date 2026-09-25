@@ -252,7 +252,10 @@ services:
         kotlin-for-forge:uhJhCT7X
         slice-and-dice:N67LJgrN
         create-steam-n-rails-1.21.1:czVeSmZo
-        # copycats removed per the 2026-08-14 worksheet SKIP (decorative Create addon)
+        # Copycats+ 3.0.9: shaping blocks (slopes/layers/skirts) for the locomotive
+        # builds. 46 blocks upstream; the redstone/door/pipe clutter is switched off in
+        # config-overrides/copycats-common.toml (server-synced so it hides client-side too).
+        copycats:bPYeUWZx
         create-deco:qrcMVoBD
         create-central-kitchen:1mQSm4Yb
         create-railways-navigator:hjpv7klQ
@@ -432,6 +435,7 @@ services:
       # aquaculture, realisticbees, distanthorizons, sliceanddice, meadow, beachparty)
       # carry to prod at cutover too — see DEFER-SET-READD.md.
       - "../config-overrides/create-server.toml:/config/create-server.toml:ro"
+      - "../config-overrides/copycats-common.toml:/config/copycats-common.toml:ro"
       - "../config-overrides/create_connected-server.toml:/config/create_connected-server.toml:ro"
       - "../config-overrides/createrailwaysnavigator-common.toml:/config/createrailwaysnavigator-common.toml:ro"
       - "../config-overrides/cookingforblockheads-common.toml:/config/cookingforblockheads-common.toml:ro"
