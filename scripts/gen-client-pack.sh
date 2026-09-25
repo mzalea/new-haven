@@ -198,7 +198,8 @@ import glob, sys, tomllib
 files = glob.glob("shaderpacks/*.pw.toml")
 if len(files) != 1:
     sys.exit(f"expected exactly one shaderpack metafile, found {files}")
-print(tomllib.loads(open(files[0], "rb").read())["filename"])
+with open(files[0], "rb") as handle:
+    print(tomllib.load(handle)["filename"])
 ')"
 [[ -f config/iris.properties ]] || { echo "ERROR: config/iris.properties missing" >&2; exit 1; }
 python3 - "$SHADER_FILENAME" <<'PY'
