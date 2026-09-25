@@ -70,40 +70,9 @@ export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 source "$SCRIPT_DIR/lib-safe-restart.sh"
 
 write_beta_marker() {
-  local marker="$NH_BETA_ROOT/server/beta/data/.newhaven-deploy.json"
-  local workflow_url=""
-  local cmd=(
-    python3 "$SCRIPT_DIR/write-status-marker.py"
-    --kind server_deploy
-    --channel beta
-    --output "$marker"
-    --repo "$REPO_ROOT_DEFAULT"
-    --version "${NH_VERSION:-}"
-    --source-sha "${NH_SOURCE_SHA:-}"
-    --source-kind "${NH_SOURCE_KIND:-local}"
-    --compose "$NH_COMPOSE_FILE"
-    --progress-file "$NH_BETA_ROOT/server/beta/data/.newhaven-handoff-progress.json"
-  )
-  if [ -n "${NH_SOURCE_TREE_SHA:-}" ]; then
-    cmd+=(--tree-sha "$NH_SOURCE_TREE_SHA")
-  fi
-  if [ -n "${NH_WORKFLOW_RUN_ID:-}" ] && [ -n "${GITHUB_SERVER_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
-    workflow_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${NH_WORKFLOW_RUN_ID}"
-  elif [ -n "${NH_WORKFLOW_URL:-}" ]; then
-    workflow_url="$NH_WORKFLOW_URL"
-  fi
-
-  if [ -n "${NH_SOURCE_DIRTY:-}" ]; then
-    cmd+=(--source-dirty "$NH_SOURCE_DIRTY")
-  fi
-  if [ -n "${NH_WORKFLOW_RUN_ID:-}" ]; then
-    cmd+=(--workflow-run-id "$NH_WORKFLOW_RUN_ID")
-  fi
-  if [ -n "$workflow_url" ]; then
-    cmd+=(--workflow-url "$workflow_url")
-  fi
-
-  "${cmd[@]}"
+  nh_write_deploy_marker \
+    "$NH_BETA_ROOT/server/beta/data/.newhaven-deploy.json" beta "$REPO_ROOT_DEFAULT" \
+    "$NH_BETA_ROOT/server/beta/data/.newhaven-handoff-progress.json"
 }
 
 [ -f "$NH_COMPOSE_FILE" ] || die "beta compose not found at $NH_COMPOSE_FILE (set NH_BETA_ROOT)"

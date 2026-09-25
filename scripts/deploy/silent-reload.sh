@@ -67,9 +67,26 @@ esac
 # `$NH_ROOT/compose.yml`, and the world moves with the compose.
 export NH_WORLD_DATAPACKS="$(dirname "$NH_COMPOSE_FILE")/data/world/datapacks"
 
+# Apply the revision that owns this script. In beta CI, NH_BETA_ROOT is the
+# permanent runtime tree and can lag behind the runner checkout; using its copy
+# would silently reload stale data. On prod the script is already invoked from
+# the tree rsynced to NH_PROD_ROOT.
+export NH_DATAPACKS_SRC="$REPO_ROOT/pack/datapacks"
+
+# The bind-mount source the compose hands the container as /datapacks-src, which
+# itzg re-copies into the world on every start. nh_silent_reload writes straight
+# into the world copy, so until this mirror is updated too the reload survives only
+# until the next restart, and verify-delivery.py -- which hashes this path as a
+# MANAGED_TREE to detect drift -- is comparing a tree nothing wrote to.
+# On prod this IS the reload source (the runner rsyncs it over SSH before invoking
+# this script, and NH_ROOT == REPO_ROOT there), so the publish below is a no-op.
+NH_DATAPACK_MIRROR="$NH_ROOT/pack/datapacks"
+
 # Test/inspection seam: print the resolved paths and exit before any side effect.
 if [ "${NH_RESOLVE_ONLY:-0}" = "1" ]; then
-  printf 'NH_COMPOSE_FILE=%s\nNH_WORLD_DATAPACKS=%s\n' "$NH_COMPOSE_FILE" "$NH_WORLD_DATAPACKS"
+  printf 'NH_COMPOSE_FILE=%s\nNH_WORLD_DATAPACKS=%s\nNH_DATAPACKS_SRC=%s\nNH_DATAPACK_MIRROR=%s\nNH_DEPLOY_MARKER=%s\n' \
+    "$NH_COMPOSE_FILE" "$NH_WORLD_DATAPACKS" "$NH_DATAPACKS_SRC" "$NH_DATAPACK_MIRROR" \
+    "$(dirname "$NH_COMPOSE_FILE")/data/.newhaven-deploy.json"
   exit 0
 fi
 
@@ -80,11 +97,7 @@ mkdir -p "$LOCK_ROOT"
 export NH_RELOAD_LOCK="$LOCK_ROOT/$CHANNEL.lock"
 export NH_RELOAD_LOCK_TIMEOUT="${NH_RELOAD_LOCK_TIMEOUT:-${NH_HANDOFF_LOCK_TIMEOUT:-1800}}"
 
-# Apply the revision that owns this script. In beta CI, NH_BETA_ROOT is the
-# permanent runtime tree and can lag behind the runner checkout; using its copy
-# would silently reload stale data. On prod the script is already invoked from
-# the tree rsynced to NH_PROD_ROOT.
-export NH_DATAPACKS_SRC="$REPO_ROOT/pack/datapacks"
+export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 
 # shellcheck source=lib-safe-restart.sh
 source "$SCRIPT_DIR/lib-safe-restart.sh"
@@ -96,5 +109,39 @@ log "compose: $NH_COMPOSE_FILE  container: $NH_CONTAINER"
 log "datapacks: $NH_DATAPACKS_SRC -> $NH_WORLD_DATAPACKS"
 
 nh_silent_reload
+
+# Everything below runs only on a verified reload: nh_silent_reload rolls the live
+# world back and exits non-zero otherwise, and `set -e` stops us here. Publishing
+# after the fact rather than before is what keeps a failed reload from leaving a
+# mirror that the next restart would apply anyway.
+if [ "$(realpath -m "$NH_DATAPACKS_SRC")" != "$(realpath -m "$NH_DATAPACK_MIRROR")" ]; then
+  log "publishing reloaded datapacks to the runtime mirror: $NH_DATAPACK_MIRROR"
+  mkdir -p "$NH_DATAPACK_MIRROR"
+  # -c, matching how nh_silent_reload mirrors into the world. rsync's default quick
+  # check skips a file whose size AND mtime both match, so it misses an edit that
+  # keeps the byte count ({"old": true} -> {"new": true}) written within the same
+  # mtime granularity. CI checks out fresh, which normally makes the source newer
+  # and hides this -- but the mirror is what the next restart copies into the world,
+  # so "normally" is not the bar. Checksumming 13M is free next to a reload.
+  rsync -rlc --delete "$NH_DATAPACKS_SRC/" "$NH_DATAPACK_MIRROR/" \
+    || die "reload applied but the runtime mirror was not updated; the next restart would revert it"
+fi
+
+# Advance the deployment marker. Without this the reloaded revision is invisible:
+# the dashboard keeps showing the previous SHA, and verify-delivery.py resolves
+# drift against a revision the world is no longer running. Only datapacks changed
+# and the reload was confirmed against the live console, so the running bytes ARE
+# this revision -- health included, since nh_silent_reload's last act is to prove
+# the container and console are still answering.
+MARKER="$(dirname "$NH_COMPOSE_FILE")/data/.newhaven-deploy.json"
+if [ -n "${NH_SOURCE_SHA:-}" ]; then
+  log "refreshing the deployment marker: $MARKER"
+  nh_write_deploy_marker "$MARKER" "$CHANNEL" "$REPO_ROOT"
+else
+  # A hand-run reload has no revision to record. Writing a marker with a null SHA
+  # would be worse than leaving the old one, so say what the cost is instead.
+  log "WARN: NH_SOURCE_SHA is unset, so $MARKER still names the previous revision."
+  log "WARN: the reloaded datapacks will read as drift until the next deploy."
+fi
 
 log "=== $CHANNEL silent reload complete ==="

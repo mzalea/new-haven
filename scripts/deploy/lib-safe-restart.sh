@@ -540,6 +540,59 @@ nh_quarantine() {
   nh_remove_progress_state
 }
 
+# The successful-deployment marker. Everything downstream reads it: the dashboard
+# renders it, verify-delivery.py resolves drift against the revision it names, and
+# the client-pack recovery workflow will only publish what it records.
+#
+# One implementation for all three writers (beta-deploy, prod-deploy, silent-reload).
+# beta's and prod's copies had drifted into byte-identical duplicates differing only
+# in these arguments, and the reload path -- which needs exactly the same semantics --
+# would have been a third.
+#
+#   $1 marker path   $2 channel   $3 repo root   $4 progress file (optional)
+#
+# The progress file is how the handoff's own phase trail and duration get folded in;
+# a reload has no handoff, so it passes nothing and the marker simply omits them.
+nh_write_deploy_marker() {
+  local marker="$1" channel="$2" repo="$3" progress="${4:-}"
+  local writer="${NH_STATUS_WRITER:?NH_STATUS_WRITER must point to write-status-marker.py}"
+  local workflow_url=""
+  local cmd=(
+    python3 "$writer"
+    --kind server_deploy
+    --channel "$channel"
+    --output "$marker"
+    --repo "$repo"
+    --version "${NH_VERSION:-}"
+    --source-sha "${NH_SOURCE_SHA:-}"
+    --source-kind "${NH_SOURCE_KIND:-local}"
+    --compose "$NH_COMPOSE_FILE"
+  )
+  [ -n "$progress" ] && cmd+=(--progress-file "$progress")
+  # /opt/new-haven is a synced tree with no git objects; the runner computes the
+  # tree SHA and passes it through SSH. Absent var -> marker records null.
+  if [ -n "${NH_SOURCE_TREE_SHA:-}" ]; then
+    cmd+=(--tree-sha "$NH_SOURCE_TREE_SHA")
+  fi
+  if [ -n "${NH_WORKFLOW_RUN_ID:-}" ] && [ -n "${GITHUB_SERVER_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
+    workflow_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${NH_WORKFLOW_RUN_ID}"
+  elif [ -n "${NH_WORKFLOW_URL:-}" ]; then
+    workflow_url="$NH_WORKFLOW_URL"
+  fi
+
+  if [ -n "${NH_SOURCE_DIRTY:-}" ]; then
+    cmd+=(--source-dirty "$NH_SOURCE_DIRTY")
+  fi
+  if [ -n "${NH_WORKFLOW_RUN_ID:-}" ]; then
+    cmd+=(--workflow-run-id "$NH_WORKFLOW_RUN_ID")
+  fi
+  if [ -n "$workflow_url" ]; then
+    cmd+=(--workflow-url "$workflow_url")
+  fi
+
+  "${cmd[@]}"
+}
+
 nh_write_failure_state() {
   local marker="$1" channel="$2" stage="$3" message="$4" action="$5"
   local writer="${NH_STATUS_WRITER:?NH_STATUS_WRITER must point to write-status-marker.py}"
