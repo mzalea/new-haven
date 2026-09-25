@@ -54,3 +54,6 @@ preview-shots/
 *.env
 .dev/
 CLAUDE.md
+
+# VS Code Java extension compile output (gradle uses build/)
+mods/*/bin/
