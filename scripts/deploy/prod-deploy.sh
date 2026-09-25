@@ -40,42 +40,9 @@ export NH_STATUS_WRITER="$SCRIPT_DIR/write-status-marker.py"
 source "$SCRIPT_DIR/lib-safe-restart.sh"
 
 write_prod_marker() {
-  local marker="$NH_PROD_ROOT/server/data/.newhaven-deploy.json"
-  local workflow_url=""
-  local cmd=(
-    python3 "$SCRIPT_DIR/write-status-marker.py"
-    --kind server_deploy
-    --channel prod
-    --output "$marker"
-    --repo "$NH_PROD_ROOT"
-    --version "${NH_VERSION:-}"
-    --source-sha "${NH_SOURCE_SHA:-}"
-    --source-kind "${NH_SOURCE_KIND:-local}"
-    --compose "$NH_COMPOSE_FILE"
-    --progress-file "$NH_PROD_ROOT/server/data/.newhaven-handoff-progress.json"
-  )
-  # /opt/new-haven is a synced tree with no git objects; the runner computes the
-  # tree SHA and passes it through SSH. Absent var -> marker records null.
-  if [ -n "${NH_SOURCE_TREE_SHA:-}" ]; then
-    cmd+=(--tree-sha "$NH_SOURCE_TREE_SHA")
-  fi
-  if [ -n "${NH_WORKFLOW_RUN_ID:-}" ] && [ -n "${GITHUB_SERVER_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
-    workflow_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${NH_WORKFLOW_RUN_ID}"
-  elif [ -n "${NH_WORKFLOW_URL:-}" ]; then
-    workflow_url="$NH_WORKFLOW_URL"
-  fi
-
-  if [ -n "${NH_SOURCE_DIRTY:-}" ]; then
-    cmd+=(--source-dirty "$NH_SOURCE_DIRTY")
-  fi
-  if [ -n "${NH_WORKFLOW_RUN_ID:-}" ]; then
-    cmd+=(--workflow-run-id "$NH_WORKFLOW_RUN_ID")
-  fi
-  if [ -n "$workflow_url" ]; then
-    cmd+=(--workflow-url "$workflow_url")
-  fi
-
-  "${cmd[@]}"
+  nh_write_deploy_marker \
+    "$NH_PROD_ROOT/server/data/.newhaven-deploy.json" prod "$NH_PROD_ROOT" \
+    "$NH_PROD_ROOT/server/data/.newhaven-handoff-progress.json"
 }
 
 [ -f "$NH_COMPOSE_FILE" ] || die "prod compose not found under $NH_PROD_ROOT (set NH_PROD_ROOT)"

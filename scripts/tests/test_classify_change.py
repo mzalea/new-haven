@@ -138,10 +138,13 @@ class WorkflowWiringTests(unittest.TestCase):
         # at the marker's revision. Mirroring new datapacks without advancing the
         # marker is permanent managed-drift, which blocks the next promotion.
         job = self._reload_job(self._workflow("deploy-prod.yml"))
-        self.assertIn(".newhaven-deploy.json", job)
-        self.assertIn("--kind server_deploy", job)
-        # the marker write must come after the reload, never before
-        self.assertLess(job.index("silent-reload.sh' prod"), job.index("--kind server_deploy"))
+        # silent-reload.sh writes the marker itself, after the reload is confirmed
+        # against the live console. The workflow's job is to hand it the same
+        # NH_SOURCE_* / NH_VERSION contract the full deploy's activate leg gets --
+        # without a source SHA the script logs a warning and records nothing.
+        for var in ("NH_SOURCE_SHA=", "NH_SOURCE_TREE_SHA=", "NH_VERSION=",
+                    "NH_SOURCE_KIND=github", "NH_WORKFLOW_RUN_ID="):
+            self.assertIn(var, job, var)
 
     def test_prod_datapack_reload_refuses_a_quarantined_or_unhealthy_prod(self) -> None:
         # this lane has no stopped window and no quarantine baton, so there is
@@ -151,6 +154,15 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertIn("State.Health.Status", job)
         # guarded before the first byte is written, not only before the marker write
         self.assertLess(job.index("refusing to reload datapacks"), job.index("rsync"))
+
+    def test_beta_hands_the_reload_a_revision_to_record(self) -> None:
+        # beta's reload had no NH_SOURCE_* at all, so the marker never moved and
+        # verify-delivery.py went on resolving drift against a revision beta was no
+        # longer running. Same contract as prod, minus the SSH hop.
+        body = self._workflow("deploy-beta.yml")
+        step = body.split("- name: Silent reload", 1)[1].split("- name:", 1)[0]
+        self.assertIn("NH_SOURCE_SHA:", step)
+        self.assertIn("NH_WORKFLOW_RUN_ID:", step)
 
     def _reload_job(self, body: str) -> str:
         return body.split("\n  reload-datapacks:", 1)[1].split("\n  record-noop:", 1)[0]

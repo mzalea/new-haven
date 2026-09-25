@@ -347,10 +347,11 @@ Known diagnostic cases:
 - **“No run found for desired branch”:** the provider fetches the latest 40 runs
   across the repo. An older successful prod run can fall out of that window. Query
   `deploy-prod.yml` directly before diagnosing a failed deployment.
-- **Desired SHA ahead of marker:** inspect active runs and beta mode. A hand-run
-  `silent-reload.sh` can leave the full-deploy marker unchanged; on prod, promotions
-  classified `noop` or `datapack` advance the marker themselves, so a lagging prod
-  marker means a run is active, failed, or never fired.
+- **Desired SHA ahead of marker:** inspect active runs. Every classified mode now
+  advances the marker — `full` through the handoff, `datapack` through the reload,
+  `noop` in place — so a lagging marker means a run is active, failed, or never
+  fired. The exception is a hand-run `silent-reload.sh`, which has no revision to
+  record and says so.
 - **Healthy container but failed/missing marker:** do not infer a completed
   handoff. Marker persistence is part of the deployment contract.
 - **A stopped stage:** this is an operator block at script checkpoints, not a
@@ -485,8 +486,7 @@ at the intended revision and coordinate use on a shared environment.
 
 | Tool | Effect and boundary |
 |---|---|
-| `scripts/deploy/silent-reload.sh beta` | Changes configured live datapacks and reloads; no jar/config update or new full-deploy marker |
-| `scripts/deploy/silent-reload.sh prod` | Same class of live mutation; runs on the VPS against the rsynced tree. Normally you do not invoke it — `deploy-prod.yml`'s `reload-datapacks` job runs it for you on a datapack-only promotion and advances the deploy marker afterwards. Running it by hand does not, so the change reads as `pack/datapacks` drift until the next deploy |
+| `scripts/deploy/silent-reload.sh <channel>` | Changes configured live datapacks and reloads; no jar or config update. Also republishes the channel's `pack/datapacks` mirror (itzg re-copies it into the world on every start, so a reload that skipped this would be reverted by the next restart) and advances the deploy marker. Normally you do not invoke it — `deploy-beta.yml` and `deploy-prod.yml` run it for you on a datapack-only change. Run by hand it has no revision to record, so it warns and leaves the old marker, and the change reads as `pack/datapacks` drift until the next deploy |
 | `scripts/reset-beta.sh` | Resets selected player/world state after backup; preserves feedback data; does not publish a new release |
 | `scripts/clone-prod-player-to-beta.sh` | Copies a player and nearby overworld regions into beta; normal execution also sends save commands to prod |
 | `scripts/hot-reload/` | Local development JVM/class-reload loop; does not deliver code to the shared Docker servers |

@@ -473,37 +473,20 @@ jobs:
             pack/datapacks/ \
             "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/pack/datapacks/"
 
-      - name: Reload the live world (no restart, no kick)
-        run: |
-          set -euo pipefail
-          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
-            "${PROD_USER}@${PROD_HOST}" \
-            "NH_PROD_ROOT='${PROD_ROOT}' bash '${PROD_ROOT}/scripts/deploy/silent-reload.sh' prod"
-
-      # Only reached when the reload was accepted, parsed with no failures
-      # attributable to the change, and the console stayed live. Re-asserts the
-      # health and quarantine guards because the reload itself is the risky part.
-      - name: Refresh the prod deploy marker (no restart happened)
+      # silent-reload.sh advances the deploy marker itself, after the reload is
+      # confirmed against the live console -- the same NH_SOURCE_* / NH_VERSION
+      # contract prod-deploy.sh's `activate` leg is given, so the marker this writes
+      # is indistinguishable from a full deploy's except for the absent handoff
+      # timings. Without the marker the reloaded revision would read as permanent
+      # pack/datapacks drift and block the next promotion.
+      - name: Reload the live world and record the revision (no restart, no kick)
         run: |
           set -euo pipefail
           PACK_VERSION="$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' pack/version.toml)"
           TREE_SHA=$(git rev-parse '${{ github.sha }}^{tree}')
           ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
             "${PROD_USER}@${PROD_HOST}" \
-            "set -euo pipefail
-             test ! -e '${PROD_ROOT}/server/data/.newhaven-handoff-failure.json' \
-               || { echo 'prod is quarantined; refusing to refresh the marker' >&2; exit 1; }
-             [ \"\$(docker inspect -f '{{.State.Health.Status}}' new-haven)\" = healthy ] \
-               || { echo 'prod is not healthy; refusing to refresh the marker' >&2; exit 1; }
-             NH_VERSION='${PACK_VERSION}' python3 '${PROD_ROOT}/scripts/deploy/write-status-marker.py' \
-               --kind server_deploy --channel prod \
-               --output '${PROD_ROOT}/server/data/.newhaven-deploy.json' \
-               --repo '${PROD_ROOT}' --version '${PACK_VERSION}' \
-               --source-sha '${{ github.sha }}' \
-               --tree-sha '${TREE_SHA}' --source-kind github --source-dirty false \
-               --compose '${PROD_ROOT}/server/compose.yml' \
-               --workflow-run-id '${{ github.run_id }}' \
-               --workflow-url '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'"
+            "NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_TREE_SHA='${TREE_SHA}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/silent-reload.sh' prod"
 
       - name: Clean up SSH key
         if: always()

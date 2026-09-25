@@ -136,10 +136,20 @@ jobs:
       # Datapack-only change: apply it to the live world with /reload — no rebuild,
       # no restart, no player kick. silent-reload.sh fails closed if it detects a
       # worldgen datapack (those are routed to a full deploy by the detect step).
+      #
+      # The NH_SOURCE_* / NH_VERSION block is the same one the full deploy passes.
+      # silent-reload.sh needs it to advance the deploy marker: without a recorded
+      # revision the reload is invisible to the dashboard and to verify-delivery.py,
+      # which then resolves drift against a revision beta is no longer running.
       - name: Silent reload (datapack-only, no restart)
         if: steps.detect.outputs.mode == 'datapack'
         env:
           NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }} # REQUIRED: the permanent beta home
+          NH_SOURCE_SHA: ${{ github.sha }}
+          NH_SOURCE_KIND: github
+          NH_SOURCE_DIRTY: "false"
+          NH_WORKFLOW_RUN_ID: ${{ github.run_id }}
+          NH_WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           # Same fail-closed guard as the full deploy: never operate on the ephemeral
