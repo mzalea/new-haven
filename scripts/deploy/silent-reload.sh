@@ -117,11 +117,12 @@ nh_silent_reload
 if [ "$(realpath -m "$NH_DATAPACKS_SRC")" != "$(realpath -m "$NH_DATAPACK_MIRROR")" ]; then
   log "publishing reloaded datapacks to the runtime mirror: $NH_DATAPACK_MIRROR"
   mkdir -p "$NH_DATAPACK_MIRROR"
-  # -c, not -a's size+mtime quick check. A datapack edit that keeps the byte count
-  # ({"old": true} -> {"new": true}) is invisible to that check, so the mirror would
-  # keep the stale file while the live world ran the new one, and the next restart
-  # would quietly revert the reload. nh_silent_reload mirrors into the world with
-  # -rlc for exactly this reason.
+  # -c, matching how nh_silent_reload mirrors into the world. rsync's default quick
+  # check skips a file whose size AND mtime both match, so it misses an edit that
+  # keeps the byte count ({"old": true} -> {"new": true}) written within the same
+  # mtime granularity. CI checks out fresh, which normally makes the source newer
+  # and hides this -- but the mirror is what the next restart copies into the world,
+  # so "normally" is not the bar. Checksumming 13M is free next to a reload.
   rsync -rlc --delete "$NH_DATAPACKS_SRC/" "$NH_DATAPACK_MIRROR/" \
     || die "reload applied but the runtime mirror was not updated; the next restart would revert it"
 fi

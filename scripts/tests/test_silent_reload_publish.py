@@ -151,6 +151,19 @@ class SilentReloadPublishTests(unittest.TestCase):
         self.assertEqual(payload["source"]["sha"], "a" * 40)
         self.assertEqual(payload["version"], "9.9.9-test")
 
+    def test_a_same_size_edit_reaches_the_mirror(self) -> None:
+        # rsync's default quick check skips a file whose size and mtime both match.
+        # A fresh CI checkout normally makes the source newer and hides that, but the
+        # mirror is what the next restart copies into the world, so the copy compares
+        # content. This fixture pins both mtimes to force the case.
+        os.utime(self.src / "a.json", (0, 0))
+        os.utime(self.mirror / "a.json", (0, 0))
+        self.assertEqual((self.src / "a.json").stat().st_size,
+                         (self.mirror / "a.json").stat().st_size)
+        result = self.run_reload(NH_SOURCE_SHA="a" * 40)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.mirror / "a.json").read_text(), '{"new": true}')
+
     def test_mirror_deletions_propagate(self) -> None:
         # a datapack file dropped from the repo must leave the mirror too, or the
         # next restart re-copies a file the revision no longer contains
