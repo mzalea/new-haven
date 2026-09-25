@@ -161,6 +161,27 @@ jobs:
           export NH_BETA_ROOT
           bash scripts/deploy/silent-reload.sh beta
 
-      - name: No shippable change — skipped
+      # A no-op push still moved main, so beta's deploy marker would keep naming the
+      # previous commit. That is not cosmetic: verify-delivery.py's beta_ran_it
+      # compares the promotion candidate's TREE against beta's deployed tree, and a
+      # docs/CI-only push changes the tree without changing the server — so two such
+      # merges are enough to block an unrelated real promotion. Nothing shippable
+      # changed, so the running bytes ARE this revision. Refresh it in place.
+      - name: Record the revision without deploying (no shippable change)
         if: steps.detect.outputs.mode == 'noop'
-        run: echo "Push changed nothing that affects the running beta server (docs/dashboard/CI only) — skipping build, deploy, and reload."
+        env:
+          NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }} # REQUIRED: the permanent beta home
+          NH_SOURCE_SHA: ${{ github.sha }}
+          NH_SOURCE_KIND: github
+          NH_SOURCE_DIRTY: "false"
+          NH_WORKFLOW_RUN_ID: ${{ github.run_id }}
+          NH_WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NH_BETA_ROOT}" ]; then
+            echo "::error::NH_BETA_ROOT Actions variable is empty/unset. Refusing to record a marker."
+            exit 1
+          fi
+          export NH_BETA_ROOT
+          echo "Push changed nothing that affects the running beta server (docs/dashboard/CI only) — skipping build, deploy, and reload."
+          bash scripts/deploy/record-noop.sh beta

@@ -236,7 +236,7 @@ jobs:
           set -euo pipefail
           rsync -az --mkpath \
             -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            scripts/deploy/backup-prod.sh scripts/deploy/backup-prod.py scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py scripts/deploy/park-reference-content.py scripts/deploy/snapshot-runtime.sh \
+            scripts/deploy/backup-prod.sh scripts/deploy/backup-prod.py scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py scripts/deploy/park-reference-content.py scripts/deploy/snapshot-runtime.sh scripts/deploy/record-noop.sh \
             "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
 
       # RECOVERY COVERAGE GATE — read-only, runs FIRST on the VPS; if it fails the
@@ -544,6 +544,14 @@ jobs:
           printf '%s\n' "${{ secrets.PROD_KNOWN_HOSTS }}" > ~/.ssh/known_hosts_nh
           chmod 600 ~/.ssh/known_hosts_nh
 
+      - name: Ship deploy scripts to the VPS
+        run: |
+          set -euo pipefail
+          rsync -az --mkpath \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            scripts/deploy/record-noop.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
+
       - name: Refresh the prod deploy marker in place (no restart)
         run: |
           set -euo pipefail
@@ -551,20 +559,7 @@ jobs:
           TREE_SHA=$(git rev-parse '${{ github.sha }}^{tree}')
           ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
             "${PROD_USER}@${PROD_HOST}" \
-            "set -euo pipefail
-             test ! -e '${PROD_ROOT}/server/data/.newhaven-handoff-failure.json' \
-               || { echo 'prod is quarantined; refusing to refresh the marker' >&2; exit 1; }
-             [ \"\$(docker inspect -f '{{.State.Health.Status}}' new-haven)\" = healthy ] \
-               || { echo 'prod is not healthy; refusing to refresh the marker' >&2; exit 1; }
-             NH_VERSION='${PACK_VERSION}' python3 '${PROD_ROOT}/scripts/deploy/write-status-marker.py' \
-               --kind server_deploy --channel prod \
-               --output '${PROD_ROOT}/server/data/.newhaven-deploy.json' \
-               --repo '${PROD_ROOT}' --version '${PACK_VERSION}' \
-               --source-sha '${{ github.sha }}' \
-               --tree-sha '${TREE_SHA}' --source-kind github --source-dirty false \
-               --compose '${PROD_ROOT}/server/compose.yml' \
-               --workflow-run-id '${{ github.run_id }}' \
-               --workflow-url '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'"
+            "NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_TREE_SHA='${TREE_SHA}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/record-noop.sh' prod"
 
       - name: Clean up SSH key
         if: always()
