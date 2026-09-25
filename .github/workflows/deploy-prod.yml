@@ -236,7 +236,7 @@ jobs:
           set -euo pipefail
           rsync -az --mkpath \
             -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            scripts/deploy/backup-prod.sh scripts/deploy/backup-prod.py scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py scripts/deploy/park-reference-content.py \
+            scripts/deploy/backup-prod.sh scripts/deploy/backup-prod.py scripts/deploy/prod-deploy.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py scripts/deploy/park-reference-content.py scripts/deploy/snapshot-runtime.sh \
             "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
 
       # RECOVERY COVERAGE GATE — read-only, runs FIRST on the VPS; if it fails the
@@ -252,6 +252,28 @@ jobs:
             "${PROD_USER}@${PROD_HOST}" \
             "NH_PROD_ROOT='${PROD_ROOT}' \
              bash '${PROD_ROOT}/scripts/deploy/backup-prod.sh' plan"
+
+      # Capture the runtime inputs this deploy is about to overwrite, so the swap
+      # is reversible. prod rsyncs jars, config, datapacks and compose.yml BEFORE the
+      # save-safe stop (the running container survives on open file handles), which
+      # means a failed handoff has no previous server left to start -- `up -d` would
+      # start the code that just failed. Quarantine is still the response; this only
+      # makes a future safe-window rollback possible.
+      #
+      # Must be the LAST read-only step: anything that writes the runtime tree before
+      # this captures the new bytes instead of the old ones. Hardlinked, so it costs
+      # no meaningful disk and no meaningful time, and it never reads or writes the
+      # world. Fail-closed -- a deploy that cannot be captured is one we could not
+      # undo, and that is worth knowing before the stop rather than after.
+      - name: Snapshot the runtime inputs this deploy will overwrite
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" \
+            "NH_PROD_ROOT='${PROD_ROOT}' \
+             bash '${PROD_ROOT}/scripts/deploy/snapshot-runtime.sh' snapshot && \
+             NH_PROD_ROOT='${PROD_ROOT}' \
+             bash '${PROD_ROOT}/scripts/deploy/snapshot-runtime.sh' verify"
 
       # Only reached if the backup gate passed. Rsync the freshly built jars
       # STRAIGHT INTO the bind-mount paths the prod compose reads
