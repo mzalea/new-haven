@@ -170,11 +170,14 @@ class WorkflowWiringTests(unittest.TestCase):
     def test_prod_records_a_noop_promotion_instead_of_leaving_the_marker_stale(self) -> None:
         body = self._workflow("deploy-prod.yml")
         self.assertIn("record-noop:", body)
-        job = body.split("record-noop:", 1)[1]
+        job = body.split("\n  record-noop:", 1)[1]
         self.assertIn("needs.detect.outputs.mode == 'noop'", job)
-        # it must refuse rather than claim a health or a state it did not observe
-        self.assertIn("refusing to refresh the marker", job)
-        self.assertIn(".newhaven-handoff-failure.json", job)
+        self.assertIn("record-noop.sh' prod", job)
+        # The refusal guards moved into the shared script when beta started using
+        # it too; assert them where they now live rather than dropping the cover.
+        script = (ROOT / "scripts" / "deploy" / "record-noop.sh").read_text(encoding="utf-8")
+        self.assertIn("refusing to refresh the marker", script)
+        self.assertIn(".newhaven-handoff-failure.json", script)
 
 if __name__ == "__main__":
     unittest.main()
