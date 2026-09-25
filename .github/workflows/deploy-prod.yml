@@ -48,6 +48,12 @@ jobs:
           fi
           echo "changed files:"; printf '%s\n' "$changed"
           mode="$(printf '%s\n' "$changed" | python3 scripts/ci/classify-change.py)"
+          # Every downstream job selects on an exact mode, so an unrecognised value
+          # would skip all of them and promote nothing. Fail loudly instead.
+          case "$mode" in
+            full|datapack|noop) ;;
+            *) echo "::error::classify-change.py returned an unknown mode '$mode'"; exit 1 ;;
+          esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "-> $mode"
 
@@ -65,7 +71,12 @@ jobs:
   client-join-smoke:
     name: client-join smoke (nh-beta, isolated client)
     needs: detect
-    if: ${{ vars.NH_CLIENT_JOIN_SMOKE != 'off' && needs.detect.outputs.mode != 'noop' }}
+    # Only the full path needs this. A datapack-only promotion changes no mod jar
+    # and no client-visible path (client_visible() in scripts/ci/check-pack-version.py
+    # covers client/, compose.yml, gen-client-pack.sh and the client mod trees --
+    # pack/datapacks is not among them), so there is no new client to prove joinable
+    # and nothing the smoke would gate. beta's datapack lane already skips it.
+    if: ${{ vars.NH_CLIENT_JOIN_SMOKE != 'off' && needs.detect.outputs.mode == 'full' }}
     runs-on: [self-hosted, nh-beta]
     timeout-minutes: 25
     steps:
@@ -144,7 +155,7 @@ jobs:
     name: deploy prod (Arcturus runner -> VPS over ssh)
     needs: [detect, client-join-smoke]
     if: >-
-      ${{ always() && needs.detect.outputs.mode != 'noop' &&
+      ${{ always() && needs.detect.outputs.mode == 'full' &&
           (needs.client-join-smoke.result == 'success' ||
            (needs.client-join-smoke.result == 'skipped' && vars.NH_CLIENT_JOIN_SMOKE == 'off')) }}
     runs-on: [self-hosted, nh-prod]
@@ -375,6 +386,124 @@ jobs:
               "${PROD_USER}@${PROD_HOST}" \
               "NH_CLIENT_PUBLICATION_VERIFIED=1 NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_TREE_SHA='${TREE_SHA}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/prod-deploy.sh' activate"
           '
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/nh_prod_deploy ~/.ssh/known_hosts_nh
+
+  # A promotion confined to non-worldgen server datapacks (recipes, loot, tags,
+  # advancements, functions, predicates, item modifiers) does not need a restart:
+  # `/reload` applies it to the live world and nobody is kicked. beta has had this
+  # lane since silent-reload.sh was written; prod never called it, so every recipe
+  # tweak cost a full stop, a 600s startup and a player kick.
+  #
+  # silent-reload.sh already supports prod (RCON console, prod compose, prod world
+  # datapacks) and fails closed on a worldgen change, on a stopped server, and on a
+  # console that will not answer — a second guard behind classify-change.py, which
+  # routes worldgen to `full`.
+  #
+  # Why this refreshes the deploy marker: pack/datapacks is a MANAGED_TREE in
+  # scripts/verify-delivery.py, compared live-vs-git-at-the-marker's-revision. Mirroring
+  # new datapacks without advancing the marker would read as permanent managed-drift
+  # and block the next promotion. Nothing but datapacks changed and the reload was
+  # verified against the live console, so the running bytes ARE this revision.
+  reload-datapacks:
+    name: reload prod datapacks without a restart
+    needs: detect
+    if: ${{ needs.detect.outputs.mode == 'datapack' }}
+    runs-on: [self-hosted, nh-prod]
+    env:
+      PROD_HOST: ${{ secrets.PROD_HOST }}
+      PROD_USER: ${{ secrets.PROD_USER }}
+      PROD_ROOT: ${{ vars.PROD_ROOT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse manually blocked prod deploy
+        run: python3 scripts/check-pipeline-block.py deploy-prod
+
+      - name: Configure SSH to the VPS
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.PROD_DEPLOY_SSH_KEY }}" > ~/.ssh/nh_prod_deploy
+          chmod 600 ~/.ssh/nh_prod_deploy
+          printf '%s\n' "${{ secrets.PROD_KNOWN_HOSTS }}" > ~/.ssh/known_hosts_nh
+          chmod 600 ~/.ssh/known_hosts_nh
+
+      # Unlike the full deploy, this path has no stopped window and no quarantine
+      # baton, so a quarantined or unhealthy prod must not be touched at all: there
+      # is no recovery step here that would clean up after it. Checked before the
+      # first byte is written.
+      - name: Require a healthy, non-quarantined prod
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" \
+            "set -euo pipefail
+             test ! -e '${PROD_ROOT}/server/data/.newhaven-handoff-failure.json' \
+               || { echo 'prod is quarantined; refusing to reload datapacks' >&2; exit 1; }
+             [ \"\$(docker inspect -f '{{.State.Health.Status}}' new-haven)\" = healthy ] \
+               || { echo 'prod is not healthy; refusing to reload datapacks' >&2; exit 1; }"
+
+      - name: Ship deploy scripts to the VPS
+        run: |
+          set -euo pipefail
+          rsync -az --mkpath \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            scripts/deploy/silent-reload.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
+
+      - name: Recheck prod block before syncing datapacks
+        run: python3 scripts/check-pipeline-block.py deploy-prod
+
+      # --delete so a datapack file removed in the repo is removed from the mirror
+      # too; nh_silent_reload then propagates that into the live world per pack.
+      #
+      # If the reload below fails, nh_silent_reload restores the live world from its
+      # own backup and this mirror is left ahead of the marker. That surfaces as
+      # managed-drift on the dashboard, which is the correct loud outcome: a rerun or
+      # a full deploy converges it. The full deploy has the same window by design
+      # (it rsyncs runtime inputs before the stop).
+      - name: Rsync datapacks into prod
+        run: |
+          set -euo pipefail
+          rsync -az --delete --mkpath \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            pack/datapacks/ \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/pack/datapacks/"
+
+      - name: Reload the live world (no restart, no kick)
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" \
+            "NH_PROD_ROOT='${PROD_ROOT}' bash '${PROD_ROOT}/scripts/deploy/silent-reload.sh' prod"
+
+      # Only reached when the reload was accepted, parsed with no failures
+      # attributable to the change, and the console stayed live. Re-asserts the
+      # health and quarantine guards because the reload itself is the risky part.
+      - name: Refresh the prod deploy marker (no restart happened)
+        run: |
+          set -euo pipefail
+          PACK_VERSION="$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' pack/version.toml)"
+          TREE_SHA=$(git rev-parse '${{ github.sha }}^{tree}')
+          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" \
+            "set -euo pipefail
+             test ! -e '${PROD_ROOT}/server/data/.newhaven-handoff-failure.json' \
+               || { echo 'prod is quarantined; refusing to refresh the marker' >&2; exit 1; }
+             [ \"\$(docker inspect -f '{{.State.Health.Status}}' new-haven)\" = healthy ] \
+               || { echo 'prod is not healthy; refusing to refresh the marker' >&2; exit 1; }
+             NH_VERSION='${PACK_VERSION}' python3 '${PROD_ROOT}/scripts/deploy/write-status-marker.py' \
+               --kind server_deploy --channel prod \
+               --output '${PROD_ROOT}/server/data/.newhaven-deploy.json' \
+               --repo '${PROD_ROOT}' --version '${PACK_VERSION}' \
+               --source-sha '${{ github.sha }}' \
+               --tree-sha '${TREE_SHA}' --source-kind github --source-dirty false \
+               --compose '${PROD_ROOT}/server/compose.yml' \
+               --workflow-run-id '${{ github.run_id }}' \
+               --workflow-url '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'"
 
       - name: Clean up SSH key
         if: always()

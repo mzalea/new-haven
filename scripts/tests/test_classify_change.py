@@ -105,12 +105,55 @@ class WorkflowWiringTests(unittest.TestCase):
             self.assertNotIn("only_datapacks", body, name)
             self.assertNotIn("all_nonship", body, name)
 
-    def test_prod_skips_the_restart_and_the_smoke_on_a_noop(self) -> None:
+    def test_prod_restarts_only_on_a_full_change(self) -> None:
+        # `!= noop` would send a datapack-only promotion down the restart path,
+        # which is the exact cost reload-datapacks exists to avoid. The expensive
+        # smoke job must be skipped on the same terms, not just the deploy.
         body = self._workflow("deploy-prod.yml")
-        self.assertIn("needs.detect.outputs.mode != 'noop'", body)
-        # the expensive smoke job must be skipped too, not just the deploy
-        smoke = body.split("client-join-smoke:", 1)[1].split("deploy-prod:", 1)[0]
-        self.assertIn("needs.detect.outputs.mode != 'noop'", smoke)
+        for job in ("client-join-smoke:", "deploy-prod:"):
+            section = body.split(f"\n  {job}", 1)[1].split("runs-on:", 1)[0]
+            self.assertIn("needs.detect.outputs.mode == 'full'", section, job)
+            self.assertNotIn("mode != 'noop'", section, job)
+
+    def test_prod_detect_refuses_an_unrecognised_mode(self) -> None:
+        # every prod job selects on an exact mode, so an unknown value would skip
+        # all of them and promote nothing at all, silently.
+        detect = self._workflow("deploy-prod.yml").split("\n  client-join-smoke:", 1)[0]
+        self.assertIn("full|datapack|noop", detect)
+
+    def test_prod_reloads_datapacks_instead_of_restarting(self) -> None:
+        body = self._workflow("deploy-prod.yml")
+        self.assertIn("reload-datapacks:", body)
+        job = self._reload_job(body)
+        self.assertIn("needs.detect.outputs.mode == 'datapack'", job)
+        # the script must reach the VPS, or the reload runs a stale copy of it
+        self.assertIn("scripts/deploy/silent-reload.sh scripts/deploy/lib-safe-restart.sh", job)
+        self.assertIn("silent-reload.sh' prod", job)
+        # and the datapacks themselves must be mirrored, deletions included
+        self.assertIn("--delete", job)
+        self.assertIn("pack/datapacks/", job)
+
+    def test_prod_datapack_reload_advances_the_deploy_marker(self) -> None:
+        # pack/datapacks is a MANAGED_TREE in verify-delivery.py, compared against git
+        # at the marker's revision. Mirroring new datapacks without advancing the
+        # marker is permanent managed-drift, which blocks the next promotion.
+        job = self._reload_job(self._workflow("deploy-prod.yml"))
+        self.assertIn(".newhaven-deploy.json", job)
+        self.assertIn("--kind server_deploy", job)
+        # the marker write must come after the reload, never before
+        self.assertLess(job.index("silent-reload.sh' prod"), job.index("--kind server_deploy"))
+
+    def test_prod_datapack_reload_refuses_a_quarantined_or_unhealthy_prod(self) -> None:
+        # this lane has no stopped window and no quarantine baton, so there is
+        # nothing to recover with if it operates on a broken prod
+        job = self._reload_job(self._workflow("deploy-prod.yml"))
+        self.assertIn(".newhaven-handoff-failure.json", job)
+        self.assertIn("State.Health.Status", job)
+        # guarded before the first byte is written, not only before the marker write
+        self.assertLess(job.index("refusing to reload datapacks"), job.index("rsync"))
+
+    def _reload_job(self, body: str) -> str:
+        return body.split("\n  reload-datapacks:", 1)[1].split("\n  record-noop:", 1)[0]
 
     def test_prod_records_a_noop_promotion_instead_of_leaving_the_marker_stale(self) -> None:
         body = self._workflow("deploy-prod.yml")

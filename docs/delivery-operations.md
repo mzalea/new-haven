@@ -347,8 +347,10 @@ Known diagnostic cases:
 - **“No run found for desired branch”:** the provider fetches the latest 40 runs
   across the repo. An older successful prod run can fall out of that window. Query
   `deploy-prod.yml` directly before diagnosing a failed deployment.
-- **Desired SHA ahead of marker:** inspect active runs and beta mode. A docs-only
-  no-op or silent reload can leave the full-deploy marker unchanged.
+- **Desired SHA ahead of marker:** inspect active runs and beta mode. A hand-run
+  `silent-reload.sh` can leave the full-deploy marker unchanged; on prod, promotions
+  classified `noop` or `datapack` advance the marker themselves, so a lagging prod
+  marker means a run is active, failed, or never fired.
 - **Healthy container but failed/missing marker:** do not infer a completed
   handoff. Marker persistence is part of the deployment contract.
 - **A stopped stage:** this is an operator block at script checkpoints, not a
@@ -484,7 +486,7 @@ at the intended revision and coordinate use on a shared environment.
 | Tool | Effect and boundary |
 |---|---|
 | `scripts/deploy/silent-reload.sh beta` | Changes configured live datapacks and reloads; no jar/config update or new full-deploy marker |
-| `scripts/deploy/silent-reload.sh prod` | Same class of live mutation; intended to run on the VPS with the correct source tree |
+| `scripts/deploy/silent-reload.sh prod` | Same class of live mutation; runs on the VPS against the rsynced tree. Normally you do not invoke it — `deploy-prod.yml`'s `reload-datapacks` job runs it for you on a datapack-only promotion and advances the deploy marker afterwards. Running it by hand does not, so the change reads as `pack/datapacks` drift until the next deploy |
 | `scripts/reset-beta.sh` | Resets selected player/world state after backup; preserves feedback data; does not publish a new release |
 | `scripts/clone-prod-player-to-beta.sh` | Copies a player and nearby overworld regions into beta; normal execution also sends save commands to prod |
 | `scripts/hot-reload/` | Local development JVM/class-reload loop; does not deliver code to the shared Docker servers |

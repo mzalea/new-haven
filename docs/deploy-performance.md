@@ -103,8 +103,11 @@ only the pure-efficiency parity items:
 
 - [ ] `deploy-prod.yml`: drop `--no-daemon` in all 4 gradlew spots (lines ~75, 91, 140, 156);
       keep `nice -n 10` on the smoke job. Do **not** add an `actions/cache` step.
-- [ ] Mirror the three-way change detection onto prod (a datapack-only promote → prod
-      silent-reload = zero-downtime; `silent-reload.sh prod` already exists). Fail-safe to full.
+- [x] Mirror the three-way change detection onto prod. Done: `detect` classifies every
+      promotion through `scripts/ci/classify-change.py`; `record-noop` refreshes the marker
+      without touching the server; `reload-datapacks` mirrors datapacks and `/reload`s the live
+      world with no restart and no kick, then advances the deploy marker so `pack/datapacks`
+      does not read as drift. Fail-safe to full on any indeterminate diff.
 - [ ] **Do NOT copy the beta canary relaxations to prod** (deliberate divergence, not drift):
       prod keeps the public Pages gate + non-skipped publish verify, the full 60s player
       countdown, and the 30s stability window. Prod players must sync before reconnecting and
