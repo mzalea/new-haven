@@ -100,6 +100,7 @@ Create: Central Kitchen,2.5.0,Both,Engineering,"Automates cooking-pot / Farmer's
 Create Railways Navigator,beta-0.9.1-C6,Both,Engineering,"Optional train timetables/navigation. Beta jar; upstream docs say `0.9+` also needs DragonLib, so treat as a live-smoke gate, not a launch assumption."
 Create: Connected,1.3.2,Both,Engineering,QoL blocks for building contraptions
 Create: Power Loader,2.0.5,Both,Engineering,Chunk loaders to keep routes and mills running when players scatter; prefer admin gating or recipe disable until live cap testing.
+Create: Copycats+,3.0.9,Both,Engineering,"Shaping copycats (slopes, layers, slices, panes) for locomotive skirts and cabs. Trimmed to 25 of 43 blocks via `config-overrides/copycats-common.toml`; disabled ones are pulled from JEI and the creative tab by the mod's server-synced feature toggles."
 Create: Blocks & Bogies,1.0.6,Both,Engineering,"Bogie blocks/styles for trains. Registers blocks — removal leaves holes in built trains, so treat as a keep-forever once on prod. Needs Create ≥6.0.7 (pinned 6.0.10); old Steam 'n' Rails mixin conflict fixed upstream."
 Open Parties and Claims,0.29.3,Both,Multiplayer,"Land claiming; compose pin h4aUy171, paired with Xaero's Minimap 26.4.2"
 GoodDog,0.1.0,Server,Custom Mods,"Server-only never-die dog rules: capped pack, runaway handling, and homecoming. Registers no client content. Code in `mods/gooddog/`."

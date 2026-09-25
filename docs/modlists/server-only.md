@@ -16,8 +16,8 @@
 
 ## Reconciliation vs server/compose.yml
 
-- MODRINTH_PROJECTS slugs: 101; CDN jars: 4; custom jar bind-mounts: 7
-- Modlist shipping rows: 130 (server-relevant: 113)
+- MODRINTH_PROJECTS slugs: 102; CDN jars: 4; custom jar bind-mounts: 7
+- Modlist shipping rows: 131 (server-relevant: 114)
 
 ### Compose slugs with no modlist row
 
