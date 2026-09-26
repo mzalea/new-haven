@@ -5,13 +5,13 @@
 | Mod | Version | Category | Notes |
 |-----|-----|-----|-----|
 | zz_new_haven_still_life_tuning | repo overlay | World Generation | New Haven's active tuning layer for continent scale, islands, temperature, and vegetation. Freeze this before final world creation. |
-| No Night Skip | latest | World & Time | Authoritative unskippable-night mod: sleep heals, sets spawn, clears phantoms but does NOT advance time (zero-config). Don't also ship `gamerule playersSleepingPercentage 101`. |
+| No Night Skip | 1.0.0 | World & Time | Authoritative unskippable-night mod: sleep heals, sets spawn, clears phantoms but does NOT advance time (zero-config). Don't also ship `gamerule playersSleepingPercentage 101`. |
 | CobbleGen | 5.4.11 | World & Time | Cobblestone generators yield cobbled deepslate instead of cobblestone and stone generators yield deepslate instead of stone, at every height; basalt generators unchanged. Config `config-overrides/cobblegen.json5` holds only those swaps (the mod's default bedrock-ore generators are removed). Modrinth slug `cobblegen`, pin K4IinUMI |
 | Harvest with Ease | 9.4.0 | QoL | Right-click a mature crop to harvest and replant it. Tuned in `server/config-overrides/harvest_with_ease-common.toml`: a hoe is required, the hoe takes no damage, no extra exhaustion, +2 xp per crop, drops land on the player, and multi-harvest stays one crop per click. Registers nothing, so it is server-side only. Modrinth slug `harvest-with-ease` |
-| Chunky |  | Performance | Pre-generate the world to the border before launch; moves worldgen CPU cost off clients entirely. |
-| ServerCore |  | Performance | Server-side tick and chunk optimizations |
+| Chunky | 1.4.23 | Performance | Pre-generate the world to the border before launch; moves worldgen CPU cost off clients entirely. |
+| ServerCore | 1.5.19 | Performance | Server-side tick and chunk optimizations |
 | BlueMap | 5.7 | Operations | Browser map rendered from the live world; compose publishes port 8100. Modrinth slug `bluemap` |
-| spark |  | Operations | Profiler for MSPT/TPS/allocation measurement, driven through the console and RCON (`/spark`). No port of its own. Modrinth slug `spark` |
+| spark | 1.10.124 | Operations | Profiler for MSPT/TPS/allocation measurement, driven through the console and RCON (`/spark`). No port of its own. Modrinth slug `spark` |
 | GoodDog | 0.1.0 | Custom Mods | Server-only never-die dog rules: capped pack, runaway handling, and homecoming. Registers no client content. Code in `mods/gooddog/`. |
 | ExtraLib | 3.0.12 | Libraries & APIs | Server-side dependency jar pinned with the gameplay set. Modrinth slug `extralib` |
 

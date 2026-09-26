@@ -1,13 +1,23 @@
 #!/usr/bin/env python3
 """gen-modlists.py — derive the shared/server-only/client-only modlist views.
 
-Source of truth: /docs/modlist.md (its per-mod Side column, maintained by lanes).
-This script parses the `## Shipping` tables and writes four derived files
-under docs/modlists/ (shared.md, server-only.md, client-only.md, modlist.csv)
-plus a reconciliation footer diffing the modlist against
-server/compose.yml's MODRINTH_PROJECTS / MODS / custom-jar bind-mounts.
+Source of truth for the Side/Notes columns: /docs/modlist.md (maintained by
+lanes). The Version column is NOT hand-typed — it's derived from the exact
+Modrinth version IDs pinned in server/compose.yml (MODRINTH_PROJECTS) and in
+scripts/gen-client-pack.sh's CLIENT_ONLY/SHADERPACKS lists, the same pins
+packwiz resolves into client/modpack. Resolving through the Modrinth API
+(rather than requiring a locally-generated client/modpack, which only exists
+on deploy hosts seeded from the private pack repo) keeps this reproducible
+from a plain checkout. A mod with no Modrinth pin (custom/vendored jars) keeps
+whatever Version modlist.md has typed for it.
 
-Do not hand-edit the generated files — edit modlist.md and re-run:
+This script parses the `## Shipping` tables, rewrites modlist.md's Version
+cells to match the pins, and writes four derived files under docs/modlists/
+(shared.md, server-only.md, client-only.md, modlist.csv) plus a reconciliation
+footer diffing the modlist against server/compose.yml's MODRINTH_PROJECTS /
+MODS / custom-jar bind-mounts.
+
+Do not hand-edit Version cells or the generated files — re-run instead:
 
     python3 scripts/gen-modlists.py            # regenerate in place
     python3 scripts/gen-modlists.py --check    # regenerate to a temp dir and
@@ -17,13 +27,21 @@ Do not hand-edit the generated files — edit modlist.md and re-run:
 import csv
 import difflib
 import io
+import json
 import re
+import shlex
 import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 MODLIST = REPO / "docs" / "modlist.md"
 COMPOSE = REPO / "server" / "compose.yml"
+CLIENT_PACK_GEN = REPO / "scripts" / "gen-client-pack.sh"
+MODRINTH_VERSIONS_API = "https://api.modrinth.com/v2/versions"
 
 # Required client mods (names as they appear in modlist.md). Used to split
 # client-only.md into required vs optional.
@@ -119,6 +137,124 @@ def parse_compose():
     return slugs, other, custom, zips, datapacks
 
 
+def pinned_version_ids():
+    """{Modrinth slug: exact version id} for every pin gen-client-pack.sh would
+    resolve: server/compose.yml's MODRINTH_PROJECTS plus its own
+    CLIENT_ONLY/SHADERPACKS lists (client-only mods never appear in compose)."""
+    pins = {}
+    text = COMPOSE.read_text()
+    block = re.search(r"MODRINTH_PROJECTS: \|\n((?:        .*\n)+)", text)
+    if block:
+        for raw in block.group(1).splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            slug, _, token = line.partition(":")
+            if re.fullmatch(r"[A-Za-z0-9]{8}", token):
+                pins[slug] = token
+    generator = CLIENT_PACK_GEN.read_text()
+    for array in ("CLIENT_ONLY", "SHADERPACKS"):
+        m = re.search(rf"(?ms)^{array}=\(\n(.*?)^\)", generator)
+        if not m:
+            continue
+        for entry in shlex.split(m.group(1), comments=True):
+            slug, sep, token = entry.partition("=")
+            if sep and re.fullmatch(r"[A-Za-z0-9]{8}", token):
+                pins[slug] = token
+    return pins
+
+
+def fetch_version_numbers(version_ids):
+    """{version id: raw Modrinth version_number} via one batched API call."""
+    ids = sorted(set(version_ids))
+    if not ids:
+        return {}
+    url = MODRINTH_VERSIONS_API + "?ids=" + urllib.parse.quote(json.dumps(ids))
+    last_err = None
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(url, timeout=20) as resp:
+                data = json.load(resp)
+            return {v["id"]: v["version_number"] for v in data}
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as err:
+            last_err = err
+            if attempt < 3:
+                time.sleep((attempt + 1) * 5)
+    raise RuntimeError(f"could not resolve Modrinth versions: {last_err}")
+
+
+_LOADER_WORDS = re.compile(r"(?:neoforge|forge|fabric|quilt)", re.I)
+_VERSION_TOKEN = re.compile(
+    r"v?(\d+(?:\.\d+){0,4}[a-z]?(?:[-+.](?:alpha|beta|rc)\.?\d+(?:\.\d+)*)?)", re.I)
+
+
+def clean_version(raw, mc_version):
+    """Strip the loader name and Minecraft version out of a raw Modrinth
+    version_number/filename, leaving the mod's own version.
+
+    Modrinth version_number is author-entered free text, often padded with
+    loader/MC-version suffixes (e.g. "0.3.0-beta.2+neoforge-mc1.21.1") that
+    would make modlist.md noisier than the hand-typed versions it replaces.
+    """
+    s = re.sub(r"\.(jar|zip)$", "", raw, flags=re.I)
+    s = _LOADER_WORDS.sub(" ", s)
+    if mc_version:
+        s = s.replace(mc_version, " ")
+        mc_short = ".".join(mc_version.split(".")[:2])
+        s = re.sub(r"(?<![\d.])" + re.escape(mc_short) + r"(?![\d.])", " ", s)
+    m = _VERSION_TOKEN.search(s)
+    return m.group(1) if m else None
+
+
+def match_slugs_to_rows(slugs, rows):
+    """{slug: row name} via explicit `slug \\`x\\`` notes, then exact/fuzzy
+    normalized-name matching. Shared by reconcile() (compose slugs vs.
+    Both/Server rows) and derive_versions() (all pins vs. all rows)."""
+    explicit = slug_note_map(rows)
+    by_norm = {}
+    for r in rows:
+        by_norm.setdefault(norm(r["name"]), r["name"])
+    matched = {}
+    pending = []
+    for slug in slugs:
+        if slug in explicit:
+            matched[slug] = explicit[slug]
+        elif norm(slug) in by_norm:
+            matched[slug] = by_norm[norm(slug)]
+        else:
+            pending.append(slug)
+    claimed = set(matched.values())
+    for slug in pending:
+        ns = norm(slug)
+        hits = [n for nn, n in by_norm.items()
+                if len(min(ns, nn, key=len)) >= 6 and (ns in nn or nn in ns)
+                and n not in claimed]
+        if len(hits) == 1:
+            matched[slug] = hits[0]
+            claimed.add(hits[0])
+    return matched
+
+
+def derive_versions(rows):
+    """{row name: derived version} for every Shipping row whose Modrinth pin
+    resolves."""
+    pins = pinned_version_ids()
+    numbers = fetch_version_numbers(pins.values())
+    mc_version = re.search(r'^      VERSION:\s*["\']?([0-9.]+)', COMPOSE.read_text(), re.M)
+    mc_version = mc_version[1] if mc_version else ""
+
+    matched = match_slugs_to_rows(pins.keys(), rows)
+    versions = {}
+    for slug, name in matched.items():
+        raw = numbers.get(pins[slug])
+        if raw is None:
+            continue
+        version = clean_version(raw, mc_version)
+        if version:
+            versions[name] = version
+    return versions
+
+
 def norm(s):
     s = re.sub(r"[^a-z0-9 -]", "", s.lower())
     # drop connector words and loader suffixes so `friends-and-foes-forge`
@@ -202,6 +338,58 @@ def reconcile(rows, slugs, cdn, custom, zips, datapacks=()):
     return "\n".join(lines)
 
 
+def rewrite_modlist_versions(name_versions):
+    """Return modlist.md's text with each Shipping row's Version cell replaced
+    by its derived version (rows with no resolvable pin are left untouched).
+
+    Mirrors parse_shipping_rows()'s table walk so cell positions line up;
+    keep the two in sync.
+    """
+    lines = MODLIST.read_text().splitlines()
+    out = []
+    section = None
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("## ") and not line.startswith("### "):
+            section = line[3:].strip()
+            out.append(line)
+            i += 1
+            continue
+        if line.startswith("|") and section == "Shipping":
+            cols = [c.strip() for c in line.strip("|").split("|")]
+            if "Side" not in cols or "Gate" in cols or "State" in cols:
+                # wishlist/candidate table or non-mod table — copy verbatim
+                out.append(line)
+                i += 1
+                while i < len(lines) and lines[i].startswith("|"):
+                    out.append(lines[i])
+                    i += 1
+                continue
+            name_idx = 0
+            side_idx = cols.index("Side")
+            ver_idx = cols.index("Version") if "Version" in cols else None
+            out.append(lines[i])       # header
+            out.append(lines[i + 1])   # separator
+            i += 2
+            while i < len(lines) and lines[i].startswith("|"):
+                cells = [c.strip() for c in lines[i].strip("|").split("|")]
+                if len(cells) >= len(cols) and ver_idx is not None:
+                    name = re.sub(r"\*\*|`", "", cells[name_idx]).strip()
+                    side = cells[side_idx].strip()
+                    if name in name_versions and side in ("Both", "Client", "Server"):
+                        cells[ver_idx] = name_versions[name]
+                        out.append("| " + " | ".join(cells) + " |")
+                        i += 1
+                        continue
+                out.append(lines[i])
+                i += 1
+            continue
+        out.append(line)
+        i += 1
+    return "\n".join(out) + "\n"
+
+
 def table(rows, cols=("Mod", "Version", "Category", "Notes")):
     keymap = {"Mod": "name", "Version": "version", "Category": "category",
               "Notes": "notes"}
@@ -217,11 +405,17 @@ def render():
     rows = parse_shipping_rows()
     slugs, other, custom, zips, datapacks = parse_compose()
 
+    name_versions = derive_versions(rows)
+    for r in rows:
+        if r["name"] in name_versions:
+            r["version"] = name_versions[r["name"]]
+
     both = [r for r in rows if r["side"] == "Both"]
     server = [r for r in rows if r["side"] == "Server"]
     client = [r for r in rows if r["side"] == "Client"]
 
     files = {}
+    files["docs/modlist.md"] = rewrite_modlist_versions(name_versions)
     files["client/mods-shared.md"] = (
         HEADER + f"# Shared mods (install on client AND server) — {len(both)}\n\n"
         + table(both))
@@ -287,11 +481,19 @@ def check():
 
 
 if __name__ == "__main__":
-    if "--check" in sys.argv:
-        check()
-    else:
-        rows = generate()
-        sides = {}
-        for r in rows:
-            sides[r["side"]] = sides.get(r["side"], 0) + 1
-        print(f"wrote modlist views — {len(rows)} shipping rows: {sides}")
+    try:
+        if "--check" in sys.argv:
+            check()
+        else:
+            rows = generate()
+            sides = {}
+            for r in rows:
+                sides[r["side"]] = sides.get(r["side"], 0) + 1
+            print(f"wrote modlist views — {len(rows)} shipping rows: {sides}")
+    except RuntimeError as err:
+        sys.stderr.write(f"ERROR: {err}\n")
+        sys.stderr.write(
+            "gen-modlists.py needs the Modrinth API to derive the Version "
+            "column from the pins in server/compose.yml / gen-client-pack.sh "
+            "— check network access and retry.\n")
+        sys.exit(1)
