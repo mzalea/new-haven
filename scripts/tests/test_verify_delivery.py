@@ -240,9 +240,22 @@ class ContractFixture(unittest.TestCase):
         by_name = {c["check"]: c for c in report["checks"]}
         self.assertTrue(by_name["restore_proof_fresh"]["pass"])
         self.assertIn("bootstrap", by_name["restore_proof_fresh"]["evidence"])
-        # pre-#248 archive (no recovery manifest) -> still bootstrap grace
+        # pointer set, but the archive it names is gone -> dangling pointer,
+        # not a claim about a file nobody looked at
         self.patches["ssh_run"] = lambda host, script, stdin="": (
             "/opt/new-haven/backups/x.tar\n" if "backups/latest" in script
+            else "no" if script.lstrip().startswith("test -f") else "")
+        report = self.run_patched()
+        by_name = {c["check"]: c for c in report["checks"]}
+        self.assertTrue(by_name["restore_proof_fresh"]["pass"])
+        self.assertIn("dangling", by_name["restore_proof_fresh"]["evidence"])
+        self.assertIn("/opt/new-haven/backups/x.tar", by_name["restore_proof_fresh"]["evidence"])
+        self.assertNotIn("pre-#248", by_name["restore_proof_fresh"]["evidence"])
+        # pointer set, file present, pre-#248 archive (no recovery manifest)
+        # -> still bootstrap grace
+        self.patches["ssh_run"] = lambda host, script, stdin="": (
+            "/opt/new-haven/backups/x.tar\n" if "backups/latest" in script
+            else "yes" if script.lstrip().startswith("test -f")
             else "no" if "-tf" in script else "")
         report = self.run_patched()
         by_name = {c["check"]: c for c in report["checks"]}
@@ -251,6 +264,7 @@ class ContractFixture(unittest.TestCase):
         # drillable archive exists, no drill recorded -> hard fail
         self.patches["ssh_run"] = lambda host, script, stdin="": (
             "/opt/new-haven/backups/x.tar\n" if "backups/latest" in script
+            else "yes" if script.lstrip().startswith("test -f")
             else "yes" if "-tf" in script else "")
         with unittest.mock.patch.object(vd, "RESTORE_PROOF", Path(self.tempdir.name) / "nope.json"):
             report = self.run_patched()
