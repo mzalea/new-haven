@@ -17,6 +17,22 @@ class ClientPinTests(unittest.TestCase):
         self.assertEqual(beta, prod)
         self.assertGreater(len(beta), 100)
 
+    def test_server_only_slugs_come_from_the_generator(self):
+        generator = 'CLIENT_ONLY=()\nSHADERPACKS=()\nEXCLUDE_SERVER_ONLY="spark cobblegen"\n'
+        compose = ("      MODRINTH_PROJECTS: |\n"
+                   "        create:abcdefgh\n"
+                   "        spark:v5qtqRQi\n"
+                   "        cobblegen:K4IinUMI\n")
+        self.assertEqual(pins.expected_pins(generator, compose), {"create": "abcdefgh"})
+        with self.assertRaisesRegex(ValueError, "EXCLUDE_SERVER_ONLY"):
+            pins.expected_pins(generator.replace("EXCLUDE_SERVER_ONLY", "X"), compose)
+
+    def test_repo_server_only_mods_are_not_expected_on_the_client(self):
+        generator = (ROOT / "scripts/gen-client-pack.sh").read_text()
+        expected = pins.expected_pins(generator, (ROOT / "server/compose.yml").read_text())
+        for slug in ("bluemap", "chunky", "servercore", "spark", "cobblegen"):
+            self.assertNotIn(slug, expected)
+
     def test_implicit_dependency_missing_mod_and_resolved_version_drift_fail(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

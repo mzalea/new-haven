@@ -19,6 +19,10 @@ def expected_pins(generator, compose):
             if not separator or not re.fullmatch(r"[A-Za-z0-9]{8}", version):
                 raise ValueError(f"unpinned client input: {entry}")
             pins[slug] = version
+    server_only = re.search(r'(?m)^EXCLUDE_SERVER_ONLY="([^"]*)"', generator)
+    if not server_only:
+        raise ValueError("missing EXCLUDE_SERVER_ONLY")
+    server_only = set(server_only[1].split())
     match = re.search(r"(?m)^      MODRINTH_PROJECTS: \|\n((?:        [^\n]*\n|\n)+)", compose)
     if not match:
         raise ValueError("explicit MODRINTH_PROJECTS block missing")
@@ -27,7 +31,7 @@ def expected_pins(generator, compose):
         if not entry:
             continue
         slug, version = entry.split(":", 1)
-        if slug in ("bluemap", "chunky", "servercore", "spark"):
+        if slug in server_only:
             continue
         if not re.fullmatch(r"[A-Za-z0-9]{8}", version):
             raise ValueError(f"server client input needs an exact version ID: {entry}")
