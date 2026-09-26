@@ -12,6 +12,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Chicken;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.block.Blocks;
@@ -175,6 +176,35 @@ public class TempoGameTests {
             helper.assertValueEqual(babyCount(helper, Cow.class), 1, "gestation should have delivered a calf");
             helper.assertFalse(mother.hasData(TempoAttachments.EXPECTING), "pregnancy should clear after delivery");
             helper.succeed();
+        });
+    }
+
+    // --- egg laying ------------------------------------------------------------------------
+
+    /**
+     * Egg laying, both directions in one test: a frozen default holds an adult chicken's egg timer
+     * still, while a vanilla-rate override on a second species keeps counting down. The chick's
+     * timer is left alone, matching vanilla's own adult-only countdown.
+     */
+    @GameTest(template = "arena")
+    public void eggLayingFreezesAdultTimerOnly(GameTestHelper helper) {
+        TempoConfig.EGG_DEFAULT.set(0.0);
+        TempoConfig.EGG_OVERRIDES.set(List.of());
+        TempoTuning.reload();
+        Chicken hen = helper.spawn(EntityType.CHICKEN, new BlockPos(3, 2, 3));
+        hen.eggTime = 1000;
+        Chicken chick = helper.spawn(EntityType.CHICKEN, new BlockPos(5, 2, 3));
+        chick.setAge(-24000);
+        chick.eggTime = 1000;
+        helper.runAfterDelay(40, () -> {
+            helper.assertValueEqual(hen.eggTime, 1000, "frozen hen egg timer should not move");
+            helper.assertValueEqual(chick.eggTime, 1000, "a chick's egg timer is vanilla's (frozen) and untouched");
+            TempoConfig.EGG_DEFAULT.set(1.0);
+            TempoTuning.reload();
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(hen.eggTime <= 985, "vanilla rate should count the timer down, was " + hen.eggTime);
+                helper.succeed();
+            });
         });
     }
 }

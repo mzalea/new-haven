@@ -13,9 +13,13 @@ Minecraft 1.21.1 · NeoForge · Java 21 · mod id `tempo` · version 0.1.0 · MI
   are `"key=value"` strings where a `#`-prefixed key is a tag and any other key
   is a concrete registry id (concrete id beats tag beats category default).
 - Crop growth is scaled through `CropGrowEvent.Pre` (slow-down is exact,
-  speed-up is monotonic and approximate).
+  speed-up is monotonic and approximate). The crop default covers every block
+  that fires that event, not only crops: sugar cane, cactus, sweet berries,
+  cocoa, nether wart, melon and pumpkin stems, chorus, bamboo, kelp and vines.
 - Baby-to-adult aging and post-breed cooldown are scaled on the `AgeableMob` age
   step; a larger multiplier drains the cooldown faster.
+- Chicken egg laying is scaled on the same entity tick: the egg timer is held
+  back a tick at a time, so a multiplier below `1.0` means fewer eggs.
 - Gestation is a per-mother serialized `AttachmentType`: on a successful breed
   the instant baby is deferred and the mother delivers after the configured
   delay.
