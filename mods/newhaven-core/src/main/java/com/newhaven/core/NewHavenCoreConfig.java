@@ -160,6 +160,9 @@ public final class NewHavenCoreConfig {
     // styled chat presentation (per-segment New Haven chat/whisper/join/leave/death lines)
     public static final ModConfigSpec.BooleanValue CHAT_STYLED_ENABLED;
 
+    // axe entity-hit durability parity with swords (block-breaking wear stays vanilla)
+    public static final ModConfigSpec.BooleanValue AXE_ATTACK_DURABILITY_ENABLED;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -785,6 +788,17 @@ public final class NewHavenCoreConfig {
                 .comment("Master switch for the styled public chat, whisper name colors, and the",
                         "join / leave / death lines.")
                 .define("styled_presentation", true);
+        b.pop();
+
+        b.comment("Axe attack durability: vanilla charges an axe 2 durability per entity hit (shared with",
+                "pickaxes/shovels/hoes) while a sword only costs 1 -- an invisible tax on using an axe as a",
+                "combat weapon. This normalizes an axe's entity-hit cost to 1, matching a sword. Pickaxe/",
+                "shovel/hoe entity-hit cost and all block-breaking durability wear (every tool, including",
+                "axes) are untouched -- vanilla as always.");
+        b.push("axe_attack_durability");
+        AXE_ATTACK_DURABILITY_ENABLED = b
+                .comment("Master switch. When off, an axe costs the vanilla 2 durability per entity hit.")
+                .define("enabled", true);
         b.pop();
 
         SPEC = b.build();
