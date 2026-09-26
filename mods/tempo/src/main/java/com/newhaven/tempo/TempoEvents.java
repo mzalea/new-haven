@@ -11,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Chicken;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.goat.Goat;
 import net.minecraft.world.entity.player.Player;
@@ -32,7 +33,8 @@ import net.minecraft.core.BlockPos;
  * <ul>
  *   <li>{@link #onCropGrow} scales crop growth via {@code CropGrowEvent.Pre}.</li>
  *   <li>{@link #onTreeGrow} scales sapling→tree growth via {@code BlockGrowFeatureEvent}.</li>
- *   <li>{@link #onEntityTick} scales baby aging and breed cooldown, and spawns due babies.</li>
+ *   <li>{@link #onEntityTick} scales baby aging, breed cooldown, and chicken egg laying, and spawns
+ *       due babies.</li>
  *   <li>{@link #onBabySpawn} starts a gestation delay in place of the vanilla instant baby.</li>
  *   <li>{@link #onMilk} gates repeated milking behind a per-animal cooldown.</li>
  * </ul>
@@ -105,6 +107,28 @@ public final class TempoEvents {
         }
         deliverIfDue(mob, level);
         scaleAging(mob, level);
+        if (mob instanceof Chicken chicken) {
+            slowEggLaying(chicken, level);
+        }
+    }
+
+    /**
+     * Slow the egg timer. Vanilla counts {@code eggTime} down by one each tick in {@code aiStep} and
+     * lays at zero; giving back that tick with probability {@code (1 - M)} makes the timer run at
+     * {@code M} x vanilla. Same guards as vanilla's countdown, so a chick or a jockey's timer is left
+     * alone. Slowdown only: {@code M >= 1} is vanilla.
+     */
+    private static void slowEggLaying(Chicken chicken, Level level) {
+        if (!chicken.isAlive() || chicken.isBaby() || chicken.isChickenJockey()) {
+            return;
+        }
+        double multiplier = TempoTuning.eggLayingMultiplier(chicken.getType());
+        if (multiplier >= 1.0) {
+            return;
+        }
+        if (TempoRates.decideCrop(multiplier, level.getRandom().nextDouble()) == TempoRates.Grow.SUPPRESS) {
+            chicken.eggTime++;
+        }
     }
 
     private static void scaleAging(AgeableMob mob, Level level) {

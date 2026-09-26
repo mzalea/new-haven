@@ -45,6 +45,10 @@ public final class TempoConfig {
     public static final ModConfigSpec.DoubleValue GESTATION_DEFAULT;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> GESTATION_OVERRIDES;
 
+    // animals.egg_laying
+    public static final ModConfigSpec.DoubleValue EGG_DEFAULT;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> EGG_OVERRIDES;
+
     // animals.milking
     public static final ModConfigSpec.DoubleValue MILK_DEFAULT;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> MILK_OVERRIDES;
@@ -129,6 +133,17 @@ public final class TempoConfig {
                 .defineInRange("default_ticks", 0.0, 0.0, MAX_GESTATION_TICKS);
         GESTATION_OVERRIDES = b
                 .comment("Per-entity overrides in ticks, e.g. \"minecraft:cow=1200\".")
+                .defineListAllowEmpty("overrides", List.of(), TempoConfig::isEntry);
+        b.pop();
+
+        b.push("egg_laying");
+        EGG_DEFAULT = b
+                .comment("Rate at which an adult chicken's egg timer counts down. <1 = fewer eggs",
+                        "(vanilla lays one every 5-10 minutes). Slowdown only; >=1 is treated as vanilla.",
+                        "Each egg can hatch a chick when thrown, so this is the chicken's breeding faucet.")
+                .defineInRange("default_multiplier", 1.0, 0.0, MAX_MULTIPLIER);
+        EGG_OVERRIDES = b
+                .comment("Per-entity overrides, e.g. \"minecraft:chicken=0.5\".")
                 .defineListAllowEmpty("overrides", List.of(), TempoConfig::isEntry);
         b.pop();
 

@@ -27,6 +27,7 @@ public final class TempoTuning {
     private static volatile EntityTuning cooldown = EntityTuning.vanilla();
     private static volatile EntityTuning gestation = EntityTuning.vanilla();
     private static volatile EntityTuning milk = EntityTuning.vanilla();
+    private static volatile EntityTuning eggLaying = EntityTuning.vanilla();
 
     private TempoTuning() {}
 
@@ -39,6 +40,7 @@ public final class TempoTuning {
         cooldown = EntityTuning.from(TempoOverrides.parse(TempoConfig.COOLDOWN_DEFAULT.get(), TempoConfig.COOLDOWN_OVERRIDES.get()));
         gestation = EntityTuning.from(TempoOverrides.parse(TempoConfig.GESTATION_DEFAULT.get(), TempoConfig.GESTATION_OVERRIDES.get()));
         milk = EntityTuning.from(TempoOverrides.parse(TempoConfig.MILK_DEFAULT.get(), TempoConfig.MILK_OVERRIDES.get()));
+        eggLaying = EntityTuning.from(TempoOverrides.parse(TempoConfig.EGG_DEFAULT.get(), TempoConfig.EGG_OVERRIDES.get()));
     }
 
     public static double cropMultiplier(BlockState state) {
@@ -66,6 +68,11 @@ public final class TempoTuning {
     /** Gestation delay in ticks for a species; {@code 0} = vanilla instant baby. */
     public static long gestationTicks(EntityType<?> type) {
         return Math.round(gestation.resolve(type));
+    }
+
+    /** Rate an adult chicken's egg timer counts down; {@code 1.0} = vanilla. */
+    public static double eggLayingMultiplier(EntityType<?> type) {
+        return eggLaying.resolve(type);
     }
 
     /** Milking cooldown in day-clock ticks for a species; {@code 0} = vanilla unlimited milking. */

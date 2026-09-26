@@ -69,7 +69,7 @@ packwiz_add() {
 }
 
 # --- server-only infra in MODRINTH_PROJECTS that clients must NOT get ---
-EXCLUDE_SERVER_ONLY="bluemap chunky servercore spark"
+EXCLUDE_SERVER_ONLY="bluemap chunky servercore spark cobblegen"
 
 # --- custom jars that are ACTIVE both-sided on the server (host as raw files) ---
 #     The set and the jar filenames come from mods/manifest.toml (flag: client) —

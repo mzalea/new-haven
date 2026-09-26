@@ -17,7 +17,7 @@ allowVeryToastedBread = true
 #List of recipe ids that should be excluded from the recipe book.
 excludedRecipes = []
 #If true, a cow can be squished into a Milk Jar by dropping an anvil on top.
-cowJarEnabled = true
+cowJarEnabled = false
 #Enabling this will make the kitchen counters have twice as much inventory space.
 largeCounters = false
 #The fuel multiplier for the cooking oven. Higher values means fuel lasts longer, 1.0 is furnace default.

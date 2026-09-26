@@ -9,12 +9,14 @@ import net.neoforged.fml.common.Mod;
  * New Haven Villagers — an intentionally hollow villager mod.
  *
  * <p>For now villagers are ambient scenery only: no economy, no shops, no
- * schedules. This mod does exactly two things, and no more:
+ * schedules. This mod does exactly three things, and no more:
  * <ul>
  *   <li>gives villagers articulated humanoid arms so they visibly hold tools
  *       (client-only renderer swap, see {@link com.newhaven.villagers.client}),</li>
  *   <li>blocks the vanilla trade screen ({@link VillagerTradeBlock}) so players
- *       don't build villager halls expecting an economy we haven't shipped.</li>
+ *       don't build villager halls expecting an economy we haven't shipped,</li>
+ *   <li>stops villagers summoning iron golems ({@link VillagerGolemBlock}), so a
+ *       villager pen is not an infinite iron farm.</li>
  * </ul>
  *
  * <p>No registered content, attachments, brains, or data — both behaviors ride
@@ -26,7 +28,7 @@ public final class NewhavenVillagersMod {
 
     public NewhavenVillagersMod(IEventBus modBus, ModContainer container) {
         // Nothing to register: the arm renderer subscribes on the mod bus
-        // (Dist.CLIENT) and the trade block subscribes on the game bus.
+        // (Dist.CLIENT); the trade and golem blocks subscribe on the game bus.
     }
 
     public static ResourceLocation rl(String path) {

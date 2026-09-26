@@ -68,3 +68,14 @@
 		default_ticks = 0.0
 		#Per-entity overrides in ticks, e.g. "minecraft:cow=1200".
 		overrides = []
+
+	[animals.egg_laying]
+		#Rate at which an adult chicken's egg timer counts down. <1 = fewer eggs
+		#(vanilla lays one every 5-10 minutes). Slowdown only; >=1 is treated as vanilla.
+		#Each egg can hatch a chick when thrown, so this is the chicken's breeding faucet.
+		# 0.25 matches crops: about one egg per hen per in-world day under the pack's 30-minute day.
+		# Default: 1.0
+		# Range: 0.0 ~ 1000.0
+		default_multiplier = 0.25
+		#Per-entity overrides, e.g. "minecraft:chicken=0.5".
+		overrides = []
