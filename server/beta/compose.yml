@@ -248,7 +248,7 @@ services:
         modernfix:VsJnrw8k
         # spark profiler — MSPT/TPS/alloc measurement via console+rcon /spark (no open port)
         spark:v5qtqRQi
-        # CobbleGen 5.4.11: cobblestone generators make cobbled deepslate at every height.
+        # CobbleGen 5.4.11: generators make cobbled deepslate (not cobblestone) and deepslate (not stone).
         # Server-only (client unsupported on Modrinth). The mod's default bedrock-ore
         # generators are dropped in config-overrides/cobblegen.json5.
         cobblegen:K4IinUMI

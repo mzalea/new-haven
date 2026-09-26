@@ -6,7 +6,7 @@
 |-----|-----|-----|-----|
 | zz_new_haven_still_life_tuning | repo overlay | World Generation | New Haven's active tuning layer for continent scale, islands, temperature, and vegetation. Freeze this before final world creation. |
 | No Night Skip | latest | World & Time | Authoritative unskippable-night mod: sleep heals, sets spawn, clears phantoms but does NOT advance time (zero-config). Don't also ship `gamerule playersSleepingPercentage 101`. |
-| CobbleGen | 5.4.11 | World & Time | Cobblestone generators yield cobbled deepslate at every height instead of cobblestone; stone and basalt generators unchanged. Config `config-overrides/cobblegen.json5` holds only that swap (the mod's default bedrock-ore generators are removed). Modrinth slug `cobblegen`, pin K4IinUMI |
+| CobbleGen | 5.4.11 | World & Time | Cobblestone generators yield cobbled deepslate instead of cobblestone and stone generators yield deepslate instead of stone, at every height; basalt generators unchanged. Config `config-overrides/cobblegen.json5` holds only those swaps (the mod's default bedrock-ore generators are removed). Modrinth slug `cobblegen`, pin K4IinUMI |
 | Harvest with Ease | 9.4.0 | QoL | Right-click a mature crop to harvest and replant it. Tuned in `server/config-overrides/harvest_with_ease-common.toml`: a hoe is required, the hoe takes no damage, no extra exhaustion, +2 xp per crop, drops land on the player, and multi-harvest stays one crop per click. Registers nothing, so it is server-side only. Modrinth slug `harvest-with-ease` |
 | Chunky |  | Performance | Pre-generate the world to the border before launch; moves worldgen CPU cost off clients entirely. |
 | ServerCore |  | Performance | Server-side tick and chunk optimizations |

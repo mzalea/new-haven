@@ -1,5 +1,6 @@
 // CobbleGen (config/cobblegen.json5). Lava meeting flowing water leaves cobbled
-// deepslate everywhere instead of cobblestone; stone and basalt generators unchanged.
+// deepslate instead of cobblestone and lava falling into water leaves deepslate
+// instead of stone at every height; basalt generators unchanged.
 // The mod's out-of-the-box config also turns a generator sitting on bedrock into an
 // ore/stone-variant lottery; that is deliberately left out (no customGen block).
 {
@@ -8,7 +9,7 @@
 		{ "id": "minecraft:cobbled_deepslate", "weight": 100.0 }
 	],
 	"stoneGen": [
-		{ "id": "minecraft:stone", "weight": 100.0 }
+		{ "id": "minecraft:deepslate", "weight": 100.0 }
 	],
 	"basaltGen": [
 		{ "id": "minecraft:basalt", "weight": 100.0 }
