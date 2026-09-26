@@ -249,9 +249,9 @@ services:
         modernfix:VsJnrw8k
         # spark profiler — MSPT/TPS/alloc measurement via console+rcon /spark (no open port)
         spark:v5qtqRQi
-        # CobbleGen 5.4.11: cobblestone generators make cobbled deepslate below Y=0.
-        # Server-only (client unsupported on Modrinth). Only the Y-split is used; the
-        # mod's default bedrock-ore generators are dropped in config-overrides/cobblegen.json5.
+        # CobbleGen 5.4.11: cobblestone generators make cobbled deepslate at every height.
+        # Server-only (client unsupported on Modrinth). The mod's default bedrock-ore
+        # generators are dropped in config-overrides/cobblegen.json5.
         cobblegen:K4IinUMI
         # clumps removed per the 2026-08-14 worksheet SKIP (keep individual xp orbs)
         kotlin-for-forge:uhJhCT7X
