@@ -248,6 +248,10 @@ services:
         modernfix:VsJnrw8k
         # spark profiler — MSPT/TPS/alloc measurement via console+rcon /spark (no open port)
         spark:v5qtqRQi
+        # CobbleGen 5.4.11: cobblestone generators make cobbled deepslate below Y=0.
+        # Server-only (client unsupported on Modrinth). Only the Y-split is used; the
+        # mod's default bedrock-ore generators are dropped in config-overrides/cobblegen.json5.
+        cobblegen:K4IinUMI
         # clumps removed per the 2026-08-14 worksheet SKIP (keep individual xp orbs)
         kotlin-for-forge:uhJhCT7X
         slice-and-dice:N67LJgrN
@@ -436,6 +440,7 @@ services:
       # carry to prod at cutover too — see DEFER-SET-READD.md.
       - "../config-overrides/create-server.toml:/config/create-server.toml:ro"
       - "../config-overrides/copycats-common.toml:/config/copycats-common.toml:ro"
+      - "../config-overrides/cobblegen.json5:/config/cobblegen.json5:ro"
       - "../config-overrides/create_connected-server.toml:/config/create_connected-server.toml:ro"
       - "../config-overrides/createrailwaysnavigator-common.toml:/config/createrailwaysnavigator-common.toml:ro"
       - "../config-overrides/cookingforblockheads-common.toml:/config/cookingforblockheads-common.toml:ro"

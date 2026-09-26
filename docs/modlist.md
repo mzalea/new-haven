@@ -69,6 +69,7 @@ Base terrain and biomes. Rugged, realistic, ocean-forward — variety comes from
 | Realistic Bees | latest | Both | Bees seek flowers, build wild hives, go hostile when attacked |
 | Better Days | 3.3.6.3 | Both | Day-length lever: `speedMethod = MINUTES`, 25-min day / 5-min night, both sides. Set `enableSleepFeature = false` (No Night Skip owns sleep). Note: 3.3.6.3 (wendall911 fork) has no `SEASON` speedMethod at all (RATIO/MINUTES/REALTIME only) — the old "never use SEASON" caution is moot on this jar. |
 | No Night Skip | latest | Server | Authoritative unskippable-night mod: sleep heals, sets spawn, clears phantoms but does NOT advance time (zero-config). Don't also ship `gamerule playersSleepingPercentage 101`. |
+| CobbleGen | 5.4.11 | Server | Cobblestone generators yield cobbled deepslate below Y=0 and cobblestone above; stone and basalt generators unchanged. Config `config-overrides/cobblegen.json5` keeps only that Y-split (the mod's default bedrock-ore generators are removed). Modrinth slug `cobblegen`, pin K4IinUMI |
 
 ### Structures
 
