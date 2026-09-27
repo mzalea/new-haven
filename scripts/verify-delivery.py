@@ -462,6 +462,15 @@ def contract_checks(candidate: str, repo: Path) -> list[dict[str, Any]]:
                 "bootstrap: no stopped-world archive exists yet; first "
                 "promotion creates one, then a drill is required")
             return
+        exists = ssh_run(
+            prod["ssh"],
+            f"test -f '{latest}' && echo yes || echo no").strip()
+        if exists != "yes":
+            add("restore_proof_fresh", True,
+                f"bootstrap: backups/latest points at {latest}, which no "
+                "longer exists (dangling pointer); the next promotion "
+                "writes a fresh archive, then a drill is required")
+            return
         # Only a #248-format archive (carries recovery-manifest.json) can be
         # drilled; a pre-#248 tar grants the same bootstrap grace.
         has_manifest = ssh_run(
