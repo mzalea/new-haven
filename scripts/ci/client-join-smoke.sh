@@ -116,7 +116,7 @@ trap 'exit 143' TERM
 
 command -v docker   >/dev/null || fail "docker not found"
 command -v xvfb-run >/dev/null || fail "xvfb-run not found"
-command -v pgrep    >/dev/null || fail "pgrep not found"
+command -v glxinfo  >/dev/null || fail "glxinfo not found (mesa-utils)"
 [[ -f "$BETA_COMPOSE" ]]     || fail "beta compose not found at $BETA_COMPOSE"
 [[ -d "$PRISM_INSTANCE_DIR" ]] || fail "Prism instance '$PRISM_INSTANCE' not found at $PRISM_INSTANCE_DIR (is this the nh-beta runner?)"
 [[ ! -d "$PRISM_INSTANCE_DIR/patches" ]] || fail "custom Prism component patches are not supported by this smoke adapter"
@@ -124,12 +124,20 @@ if [[ ! "${NH_EXPECTED_PACK_SHA256:-}" =~ ^[0-9a-f]{64}$ ]]; then
   fail "NH_EXPECTED_PACK_SHA256 must be the verified beta pack SHA-256"
 fi
 
-# This runner shares the desktop. Do not compete with an interactive Minecraft client;
-# the workflow can be rerun after the user exits. The smoke client's cloned path does
-# not exist yet, so this only matches a pre-existing interactive Prism launch.
-if pgrep -u "$(id -u)" -f '/PrismLauncher/instances/[^/]+/natives' >/dev/null; then
-  fail "an interactive Minecraft client is running; refusing to disturb the desktop"
-fi
+# The client must never render onto the real desktop (see the software-GL note
+# below cljoin-launch invocation): its own private Xvfb display plus forced
+# software GL is what actually isolates it from a live interactive session, not
+# whether a client happens to be running. Prove that surface works *before*
+# booting anything, using the exact env the real client launch uses, so a host
+# where Xvfb or Mesa's llvmpipe renderer is missing/broken fails closed instead
+# of silently surfacing a window (or nothing) on the real screen.
+log "verifying the isolated software-GL surface"
+GLINFO="$(env -u WAYLAND_DISPLAY -u DISPLAY \
+  xvfb-run -a -s "-screen 0 64x64x24" \
+  env __GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe \
+  glxinfo -B 2>/dev/null)" || fail "isolated software-GL surface unavailable (glxinfo failed under Xvfb)"
+grep -qi "llvmpipe" <<<"$GLINFO" \
+  || fail "isolated display did not render with software GL; refusing (a real GPU/display could be exposed to the client)"
 
 # ---------------------------------------------------------------------------
 # 1. Generate the ephemeral compose: reuse the beta mod set verbatim, but rewrite
