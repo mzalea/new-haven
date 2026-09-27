@@ -19,7 +19,13 @@ UI remain outside this test's coverage.
 
 ## The checks
 
-1. Take the existing smoke-process lock and refuse an active interactive client.
+1. Take the existing smoke-process lock, then prove the isolated Xvfb + forced
+   software-GL surface actually renders (via `glxinfo`) before booting anything —
+   the guard now checks whether the isolation surface is usable, not whether an
+   interactive client happens to be running. This refuses to run if Xvfb/Mesa's
+   `llvmpipe` renderer is missing or broken, so it still fails closed if the
+   isolated surface itself is unavailable, but a live interactive session never
+   blocks (or is disturbed by) the smoke.
 2. Start a resource-capped, offline mirror of the server mod set on loopback.
 3. Reflink only allowlisted runtime/client inputs into a disposable clone.
 4. Reject clone symlinks that escape the clone; check component versions against
