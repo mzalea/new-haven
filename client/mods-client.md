@@ -6,25 +6,25 @@
 
 | Mod | Version | Category | Notes |
 |-----|-----|-----|-----|
-| AppleSkin | latest | Interface | Food saturation and hunger on HUD |
-| Jade | latest | Interface | Block and mob info tooltips |
+| AppleSkin | 3.0.9 | Interface | Food saturation and hunger on HUD |
+| Jade | 15.10.6 | Interface | Block and mob info tooltips |
 | Xaero's World Map | 1.44.2 | Interface | Full-screen map; generator pin 55gtOc9Y, pairs with Minimap |
-| ModelFix | latest | QoL | Fixes entity model rendering artifacts; Modrinth slug `modelfix` (server also carries the jar from MODRINTH_PROJECTS) |
-| Sodium |  | Performance | Render engine; cuts CPU-side render overhead. Required baseline; replaces Embeddium and enables Iris shaders. |
-| Iris |  | Performance | Shader loader; **default off**. Bundles Sildur's Enhanced Default (lowkey, DH-aware). |
-| ImmediatelyFast |  | Performance | Immediate-mode rendering speedup |
-| Entity Culling |  | Performance | Skip rendering off-screen entities |
+| ModelFix | 1.10 | QoL | Fixes entity model rendering artifacts; Modrinth slug `modelfix` (server also carries the jar from MODRINTH_PROJECTS) |
+| Sodium | 0.8.13 | Performance | Render engine; cuts CPU-side render overhead. Required baseline; replaces Embeddium and enables Iris shaders. |
+| Iris | 1.8.14-beta.1 | Performance | Shader loader; **default off**. Bundles Sildur's Enhanced Default (lowkey, DH-aware). |
+| ImmediatelyFast | 1.6.14 | Performance | Immediate-mode rendering speedup |
+| Entity Culling | 1.10.5 | Performance | Skip rendering off-screen entities |
 
 ## Optional (9)
 
 | Mod | Version | Category | Notes |
 |-----|-----|-----|-----|
 | AmbientSounds | 6.3.8 | Atmosphere | Layered ambient audio; req. CreativeCore (OsZiaDHq — has NeoForge 1.21.1 build) |
-| Sound Physics Remastered | neoforge-1.21.1-1.5.1 | Atmosphere | Reverb and sound occlusion |
-| Cool Rain | 1.0.1 | Atmosphere | Rain sounds vary by surface — glass, leaves, stone; Modrinth slug `cool-rain-reforged` (IgftU6Mn — not `cool-rain`) |
+| Sound Physics Remastered | 1.5.1 | Atmosphere | Reverb and sound occlusion |
+| Cool Rain | 1.0.2 | Atmosphere | Rain sounds vary by surface — glass, leaves, stone; Modrinth slug `cool-rain-reforged` (IgftU6Mn — not `cool-rain`) |
 | Not Enough Animations | 1.12.4 | Atmosphere | Extra player animations; Modrinth slug `not-enough-animations` (MPCX6s5C) |
-| 3D Skin Layers | 1.11.2 | Atmosphere | Skin layer depth; Modrinth slug `3dskinlayers` (zV5r3pPn — hyphenated form 404s) |
-| Particle Rain | v4-beta.10+1.21.1-neoforge | Atmosphere | Rain and snow particles; beta build retained for client testing |
+| 3D Skin Layers | 1.11.3 | Atmosphere | Skin layer depth; Modrinth slug `3dskinlayers` (zV5r3pPn — hyphenated form 404s) |
+| Particle Rain | 4-beta.11 | Atmosphere | Rain and snow particles; beta build retained for client testing |
 | Subtle Effects | 1.14.3 | Atmosphere | Dust motes, steam, embers; all toggleable; req. Fzzy Config (hYykXjDp) |
-| Traveler's Titles | 1.21.1-NeoForge-5.1.3 | Atmosphere | Biome title cards on entry; req. YUNG's API (already in pack — YUNG's suite) |
-| Just Enough Items (JEI) | latest | Interface | Recipe viewer; essential with FD addon recipes |
+| Traveler's Titles | 5.1.3 | Atmosphere | Biome title cards on entry; req. YUNG's API (already in pack — YUNG's suite) |
+| Just Enough Items (JEI) | 19.39.0.372 | Interface | Recipe viewer; essential with FD addon recipes. Modrinth slug `jei` |

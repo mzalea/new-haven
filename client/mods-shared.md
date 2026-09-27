@@ -4,13 +4,13 @@
 
 | Mod | Version | Category | Notes |
 |-----|-----|-----|-----|
-| Aquaculture 2 | 2.7.17 | Fishing | **Base engine, ultra-customized:** tackle system + species roster kept; loot-box reveal replaced by our catch matrix. **Config/KubeJS:** remove fish fillet step — fish cook directly; tone down Neptunium gear so fishing never mints best-in-slot. |
+| Aquaculture 2 | 2.7.21 | Fishing | **Base engine, ultra-customized:** tackle system + species roster kept; loot-box reveal replaced by our catch matrix. **Config/KubeJS:** remove fish fillet step — fish cook directly; tone down Neptunium gear so fishing never mints best-in-slot. |
 | YUNG's Better Ocean Monuments | 4.1.2 | Ocean | req. YUNG's API |
 | Upgrade Aquatic | 7.0.1 | Ocean | req. Blueprint |
 | Ocean's Delight | 1.0.4 | Ocean | Farmer's Delight ocean addon |
-| Small Ships | 2.0.0-b2.0 | Ocean | ARR — use OK, no redistribution |
+| Small Ships | 2.0.0 | Ocean | ARR — use OK, no redistribution |
 | Farmer's Delight | 1.3.2 | Cooking | Core cooking framework |
-| Cooking for Blockheads | latest | Cooking | Kitchen UI for FD recipes |
+| Cooking for Blockheads | 21.1.24 | Cooking | Kitchen UI for FD recipes |
 | Let's Do: Beach Party | 2.1.4 | Cooking | Coastal foods and drinks; Modrinth slug `lets-do-beachparty` (GyKzAh3l). req. Architectury API (already in pack) + **Curios API** (new dep — vvuO3ImH, has NeoForge 1.21.1 build 9.5.1+1.21.1) |
 | Let's Do: Meadow | 1.4.8 | Cooking | Seasonal foraging foods; Modrinth slug `lets-do-meadow` (ra7o6Sl7). req. Architectury API (already in pack) |
 | Let's Do: Vinery | 1.5.3 | Cooking | Wine and grape farming; Modrinth slug `lets-do-vinery` (1DWmBJVA). req. Architectury API (already in pack) |
@@ -20,65 +20,65 @@
 | Lithosphere | latest tested | World Generation | Active launch terrain path: cinematic continents, deep oceans, mountain ranges, lakes, large climate regions. |
 | Dynamic Trees | 1.7.2 | World Generation | Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** Validate against Still Life biomes before locking addons. |
 | Dynamic Trees Plus | 1.3.2 | World Generation | Dynamic cacti + huge mushrooms; req. Dynamic Trees |
-| Distant Horizons | 3.1.2-b | World Generation | LOD render — terrain to the true horizon; high-impact over open ocean. Run server-side too to serve LODs to clients (see Performance baseline). **Beta.** |
+| Distant Horizons | 3.2.0 | World Generation | LOD render — terrain to the true horizon; high-impact over open ocean. Run server-side too to serve LODs to clients (see Performance baseline). **Beta.** |
 | Serene Seasons | 10.1.0.3 | World & Time | Four seasons; farming pauses in winter. Still Life biomes need a season-mapping pass once the final seed/biome set is locked. |
-| Realistic Bees | latest | World & Time | Bees seek flowers, build wild hives, go hostile when attacked |
+| Realistic Bees | 4.2 | World & Time | Bees seek flowers, build wild hives, go hostile when attacked |
 | Better Days | 3.3.6.3 | World & Time | Day-length lever: `speedMethod = MINUTES`, 25-min day / 5-min night, both sides. Set `enableSleepFeature = false` (No Night Skip owns sleep). Note: 3.3.6.3 (wendall911 fork) has no `SEASON` speedMethod at all (RATIO/MINUTES/REALTIME only) — the old "never use SEASON" caution is moot on this jar. |
-| YUNG's Better Dungeons | latest | Structures |  |
-| YUNG's Better Mineshafts | latest | Structures |  |
-| YUNG's Better Strongholds | latest | Structures |  |
-| YUNG's Better Witch Huts | latest | Structures |  |
-| YUNG's Better Jungle Temples | latest | Structures |  |
-| YUNG's Better Desert Temples | latest | Structures | Replaces vanilla desert pyramid |
-| YUNG's Better Nether Fortresses | latest | Structures | Replaces vanilla nether fortress |
-| Tidal Towns | latest | Structures | Ocean villages — maps, farms, houses, blacksmith |
-| Towns and Towers | latest | Structures | Village and outpost variants across biomes including coastal |
-| Villages & Pillages | latest | Structures | Additional village and pillager variants |
-| Ribbits | latest | Structures | Swamp frog-villager settlements; trade, water crops, sit in groups playing music |
+| YUNG's Better Dungeons | 5.1.4 | Structures |  |
+| YUNG's Better Mineshafts | 5.1.1 | Structures |  |
+| YUNG's Better Strongholds | 5.1.3 | Structures |  |
+| YUNG's Better Witch Huts | 4.1.1 | Structures |  |
+| YUNG's Better Jungle Temples | 3.1.2 | Structures |  |
+| YUNG's Better Desert Temples | 4.1.5 | Structures | Replaces vanilla desert pyramid |
+| YUNG's Better Nether Fortresses | 3.1.5 | Structures | Replaces vanilla nether fortress |
+| Tidal Towns | 1.3.4 | Structures | Ocean villages — maps, farms, houses, blacksmith |
+| Towns and Towers | 1.13.9 | Structures | Village and outpost variants across biomes including coastal |
+| Villages & Pillages | 1.0.3 | Structures | Additional village and pillager variants |
+| Ribbits | 4.1.6 | Structures | Swamp frog-villager settlements; trade, water crops, sit in groups playing music |
 | Revamped Shipwrecks | 1.1.0 | Structures | Datapack (Modrinth `revamped-shipwrecks`/`GEYa9yaw`) — shipwrecks rebuilt as jigsaws with 100s of variations; thinned to ~1/4 density by `zz_newhaven_structures` |
-| Friends & Foes | latest | Structures | Mob vote losers: Copper Golem, Tuff Golem, Glare, Crab, Illusioner |
-| Critters and Companions | 2.6.0 | Atmosphere | Ambient critters and tameable pets; req. GeckoLib (8BmcQJ2H) + Architectury API |
-| Naturalist | 1.0.2 | Atmosphere | 22 wildlife mobs; savanna set disabled via Mob Removal config (hippo/lion/elephant/giraffe/rhino/zebra); ambient forest/coastal subset retained (bear, bird, butterfly, deer, duck, firefly, lizard, snail, tortoise); req. in-game verify before launch |
+| Friends & Foes | 4.0.27 | Structures | Mob vote losers: Copper Golem, Tuff Golem, Glare, Crab, Illusioner |
+| Critters and Companions | 2.4.1 | Atmosphere | Ambient critters and tameable pets; req. GeckoLib (8BmcQJ2H) + Architectury API |
+| Naturalist | 2.0.2 | Atmosphere | 22 wildlife mobs; savanna set disabled via Mob Removal config (hippo/lion/elephant/giraffe/rhino/zebra); ambient forest/coastal subset retained (bear, bird, butterfly, deer, duck, firefly, lizard, snail, tortoise); req. in-game verify before launch |
 | Ecologics | 2.3.7 | Atmosphere | Biome-fitting animals and plants: penguin, squirrel, and coconut crab spawns are placed by `zz_newhaven_mob_biomes`, which also strips its vanilla-camel add; `newhaven-worldgen-finish` folds in prickly pear, walnut trees, and thin ice. Shares GeckoLib with Naturalist. Modrinth slug `ecologics` |
 | Wilder Flowers | 1.1.0 | Atmosphere | Wildflower and clover blocks grouped by mood. Its own worldgen is inert under Still Life — `newhaven-worldgen-finish` overrides its biome tags to place the sparse variants per climate and empties the dense/garland ones. Modrinth slug `wilder-flowers` |
-| Camerapture | 1.10.12+mc1.21.1-neoforge | Atmosphere | In-game camera; photos can be hung in frames |
-| Supplementaries | 1.21.1-3.8.0 | Atmosphere | Ropes, lanterns, shelves, functional decor; req. Moonlight Lib (twkfQtEc, new dep — has 1.21.1 build v1.21.1-3.1.1) |
+| Camerapture | 1.10.12 | Atmosphere | In-game camera; photos can be hung in frames |
+| Supplementaries | 3.8.9 | Atmosphere | Ropes, lanterns, shelves, functional decor; req. Moonlight Lib (twkfQtEc, new dep — has 1.21.1 build v1.21.1-3.1.1) |
 | Dusty Decorations | 1.13 | Building & Decoration | Port/market blocks — barrels, buoys, jars, awnings; on-theme for coastal builds (KgFOuaiZ — GeckoLib may be bundled, verify on boot) |
 | Sooty Chimneys | 1.3.5 | Building & Decoration | Chimney blocks that emit smoke; clean with axe |
 | Let's Do: Hearth & Timber | 1.0.3 | Building & Decoration | Fireplaces, timber beams, warm interior decor; Modrinth slug `lets-do-hearth-timber` (paO4gjmE); req. Architectury API (already in pack). Note: old Let's Do API (do-api, 4XJZeZbM) is archived at MC 1.20.2 — the 1.0.x series uses Architectury API instead; no blocking dep issue |
-| Diagonal Walls | v21.1.2-1.21.1-NeoForge | Building & Decoration | Wall blocks at 45°; req. Puzzles Lib (QAGBst4M — confirmed 1.21.1 build v21.1.52) |
-| Diagonal Windows | v21.1.1-1.21.1-NeoForge | Building & Decoration | Panes and iron bars connect diagonally; req. Puzzles Lib (QAGBst4M) |
+| Diagonal Walls | 21.1.2 | Building & Decoration | Wall blocks at 45°; req. Puzzles Lib (QAGBst4M — confirmed 1.21.1 build v21.1.52) |
+| Diagonal Windows | 21.1.1 | Building & Decoration | Panes and iron bars connect diagonally; req. Puzzles Lib (QAGBst4M) |
 | Macaw's Paintings | 1.1.0 | Building & Decoration | 46 vanilla-style paintings (okE6QVAY) |
 | Macaw's Lights & Lamps | 1.1.5 | Building & Decoration | Street lamps, wall lamps, paper lamps, slab lamps (w4an97C2) |
-| Storage Labels | neoforge_1.21-2.0.3 | Building & Decoration | Block face shows an item icon; pairs with Storage Drawers; Modrinth slug `labels` (x6r7yhfi — not `storage-labels`) |
+| Storage Labels | 2.1.1 | Building & Decoration | Block face shows an item icon; pairs with Storage Drawers; Modrinth slug `labels` (x6r7yhfi — not `storage-labels`) |
 | Spud's Shops | 1.10.3 | Building & Decoration | Shopfront furniture — shop windows, awnings, cushions, display fittings; dresses market stalls and village shops. Modrinth slug `spuds-shops` (sHFbDnFN). Upstream ships two broken texture paths (light-grey cushion, calcite shop window) — corrected in `client/resourcepacks/newhaven-client-fixes`, spelling guarded by `scripts/ci/validate-client-resources.py` |
-| Trash Cans | 1.0.18c-neoforge-mc1.21 | Building & Decoration | Block for voiding items; req. SuperMartijn642's Config Lib + Core Lib |
+| Trash Cans | 1.1.0 | Building & Decoration | Block for voiding items; req. SuperMartijn642's Config Lib + Core Lib |
 | Xaero's Minimap | 26.4.2 | Interface | Minimap with death waypoints; compose pin JXvcT1hp, paired with OPAC 0.29.3 |
 | Aileron | 1.1.4 | QoL | Elytra rebalance. Disable firework boosting and Cloudskipper; retain ordinary and weather-assisted gliding. |
 | Reliable Gliders | 1.4.1 | QoL | Craftable glider for short descents. Tuned flat in `server/config-overrides/reliable_gliders.json`: updrafts off (`updraft_strength = 0`), no horizontal speed bonus, and it does not occupy the chestplate slot. Modrinth slug `reliable-gliders` |
-| Universal Bone Meal | latest | QoL | Bone meal works on modded crops |
-| Jump Over Fences | latest | QoL | Sprint into a fence to vault over it |
-| Sawmill | latest | QoL | Wood processing block; logs → planks; includes carpenter villager |
+| Universal Bone Meal | 21.1.0 | QoL | Bone meal works on modded crops |
+| Jump Over Fences | 1.6.1 | QoL | Sprint into a fence to vault over it |
+| Sawmill | 1.8.0 | QoL | Wood processing block; logs → planks; includes carpenter villager |
 | Backpacked | neoforge-1.21.1-3.0.5 | QoL | MrCrayfish's single equipped backpack, worn in the Curios back slot via `newhaven-backpack`; req. Framework. Vendored jar (CurseForge-only) — see `mods-vendored/PATCHES.md`. |
-| Storage Drawers | latest | QoL | Sorted drawer storage for fish and crops |
-| Carry On | latest | QoL | Pick up tile entities and mobs |
-| GraveStone (henkelmax) | neoforge-1.21.1-1.0.38 | QoL | Grave at death point; recover by breaking or sneaking on the grave. No obituary, ghost, strict placement, or expiry. Modrinth `gravestone-mod` (RYtXKJPr); All-Rights-Reserved, user download only. |
-| Elytra Slot | latest | QoL | Elytra slot separate from chest armor; retained because Aileron limits propulsion instead of availability |
-| Comforts | latest | QoL | Sleeping bags and hammocks |
-| Easy Magic | latest | QoL | Items persist in enchanting table; easy re-rolls |
-| Lootr | latest | QoL | Per-player loot in shared chests |
-| Cosmetic Armor Reworked (forked) |  | QoL | Display-only second armor set — real armor keeps working underneath. Renders through the vanilla armour layer so armour-shaped cosmetics sit correctly. Separate from Curios: this skins the four armor slots, Curios adds accessory slots. Modrinth slug `cosmetic-armor-reworked-forked` |
-| Plasmo Voice | latest | QoL | Proximity voice chat (multiplayer only) |
-| FerriteCore |  | Performance | Memory usage reduction |
-| ModernFix |  | Performance | Load time and memory improvements |
-| Noisium |  | Performance | Worldgen threading; reduces frontier chunk gen lag |
+| Storage Drawers | 13.11.4 | QoL | Sorted drawer storage for fish and crops |
+| Carry On | 2.2.6 | QoL | Pick up tile entities and mobs |
+| GraveStone (henkelmax) | 1.0.38 | QoL | Grave at death point; recover by breaking or sneaking on the grave. No obituary, ghost, strict placement, or expiry. Modrinth `gravestone-mod` (RYtXKJPr); All-Rights-Reserved, user download only. |
+| Elytra Slot | 9.0.2 | QoL | Elytra slot separate from chest armor; retained because Aileron limits propulsion instead of availability |
+| Comforts | 9.0.5 | QoL | Sleeping bags and hammocks |
+| Easy Magic | 21.1.4 | QoL | Items persist in enchanting table; easy re-rolls |
+| Lootr | 1.11.38.123 | QoL | Per-player loot in shared chests |
+| Cosmetic Armor Reworked (forked) | 0.0.4 | QoL | Display-only second armor set — real armor keeps working underneath. Renders through the vanilla armour layer so armour-shaped cosmetics sit correctly. Separate from Curios: this skins the four armor slots, Curios adds accessory slots. Modrinth slug `cosmetic-armor-reworked-forked` |
+| Plasmo Voice | 2.1.13 | QoL | Proximity voice chat (multiplayer only) |
+| FerriteCore | 7.0.3 | Performance | Memory usage reduction |
+| ModernFix | 5.27.20 | Performance | Load time and memory improvements |
+| Noisium | 2.3.0 | Performance | Worldgen threading; reduces frontier chunk gen lag |
 | Create | 6.0.10 | Engineering | Automation and engineering; NeoForge 1.21.1 confirmed |
-| Create: Slice & Dice | 4.3.2 | Engineering | Mechanical Farmer's Delight processing |
-| Create: Steam 'n' Rails | 0.2.1 | Engineering | Trains; unofficial 1.21.1 port — verify dedicated-server stability before committing quest content to it |
+| Create: Slice & Dice | 4.3.3 | Engineering | Mechanical Farmer's Delight processing |
+| Create: Steam 'n' Rails | 0.3.0-beta.2 | Engineering | Trains; unofficial 1.21.1 port — verify dedicated-server stability before committing quest content to it |
 | Create Deco | 2.1.3 | Engineering | Industrial decoration palettes for dockside/harbor builds |
 | Create: Interiors | 0.6.1 | Engineering | Furniture matching Create's aesthetic |
-| Create: Central Kitchen | 2.5.0 | Engineering | Automates cooking-pot / Farmer's Delight recipes — Create serving the cooking pillar. Complements Slice & Dice, but is a reasonable defer if launch trim wins. Requires Create: Dragons Plus. |
-| Create Railways Navigator | beta-0.9.1-C6 | Engineering | Optional train timetables/navigation. Beta jar; upstream docs say `0.9+` also needs DragonLib, so treat as a live-smoke gate, not a launch assumption. |
+| Create: Central Kitchen | 2.6.0 | Engineering | Automates cooking-pot / Farmer's Delight recipes — Create serving the cooking pillar. Complements Slice & Dice, but is a reasonable defer if launch trim wins. Requires Create: Dragons Plus. |
+| Create Railways Navigator | 0.9.1 | Engineering | Optional train timetables/navigation. Beta jar; upstream docs say `0.9+` also needs DragonLib, so treat as a live-smoke gate, not a launch assumption. |
 | Create: Connected | 1.3.2 | Engineering | QoL blocks for building contraptions |
 | Create: Power Loader | 2.0.5 | Engineering | Chunk loaders to keep routes and mills running when players scatter; prefer admin gating or recipe disable until live cap testing. |
 | Create: Copycats+ | 3.0.9 | Engineering | Shaping copycats (slopes, layers, slices, panes) for locomotive skirts and cabs. Trimmed to 25 of 43 blocks via `config-overrides/copycats-common.toml`; disabled ones are pulled from JEI and the creative tab by the mod's server-synced feature toggles. |
@@ -104,7 +104,7 @@
 | Puzzles Lib | 21.1.52 | Libraries & APIs | Required by Diagonal Walls and Diagonal Windows. Modrinth slug `puzzles-lib` |
 | SuperMartijn642's Core Lib | 1.1.24 | Libraries & APIs | Required by Trash Cans. Modrinth slug `supermartijn642s-core-lib` |
 | SuperMartijn642's Config Lib | 1.1.8 | Libraries & APIs | Required by Trash Cans. Modrinth slug `supermartijn642s-config-lib` |
-| DragonLib | 3.0.28-beta | Libraries & APIs | Required by Create Railways Navigator 0.9+. Modrinth slug `dragonlib` |
+| DragonLib | 3.0.28 | Libraries & APIs | Required by Create Railways Navigator 0.9+. Modrinth slug `dragonlib` |
 | Create: Dragons Plus | 1.11.7b | Libraries & APIs | Create addon library; required by Create: Central Kitchen. Modrinth slug `create-dragons-plus` |
 | Kotlin for Forge | 5.12.0 | Libraries & APIs | Kotlin runtime for the pack's Kotlin-based mods. Modrinth slug `kotlin-for-forge` |
 | Cobweb | 1.4.0 | Libraries & APIs | Dependency jar pinned with the worldgen set. Modrinth slug `cobweb` |

@@ -215,6 +215,115 @@ class ParseComposeTests(unittest.TestCase):
         self.assertIn("revamped_shipwrecks", self._parse()[4])
 
 
+class CleanVersionTests(unittest.TestCase):
+    def test_strips_loader_and_mc_version_suffix(self) -> None:
+        self.assertEqual(
+            gm.clean_version("0.3.0-beta.2+neoforge-mc1.21.1", "1.21.1"), "0.3.0-beta.2")
+
+    def test_plain_semver_filename(self) -> None:
+        self.assertEqual(gm.clean_version("create-central-kitchen-2.6.0.jar", "1.21.1"), "2.6.0")
+
+    def test_mc_version_appearing_before_mod_version(self) -> None:
+        self.assertEqual(gm.clean_version("Aquaculture-1.21.1-2.7.21.jar", "1.21.1"), "2.7.21")
+
+    def test_mod_version_appearing_before_bare_mc_short(self) -> None:
+        # a bare "1.21" (no patch) leftover after the loader word is dropped
+        # must not be picked over the real, more specific mod version
+        self.assertEqual(
+            gm.clean_version("trashcans-1.1.0-neoforge-mc1.21.jar", "1.21.1"), "1.1.0")
+
+    def test_no_version_token_returns_none(self) -> None:
+        self.assertIsNone(gm.clean_version("no-digits-here.jar", "1.21.1"))
+
+    def test_single_digit_major_with_beta_suffix(self) -> None:
+        # regression: a lone major version (no dotted segment) before a beta
+        # suffix must still match, not just multi-segment versions
+        self.assertEqual(
+            gm.clean_version("v4-beta.11+1.21.1-neoforge", "1.21.1"), "4-beta.11")
+
+
+class MatchSlugsToRowsTests(unittest.TestCase):
+    def test_exact_norm_match(self) -> None:
+        rows = [_row("Sodium")]
+        self.assertEqual(gm.match_slugs_to_rows(["sodium"], rows), {"sodium": "Sodium"})
+
+    def test_explicit_note_beats_fuzzy_matching(self) -> None:
+        rows = [_row("Just Enough Items (JEI)", notes="Modrinth slug `jei`")]
+        self.assertEqual(gm.match_slugs_to_rows(["jei"], rows), {"jei": "Just Enough Items (JEI)"})
+
+    def test_unmatched_slug_is_dropped_not_guessed(self) -> None:
+        rows = [_row("Sodium")]
+        self.assertEqual(gm.match_slugs_to_rows(["some-unlisted-mod"], rows), {})
+
+
+class DeriveVersionsTests(unittest.TestCase):
+    def test_derived_version_overrides_stale_typed_value(self) -> None:
+        rows = [_row("Create: Slice & Dice", notes="Modrinth slug `slice-and-dice`",
+                      version="4.3.2")]
+        original_pins = gm.pinned_version_ids
+        original_fetch = gm.fetch_version_numbers
+        gm.pinned_version_ids = lambda: {"slice-and-dice": "N67LJgrN"}
+        gm.fetch_version_numbers = lambda ids: {"N67LJgrN": "4.3.3"}
+        try:
+            self.assertEqual(gm.derive_versions(rows), {"Create: Slice & Dice": "4.3.3"})
+        finally:
+            gm.pinned_version_ids = original_pins
+            gm.fetch_version_numbers = original_fetch
+
+    def test_row_with_no_pin_is_absent_from_result(self) -> None:
+        rows = [_row("Custom Mod")]
+        original_pins = gm.pinned_version_ids
+        original_fetch = gm.fetch_version_numbers
+        gm.pinned_version_ids = lambda: {}
+        gm.fetch_version_numbers = lambda ids: {}
+        try:
+            self.assertEqual(gm.derive_versions(rows), {})
+        finally:
+            gm.pinned_version_ids = original_pins
+            gm.fetch_version_numbers = original_fetch
+
+
+class RewriteModlistVersionsTests(unittest.TestCase):
+    def _rewrite(self, text: str, name_versions: dict):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "modlist.md"
+            path.write_text(text, encoding="utf-8")
+            original = gm.MODLIST
+            gm.MODLIST = path
+            try:
+                return gm.rewrite_modlist_versions(name_versions)
+            finally:
+                gm.MODLIST = original
+
+    def test_matching_row_gets_new_version(self) -> None:
+        out = self._rewrite(
+            "## Shipping\n\n### Cooking\n"
+            "| Mod | Version | Side | Notes |\n"
+            "|-----|---------|------|-------|\n"
+            "| Farmer's Delight | 1.3.1 | Both | Core framework |\n",
+            {"Farmer's Delight": "1.3.2"},
+        )
+        self.assertIn("| Farmer's Delight | 1.3.2 | Both | Core framework |", out)
+
+    def test_row_with_no_derived_version_is_untouched(self) -> None:
+        text = (
+            "## Shipping\n\n### Custom\n"
+            "| Mod | Version | Side | Notes |\n"
+            "|-----|---------|------|-------|\n"
+            "| GoodDog | 0.1.0 | Server | custom jar |\n"
+        )
+        self.assertEqual(self._rewrite(text, {}), text)
+
+    def test_non_shipping_table_is_untouched(self) -> None:
+        text = (
+            "## Deferred (post-launch)\n\n"
+            "| Mod | Version | Side | Notes |\n"
+            "|-----|---------|------|-------|\n"
+            "| Scuba Gear | 1.0 | Both | later |\n"
+        )
+        self.assertEqual(self._rewrite(text, {"Scuba Gear": "9.9.9"}), text)
+
+
 class RepoStateTests(unittest.TestCase):
     def test_repo_modlist_is_fully_reconciled(self) -> None:
         # both directions of the compose reconciliation must be clean; a new mod
