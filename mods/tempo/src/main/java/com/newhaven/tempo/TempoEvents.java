@@ -17,6 +17,9 @@ import net.minecraft.world.entity.animal.goat.Goat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BambooStalkBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.GrowingPlantHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
@@ -39,9 +42,12 @@ import net.minecraft.core.BlockPos;
  *   <li>{@link #onMilk} gates repeated milking behind a per-animal cooldown.</li>
  * </ul>
  *
- * <p>Bamboo, kelp, and twisting/weeping vines grow through their own {@code randomTick} and fire
- * no event, so they are throttled by the {@code stalk}-tuned mixins in {@code com.newhaven.tempo.mixin}
- * rather than here.
+ * <p>Bamboo ({@code BambooStalkBlock}) and the {@code GrowingPlantHeadBlock} family (kelp,
+ * twisting/weeping vines) grow through their own {@code randomTick}, which <em>does</em> fire
+ * {@code CropGrowEvent.Pre} the same as any crop. {@link #onCropGrow} skips them on purpose: the
+ * {@code stalk}-tuned mixins in {@code com.newhaven.tempo.mixin} already cancel the whole
+ * {@code randomTick} at the head with probability {@code (1 - stalkMultiplier)}, so applying the
+ * crop default on top would gate the same tick twice (see GH #300).
  */
 public final class TempoEvents {
 
@@ -53,10 +59,17 @@ public final class TempoEvents {
      * Leaving DEFAULT untouched is what lets us <em>compose</em> with Serene Seasons: if the
      * season logic already suppressed this crop, DEFAULT still yields no growth — we never force
      * a crop the season paused unless the pack explicitly configures a &gt;1 multiplier for it.
+     *
+     * <p>Bamboo and {@code GrowingPlantHeadBlock}s (kelp, vines) fire this same event, but their
+     * own {@code stalk}-tuned mixins already own the full throttle for their {@code randomTick};
+     * gating them here too would compound the two rates (GH #300), so they are left untouched.
      */
     @SubscribeEvent
     public static void onCropGrow(CropGrowEvent.Pre event) {
         BlockState state = event.getState();
+        if (isStalk(state.getBlock())) {
+            return;
+        }
         double multiplier = TempoTuning.cropMultiplier(state);
         if (multiplier == 1.0) {
             return;
@@ -249,5 +262,14 @@ public final class TempoEvents {
     /** Cows (and mooshrooms, which extend {@code Cow}) and goats — the vanilla bucket-milkable animals. */
     private static boolean isMilkable(Animal animal) {
         return animal instanceof Cow || animal instanceof Goat;
+    }
+
+    /**
+     * Bamboo ({@code BambooStalkBlock}) and the {@code GrowingPlantHeadBlock} family (kelp,
+     * twisting/weeping vines) — the blocks whose {@code randomTick} is already fully gated by the
+     * {@code stalk}-tuned mixins, so {@link #onCropGrow} must leave them at DEFAULT.
+     */
+    private static boolean isStalk(Block block) {
+        return block instanceof BambooStalkBlock || block instanceof GrowingPlantHeadBlock;
     }
 }

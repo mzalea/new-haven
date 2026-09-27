@@ -1,5 +1,6 @@
 package com.newhaven.tempo.gametest;
 
+import com.newhaven.tempo.StalkThrottle;
 import com.newhaven.tempo.TempoAttachments;
 import com.newhaven.tempo.TempoConfig;
 import com.newhaven.tempo.TempoEvents;
@@ -10,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Chicken;
@@ -91,9 +93,64 @@ public class TempoGameTests {
         // so it is never suppressed. (>1 gives FORCE-or-DEFAULT, both non-suppressing.)
         helper.assertFalse(cropVerdict(helper, Blocks.WHEAT.defaultBlockState()) == CropGrowEvent.Pre.Result.DO_NOT_GROW,
                 "crops-tag member should follow the override, not the frozen default");
-        // Bamboo is not in #minecraft:crops → falls to the frozen default.
-        helper.assertValueEqual(cropVerdict(helper, Blocks.BAMBOO.defaultBlockState()),
+        // Stone is not in #minecraft:crops (and is not a stalk block) → falls to the frozen default.
+        helper.assertValueEqual(cropVerdict(helper, Blocks.STONE.defaultBlockState()),
                 CropGrowEvent.Pre.Result.DO_NOT_GROW, "non-member should follow the frozen default");
+        helper.succeed();
+    }
+
+    /**
+     * Bamboo and kelp fire {@code CropGrowEvent.Pre} too, but the crop gate must leave them at
+     * DEFAULT no matter the crop config — the {@code stalk} mixins already own their throttle.
+     * Regression test for GH #300 (stalks were previously gated twice: 0.8 stalk x 0.25 crop
+     * default = 0.2 effective, instead of 0.8).
+     */
+    @GameTest(template = "arena")
+    public void cropGateSkipsStalkBlocks(GameTestHelper helper) {
+        TempoConfig.CROP_DEFAULT.set(0.0); // would suppress everything if it applied to stalks
+        TempoConfig.CROP_OVERRIDES.set(List.of());
+        TempoTuning.reload();
+        helper.assertValueEqual(cropVerdict(helper, Blocks.BAMBOO.defaultBlockState()),
+                CropGrowEvent.Pre.Result.DEFAULT, "bamboo must not be gated by the crop default");
+        helper.assertValueEqual(cropVerdict(helper, Blocks.KELP.defaultBlockState()),
+                CropGrowEvent.Pre.Result.DEFAULT, "kelp (a GrowingPlantHeadBlock) must not be gated by the crop default");
+        helper.succeed();
+    }
+
+    /**
+     * Statistically prove the stalk mixin's keep-probability equals the configured {@code stalk}
+     * multiplier alone, unaffected by the crop default. Regression test for GH #300: before the
+     * fix, effective keep-probability was {@code stalkMultiplier * cropDefault} (0.8 * 0.25 =
+     * 0.2); after the fix it is {@code stalkMultiplier} alone (0.8).
+     */
+    @GameTest(template = "arena")
+    public void stalkKeepProbabilityMatchesStalkMultiplierAlone(GameTestHelper helper) {
+        TempoConfig.STALK_DEFAULT.set(0.8);
+        TempoConfig.STALK_OVERRIDES.set(List.of());
+        TempoConfig.CROP_DEFAULT.set(0.25); // must not compound with the stalk rate
+        TempoConfig.CROP_OVERRIDES.set(List.of());
+        TempoTuning.reload();
+
+        RandomSource random = RandomSource.create(12345L);
+        int trials = 20_000;
+        int bambooKept = 0;
+        int kelpKept = 0;
+        BlockState bamboo = Blocks.BAMBOO.defaultBlockState();
+        BlockState kelp = Blocks.KELP.defaultBlockState();
+        for (int i = 0; i < trials; i++) {
+            if (!StalkThrottle.suppress(bamboo, random)) {
+                bambooKept++;
+            }
+            if (!StalkThrottle.suppress(kelp, random)) {
+                kelpKept++;
+            }
+        }
+        double bambooRate = bambooKept / (double) trials;
+        double kelpRate = kelpKept / (double) trials;
+        helper.assertTrue(Math.abs(bambooRate - 0.8) < 0.02,
+                "bamboo keep-rate should be ~0.8 (the stalk multiplier alone), was " + bambooRate);
+        helper.assertTrue(Math.abs(kelpRate - 0.8) < 0.02,
+                "kelp keep-rate should be ~0.8 (the stalk multiplier alone), was " + kelpRate);
         helper.succeed();
     }
 
