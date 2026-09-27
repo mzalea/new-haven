@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ServerChatWhisperColorMixin",
+    "AxeAttackDurabilityMixin",
     "CropBonemealMixin",
     "EatBlockGoalSheepMixin",
     "PlayerLeaveMessageMixin",
@@ -18,6 +19,7 @@
     "ZombieReinforcementMixin"
   ],
   "server": [
+    "AxeAttackDurabilityMixin",
     "CropBonemealMixin",
     "EatBlockGoalSheepMixin",
     "PlayerLeaveMessageMixin",
