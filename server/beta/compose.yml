@@ -469,6 +469,9 @@ services:
       # Plasmo Voice: silence the on-join "New version ... available: Download" chat nag (server-side
       # ServerVersionUtil check). check_for_updates=false; server_id stripped so prod keeps its own.
       - "../config-overrides/plasmovoice/server/config.toml:/config/plasmovoice/server/config.toml:ro"
+      # ServerCore: activation range on. Mobs beyond 32 blocks of every player tick once a second
+      # instead of twenty times; aging and egg timers still advance each tick.
+      - "../config-overrides/servercore/config.yml:/config/servercore/config.yml:ro"
       # comforts: usable for the lie-down aesthetic (No Night Skip owns time), autoUse off.
       - "../config-overrides/comforts-server.toml:/config/comforts-server.toml:ro"
       # Time/seasons/growth config (2026-08-15): the tuned values for the landed
