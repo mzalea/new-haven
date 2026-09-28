@@ -116,7 +116,7 @@ Beta and prod choose one of four paths:
 |---|---|
 | Eligible datapack-only change | Copy changed, configured packs into the live world and run `/reload` |
 | Client-only change (client configs, client-only jars, pack version) | Publish the client pack and record the revision; no restart. Prod runs the join smoke first |
-| Docs/dashboard/workflow-only change | Successful no-op; no server deployment |
+| Docs/dashboard/workflow-only change | No server deployment; republishes the unchanged client pack so it names the same revision as the marker |
 | Code/config/other changes, or an unknown diff | Build and perform a full client/server handoff |
 
 Our existing recipe is a candidate for silent reload. The script only updates

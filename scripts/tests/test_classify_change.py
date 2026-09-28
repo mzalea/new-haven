@@ -203,6 +203,53 @@ class WorkflowWiringTests(unittest.TestCase):
     def _publish_job(self, body: str) -> str:
         return body.split("\n  publish-client:", 1)[1]
 
+    def test_every_no_restart_lane_publishes_the_pack(self) -> None:
+        # The prod join smoke and the dashboard compare the published pack's
+        # revision to the marker's exactly. A lane that moves the marker without
+        # publishing leaves the pack a revision behind; after a beta no-op that
+        # refused the next real promotion (run 36366983980).
+        prod = self._workflow("deploy-prod.yml")
+        self.assertIn("promote-client-pack.sh prod", self._reload_job(prod))
+        self.assertIn("promote-client-pack.sh prod", self._publish_job(prod))
+        self.assertNotIn("\n  record-noop:", prod)
+        beta = self._workflow("deploy-beta.yml")
+        reload_step = beta.split("- name: Silent reload", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("promote-client-pack.sh beta", reload_step)
+        publish = beta.split("- name: Publish client and record the revision", 1)[1]
+        self.assertIn("steps.detect.outputs.mode == 'noop'", publish)
+        self.assertIn("promote-client-pack.sh beta", publish)
+
+    def test_datapack_lanes_publish_before_reloading(self) -> None:
+        # silent-reload.sh takes the channel lock the handoff holds, so it must
+        # not run nested inside it; and a failed publish must not touch the server
+        prod = self._reload_job(self._workflow("deploy-prod.yml"))
+        self.assertLess(prod.index("promote-client-pack.sh prod"), prod.index("silent-reload.sh' prod"))
+        beta = self._workflow("deploy-beta.yml")
+        step = beta.split("- name: Silent reload", 1)[1].split("\n      - name:", 1)[0]
+        publish_line = next(l for l in step.splitlines() if "promote-client-pack.sh beta" in l)
+        self.assertNotIn("silent-reload", publish_line)
+        self.assertLess(step.index("promote-client-pack.sh beta"), step.index("silent-reload.sh beta"))
+
+    def test_no_restart_lanes_reuse_the_published_jars(self) -> None:
+        # these lanes build nothing; gen-client-pack.sh would otherwise fail closed
+        # on missing mods/*/build/libs jars. The live channel's jars are the ones
+        # that shipped with the unchanged server.
+        prod = self._workflow("deploy-prod.yml")
+        for job in (self._reload_job(prod), self._publish_job(prod)):
+            self.assertIn("NH_CLIENT_JARS_DIR: ${{ vars.PACK_REPO }}/mods", job)
+        full = prod.split("\n  deploy-prod:", 1)[1].split("\n  reload-datapacks:", 1)[0]
+        self.assertNotIn("NH_CLIENT_JARS_DIR", full)
+        beta = self._workflow("deploy-beta.yml")
+        for name in ("Silent reload", "Publish client and record the revision"):
+            step = beta.split(f"- name: {name}", 1)[1].split("\n      - name:", 1)[0]
+            self.assertIn("NH_CLIENT_JARS_DIR: ${{ vars.PACK_REPO }}/beta/mods", step, name)
+        full = beta.split("- name: Publish exact client and hand off beta", 1)[1].split("\n      - name:", 1)[0]
+        self.assertNotIn("NH_CLIENT_JARS_DIR", full)
+
+    def test_a_noop_skips_the_smoke_but_still_publishes(self) -> None:
+        job = self._publish_job(self._workflow("deploy-prod.yml"))
+        self.assertIn("needs.detect.outputs.mode == 'noop' && needs.client-join-smoke.result == 'skipped'", job)
+
     def test_prod_detect_refuses_an_unrecognised_mode(self) -> None:
         # every prod job selects on an exact mode, so an unknown value would skip
         # all of them and promote nothing at all, silently.
@@ -253,12 +300,10 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertIn("NH_WORKFLOW_RUN_ID:", step)
 
     def _reload_job(self, body: str) -> str:
-        return body.split("\n  reload-datapacks:", 1)[1].split("\n  record-noop:", 1)[0]
+        return body.split("\n  reload-datapacks:", 1)[1].split("\n  publish-client:", 1)[0]
 
     def test_prod_records_a_noop_promotion_instead_of_leaving_the_marker_stale(self) -> None:
-        body = self._workflow("deploy-prod.yml")
-        self.assertIn("record-noop:", body)
-        job = body.split("\n  record-noop:", 1)[1]
+        job = self._publish_job(self._workflow("deploy-prod.yml"))
         self.assertIn("needs.detect.outputs.mode == 'noop'", job)
         self.assertIn("record-noop.sh' prod", job)
         # The refusal guards moved into the shared script when beta started using

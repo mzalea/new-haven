@@ -76,10 +76,17 @@ EXCLUDE_SERVER_ONLY="bluemap chunky servercore spark cobblegen"
 #     the single source of truth. Server-only (gooddog) and removed mods carry
 #     client=false there. To take a mod both-sided, flip its
 #     manifest flag; this script follows.
+#     NH_CLIENT_JARS_DIR: the no-restart deploy lanes build no jars. The server is
+#     unchanged there, so they point this at the channel's live published mods/ and
+#     reuse the exact jars that shipped with it (players download nothing new).
 CUSTOM_JARS=()
 while IFS= read -r mod; do
   jar="$(python3 "$REPO/scripts/ci/mod-manifest.py" get jar "$mod")"
-  CUSTOM_JARS+=("$REPO/mods/$mod/build/libs/$jar")
+  if [[ -n "${NH_CLIENT_JARS_DIR:-}" ]]; then
+    CUSTOM_JARS+=("$NH_CLIENT_JARS_DIR/$jar")
+  else
+    CUSTOM_JARS+=("$REPO/mods/$mod/build/libs/$jar")
+  fi
 done < <(python3 "$REPO/scripts/ci/mod-manifest.py" list client)
 [ ${#CUSTOM_JARS[@]} -gt 0 ] || { echo "ERROR: mods/manifest.toml lists no client mods" >&2; exit 1; }
 

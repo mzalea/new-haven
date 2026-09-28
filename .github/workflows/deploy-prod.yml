@@ -441,6 +441,11 @@ jobs:
       PROD_HOST: ${{ secrets.PROD_HOST }}
       PROD_USER: ${{ secrets.PROD_USER }}
       PROD_ROOT: ${{ vars.PROD_ROOT }}
+      PACK_REPO: ${{ vars.PACK_REPO }}
+      PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
+      NH_SOURCE_SHA: ${{ github.sha }}
+      # server unchanged: reuse the jars already published with it, build none
+      NH_CLIENT_JARS_DIR: ${{ vars.PACK_REPO }}/mods
     steps:
       - uses: actions/checkout@v4
 
@@ -478,6 +483,12 @@ jobs:
             -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
             scripts/deploy/silent-reload.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py \
             "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
+
+      # Datapacks are not in the client pack, so its content is unchanged; this keeps
+      # the published pack naming the same revision as the marker the reload writes.
+      # Before the reload, so a failed publish touches nothing on the server.
+      - name: Publish the client pack at this revision (content unchanged)
+        run: bash scripts/client-server-handoff.sh prod bash scripts/promote-client-pack.sh prod
 
       - name: Recheck prod block before syncing datapacks
         run: python3 scripts/check-pipeline-block.py deploy-prod
@@ -517,62 +528,17 @@ jobs:
         if: always()
         run: rm -f ~/.ssh/nh_prod_deploy ~/.ssh/known_hosts_nh
 
-  # A no-op promotion still moved release/prod, so prod's deploy marker would keep
-  # pointing at the previous commit and the dashboard would read "deployed SHA
-  # differs from desired" until the next real deploy. Nothing shippable changed, so
-  # the running bytes ARE this revision: refresh the marker in place, without
-  # stopping anything. Refuses unless the world is currently healthy, so the marker
-  # never claims a health it did not observe.
-  record-noop:
-    name: record a promotion that changes nothing on the server
-    needs: detect
-    if: ${{ needs.detect.outputs.mode == 'noop' }}
-    runs-on: [self-hosted, nh-prod]
-    env:
-      PROD_HOST: ${{ secrets.PROD_HOST }}
-      PROD_USER: ${{ secrets.PROD_USER }}
-      PROD_ROOT: ${{ vars.PROD_ROOT }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Refuse manually blocked prod deploy
-        run: python3 scripts/check-pipeline-block.py deploy-prod
-
-      - name: Configure SSH to the VPS
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "${{ secrets.PROD_DEPLOY_SSH_KEY }}" > ~/.ssh/nh_prod_deploy
-          chmod 600 ~/.ssh/nh_prod_deploy
-          printf '%s\n' "${{ secrets.PROD_KNOWN_HOSTS }}" > ~/.ssh/known_hosts_nh
-          chmod 600 ~/.ssh/known_hosts_nh
-
-      - name: Ship deploy scripts to the VPS
-        run: |
-          set -euo pipefail
-          rsync -az --mkpath \
-            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
-            scripts/deploy/record-noop.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py \
-            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
-
-      - name: Refresh the prod deploy marker in place (no restart)
-        run: |
-          set -euo pipefail
-          PACK_VERSION="$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' pack/version.toml)"
-          TREE_SHA=$(git rev-parse '${{ github.sha }}^{tree}')
-          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
-            "${PROD_USER}@${PROD_HOST}" \
-            "NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_TREE_SHA='${TREE_SHA}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/record-noop.sh' prod"
-
-      - name: Clean up SSH key
-        if: always()
-        run: rm -f ~/.ssh/nh_prod_deploy ~/.ssh/known_hosts_nh
-
   # A promotion that changes only what players install (client configs, client-only
   # jars, the pack version) leaves every server input byte-identical, so there is
   # nothing to restart. Publish the pack and record the revision; nobody is kicked.
   # Players already online keep a pack that still matches the unchanged server and
   # pick up the new one on their next launch.
+  #
+  # A no-op promotion takes the same lane without the join smoke: its pack content
+  # is unchanged (status.json is not in the packwiz index, so players download
+  # nothing), but publishing keeps the pack naming the same revision as the marker,
+  # which the dashboard compares exactly. The marker must move for the same reason:
+  # otherwise the dashboard reads "deployed SHA differs from desired" forever.
   #
   # Same handoff lock and publication gate as the full deploy, so the two cannot
   # interleave on the shared pack checkout. Like reload-datapacks there is no
@@ -580,12 +546,14 @@ jobs:
   # refused before the pack is touched. If the marker write fails after publishing,
   # the dashboard shows the pack ahead of the marker until a rerun converges it.
   publish-client:
-    name: publish the prod client pack without a restart
+    name: publish the prod client pack and record the revision (no restart)
     needs: [detect, client-join-smoke]
     if: >-
-      ${{ always() && needs.detect.outputs.mode == 'client' &&
-          (needs.client-join-smoke.result == 'success' ||
-           (needs.client-join-smoke.result == 'skipped' && vars.NH_CLIENT_JOIN_SMOKE == 'off')) }}
+      ${{ always() && needs.detect.result == 'success' &&
+          ((needs.detect.outputs.mode == 'client' &&
+            (needs.client-join-smoke.result == 'success' ||
+             (needs.client-join-smoke.result == 'skipped' && vars.NH_CLIENT_JOIN_SMOKE == 'off'))) ||
+           (needs.detect.outputs.mode == 'noop' && needs.client-join-smoke.result == 'skipped')) }}
     runs-on: [self-hosted, nh-prod]
     env:
       PROD_HOST: ${{ secrets.PROD_HOST }}
@@ -629,6 +597,8 @@ jobs:
         env:
           PACK_REPO: ${{ vars.PACK_REPO }}
           PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
+          # server unchanged: reuse the jars already published with it, build none
+          NH_CLIENT_JARS_DIR: ${{ vars.PACK_REPO }}/mods
           NH_SOURCE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
