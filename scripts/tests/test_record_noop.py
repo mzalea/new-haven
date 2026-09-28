@@ -164,16 +164,16 @@ class BothChannelsRecordTests(unittest.TestCase):
         self.assertIn("NH_SOURCE_SHA:", step)
 
     def test_prod_uses_the_shared_script_too(self) -> None:
-        job = self._workflow("deploy-prod.yml").split("\n  record-noop:", 1)[1]
+        job = self._workflow("deploy-prod.yml").split("\n  publish-client:", 1)[1]
         self.assertIn("record-noop.sh' prod", job)
         # the inline marker construction it replaced must not come back
         self.assertNotIn("--kind server_deploy", job)
 
     def test_the_script_reaches_the_vps(self) -> None:
         # prod runs it over SSH from the synced tree, so it has to be shipped there
-        # by both the record-noop job and the full deploy.
+        # by both the publish-client job (client + noop) and the full deploy.
         body = self._workflow("deploy-prod.yml")
-        noop_job = body.split("\n  record-noop:", 1)[1]
+        noop_job = body.split("\n  publish-client:", 1)[1]
         self.assertIn("scripts/deploy/record-noop.sh scripts/deploy/lib-safe-restart.sh", noop_job)
         full = body.split("- name: Ship deploy scripts to the VPS", 1)[1].split("- name:", 1)[0]
         self.assertIn("record-noop.sh", full)
