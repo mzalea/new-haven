@@ -4,6 +4,9 @@
 #   record-noop.sh beta    # on Arcturus, against the permanent beta home
 #   record-noop.sh prod    # on the VPS, against NH_PROD_ROOT
 #
+# Used for `noop` pushes and, after the pack is published, for `client` pushes:
+# both leave every server input unchanged.
+#
 # A `noop` push still advances the branch, so without this the channel's deploy
 # marker keeps naming the previous commit. Two things then go wrong:
 #
@@ -86,6 +89,6 @@ case "$state" in
   *) die "$NH_CONTAINER is not healthy (state: $state); refusing to refresh the marker" ;;
 esac
 
-log "no shippable change; recording $CHANNEL at ${NH_SOURCE_SHA:0:12} without stopping anything"
+log "no server-side change; recording $CHANNEL at ${NH_SOURCE_SHA:0:12} without stopping anything"
 nh_write_deploy_marker "$MARKER" "$CHANNEL" "$MARKER_REPO"
 log "marker refreshed: $MARKER"

@@ -62,15 +62,65 @@ class ClassifyTests(unittest.TestCase):
                                    "scripts/tests/test_handoff.py"]), "noop")
 
     def test_client_pack_generator_is_never_a_noop(self) -> None:
-        # gen-client-pack.sh decides what players install
-        self.assertEqual(classify(["scripts/gen-client-pack.sh"]), "full")
+        # gen-client-pack.sh decides what players install, so the pack must publish
+        self.assertEqual(classify(["scripts/gen-client-pack.sh"]), "client")
 
     def test_manifest_tooling_is_never_a_noop(self) -> None:
         # mod-manifest.py decides which mods ship
         self.assertEqual(classify(["scripts/ci/mod-manifest.py"]), "full")
 
     def test_client_tree_is_never_a_noop(self) -> None:
-        self.assertEqual(classify(["client/config/jei/blacklist.json"]), "full")
+        self.assertEqual(classify(["client/config/jei/blacklist.json"]), "client")
+
+    def test_the_distant_horizons_change_needs_no_restart(self) -> None:
+        # the real change set from #326: client config, a client-only vendored jar,
+        # the pack version, the pack generator and generated docs
+        self.assertEqual(classify([
+            "client/config/DistantHorizons.toml",
+            "client/mods-client.md",
+            "client/settings.md",
+            "docs/modlist.md",
+            "docs/modlists/modlist.csv",
+            "mods-vendored/PATCHES.md",
+            "mods-vendored/irisscalefix-1.3.1.jar",
+            "pack/version.toml",
+            "scripts/gen-client-pack.sh",
+            "scripts/gen-modlists.py",
+            "scripts/tests/test_dh_client_update.py",
+        ]), "client")
+
+    def test_a_vendored_jar_the_server_mounts_is_full(self) -> None:
+        # read from the real composes: backpacked is both-sided and bind-mounted
+        self.assertEqual(classify(["mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar"]), "full")
+        self.assertEqual(classify(["mods-vendored/enhancedmobcap-1.0.0.jar"]), "full")
+
+    def test_the_real_composes_mount_the_server_vendored_jars(self) -> None:
+        jars = classify_change.server_vendored_jars()
+        self.assertIsNotNone(jars)
+        self.assertIn("letsdo-vinery-neoforge-1.5.3-nh1.jar", jars)
+        self.assertNotIn("irisscalefix-1.3.1.jar", jars)
+
+    def test_an_unreadable_compose_makes_every_vendored_jar_full(self) -> None:
+        missing = (ROOT / "server" / "compose.yml", ROOT / "no-such-compose.yml")
+        self.assertIsNone(classify_change.server_vendored_jars(missing))
+        self.assertEqual(classify(["mods-vendored/irisscalefix-1.3.1.jar"], missing), "full")
+        # client/ does not depend on the mounts, so it is still client-only
+        self.assertEqual(classify(["client/config/x.toml"], missing), "client")
+
+    def test_client_mixed_with_server_content_is_full(self) -> None:
+        for other in ("mods/tempo/src/T.java", "server/compose.yml",
+                      "server/config-overrides/x.toml", "scripts/ci/mod-manifest.py"):
+            self.assertEqual(classify(["client/config/x.toml", other]), "full", other)
+
+    def test_client_mixed_with_a_datapack_is_full(self) -> None:
+        # one mode per push; the pack publish and the reload are separate lanes
+        self.assertEqual(classify(["client/config/x.toml",
+                                   "pack/datapacks/x/data/m/recipe/a.json"]), "full")
+
+    def test_the_classifier_itself_is_a_noop(self) -> None:
+        # it picks how a push is delivered, not what either side runs
+        self.assertEqual(classify(["scripts/ci/classify-change.py",
+                                   ".github/workflows/deploy-prod.yml"]), "noop")
 
     def test_the_three_transparency_commits_are_a_noop(self) -> None:
         # the real change set from #282, #283 and #284
@@ -107,19 +157,57 @@ class WorkflowWiringTests(unittest.TestCase):
 
     def test_prod_restarts_only_on_a_full_change(self) -> None:
         # `!= noop` would send a datapack-only promotion down the restart path,
-        # which is the exact cost reload-datapacks exists to avoid. The expensive
-        # smoke job must be skipped on the same terms, not just the deploy.
+        # which is the exact cost reload-datapacks exists to avoid.
         body = self._workflow("deploy-prod.yml")
-        for job in ("client-join-smoke:", "deploy-prod:"):
-            section = body.split(f"\n  {job}", 1)[1].split("runs-on:", 1)[0]
-            self.assertIn("needs.detect.outputs.mode == 'full'", section, job)
-            self.assertNotIn("mode != 'noop'", section, job)
+        section = body.split("\n  deploy-prod:", 1)[1].split("runs-on:", 1)[0]
+        self.assertIn("needs.detect.outputs.mode == 'full'", section)
+        self.assertNotIn("'client'", section)
+        self.assertNotIn("mode != 'noop'", section)
+
+    def test_prod_smokes_every_new_client(self) -> None:
+        # a client-only promotion publishes a new pack against the unchanged
+        # server; that pairing is what the join smoke exists to prove
+        body = self._workflow("deploy-prod.yml")
+        section = body.split("\n  client-join-smoke:", 1)[1].split("runs-on:", 1)[0]
+        self.assertIn("needs.detect.outputs.mode == 'full'", section)
+        self.assertIn("needs.detect.outputs.mode == 'client'", section)
+        self.assertNotIn("mode != 'noop'", section)
+        publish = self._publish_job(body)
+        self.assertIn("needs: [detect, client-join-smoke]", publish)
+        self.assertIn("needs.client-join-smoke.result == 'success'", publish)
+
+    def test_prod_publishes_a_client_only_change_without_restarting(self) -> None:
+        job = self._publish_job(self._workflow("deploy-prod.yml"))
+        self.assertIn("needs.detect.outputs.mode == 'client'", job)
+        self.assertIn("client-server-handoff.sh prod", job)
+        self.assertIn("promote-client-pack.sh prod", job)
+        self.assertIn("record-noop.sh' prod", job)
+        # nothing that stops or restarts the server
+        for forbidden in ("prod-deploy.sh", "silent-reload.sh", "gradlew", "compose.yml"):
+            self.assertNotIn(forbidden, job, forbidden)
+        # guarded before the pack is touched
+        self.assertLess(job.index("refusing to publish the client"),
+                        job.index("promote-client-pack.sh"))
+
+    def test_beta_publishes_a_client_only_change_without_restarting(self) -> None:
+        body = self._workflow("deploy-beta.yml")
+        step = body.split("- name: Publish client and record the revision", 1)[1]
+        step = step.split("\n      - name:", 1)[0]
+        self.assertIn("steps.detect.outputs.mode == 'client'", step)
+        self.assertIn("promote-client-pack.sh beta", step)
+        self.assertIn("record-noop.sh beta", step)
+        self.assertNotIn("beta-deploy.sh", step)
+        self.assertLess(step.index("refusing to publish the client"),
+                        step.index("client-server-handoff.sh"))
+
+    def _publish_job(self, body: str) -> str:
+        return body.split("\n  publish-client:", 1)[1]
 
     def test_prod_detect_refuses_an_unrecognised_mode(self) -> None:
         # every prod job selects on an exact mode, so an unknown value would skip
         # all of them and promote nothing at all, silently.
         detect = self._workflow("deploy-prod.yml").split("\n  client-join-smoke:", 1)[0]
-        self.assertIn("full|datapack|noop", detect)
+        self.assertIn("full|datapack|client|noop", detect)
 
     def test_prod_reloads_datapacks_instead_of_restarting(self) -> None:
         body = self._workflow("deploy-prod.yml")

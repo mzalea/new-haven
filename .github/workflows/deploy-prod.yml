@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # need history to diff the push
-      - name: Detect what changed (full / datapack-only / no-op)
+      - name: Detect what changed (full / datapack-only / client-only / no-op)
         id: classify
         run: |
           set -uo pipefail
@@ -51,7 +51,7 @@ jobs:
           # Every downstream job selects on an exact mode, so an unrecognised value
           # would skip all of them and promote nothing. Fail loudly instead.
           case "$mode" in
-            full|datapack|noop) ;;
+            full|datapack|client|noop) ;;
             *) echo "::error::classify-change.py returned an unknown mode '$mode'"; exit 1 ;;
           esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
@@ -71,12 +71,15 @@ jobs:
   client-join-smoke:
     name: client-join smoke (nh-beta, isolated client)
     needs: detect
-    # Only the full path needs this. A datapack-only promotion changes no mod jar
-    # and no client-visible path (client_visible() in scripts/ci/check-pack-version.py
-    # covers client/, compose.yml, gen-client-pack.sh and the client mod trees --
-    # pack/datapacks is not among them), so there is no new client to prove joinable
-    # and nothing the smoke would gate. beta's datapack lane already skips it.
-    if: ${{ vars.NH_CLIENT_JOIN_SMOKE != 'off' && needs.detect.outputs.mode == 'full' }}
+    # Only the paths that publish a new client need this: full, and client-only
+    # (a new pack against the unchanged server is exactly what the smoke proves).
+    # A datapack-only promotion changes no mod jar and no client-visible path
+    # (client_visible() in scripts/ci/check-pack-version.py covers client/,
+    # compose.yml, gen-client-pack.sh and the client mod trees -- pack/datapacks is
+    # not among them), so there is no new client to prove joinable.
+    if: >-
+      ${{ vars.NH_CLIENT_JOIN_SMOKE != 'off' &&
+          (needs.detect.outputs.mode == 'full' || needs.detect.outputs.mode == 'client') }}
     runs-on: [self-hosted, nh-beta]
     timeout-minutes: 25
     steps:
@@ -560,6 +563,85 @@ jobs:
           ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
             "${PROD_USER}@${PROD_HOST}" \
             "NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_TREE_SHA='${TREE_SHA}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/record-noop.sh' prod"
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/nh_prod_deploy ~/.ssh/known_hosts_nh
+
+  # A promotion that changes only what players install (client configs, client-only
+  # jars, the pack version) leaves every server input byte-identical, so there is
+  # nothing to restart. Publish the pack and record the revision; nobody is kicked.
+  # Players already online keep a pack that still matches the unchanged server and
+  # pick up the new one on their next launch.
+  #
+  # Same handoff lock and publication gate as the full deploy, so the two cannot
+  # interleave on the shared pack checkout. Like reload-datapacks there is no
+  # stopped window and no quarantine baton, so a quarantined or unhealthy prod is
+  # refused before the pack is touched. If the marker write fails after publishing,
+  # the dashboard shows the pack ahead of the marker until a rerun converges it.
+  publish-client:
+    name: publish the prod client pack without a restart
+    needs: [detect, client-join-smoke]
+    if: >-
+      ${{ always() && needs.detect.outputs.mode == 'client' &&
+          (needs.client-join-smoke.result == 'success' ||
+           (needs.client-join-smoke.result == 'skipped' && vars.NH_CLIENT_JOIN_SMOKE == 'off')) }}
+    runs-on: [self-hosted, nh-prod]
+    env:
+      PROD_HOST: ${{ secrets.PROD_HOST }}
+      PROD_USER: ${{ secrets.PROD_USER }}
+      PROD_ROOT: ${{ vars.PROD_ROOT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse manually blocked prod deploy
+        run: python3 scripts/check-pipeline-block.py deploy-prod
+
+      - name: Configure SSH to the VPS
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.PROD_DEPLOY_SSH_KEY }}" > ~/.ssh/nh_prod_deploy
+          chmod 600 ~/.ssh/nh_prod_deploy
+          printf '%s\n' "${{ secrets.PROD_KNOWN_HOSTS }}" > ~/.ssh/known_hosts_nh
+          chmod 600 ~/.ssh/known_hosts_nh
+
+      - name: Require a healthy, non-quarantined prod
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" \
+            "set -euo pipefail
+             test ! -e '${PROD_ROOT}/server/data/.newhaven-handoff-failure.json' \
+               || { echo 'prod is quarantined; refusing to publish the client' >&2; exit 1; }
+             [ \"\$(docker inspect -f '{{.State.Health.Status}}' new-haven)\" = healthy ] \
+               || { echo 'prod is not healthy; refusing to publish the client' >&2; exit 1; }"
+
+      - name: Ship deploy scripts to the VPS
+        run: |
+          set -euo pipefail
+          rsync -az --mkpath \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            scripts/deploy/record-noop.sh scripts/deploy/lib-safe-restart.sh scripts/deploy/write-status-marker.py \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/scripts/deploy/"
+
+      - name: Publish the exact client and record the revision (no restart, no kick)
+        env:
+          PACK_REPO: ${{ vars.PACK_REPO }}
+          PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
+          NH_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          PACK_VERSION=$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' pack/version.toml)
+          export PACK_VERSION
+          TREE_SHA=$(git rev-parse '${{ github.sha }}^{tree}')
+          export TREE_SHA
+          bash scripts/client-server-handoff.sh prod bash -c '
+            bash scripts/promote-client-pack.sh prod
+            ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+              "${PROD_USER}@${PROD_HOST}" \
+              "NH_PROD_ROOT='${PROD_ROOT}' NH_SOURCE_SHA='${{ github.sha }}' NH_SOURCE_TREE_SHA='${TREE_SHA}' NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION='${PACK_VERSION}' NH_WORKFLOW_RUN_ID='${{ github.run_id }}' NH_WORKFLOW_URL='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' bash '${PROD_ROOT}/scripts/deploy/record-noop.sh' prod"
+          '
 
       - name: Clean up SSH key
         if: always()

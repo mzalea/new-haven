@@ -349,7 +349,7 @@ Known diagnostic cases:
   `deploy-prod.yml` directly before diagnosing a failed deployment.
 - **Desired SHA ahead of marker:** inspect active runs. Every classified mode now
   advances the marker — `full` through the handoff, `datapack` through the reload,
-  `noop` in place — so a lagging marker means a run is active, failed, or never
+  `client` after publishing the pack, `noop` in place — so a lagging marker means a run is active, failed, or never
   fired. The exception is a hand-run `silent-reload.sh`, which has no revision to
   record and says so.
 - **Healthy container but failed/missing marker:** do not infer a completed

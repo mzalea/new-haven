@@ -110,11 +110,12 @@ instead of a Gradle build.
 A `main` push starts CI and Deploy Beta **independently**. Beta does not wait for
 that push's CI result. Review both results.
 
-Beta chooses one of three paths:
+Beta and prod choose one of four paths:
 
-| Change | Beta behavior |
+| Change | Behavior |
 |---|---|
 | Eligible datapack-only change | Copy changed, configured packs into the live world and run `/reload` |
+| Client-only change (client configs, client-only jars, pack version) | Publish the client pack and record the revision; no restart. Prod runs the join smoke first |
 | Docs/dashboard/workflow-only change | Successful no-op; no server deployment |
 | Code/config/other changes, or an unknown diff | Build and perform a full client/server handoff |
 

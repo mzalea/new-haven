@@ -17,11 +17,19 @@ WORKFLOW = ROOT / ".github" / "workflows" / "deploy-prod.yml"
 OPENER = "client-server-handoff.sh prod bash -c '"
 
 
-def handoff_block() -> list[str]:
+def handoff_blocks() -> list[list[str]]:
+    """Every handoff block: the full deploy and the client-only publish."""
     lines = WORKFLOW.read_text(encoding="utf-8").splitlines()
-    start = next(i for i, line in enumerate(lines) if OPENER in line)
-    end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "'")
-    return lines[start + 1:end]
+    blocks = []
+    for start, line in enumerate(lines):
+        if OPENER in line:
+            end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "'")
+            blocks.append(lines[start + 1:end])
+    return blocks
+
+
+def handoff_block() -> list[str]:
+    return [line for block in handoff_blocks() for line in block]
 
 
 class HandoffQuotingTests(unittest.TestCase):
@@ -38,10 +46,17 @@ class HandoffQuotingTests(unittest.TestCase):
         total = sum(line.count("'") for line in handoff_block())
         self.assertEqual(total % 2, 0, "unbalanced single quotes in the handoff block")
 
+    def test_both_handoffs_are_covered(self) -> None:
+        self.assertEqual(len(handoff_blocks()), 2)
+
     def test_block_parses_as_shell(self) -> None:
         # reconstruct what the runner executes and let bash judge it, with the
         # commands stubbed so nothing can reach out
-        body = "\n".join(handoff_block())
+        for block in handoff_blocks():
+            self._parses(block)
+
+    def _parses(self, block: list[str]) -> None:
+        body = "\n".join(block)
         script = "ssh() { :; }\nbash() { :; }\n" + body
         with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False) as handle:
             handle.write(script)
