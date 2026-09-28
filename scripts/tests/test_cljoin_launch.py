@@ -127,6 +127,23 @@ class CachedLaunchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mod set differs"):
             launch.verify_installed_mods(game, state)
 
+    def test_dh_rendering_is_disabled_in_the_clone(self):
+        game = self.root / "game"
+        config = game / "config/DistantHorizons.toml"
+        config.parent.mkdir(parents=True)
+        # the shape the pack ships (key omitted) and the shape DH writes back (key set)
+        for before in ('[client.advanced.debugging]\nlodOnlyMode = false\n',
+                       '[client.advanced.debugging]\n\t\t\trendererMode = "DEFAULT"\n'):
+            with self.subTest(before=before):
+                config.write_text(before)
+                launch.disable_dh_rendering(game)
+                text = config.read_text()
+                self.assertEqual(text.count("rendererMode"), 1)
+                self.assertIn('rendererMode = "DISABLED"', text)
+        config.write_text("[common.multiThreading]\n")
+        with self.assertRaisesRegex(ValueError, "debugging"):
+            launch.disable_dh_rendering(game)
+
     def test_install_runs_after_hash_reset_and_wrong_pack_never_launches(self):
         pack = b'[versions]\nminecraft="1.21.1"\nneoforge="21.1.235"\n'
         expected = hashlib.sha256(pack).hexdigest()
@@ -143,6 +160,8 @@ class CachedLaunchTests(unittest.TestCase):
                 self.assertIn("-jar", args)
                 phases.append("install")
                 self.write(Path("instances/Beta/.minecraft/mods/test.jar"), b"jar")
+                self.write(Path("instances/Beta/.minecraft/config/DistantHorizons.toml"),
+                           b'[client.advanced.debugging]\nrendererMode = "DEFAULT"\n')
                 state_file.write_text(json.dumps({
                     "packFileHash": {"type": "sha256", "value": applied},
                     "cachedFiles": {"mods/test.jar": {"cachedLocation": "mods/test.jar",
@@ -159,6 +178,8 @@ class CachedLaunchTests(unittest.TestCase):
                 if applied == expected:
                     launch.main()
                     execute.assert_called_once()
+                    dh = (state_file.parent / "config/DistantHorizons.toml").read_text()
+                    self.assertIn('rendererMode = "DISABLED"', dh)
                 else:
                     with self.assertRaisesRegex(ValueError, "did not apply"):
                         launch.main()

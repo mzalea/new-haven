@@ -250,6 +250,18 @@ class WorkflowWiringTests(unittest.TestCase):
         job = self._publish_job(self._workflow("deploy-prod.yml"))
         self.assertIn("needs.detect.outputs.mode == 'noop' && needs.client-join-smoke.result == 'skipped'", job)
 
+    def test_prod_classifies_against_the_running_revision(self) -> None:
+        # a failed deploy leaves release/prod ahead of the server; diffing from the
+        # previous tip would let the next promotion skip what never shipped
+        detect = self._workflow("deploy-prod.yml").split("\n  client-join-smoke:", 1)[0]
+        self.assertIn(".newhaven-deploy.json", detect)
+        self.assertIn('git diff --name-only "$deployed"', detect)
+        self.assertNotIn("github.event.before", detect)
+        # unreadable or unknown marker -> empty diff -> full
+        self.assertIn('git cat-file -e "${deployed}^{commit}"', detect)
+        self.assertIn('changed=""', detect)
+        self.assertEqual(classify([]), "full")
+
     def test_prod_detect_refuses_an_unrecognised_mode(self) -> None:
         # every prod job selects on an exact mode, so an unknown value would skip
         # all of them and promote nothing at all, silently.
