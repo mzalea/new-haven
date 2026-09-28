@@ -32,11 +32,11 @@ jobs:
       - name: Refuse manually blocked beta deploy
         run: python3 scripts/check-pipeline-block.py deploy-beta
 
-      # Classify the push so a no-op or datapack-only change skips the full
-      # rebuild+restart. Three outcomes; fail-safe to a full deploy when the diff
+      # Classify the push so a no-op, datapack-only or client-only change skips the
+      # full rebuild+restart. Four outcomes; fail-safe to a full deploy when the diff
       # can't be determined (mirrors ci.yml). The pipeline-block check above always
       # runs first, before any branch here.
-      - name: Detect what changed (full / datapack-only / no-op)
+      - name: Detect what changed (full / datapack-only / client-only / no-op)
         id: detect
         run: |
           set -uo pipefail
@@ -160,6 +160,38 @@ jobs:
           fi
           export NH_BETA_ROOT
           bash scripts/deploy/silent-reload.sh beta
+
+      # Client-only change: every server input is unchanged, so publish the pack under
+      # the same handoff lock the full deploy uses and record the revision. No build,
+      # no restart. record-noop.sh refuses a quarantined or unhealthy beta.
+      - name: Publish client and record the revision (client-only, no restart)
+        if: steps.detect.outputs.mode == 'client'
+        env:
+          PACK_REPO: ${{ vars.PACK_REPO }}
+          PACKWIZ_BIN: ${{ vars.PACKWIZ_BIN }}
+          NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }} # REQUIRED: the permanent beta home
+          NH_SOURCE_SHA: ${{ github.sha }}
+          NH_SOURCE_KIND: github
+          NH_SOURCE_DIRTY: "false"
+          NH_WORKFLOW_RUN_ID: ${{ github.run_id }}
+          NH_WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NH_BETA_ROOT}" ]; then
+            echo "::error::NH_BETA_ROOT Actions variable is empty/unset. Refusing to publish."
+            exit 1
+          fi
+          export NH_BETA_ROOT
+          # Refuse before publishing, not only at the marker write: there is no
+          # stopped window here to recover a broken beta with.
+          test ! -e "$NH_BETA_ROOT/server/beta/data/.newhaven-handoff-failure.json" \
+            || { echo "::error::beta is quarantined; refusing to publish the client"; exit 1; }
+          [ "$(docker inspect -f '{{.State.Health.Status}}' new-haven-beta)" = healthy ] \
+            || { echo "::error::beta is not healthy; refusing to publish the client"; exit 1; }
+          bash scripts/client-server-handoff.sh beta bash -c '
+            bash scripts/promote-client-pack.sh beta
+            bash scripts/deploy/record-noop.sh beta
+          '
 
       # A no-op push still moved main, so beta's deploy marker would keep naming the
       # previous commit. That is not cosmetic: verify-delivery.py's beta_ran_it
