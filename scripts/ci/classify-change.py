@@ -37,11 +37,13 @@ WORLDGEN = re.compile(
 # helpers it calls decide what players install (see client_visible() in
 # check-pack-version.py), and scripts/ci/mod-manifest.py decides which mods ship.
 #
-# classify-change.py itself only picks the mode; like scripts/deploy/ it decides
-# how a push is delivered, not what either side runs.
+# classify-change.py itself only picks the mode, and the client-join smoke only
+# tests a candidate; like scripts/deploy/ they decide how a push is delivered, not
+# what either side runs.
 NONSHIPPING = re.compile(
     r"^(docs/|apps/pipeline-dashboard/|scripts/deploy/|scripts/tests/"
-    r"|scripts/ci/classify-change\.py$|mods-vendored/[^/]+\.md$"
+    r"|scripts/ci/classify-change\.py$|scripts/ci/cljoin-|scripts/ci/client-join-smoke\.sh$"
+    r"|mods-vendored/[^/]+\.md$"
     r"|\.github/|README|LICENSE|\.gitignore)")
 
 # Paths that change only what players install. Nothing in either compose reads

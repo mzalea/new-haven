@@ -98,6 +98,27 @@ def verify_installed_mods(game: Path, state: dict) -> None:
         raise ValueError("installed mod set differs from packwiz inventory (unmanaged or missing jars)")
 
 
+def disable_dh_rendering(game: Path) -> None:
+    """Turn Distant Horizons rendering off in the disposable clone only.
+
+    The smoke proves the client can join; LODs are not something software GL
+    can judge. With DH rendering on, Mesa llvmpipe segfaults in texture upload
+    often enough to fail the gate before or during the join (#330).
+    """
+    config = game / "config" / "DistantHorizons.toml"
+    text = config.read_text(encoding="utf-8")
+    text, count = re.subn(r'(?m)^(\s*)rendererMode\s*=\s*"[A-Z_]+"',
+                          r'\1rendererMode = "DISABLED"', text)
+    if count == 0:
+        if "[client.advanced.debugging]" not in text:
+            raise ValueError("DistantHorizons.toml has no [client.advanced.debugging] table")
+        text = text.replace("[client.advanced.debugging]",
+                            '[client.advanced.debugging]\nrendererMode = "DISABLED"', 1)
+    elif count > 1:
+        raise ValueError("DistantHorizons.toml sets rendererMode more than once")
+    config.write_text(text, encoding="utf-8")
+
+
 def launch_command(root: Path, instance: str, port: int, versions: dict) -> list[str]:
     if not re.fullmatch(r"[A-Za-z0-9_-]+", instance) or not 1024 <= port <= 65535:
         raise ValueError("invalid smoke instance or port")
@@ -199,6 +220,7 @@ def main() -> None:
     if state.get("packFileHash") != {"type": "sha256", "value": args.expected_sha256}:
         raise ValueError("packwiz did not apply the expected pack; refusing launch")
     verify_installed_mods(game, state)
+    disable_dh_rendering(game)
     print("[cljoin-client] launching offline Minecraft from isolated Prism runtime", flush=True)
     os.chdir(game)
     os.execv(command[0], command)

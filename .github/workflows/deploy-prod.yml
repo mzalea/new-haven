@@ -30,21 +30,43 @@ jobs:
     runs-on: [self-hosted, nh-prod]
     outputs:
       mode: ${{ steps.classify.outputs.mode }}
+    env:
+      PROD_HOST: ${{ secrets.PROD_HOST }}
+      PROD_USER: ${{ secrets.PROD_USER }}
+      PROD_ROOT: ${{ vars.PROD_ROOT }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # need history to diff the push
+
+      - name: Configure SSH to the VPS (read the deployed marker)
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.PROD_DEPLOY_SSH_KEY }}" > ~/.ssh/nh_prod_deploy
+          chmod 600 ~/.ssh/nh_prod_deploy
+          printf '%s\n' "${{ secrets.PROD_KNOWN_HOSTS }}" > ~/.ssh/known_hosts_nh
+          chmod 600 ~/.ssh/known_hosts_nh
+
+      # Diff from the revision prod is RUNNING (its deploy marker), not from the
+      # previous release/prod tip. A failed deploy leaves the branch ahead of the
+      # server; diffing from the tip would then let the next promotion classify as
+      # noop and skip what never shipped. No readable marker, or a marker revision
+      # this history does not contain, means an empty diff, which is `full`.
       - name: Detect what changed (full / datapack-only / client-only / no-op)
         id: classify
         run: |
           set -uo pipefail
-          before="${{ github.event.before }}"
-          if [ "${{ github.event_name }}" != "push" ]; then
+          deployed="$(ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22 \
+            "${PROD_USER}@${PROD_HOST}" "cat '${PROD_ROOT}/server/data/.newhaven-deploy.json'" 2>/dev/null \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["source"]["sha"])' 2>/dev/null || true)"
+          echo "prod is running: ${deployed:-unknown}"
+          if [ "${{ github.event_name }}" != "push" ] \
+             || [[ ! "$deployed" =~ ^[0-9a-f]{40}$ ]] \
+             || ! git cat-file -e "${deployed}^{commit}" 2>/dev/null; then
             changed=""
-          elif [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ]; then
-            changed="$(git diff --name-only "$before" "${{ github.sha }}" 2>/dev/null || true)"
           else
-            changed="$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)"
+            changed="$(git diff --name-only "$deployed" "${{ github.sha }}" 2>/dev/null || true)"
           fi
           echo "changed files:"; printf '%s\n' "$changed"
           mode="$(printf '%s\n' "$changed" | python3 scripts/ci/classify-change.py)"
@@ -56,6 +78,10 @@ jobs:
           esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "-> $mode"
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/nh_prod_deploy ~/.ssh/known_hosts_nh
 
   # GATE: prove the client modpack can actually load + JOIN a server running the
   # promoted mod set before we touch prod at all. Runs on the nh-beta runner because
