@@ -48,6 +48,7 @@ MODRINTH_VERSIONS_API = "https://api.modrinth.com/v2/versions"
 CLIENT_REQUIRED = {
     "Sodium", "Iris", "ImmediatelyFast", "Entity Culling", "ModelFix",
     "JEI", "AppleSkin", "Jade", "Xaero's Minimap", "Xaero's World Map",
+    "Window Resize Fix (Iris & Distant Horizons)",
 }
 
 HEADER = (

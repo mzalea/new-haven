@@ -31,6 +31,7 @@ profile that still supports the loop and onboarding.
 - **Sodium** — render engine; cuts CPU-side render overhead. Replaces Embeddium and enables Iris.
 - **Iris** — shader loader. Installed so shaders are *available*, but shaders stay **default off** (see §5).
 - **ImmediatelyFast** — immediate-mode rendering speedup.
+- **Window Resize Fix (Iris & Distant Horizons)** — client-only depth-buffer fix for resizing or switching fullscreen with shaders and DH enabled.
 - **Entity Culling** — skips rendering off-screen entities.
 - **ModelFix** — fixes entity model rendering artifacts.
 
@@ -74,14 +75,26 @@ it with more mods.
 
 ## 4. Distant Horizons guidance
 
-**Distant Horizons is in the baseline** (`modlist.md` 3.1.2-b, Both-sided). It
+**Distant Horizons 3.2.0-b is enabled in the baseline.** It
 renders terrain to the true horizon as LODs — the biggest visual win over open
 ocean. The server serves LODs to clients, and the pre-genned world makes that fast.
 
-Keep the first playable profile conservative:
+The pack-owned [DH config](config/DistantHorizons.toml) ships with Window Resize
+Fix 1.3.1. It restores rendering at 128 chunks, medium horizontal/vertical quality,
+textured LODs, four worker threads, Auto overdraw, and disabled curvature. The owner
+confirmed window-resize recovery on RTX 3060 / Linux with Iris 1.8.14-beta.1,
+Sodium 0.8.13, and Sildur's Enhanced Default 1.20 Fancy.
+
+**Existing profiles:** midsummer.12 replaces the old disabled/custom DH config on
+the next pack update. This is a managed base file, not an apply-once Default Options
+seed. Later updates preserve player adjustments unless the shipped DH config
+changes again. The fix JAR is also Packwiz-managed; a manually installed copy with
+the same filename becomes managed without creating a duplicate.
+
+The lower-end hardware floor still needs an in-game performance check:
 
 - Low native render distance (6–8 chunks) with DH providing the far horizon.
-- **Default DH quality** — do not crank it on the 1070 floor.
+- **Medium DH quality** — reduce distance/quality if needed on the 1070 floor.
 - Do not assume shaders and DH are enabled together; treat each as independent.
 
 **Live-verification gate:** DH stays in the baseline **only if** server-side LOD serving

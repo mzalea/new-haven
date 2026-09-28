@@ -83,11 +83,13 @@ while IFS= read -r mod; do
 done < <(python3 "$REPO/scripts/ci/mod-manifest.py" list client)
 [ ${#CUSTOM_JARS[@]} -gt 0 ] || { echo "ERROR: mods/manifest.toml lists no client mods" >&2; exit 1; }
 
-# --- vendored CurseForge jars that are both-sided (host as raw files) ---
+# --- vendored CurseForge jars (host as raw files) ---
 #     enhancedmobcap is server-side spawn-caps only -> excluded from the client.
 VENDORED_JARS=(
   "$REPO/mods-vendored/framework-neoforge-1.21.1-0.13.11.jar"
   "$REPO/mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar"
+  # Client-only: keeps Iris/DH depth attachments valid after window resizing.
+  "$REPO/mods-vendored/irisscalefix-1.3.1.jar"
 )
 
 # --- client-only mods (not on the server; explicit tested version IDs) ---
@@ -220,15 +222,19 @@ echo "== raw-hosted jars (custom + vendored) =="
 for jar in "${CUSTOM_JARS[@]}" "${VENDORED_JARS[@]}"; do
   if [[ -f "$jar" ]]; then cp "$jar" mods/ && echo "  copy $(basename "$jar")"
   else
-    # FAIL CLOSED: these are both-sided server mods. Silently skipping one ships a
-    # client pack missing a mod the server requires (this dropped newhaven-trees once,
-    # because it has no gradle build so it was absent on the runner). Never publish
-    # a pack short a both-sided mod — a no-gradle jar must be committed/tracked.
-    echo "ERROR: required both-sided jar missing: $jar" >&2
+    # FAIL CLOSED: this set includes required both-sided mods and client fixes.
+    # Silently skipping one dropped newhaven-trees once because its data-only jar
+    # was absent on the runner. No-gradle jars must be committed/tracked.
+    echo "ERROR: required client-pack jar missing: $jar" >&2
     echo "  If it has no gradle build (e.g. newhaven-trees), it must be committed to the repo." >&2
     exit 1
   fi
 done
+
+# Pack-owned baseline, not an apply-once Default Options seed. A changed hash
+# replaces existing DH configs on update; unchanged releases keep player tweaks.
+echo "== Distant Horizons client baseline (resize fix bundled) =="
+cp "$REPO/client/config/DistantHorizons.toml" config/DistantHorizons.toml
 
 # Small Ships reads common movement values on both physical sides. Resolve the
 # config from this channel's compose mount and manage an exact copy through
