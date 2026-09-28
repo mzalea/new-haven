@@ -1,9 +1,18 @@
-# Vendored patched jars
+# Vendored jars
 
-Jars here are **modified copies** of upstream mods, renamed with a `-nhN` suffix so they are
+Patched jars here are **modified copies** of upstream mods, renamed with a `-nhN` suffix so they are
 visibly non-stock. Each patch is SERVER-ONLY and minimal (usually removing one mixin), and must
 never be shipped in the client pack — clients keep the stock upstream jar. Re-apply on any version
 bump (we pin MC 1.21.1 / NeoForge 21.1.235, so bumps are deliberate).
+
+## irisscalefix-1.3.1.jar (stock, client-only)
+- **Upstream:** [Window Resize Fix (Iris & Distant Horizons)](https://www.curseforge.com/minecraft/mc-mods/window-resize-fix-iris-distant-horizons/files/8626217), by aimZG/mzg, MIT.
+- **Source:** `https://edge.forgecdn.net/files/8626/217/irisscalefix-1.3.1.jar`
+- **SHA-256:** `b1a35bace0247fbce0b005c414990d5fa9b74fff44e6cf7d9f1ab831dadb28cf`
+- **Change:** none; stock 1.21.1 NeoForge release, vendored because it is not on Modrinth.
+- **Why:** repairs Iris's stale depth attachments after resizing; prevents DH terrain drawing over nearby blocks.
+- **Delivery:** raw Packwiz-managed client JAR via `scripts/gen-client-pack.sh`, both channels. Not installed on the server.
+- **Verified:** owner reproduced the glitch by resizing, then reported it resolved with this JAR on DH 3.2.0-b / Iris 1.8.14-beta.1 / Sodium 0.8.13 / Sildur's Enhanced Default 1.20 Fancy, RTX 3060 on Linux. Lower-end hardware remains untested.
 
 ## letsdo-vinery-neoforge-1.5.3-nh1.jar
 - **Upstream:** Let's Do Vinery 1.5.3 (Modrinth `lets-do-vinery:ZywXpLC6`), license "Custom".

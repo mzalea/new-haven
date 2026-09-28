@@ -209,6 +209,7 @@ Settlement density is tuned down so towns read as landmarks, not clutter.
 |-----|------|-------|
 | Sodium | Client | Render engine; cuts CPU-side render overhead. Required baseline; replaces Embeddium and enables Iris shaders. |
 | Iris | Client | Shader loader; **default off**. Bundles Sildur's Enhanced Default (lowkey, DH-aware). |
+| Window Resize Fix (Iris & Distant Horizons) | Client | 1.3.1, stock vendored CurseForge file 8626217 (MIT). Repairs DH/Iris depth attachments after window resizing; shipped with the enabled DH baseline. |
 | ImmediatelyFast | Client | Immediate-mode rendering speedup |
 | Entity Culling | Client | Skip rendering off-screen entities |
 | Chunky | Server | Pre-generate the world to the border before launch; moves worldgen CPU cost off clients entirely. |

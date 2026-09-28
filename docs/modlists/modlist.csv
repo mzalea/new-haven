@@ -83,6 +83,7 @@ ModelFix,1.10,Client,QoL,Fixes entity model rendering artifacts; Modrinth slug `
 Plasmo Voice,2.1.13,Both,QoL,Proximity voice chat (multiplayer only)
 Sodium,0.8.13,Client,Performance,Render engine; cuts CPU-side render overhead. Required baseline; replaces Embeddium and enables Iris shaders.
 Iris,1.8.14-beta.1,Client,Performance,"Shader loader; **default off**. Bundles Sildur's Enhanced Default (lowkey, DH-aware)."
+Window Resize Fix (Iris & Distant Horizons),,Client,Performance,"1.3.1, stock vendored CurseForge file 8626217 (MIT). Repairs DH/Iris depth attachments after window resizing; shipped with the enabled DH baseline."
 ImmediatelyFast,1.6.14,Client,Performance,Immediate-mode rendering speedup
 Entity Culling,1.10.5,Client,Performance,Skip rendering off-screen entities
 Chunky,1.4.23,Server,Performance,Pre-generate the world to the border before launch; moves worldgen CPU cost off clients entirely.
