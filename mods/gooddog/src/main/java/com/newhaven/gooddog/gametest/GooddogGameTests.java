@@ -124,6 +124,7 @@ public class GooddogGameTests {
         helper.assertTrue(back != null && back.isTame() && owner.getUUID().equals(back.getOwnerUUID()),
                 "still owned");
         helper.assertTrue(slot.body().isEmpty(), "snapshot cleared once home");
+        helper.assertTrue(back != null && back.isOrderedToSit(), "waits sitting at the bed");
         helper.succeed();
     }
 

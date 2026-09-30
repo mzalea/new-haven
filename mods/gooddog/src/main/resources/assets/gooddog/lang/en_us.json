@@ -2,7 +2,7 @@
   "gooddog.your_dog": "your dog",
   "gooddog.joined": "You've welcomed %s into the pack (%s/%s).",
   "gooddog.pack_full": "Your pack is full (%s). Shear a dog to make room.",
-  "gooddog.ran_away": "Badly hurt, %s ran home. They'll be by your bed come morning.",
+  "gooddog.ran_away": "Badly hurt, %s ran home.",
   "gooddog.ran_away_no_bed": "Badly hurt, %s ran off. Sleep in a bed and they'll come home the next morning.",
   "gooddog.came_home": "At first light, %s crept home weak and hungry. Feed them up.",
   "gooddog.dismiss_prompt": "Set %s free to be wild?",

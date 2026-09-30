@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -25,7 +26,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * throttled server tick (and on login) each online owner's roster is reconciled:
  * offline-death runaways are folded in from {@link PackPending}, then any AWAY
  * dog whose morning has come re-spawns at the owner's bed — the same wolf, loaded
- * back from the data saved as it ran off ({@link DogSlot#body}) — frail, at one heart,
+ * back from the data saved as it ran off ({@link DogSlot#body}) — sitting, frail, at one heart,
  * to be fed back up — as soon as that bed's chunk is loaded. No bed yet (or the
  * bed not loaded) → it simply waits and is retried next tick, so it turns up on
  * the first morning after the owner has a bed and is near it.
@@ -33,8 +34,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid = GoodDogMod.MOD_ID)
 public final class Homecoming {
 
-    /** ~5 s between homecoming sweeps. */
-    private static final int CHECK_INTERVAL = 100;
+    /** 1 s between homecoming sweeps, the same cadence as the calendar's dawn line. */
+    private static final int CHECK_INTERVAL = 20;
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -118,7 +119,7 @@ public final class Homecoming {
     }
 
     private static boolean tryBringHome(ServerPlayer owner, DogSlot slot, ServerLevel level, BlockPos bed) {
-        if (!level.isLoaded(bed)) {
+        if (!level.isLoaded(bed) || !level.areEntitiesLoaded(ChunkPos.asLong(bed))) {
             return false; // bed area not loaded yet — wait and retry
         }
         Wolf dog = EntityType.WOLF.create(level);
@@ -136,6 +137,9 @@ public final class Homecoming {
         dog.deathTime = 0;
         dog.setTame(true, true);
         dog.setOwnerUUID(owner.getUUID());
+        // Sitting, so it waits at the bed instead of teleporting to its owner.
+        dog.setOrderedToSit(true);
+        dog.setInSittingPose(true);
         if (!slot.name().isEmpty()) {
             dog.setCustomName(Component.literal(slot.name()));
         }
