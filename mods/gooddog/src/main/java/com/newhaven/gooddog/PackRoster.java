@@ -3,6 +3,7 @@ package com.newhaven.gooddog;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.animal.Wolf;
 
@@ -47,7 +48,18 @@ public final class PackRoster {
         }
         String name = dog.hasCustomName() ? dog.getCustomName().getString() : slot.get().name();
         owner.setData(ModAttachments.DOG_ROSTER,
-                roster.withSlot(slot.get().withName(name).awayUntil(returnDay)));
+                roster.withSlot(slot.get().withName(name).awayUntil(returnDay, Optional.of(snapshot(dog)))));
+    }
+
+    /**
+     * The wolf's full saved entity data, UUID included, so {@link Homecoming} can
+     * load the same wolf back in. The leash is dropped: the knot it was tied to is
+     * nowhere near the bed.
+     */
+    public static CompoundTag snapshot(Wolf dog) {
+        CompoundTag body = dog.saveWithoutId(new CompoundTag());
+        body.remove("leash");
+        return body;
     }
 
     /** Homecoming: point the slot back at the freshly spawned wolf (HOME). */

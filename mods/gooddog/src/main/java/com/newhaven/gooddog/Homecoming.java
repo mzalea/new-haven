@@ -5,12 +5,14 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Mth;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -21,7 +23,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * respawn point — so there's nothing to set by hand and nothing to abuse. On a
  * throttled server tick (and on login) each online owner's roster is reconciled:
  * offline-death runaways are folded in from {@link PackPending}, then any AWAY
- * dog whose morning has come re-spawns at the owner's bed — frail, at one heart,
+ * dog whose morning has come re-spawns at the owner's bed — the same wolf, loaded
+ * back from the data saved as it ran off ({@link DogSlot#body}) — frail, at one heart,
  * to be fed back up — as soon as that bed's chunk is loaded. No bed yet (or the
  * bed not loaded) → it simply waits and is retried next tick, so it turns up on
  * the first morning after the owner has a bed and is near it.
@@ -98,7 +101,7 @@ public final class Homecoming {
         for (PackPending.Entry e : pending) {
             Optional<DogSlot> slot = roster.byId(e.dogId());
             if (slot.isPresent() && slot.get().isHome()) {
-                roster = roster.withSlot(slot.get().awayUntil(e.returnDay()));
+                roster = roster.withSlot(slot.get().awayUntil(e.returnDay(), e.body()));
             }
         }
         owner.setData(ModAttachments.DOG_ROSTER, roster);
@@ -112,17 +115,31 @@ public final class Homecoming {
         if (dog == null) {
             return false;
         }
+        slot.body().ifPresent(dog::load); // the same wolf: UUID, coat, collar, armor
         BlockPos at = bed.above(); // stand on the bed, not inside it
         dog.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
+        dog.setDeltaMovement(Vec3.ZERO);
+        dog.resetFallDistance();
+        dog.clearFire();
+        dog.removeAllEffects();
+        dog.hurtTime = 0;
+        dog.deathTime = 0;
         dog.setTame(true, true);
         dog.setOwnerUUID(owner.getUUID());
         if (!slot.name().isEmpty()) {
             dog.setCustomName(Component.literal(slot.name()));
         }
         dog.setData(ModAttachments.DOG_ID, Optional.of(slot.dogId()));
-        level.addFreshEntity(dog);
         dog.setHealth(ReviveRules.clampReviveHealth(
                 GoodDogConfig.REVIVE_HEALTH.get(), dog.getMaxHealth()));
+        if (!level.addFreshEntity(dog)) {
+            // Its UUID is somehow still in use (a duplicate got loaded back in):
+            // keep everything else about the dog but give it a new UUID.
+            dog.setUUID(Mth.createInsecureUUID(level.getRandom()));
+            if (!level.addFreshEntity(dog)) {
+                return false;
+            }
+        }
         PackRoster.markHome(owner, slot.dogId(), dog.getUUID());
         owner.displayClientMessage(Component.translatable("gooddog.came_home", DogNames.of(dog))
                 .withStyle(ChatFormatting.GREEN), false);

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -22,7 +23,8 @@ public final class PackPending extends SavedData {
 
     private static final String DATA_NAME = "gooddog_pending";
 
-    public record Entry(UUID dogId, long returnDay) {}
+    /** {@code body} is the wolf's saved entity data (see {@link DogSlot#body}). */
+    public record Entry(UUID dogId, long returnDay, Optional<CompoundTag> body) {}
 
     private final Map<UUID, List<Entry>> byOwner = new HashMap<>();
 
@@ -36,11 +38,11 @@ public final class PackPending extends SavedData {
 
     public PackPending() {}
 
-    public void enqueue(UUID owner, UUID dogId, long returnDay) {
+    public void enqueue(UUID owner, UUID dogId, long returnDay, CompoundTag body) {
         if (owner == null) {
             return;
         }
-        byOwner.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Entry(dogId, returnDay));
+        byOwner.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Entry(dogId, returnDay, Optional.of(body)));
         setDirty();
     }
 
@@ -65,6 +67,7 @@ public final class PackPending extends SavedData {
                 CompoundTag c = new CompoundTag();
                 c.putUUID("dog", e.dogId());
                 c.putLong("day", e.returnDay());
+                e.body().ifPresent(b -> c.put("body", b));
                 entries.add(c);
             }
             o.put("entries", entries);
@@ -84,7 +87,9 @@ public final class PackPending extends SavedData {
             List<Entry> list = new ArrayList<>();
             for (int j = 0; j < entries.size(); j++) {
                 CompoundTag c = entries.getCompound(j);
-                list.add(new Entry(c.getUUID("dog"), c.getLong("day")));
+                list.add(new Entry(c.getUUID("dog"), c.getLong("day"),
+                        c.contains("body", Tag.TAG_COMPOUND)
+                                ? Optional.of(c.getCompound("body")) : Optional.empty()));
             }
             pending.byOwner.put(owner, list);
         }

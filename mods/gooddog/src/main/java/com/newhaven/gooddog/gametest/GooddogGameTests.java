@@ -12,7 +12,11 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.WolfVariants;
+import net.minecraft.world.item.DyeColor;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 
 /**
@@ -87,6 +91,38 @@ public class GooddogGameTests {
         helper.assertTrue(revived != null, "a wolf spawned at home");
         helper.assertTrue(revived != null && Math.abs(revived.getHealth() - 2.0f) < 0.01f,
                 "comes home at one heart (2 HP)");
+        helper.succeed();
+    }
+
+    /** The dog that comes home is the same wolf: same UUID, coat, and collar. */
+    @GameTest(template = "arena")
+    public void comesHomeAsTheSameWolf(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        Wolf dog = tamed(helper, owner, 6, 6);
+        dog.setVariant(helper.getLevel().registryAccess()
+                .registryOrThrow(Registries.WOLF_VARIANT).getHolderOrThrow(WolfVariants.RUSTY));
+        CompoundTag collar = dog.saveWithoutId(new CompoundTag());
+        collar.putByte("CollarColor", (byte) DyeColor.LIME.getId());
+        dog.load(collar);
+        PackRoster.registerOnTame(owner, dog);
+        UUID dogId = dog.getData(ModAttachments.DOG_ID).orElseThrow();
+        UUID entityUuid = dog.getUUID();
+        owner.setRespawnPosition(helper.getLevel().dimension(),
+                helper.absolutePos(new BlockPos(6, 1, 6)), 0.0F, true, false);
+        PackRoster.markAway(owner, dog, 0L);
+        dog.discard();
+
+        helper.assertValueEqual(Homecoming.forceHome(owner), 1, "one dog brought home");
+
+        DogSlot slot = owner.getData(ModAttachments.DOG_ROSTER).byId(dogId).orElseThrow();
+        helper.assertValueEqual(slot.lastEntityUuid().orElseThrow(), entityUuid, "same entity UUID");
+        Wolf back = (Wolf) helper.getLevel().getEntity(entityUuid);
+        helper.assertTrue(back != null, "the wolf is back in the level");
+        helper.assertTrue(back != null && back.getVariant().is(WolfVariants.RUSTY), "same coat");
+        helper.assertTrue(back != null && back.getCollarColor() == DyeColor.LIME, "same collar");
+        helper.assertTrue(back != null && back.isTame() && owner.getUUID().equals(back.getOwnerUUID()),
+                "still owned");
+        helper.assertTrue(slot.body().isEmpty(), "snapshot cleared once home");
         helper.succeed();
     }
 

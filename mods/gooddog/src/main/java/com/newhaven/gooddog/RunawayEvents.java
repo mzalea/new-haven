@@ -16,8 +16,8 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 /**
  * A registered Good Dog never dies — when it takes fatal damage it runs away
- * instead: the death is canceled, the entity is removed (no body, no drop), and
- * its slot flips to AWAY. It trots home the next morning ({@link Homecoming}).
+ * instead: the death is canceled, the wolf's full entity data is saved, the
+ * entity is removed (no body, no drop), and its slot flips to AWAY. It trots home the next morning ({@link Homecoming}).
  * If the owner is offline, the runaway is queued in {@link PackPending} and
  * folded in on their next login. Plain tamed wolves die normally.
  */
@@ -46,7 +46,7 @@ public final class RunawayEvents {
             owner.displayClientMessage(Component.translatable(key, name)
                     .withStyle(ChatFormatting.GOLD), false);
         } else {
-            PackPending.get(level.getServer()).enqueue(dog.getOwnerUUID(), dogId.get(), returnDay);
+            PackPending.get(level.getServer()).enqueue(dog.getOwnerUUID(), dogId.get(), returnDay, PackRoster.snapshot(dog));
         }
         level.playSound(null, dog.getX(), dog.getY(), dog.getZ(),
                 SoundEvents.WOLF_WHINE, SoundSource.NEUTRAL, 0.8F, 1.2F);
