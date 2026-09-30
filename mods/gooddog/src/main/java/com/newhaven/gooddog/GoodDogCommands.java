@@ -1,5 +1,6 @@
 package com.newhaven.gooddog;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -56,6 +57,10 @@ public final class GoodDogCommands {
                         .executes(ctx -> reconcile(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> reconcile(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("recover").requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(GoodDogCommands::recover))))
                 // Player-facing: the shear-dismiss [Release]/[Keep] buttons run these (no op needed).
                 .then(Commands.literal("dismiss")
                         .then(Commands.literal("confirm").executes(GoodDogCommands::dismissConfirm))
@@ -156,6 +161,20 @@ public final class GoodDogCommands {
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "Reconciled " + player.getName().getString() + "'s pack"), true);
         return 1;
+    }
+
+    private static int recover(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+        String name = StringArgumentType.getString(ctx, "name");
+        PackRoster.Recover r = PackRoster.recover(player, name);
+        ctx.getSource().sendSuccess(() -> Component.literal(switch (r) {
+            case STARTED -> name + " is on the way home to " + player.getName().getString()
+                    + "'s bed (waits there if they have no bed)";
+            case NO_SUCH_DOG -> player.getName().getString() + " has no dog named " + name;
+            case IS_AWAY -> name + " is already away and will come home on its own";
+            case STILL_LOADED -> name + " is loaded in the world right now; not lost";
+        }), true);
+        return r == PackRoster.Recover.STARTED ? 1 : 0;
     }
 
     private GoodDogCommands() {}

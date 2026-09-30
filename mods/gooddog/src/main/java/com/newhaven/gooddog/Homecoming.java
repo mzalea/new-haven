@@ -1,6 +1,7 @@
 package com.newhaven.gooddog;
 
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -86,6 +87,15 @@ public final class Homecoming {
         return brought;
     }
 
+    /** Bring one away dog home now, ignoring the morning wait (used by recover). */
+    public static boolean bringHomeNow(ServerPlayer owner, UUID dogId) {
+        ServerLevel bedLevel = bedLevel(owner);
+        BlockPos bed = owner.getRespawnPosition();
+        Optional<DogSlot> slot = owner.getData(ModAttachments.DOG_ROSTER).byId(dogId);
+        return bedLevel != null && bed != null && slot.isPresent() && slot.get().isAway()
+                && tryBringHome(owner, slot.get(), bedLevel, bed);
+    }
+
     /** The level the owner's bed is in, or {@code null} if they have no respawn set. */
     private static ServerLevel bedLevel(ServerPlayer owner) {
         ResourceKey<Level> dim = owner.getRespawnDimension();
@@ -133,12 +143,10 @@ public final class Homecoming {
         dog.setHealth(ReviveRules.clampReviveHealth(
                 GoodDogConfig.REVIVE_HEALTH.get(), dog.getMaxHealth()));
         if (!level.addFreshEntity(dog)) {
-            // Its UUID is somehow still in use (a duplicate got loaded back in):
-            // keep everything else about the dog but give it a new UUID.
-            dog.setUUID(Mth.createInsecureUUID(level.getRandom()));
-            if (!level.addFreshEntity(dog)) {
-                return false;
-            }
+            // A wolf with this UUID is already loaded: that is the dog. Point the
+            // slot at it rather than making a second one.
+            PackRoster.markHome(owner, slot.dogId(), dog.getUUID());
+            return true;
         }
         PackRoster.markHome(owner, slot.dogId(), dog.getUUID());
         owner.displayClientMessage(Component.translatable("gooddog.came_home", DogNames.of(dog))

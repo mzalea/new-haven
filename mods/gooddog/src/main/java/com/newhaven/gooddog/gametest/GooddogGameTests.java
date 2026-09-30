@@ -5,6 +5,7 @@ import com.newhaven.gooddog.DogSlot;
 import com.newhaven.gooddog.GoodDogConfig;
 import com.newhaven.gooddog.Homecoming;
 import com.newhaven.gooddog.ModAttachments;
+import net.minecraft.network.chat.Component;
 import com.newhaven.gooddog.PackRoster;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -123,6 +124,33 @@ public class GooddogGameTests {
         helper.assertTrue(back != null && back.isTame() && owner.getUUID().equals(back.getOwnerUUID()),
                 "still owned");
         helper.assertTrue(slot.body().isEmpty(), "snapshot cleared once home");
+        helper.succeed();
+    }
+
+    /** A dog deleted outright (not a runaway) is recovered from the archive as the same wolf. */
+    @GameTest(template = "arena")
+    public void recoverBringsBackALostDog(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        Wolf dog = tamed(helper, owner, 7, 7);
+        dog.setCustomName(Component.literal("Biscuit"));
+        dog.setVariant(helper.getLevel().registryAccess()
+                .registryOrThrow(Registries.WOLF_VARIANT).getHolderOrThrow(WolfVariants.SPOTTED));
+        PackRoster.registerOnTame(owner, dog);
+        UUID entityUuid = dog.getUUID();
+        owner.setRespawnPosition(helper.getLevel().dimension(),
+                helper.absolutePos(new BlockPos(7, 1, 7)), 0.0F, true, false);
+
+        helper.assertTrue(PackRoster.recover(owner, "biscuit") == PackRoster.Recover.STILL_LOADED,
+                "a loaded dog is not lost");
+        dog.discard(); // lost without a runaway: no death, slot still HOME
+
+        helper.assertTrue(PackRoster.recover(owner, "biscuit") == PackRoster.Recover.STARTED,
+                "recover starts for a lost dog");
+        Wolf back = (Wolf) helper.getLevel().getEntity(entityUuid);
+        helper.assertTrue(back != null, "the same wolf is back");
+        helper.assertTrue(back != null && back.getVariant().is(WolfVariants.SPOTTED), "same coat");
+        helper.assertTrue(PackRoster.recover(owner, "nobody") == PackRoster.Recover.NO_SUCH_DOG,
+                "unknown name refused");
         helper.succeed();
     }
 

@@ -62,6 +62,34 @@ public final class PackRoster {
         return body;
     }
 
+    public enum Recover { STARTED, NO_SUCH_DOG, IS_AWAY, STILL_LOADED }
+
+    /**
+     * An op's fix for a dog lost to something other than a runaway: send it AWAY,
+     * due now, carrying its last archived copy ({@link DogArchive}), and try to
+     * bring it home at once. Refuses while the dog is loaded anywhere or already
+     * away. With no archived copy it comes home as a fresh wolf with its name.
+     */
+    public static Recover recover(ServerPlayer owner, String name) {
+        DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
+        Optional<DogSlot> slot = roster.slots().stream()
+                .filter(s -> s.name().equalsIgnoreCase(name)).findFirst();
+        if (slot.isEmpty()) {
+            return Recover.NO_SUCH_DOG;
+        }
+        if (slot.get().isAway()) {
+            return Recover.IS_AWAY;
+        }
+        if (slot.get().lastEntityUuid()
+                .map(u -> DogArchive.findLoaded(owner.server, u) != null).orElse(false)) {
+            return Recover.STILL_LOADED;
+        }
+        owner.setData(ModAttachments.DOG_ROSTER, roster.withSlot(slot.get().awayUntil(
+                0L, DogArchive.get(owner.server).get(slot.get().dogId()))));
+        Homecoming.bringHomeNow(owner, slot.get().dogId());
+        return Recover.STARTED;
+    }
+
     /** Homecoming: point the slot back at the freshly spawned wolf (HOME). */
     public static void markHome(ServerPlayer owner, UUID dogId, UUID newEntity) {
         DogRoster roster = owner.getData(ModAttachments.DOG_ROSTER);
@@ -71,9 +99,10 @@ public final class PackRoster {
 
     /** Dismiss a dog back to the wild: free its slot and untame the wolf. */
     public static void dismissToWild(ServerPlayer owner, Wolf dog) {
-        dog.getData(ModAttachments.DOG_ID).ifPresent(id ->
-                owner.setData(ModAttachments.DOG_ROSTER,
-                        owner.getData(ModAttachments.DOG_ROSTER).without(id)));
+        dog.getData(ModAttachments.DOG_ID).ifPresent(id -> {
+            owner.setData(ModAttachments.DOG_ROSTER, owner.getData(ModAttachments.DOG_ROSTER).without(id));
+            DogArchive.get(owner.server).remove(id);
+        });
         dog.setData(ModAttachments.DOG_ID, Optional.empty());
         dog.setOrderedToSit(false);
         dog.setTame(false, true);
