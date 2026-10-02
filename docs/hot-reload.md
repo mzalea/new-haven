@@ -30,9 +30,6 @@ Override with `HOT_RELOAD_JAVA_HOME=/path/to/jbrsdk` if you manage your own.
 ## The loop (two terminals)
 
 ```bash
-# prerequisite for newhaven-core: build gooddog once (compileOnly/runtimeOnly dep)
-cd mods/gooddog && ./gradlew build && cd ../..
-
 # terminal 1 — the dev server (or client.sh for a client run)
 scripts/hot-reload/server.sh newhaven-core
 
@@ -49,9 +46,7 @@ code — no restart. The dev world lives in `mods/newhaven-core/runs/hot-server/
 
 `newhaven-core`, `gooddog`, and `tempo` — run any with
 `scripts/hot-reload/server.sh <mod>` (+ `loop.sh <mod>`); each hot-swaps its own
-method bodies. In a `newhaven-core` run gooddog loads as a static jar (build it
-first, as above); to hot-swap gooddog's own code run `scripts/hot-reload/server.sh gooddog`.
-Hot-swapping several custom mods together in one process isn't wired yet — run them
+method bodies. Hot-swapping several custom mods together in one process isn't wired yet — run them
 in separate dev sessions, or land the change and let the fast beta deploy carry it.
 
 ## When you're done iterating

@@ -69,16 +69,6 @@ jobs:
       # for zero benefit (run 34712095728). The warm on-disk cache + Gradle daemon
       # below already give fast rebuilds.
 
-      # newhaven-core has a compileOnly dep on gooddog's local jar. Build gooddog
-      # first so the file exists before newhaven-core's compile step runs.
-      # Mirrors the ci.yml pre-build step that guards the check-newhaven-core job.
-      # Daemon left ON (was --no-daemon): gradle.properties sets daemon/parallel/
-      # caching=true, and a warm daemon shared across the per-mod builds below is the
-      # single biggest deploy speedup (skips JVM + configuration spin-up per mod).
-      - name: Pre-build gooddog (newhaven-core compileOnly dependency)
-        if: steps.detect.outputs.mode == 'full'
-        run: cd mods/gooddog && ./gradlew build
-
       # Build the custom mod jars locally (never on the VPS — this is Arcturus).
       # The deploy set comes from mods/manifest.toml (flag: deploy_beta) — the
       # single source of truth for which mods ship where and why.
@@ -92,9 +82,11 @@ jobs:
             echo "::error::mods/manifest.toml lists no deploy_beta mods — refusing to deploy nothing"
             exit 1
           fi
-          # Sequential (gooddog already built above) so the shared warm daemon is
-          # reused mod-to-mod; parallelism happens inside each build via
-          # org.gradle.parallel. Do not background with & — it races the build order.
+          # Sequential so the shared warm daemon is reused mod-to-mod (daemon left ON:
+          # gradle.properties sets daemon/parallel/caching=true, and skipping the JVM +
+          # configuration spin-up per mod is the single biggest deploy speedup);
+          # parallelism happens inside each build via org.gradle.parallel. Do not
+          # background with & — it races the build order.
           for mod in "${mods[@]}"; do
             echo "== building $mod =="
             (cd "mods/$mod" && ./gradlew build)
