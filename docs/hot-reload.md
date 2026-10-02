@@ -44,7 +44,7 @@ code — no restart. The dev world lives in `mods/newhaven-core/runs/hot-server/
 
 ## Supported mods
 
-`newhaven-core`, `gooddog`, and `tempo` — run any with
+`newhaven-core`, `newhaven-followers`, and `tempo` — run any with
 `scripts/hot-reload/server.sh <mod>` (+ `loop.sh <mod>`); each hot-swaps its own
 method bodies. Hot-swapping several custom mods together in one process isn't wired yet — run them
 in separate dev sessions, or land the change and let the fast beta deploy carry it.

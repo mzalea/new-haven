@@ -272,7 +272,7 @@ In-house mods living in this repo. Side determined by **what each mod registers*
 
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
-| GoodDog | 0.1.0 | Server | Server-only never-die dog rules: capped pack, runaway handling, and homecoming. Registers no client content. Code in `mods/gooddog/`. |
+| New Haven Followers | 0.1.0 | Server | Server-only follower rules for tamed wolves, cats, parrots, horses and hedgehogs: never die (runaway and homecoming as the same animal), party cap, PARTY/STAY modes. Registers no client content. Code in `mods/newhaven-followers/`. |
 | Tempo |  | Both | Registers 1 block + 3 entity types (plus an attachment) — synced registries the client must have or it disconnects on join. Behavior (crop/animal/breed timer scaling via game-bus handlers) is server-side, but the registry entries force client install. Code in `mods/tempo/`. |
 | NewHaven Trees |  | Both | Resource-only Dynamic Trees treepack: Still Life species with real Dynamic Trees growth, species data, JoCodes, families, and biome mapping. Code in `mods/newhaven-trees/`. |
 | New Haven Villagers | 0.1.0 | Both | Ambient villager replacement: articulated arms on the client and no vanilla trading on the server. Code in `mods/newhaven-villagers/`. |

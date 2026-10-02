@@ -31,7 +31,7 @@ hr_setup_java() {
 hr_mod_dir() {
   local mod="${1:-}"
   if [[ -z "$mod" ]]; then
-    echo "usage: $(basename "${0}") <mod>   (e.g. newhaven-core, gooddog, tempo)" >&2
+    echo "usage: $(basename "${0}") <mod>   (e.g. newhaven-core, newhaven-followers, tempo)" >&2
     exit 2
   fi
   MOD_DIR="$REPO_ROOT/mods/$mod"

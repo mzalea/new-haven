@@ -15,14 +15,15 @@ are triaged and resolved.
 | Unexpected villages or large structures in unusual biomes | Towns & Trails (T&T) villages; curated per-biome outposts; or vanilla village/outpost that slipped through the suppression datapack | T&T villages are intentional; vanilla suppression is via `zz_newhaven_vanilla_off` — check if it is mounted | `zz_newhaven_vanilla_off` datapack; T&T structure curation in `server/config-overrides/` (cristellib + towns_and_towers) |
 | Blank or empty chat messages on the minimap / HUD | Xaero's Minimap waypoint-share spam — the minimap broadcasts share packets as chat payloads that some clients render as blank lines | Not intended; silenced via `/function xaero:autorun/set/silent/fairxaero` on the beta container after each RECREATE | Xaero config; `RCON` one-time command noted in beta compose comment |
 | Villagers standing still with arms raised, no trade screen | `newhaven-villagers` ambient stub — arms are intentional (humanoid renderer), trade screen is blocked until a full villager economy ships | Arms = intended; trade block = temporary stub | `mods/newhaven-villagers/` |
-| Dogs that "die" but are not gone | `gooddog` runaway mechanic — fatal damage triggers a runaway event, the dog leaves and returns the next morning frail (1 heart); it did not actually die | Fully intended | `mods/gooddog/` `RunawayEvents.java`, `Homecoming.java` |
-| Only 3 tamed wolves allowed | `gooddog` pack cap (`MAX_DOGS=3`) — taming a 4th wolf is refused with a pack-full message | Fully intended | `mods/gooddog/` `PackRules.java`, `GoodDogConfig.java` |
+| Tamed animals that "die" but are not gone | `newhaven-followers` runaway mechanic — fatal damage to a registered wolf, cat, parrot, horse or hedgehog cancels the death; it leaves and the same animal returns at first light to the owner's bed, frail (1 heart) and staying | Fully intended | `mods/newhaven-followers/` `NeverDieEvents.java`, `Homecoming.java` |
+| Only 3 pets walk with a player; the rest stay put | `newhaven-followers` party cap (`maxParty=3`) — taming past the cap is allowed, the new follower starts in STAY mode; sneak + empty-hand click toggles PARTY/STAY | Fully intended | `mods/newhaven-followers/` `Roster.java`, `FollowersConfig.java` |
+| A tamed horse walks back to where it was left | `newhaven-followers` STAY mode keeps a follower within `stayRadius` (8) of its anchor | Fully intended | `mods/newhaven-followers/` `StayNearAnchorGoal.java` |
 
 ## Custom Mod Set
 
 | Mod directory | Display name | What it does |
 |---------------|-------------|--------------|
-| `mods/gooddog` | Good Dog | Dogs never die — fatal damage triggers a runaway; the dog trots home next morning, hungry. Auto-registers on tame, caps pack at 3, shears = dismiss-to-wild. |
+| `mods/newhaven-followers` | New Haven Followers | Tamed wolves, cats, parrots, horses and hedgehogs never die — fatal damage triggers a runaway; the same animal comes home at first light, hungry. PARTY/STAY modes, party cap 3, shears = dismiss-to-wild. Server-only. |
 | `mods/newhaven-backpack` | New Haven Backpack | Moves Backpacked's backpack into the Curios back slot. Migrates pre-existing equipped backpacks on login. |
 | `mods/newhaven-core` | New Haven Core | Server-side world behavior: crop-growth catch-up on chunk load, empty-server hibernation, snow that only sticks in real snow biomes, lie-down rest (Well Rested buff), zombie reinforcement nerf, mob-cap tuning. |
 | `mods/newhaven-inventory` | New Haven Inventory | Five storage actions (sort container, sort inventory, stow all, stow matching, take all) as buttons on compatible container screens; server validates every move. |

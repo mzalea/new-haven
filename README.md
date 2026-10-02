@@ -38,7 +38,7 @@ systemd/       dashboard user service.
 LICENSE        MIT (covers the custom mods).
 ```
 
-Mod naming: bare names (`gooddog`, `tempo`) are standalone
+Mod naming: bare names (`tempo`) are standalone
 player-facing mods with their own identity; `newhaven-*` mods are
 pack-specific infrastructure.
 

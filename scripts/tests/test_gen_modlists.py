@@ -179,7 +179,7 @@ class ParseComposeTests(unittest.TestCase):
         "      OTHER_KEY: value\n"
         "    volumes:\n"
         '      - "../mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar:/data/mods/b.jar:ro"\n'
-        '      - "../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro"\n'
+        '      - "../mods/newhaven-followers/build/libs/newhaven-followers-0.1.0.jar:/data/mods/newhaven-followers.jar:ro"\n'
         '      #- "../mods/retired/build/libs/retired-0.1.0.jar:/data/mods/retired.jar:ro"\n'
         '      - "../pack/datapacks/revamped_shipwrecks:/datapacks-src/revamped_shipwrecks:ro"\n'
         '      - "../pack/worldgen/lithosphere 1.7 15.08.2025.zip:/datapacks-src/l.zip:ro"\n'
@@ -208,7 +208,7 @@ class ParseComposeTests(unittest.TestCase):
 
     def test_commented_custom_mount_ignored(self) -> None:
         custom = self._parse()[2]
-        self.assertIn("gooddog", custom)
+        self.assertIn("newhaven-followers", custom)
         self.assertNotIn("retired", custom)
 
     def test_datapack_mounts_collected(self) -> None:
@@ -310,7 +310,7 @@ class RewriteModlistVersionsTests(unittest.TestCase):
             "## Shipping\n\n### Custom\n"
             "| Mod | Version | Side | Notes |\n"
             "|-----|---------|------|-------|\n"
-            "| GoodDog | 0.1.0 | Server | custom jar |\n"
+            "| New Haven Followers | 0.1.0 | Server | custom jar |\n"
         )
         self.assertEqual(self._rewrite(text, {}), text)
 

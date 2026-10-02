@@ -73,7 +73,7 @@ EXCLUDE_SERVER_ONLY="bluemap chunky servercore spark cobblegen"
 
 # --- custom jars that are ACTIVE both-sided on the server (host as raw files) ---
 #     The set and the jar filenames come from mods/manifest.toml (flag: client) —
-#     the single source of truth. Server-only (gooddog) and removed mods carry
+#     the single source of truth. Server-only (newhaven-followers) and removed mods carry
 #     client=false there. To take a mod both-sided, flip its
 #     manifest flag; this script follows.
 #     NH_CLIENT_JARS_DIR: the no-restart deploy lanes build no jars. The server is
