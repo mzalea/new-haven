@@ -43,6 +43,17 @@ client = true
 prebuilt = false
 status = "active"
 
+[mods.newhaven-followers]
+name = "New Haven Followers"
+jar = "newhaven-followers-0.1.0.jar"
+ci = true
+gametest = true
+deploy_beta = false
+deploy_prod = false
+client = false
+prebuilt = false
+status = "active — server-only; wolves, cats, parrots, horses, hedgehogs never die; party cap. Replaces gooddog (deploy flags flip when gooddog is removed)"
+
 [mods.gooddog]
 name = "Good Dog"
 jar = "gooddog-0.1.0.jar"

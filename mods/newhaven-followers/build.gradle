@@ -1,0 +1,78 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+group = 'com.newhaven'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    // System JDK is 25 (Fedora 44 has no JDK 21 package); foojay resolver
+    // auto-provisions the Java 21 toolchain the pack's server runs on.
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+neoForge {
+    // Pin to the exact version server/compose.yml runs.
+    version = '21.1.235'
+
+    parchment {
+        minecraftVersion = '1.21.1'
+        mappingsVersion = '2024.11.17'
+    }
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        // Headless GameTest server — loads the mod, runs every @GameTest in the
+        // newhaven_followers namespace, exits non-zero on any failure.
+        // `./gradlew runGameTestServer`.
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_followers'
+        }
+    }
+
+    mods {
+        newhaven_followers {
+            sourceSet sourceSets.main
+        }
+    }
+
+    // Unit tests touch Minecraft types (StringRepresentable, GlobalPos codecs) but
+    // never start the game; give them the same compile classpath as main.
+    addModdingDependenciesTo(sourceSets.test)
+}
+
+dependencies {
+    // Fast, Minecraft-free unit tests for pure logic (see src/test/java).
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    archiveBaseName = 'newhaven-followers'
+}
