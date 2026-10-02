@@ -46,7 +46,7 @@ services:
       # REMOVE_OLD_MODS back to "false".
       REMOVE_OLD_MODS: "false"
       # REMOVE_OLD_MODS: "true"   # one-time orphan sweep only; revert to "false" after
-      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar"
+      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,create.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar"
 
       # Memory — 10 GB heap. The 16 GiB VPS runs one Minecraft container (plus a
       # ~50 MiB discord-bot); at 8 GB the container already sat ~10.3 GiB resident
@@ -184,7 +184,8 @@ services:
         # --- worldgen perf (KEEP for the bake; content-neutral) ---
         noisium:nJBE6tif
         # --- features / ores / vegetation (write into chunks at gen) ---
-        create:UjX6dr61
+        # create:UjX6dr61 -> replaced by the vendored patched jar (bind-mounted below)
+        # (rope pulleys place through light blocks). See mods-vendored/PATCHES.md.
         farmers-delight:GbNuOZ4S
         lets-do-beachparty:oKpAot1a
         lets-do-meadow:GwAjZwzx
@@ -351,6 +352,9 @@ services:
       # Vinery, patched server-side: BoneMealItemMixin removed (no full-Winemaker-set infinite
       # bonemeal). Delisted from MODRINTH_PROJECTS above so only this loads. See mods-vendored/PATCHES.md.
       - ../mods-vendored/letsdo-vinery-neoforge-1.5.3-nh1.jar:/data/mods/vinery.jar:ro
+      # Create 6.0.10 patched so rope pulleys and contraptions place through light blocks (Still Life
+      # vine caps). Delisted from MODRINTH_PROJECTS above so only this loads. See mods-vendored/PATCHES.md.
+      - ../mods-vendored/create-1.21.1-6.0.10-nh1.jar:/data/mods/create.jar:ro
       # Version-locked worldgen datapacks. Bind-mounted into a read-only STAGING dir
       # (/datapacks-src, NOT under /data/world) — itzg's start-setupDatapack copies each
       # listed source into <world>/datapacks at boot via the DATAPACKS env above.

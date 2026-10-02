@@ -111,6 +111,9 @@ CLIENT_ONLY=(
   # version (ZywXpLC6). The now-false "Bone Meal won't get consumed" tooltip is stripped client-side
   # by newhaven-core's WinemakerTooltipCleanup (a tooltip event), so no resource pack is needed.
   lets-do-vinery=ZywXpLC6
+  # Create is delisted from the server list for the same reason (vendored rope-pulley fix, server-side
+  # only), so the client pulls STOCK Create at the server's version (UjX6dr61).
+  create=UjX6dr61
   sodium=uMOpc5uV iris=KduFYu4t immediatelyfast=OUpXxw4n entityculling=5zRIon6w jei=zHNxmOqp appleskin=uAKA6Laj jade=eYz2YBGT
   # Minimap comes from compose above; adding it here overwrote the exact server
   # pin with latest and shipped 26.5.0 with incompatible OPAC 0.29.3. Keep World

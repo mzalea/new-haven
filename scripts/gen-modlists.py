@@ -268,7 +268,7 @@ def slug_note_map(rows):
     """Explicit `slug \\`x\\`` mentions in notes beat fuzzy matching."""
     out = {}
     for r in rows:
-        m = re.search(r"slug `([\w-]+)`", r["notes"])
+        m = re.search(r"slug `([\w.-]+)`", r["notes"])
         if m:
             out[m.group(1)] = r["name"]
     return out

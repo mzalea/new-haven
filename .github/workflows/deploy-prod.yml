@@ -321,6 +321,12 @@ jobs:
               "mods/$mod/build/libs/" \
               "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/mods/$mod/build/libs/"
           done
+          # Vendored jars are bind-mounted by compose.yml (see mods-vendored/PATCHES.md); a mount
+          # whose source is missing becomes an empty directory and the mod silently fails to load.
+          rsync -az --mkpath \
+            -e "ssh -i ~/.ssh/nh_prod_deploy -o UserKnownHostsFile=~/.ssh/known_hosts_nh -p 22" \
+            mods-vendored/ \
+            "${PROD_USER}@${PROD_HOST}:${PROD_ROOT}/mods-vendored/"
 
       # Config + datapacks: the jar pipeline alone never carried these, so config/datapack
       # changes (quests, nutrition, tiger, weather, loot) couldn't reach prod. These three
