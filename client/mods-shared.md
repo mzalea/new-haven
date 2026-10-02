@@ -74,7 +74,7 @@
 | Noisium | 2.3.0 | Performance | Worldgen threading; reduces frontier chunk gen lag |
 | Create | 6.0.10 | Engineering | Automation and engineering; NeoForge 1.21.1 confirmed |
 | Create: Slice & Dice | 4.3.3 | Engineering | Mechanical Farmer's Delight processing |
-| Create: Steam 'n' Rails | 0.3.0-beta.2 | Engineering | Trains; unofficial 1.21.1 port — verify dedicated-server stability before committing quest content to it |
+| Create: Steam 'n' Rails | 0.3.0-beta.2 | Engineering | Trains; Modrinth slug `create-steam-n-rails-1.21.1`; unofficial 1.21.1 port — verify dedicated-server stability before committing quest content to it |
 | Create Deco | 2.1.3 | Engineering | Industrial decoration palettes for dockside/harbor builds |
 | Create: Interiors | 0.6.1 | Engineering | Furniture matching Create's aesthetic |
 | Create: Central Kitchen | 2.6.0 | Engineering | Automates cooking-pot / Farmer's Delight recipes — Create serving the cooking pillar. Complements Slice & Dice, but is a reasonable defer if launch trim wins. Requires Create: Dragons Plus. |

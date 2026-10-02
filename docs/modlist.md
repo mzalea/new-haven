@@ -240,7 +240,7 @@ Create as **cozy settlement infrastructure** — mills, kitchens, trains, harbor
 |-----|---------|------|-------|
 | Create | 6.0.10 | Both | Automation and engineering; NeoForge 1.21.1 confirmed |
 | Create: Slice & Dice | 4.3.3 | Both | Mechanical Farmer's Delight processing |
-| Create: Steam 'n' Rails | 0.3.0-beta.2 | Both | Trains; unofficial 1.21.1 port — verify dedicated-server stability before committing quest content to it |
+| Create: Steam 'n' Rails | 0.3.0-beta.2 | Both | Trains; Modrinth slug `create-steam-n-rails-1.21.1`; unofficial 1.21.1 port — verify dedicated-server stability before committing quest content to it |
 
 **Cozy additions:**
 | Mod | Version | Side | Notes |

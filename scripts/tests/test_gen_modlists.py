@@ -39,6 +39,11 @@ class SlugNoteTests(unittest.TestCase):
     def test_row_without_slug_note_absent(self) -> None:
         self.assertEqual(gm.slug_note_map([_row("Sodium")]), {})
 
+    def test_slug_with_dots_extracted(self) -> None:
+        rows = [_row("Create: Steam 'n' Rails", notes="Modrinth slug `create-steam-n-rails-1.21.1`")]
+        self.assertEqual(gm.slug_note_map(rows),
+                         {"create-steam-n-rails-1.21.1": "Create: Steam 'n' Rails"})
+
 
 class ReconcileTests(unittest.TestCase):
     def test_explicit_slug_note_matches(self) -> None:

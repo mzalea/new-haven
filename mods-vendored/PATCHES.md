@@ -28,3 +28,24 @@ bump (we pin MC 1.21.1 / NeoForge 21.1.235, so bumps are deliberate).
   `rm net/satisfy/vinery/core/mixin/BoneMealItemMixin.class`, rezip, bump the `-nhN` suffix.
 - **Verified:** newhaven-core bonemeal GameTest (real Vinery loaded) — full-set wearer consumes
   bonemeal (was refunded with the stock jar).
+
+## create-1.21.1-6.0.10-nh1.jar
+- **Upstream:** Create 6.0.10 (Modrinth `create:UjX6dr61`), MIT. Stock SHA-256
+  `ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a`, built from Create commit `ac0c444d`.
+- **Change:** 3 class files swapped into the stock jar (`Contraption`, `Contraption$1`,
+  `PulleyBlockEntity`); everything else is byte-identical. Rope placement and contraption block
+  placement now replace unbreakable blocks when they are replaceable, instead of skipping them.
+- **Why:** Still Life caps hanging vines with invisible level-0 `minecraft:light` blocks. A rope pulley
+  moved through them, then on stop left a gap in the rope and dropped the carried block, so the next
+  start came up at the wrong height (an elevator that vanished at y88 and snapped back to y99).
+  Bedrock and barriers are still skipped. Submitted upstream from `mzalea/Create` branch
+  `fix/pulley-light-blocks`; drop this jar once a Create release includes it.
+- **Server-only is safe:** both code paths run only on the server, so clients keep stock Create
+  (pulled in `scripts/gen-client-pack.sh` `CLIENT_ONLY` at the same version).
+- **Delivery:** delisted from `MODRINTH_PROJECTS` and bind-mounted as `create.jar` in server/compose.yml
+  + server/beta/compose.yml. itzg removes the stock download on the next boot.
+- **Re-apply:** check out Create at the release's `Git-Hash` (jar manifest), confirm a plain
+  `./gradlew jar` reproduces the stock class bytes, apply the upstream commit, build, and swap the
+  changed classes into the stock jar with `zip`. Bump the `-nhN` suffix.
+- **Verified:** Create gametest `ropePulleyLightBlocks` (fails stock, passes patched; all 65 pass);
+  scratch-server replay of the prod region with the affected elevator (see the PR).
