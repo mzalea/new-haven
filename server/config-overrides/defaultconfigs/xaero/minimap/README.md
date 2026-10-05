@@ -72,7 +72,7 @@ Use an include-list category with the `entity:` prefix:
 }
 ```
 
-For modded entities, use their registry ID, for example `entity:gooddog:dog` if
+For modded entities, use their registry ID, for example `entity:naturalist:hedgehog` if
 that is the actual entity type ID.
 
 ## Add One Dropped Item Type

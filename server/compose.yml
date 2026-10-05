@@ -46,7 +46,7 @@ services:
       # REMOVE_OLD_MODS back to "false".
       REMOVE_OLD_MODS: "false"
       # REMOVE_OLD_MODS: "true"   # one-time orphan sweep only; revert to "false" after
-      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,create.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar"
+      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,create.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,newhaven-followers.jar,newhaven-villagers.jar"
 
       # Memory — 10 GB heap. The 16 GiB VPS runs one Minecraft container (plus a
       # ~50 MiB discord-bot); at 8 GB the container already sat ~10.3 GiB resident
@@ -323,8 +323,9 @@ services:
       # is described here. Build them first: run `./gradlew jar` in each
       # mods/<mod> dir. Jar names are <mod>-0.1.0.jar; bump the path here when a
       # mod's version changes.
-      # gooddog = the never-die dog (runaway -> home at your bed next morning, cap 3). Server-only.
-      - ../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
+      # newhaven-followers = tamed animals as followers (never die -> home at your bed at
+      # first light; party of 3 walks with you, the rest stay). Server-only. Replaced gooddog.
+      - ../mods/newhaven-followers/build/libs/newhaven-followers-0.1.0.jar:/data/mods/newhaven-followers.jar:ro
       # newhaven-villagers = ambient-scenery stub (articulated arms + no trading). It swaps
       # the villager renderer — never mount another villager-renderer mod alongside it.
       - ../mods/newhaven-villagers/build/libs/newhaven-villagers-0.1.0.jar:/data/mods/newhaven-villagers.jar:ro

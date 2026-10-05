@@ -1,0 +1,23 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "newhaven_followers"
+version = "0.1.0"
+displayName = "New Haven Followers"
+description = "Your tamed animals are followers. A follower never dies: when downed it runs off and comes home to your bed at first light, weak. Keep a small party walking with you; the rest stay where you leave them. Server-side."
+
+[[dependencies.newhaven_followers]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.newhaven_followers]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "SERVER"
