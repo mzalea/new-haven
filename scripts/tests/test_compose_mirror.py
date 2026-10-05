@@ -72,8 +72,8 @@ class ComposeMirrorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             mut = _beta_variant(
                 tmp,
-                '      - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro',
-                '      - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro\n'
+                '      - ../../mods/newhaven-followers/build/libs/newhaven-followers-0.1.0.jar:/data/mods/newhaven-followers.jar:ro',
+                '      - ../../mods/newhaven-followers/build/libs/newhaven-followers-0.1.0.jar:/data/mods/newhaven-followers.jar:ro\n'
                 '      - ../../mods/retired-mod/build/libs/retired-mod-0.1.0.jar:/data/mods/retired-mod.jar:ro',
             )
             problems = ccm.mount_problems(beta_path=mut)

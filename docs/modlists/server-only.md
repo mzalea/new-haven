@@ -12,7 +12,7 @@
 | ServerCore | 1.5.19 | Performance | Server-side tick and chunk optimizations |
 | BlueMap | 5.7 | Operations | Browser map rendered from the live world; compose publishes port 8100. Modrinth slug `bluemap` |
 | spark | 1.10.124 | Operations | Profiler for MSPT/TPS/allocation measurement, driven through the console and RCON (`/spark`). No port of its own. Modrinth slug `spark` |
-| GoodDog | 0.1.0 | Custom Mods | Server-only never-die dog rules: capped pack, runaway handling, and homecoming. Registers no client content. Code in `mods/gooddog/`. |
+| New Haven Followers | 0.1.0 | Custom Mods | Server-only follower rules for tamed wolves, cats, parrots, horses and hedgehogs: never die (runaway and homecoming as the same animal), party cap, PARTY/STAY modes. Registers no client content. Code in `mods/newhaven-followers/`. |
 | ExtraLib | 3.0.12 | Libraries & APIs | Server-side dependency jar pinned with the gameplay set. Modrinth slug `extralib` |
 
 ## Reconciliation vs server/compose.yml

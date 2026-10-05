@@ -169,11 +169,6 @@ jobs:
       # This persistent self-hosted runner already retains ~/.gradle. Transferring
       # the whole cache for every matrix job costs more than the builds themselves.
 
-      - name: Pre-build gooddog (newhaven-core compileOnly dependency)
-        if: matrix.mod == 'newhaven-core'
-        working-directory: mods/gooddog
-        run: ./gradlew --no-daemon build
-
       - name: Build jar (+ GameTests for mods that define them)
         working-directory: mods/${{ matrix.mod }}
         run: |

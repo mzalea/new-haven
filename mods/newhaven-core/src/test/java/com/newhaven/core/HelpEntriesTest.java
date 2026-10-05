@@ -18,8 +18,8 @@ class HelpEntriesTest {
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/help")));
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/color [name|default]")));
         assertTrue(visible.stream().anyMatch(entry -> entry.usage().equals("/feedback <message>")));
-        // Everyday pet controls use items rather than entries in the root help list.
-        assertTrue(visible.stream().noneMatch(entry -> entry.usage().startsWith("/gooddog")));
+        // Follower admin commands are op-only; players use interactions, not the help list.
+        assertTrue(visible.stream().noneMatch(entry -> entry.usage().startsWith("/followers")));
     }
 
     @Test

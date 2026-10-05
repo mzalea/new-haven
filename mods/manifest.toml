@@ -43,16 +43,16 @@ client = true
 prebuilt = false
 status = "active"
 
-[mods.gooddog]
-name = "Good Dog"
-jar = "gooddog-0.1.0.jar"
+[mods.newhaven-followers]
+name = "New Haven Followers"
+jar = "newhaven-followers-0.1.0.jar"
 ci = true
 gametest = true
 deploy_beta = true
 deploy_prod = true
-client = true
+client = false
 prebuilt = false
-status = "active — both-sided; registers Pet Whistle + Home Marker items"
+status = "active — server-only; wolves, cats, parrots, horses, hedgehogs never die; party cap"
 
 [mods.newhaven-backpack]
 name = "New Haven Backpack"

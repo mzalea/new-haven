@@ -52,7 +52,7 @@ services:
       # "Device or resource busy" crash), then set REMOVE_OLD_MODS back to "false".
       REMOVE_OLD_MODS: "false"
       # REMOVE_OLD_MODS: "true"   # one-time orphan sweep only; revert to "false" after
-      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,create.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar"
+      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,create.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,newhaven-followers.jar,newhaven-villagers.jar"
 
       # Memory — 8 GB sweet spot; raise on Orchard if headroom allows
       MEMORY: "8G"
@@ -322,9 +322,10 @@ services:
       # is described here. Build them first: run `./gradlew jar` in each
       # mods/<mod> dir. Jar names are <mod>-0.1.0.jar; bump the path here when a
       # mod's version changes.
-      # GoodDog is the server-only never-die dog. The ambient villager stub swaps the
-      # villager renderer (articulated arms + no trading), matching prod.
-      - ../../mods/gooddog/build/libs/gooddog-0.1.0.jar:/data/mods/gooddog.jar:ro
+      # newhaven-followers is the server-only follower system (never die, party of 3,
+      # the rest stay). The ambient villager stub swaps the villager renderer
+      # (articulated arms + no trading), matching prod.
+      - ../../mods/newhaven-followers/build/libs/newhaven-followers-0.1.0.jar:/data/mods/newhaven-followers.jar:ro
       - ../../mods/newhaven-villagers/build/libs/newhaven-villagers-0.1.0.jar:/data/mods/newhaven-villagers.jar:ro
       # tempo + newhaven-core = the time/seasons/growth system (ACTIVE — pairs with
       # the SS/Better Days/No Night Skip defer layer + newhaven-crops datapack).

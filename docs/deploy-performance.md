@@ -72,7 +72,7 @@ real work — the artificial silos are gone:
 | Phase | Time | Silo or real work? |
 |---|---|---|
 | setup + checkout + detect + JDK | ~6s | real |
-| build mod jars (gooddog + set) | ~18s | real (warm daemon) |
+| build mod jars (manifest set) | ~18s | real (warm daemon) |
 | packwiz regen | ~30s | real (rebuilds the pack index) |
 | git stage/push + **local** integrity verify | ~3s | was a Pages round-trip — killed |
 | player countdown | ~3s | was **60s** — the biggest silo |

@@ -38,7 +38,7 @@ systemd/       dashboard user service.
 LICENSE        MIT (covers the custom mods).
 ```
 
-Mod naming: bare names (`gooddog`, `tempo`) are standalone
+Mod naming: bare names (`tempo`) are standalone
 player-facing mods with their own identity; `newhaven-*` mods are
 pack-specific infrastructure.
 
@@ -47,8 +47,8 @@ pack-specific infrastructure.
 For an existing beta or production environment, use the runbook above. These
 are setup primitives, not the save-safe release procedure.
 
-1. Build the active custom mods listed in `mods/manifest.toml`; build Good Dog
-   before Core. In each buildable mod, use `./gradlew build`; GameTests are a
+1. Build the active custom mods listed in `mods/manifest.toml`. In each
+   buildable mod, use `./gradlew build`; GameTests are a
    separate `./gradlew runGameTestServer` task where defined. Trees is prebuilt.
 2. Have the operator provision `RCON_PASSWORD` in `server/.env`. The full stack
    also needs the [Discord bot's private configuration and state](server/discord-bot/README.md).
