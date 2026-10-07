@@ -221,6 +221,12 @@ class ParseComposeTests(unittest.TestCase):
 
 
 class CleanVersionTests(unittest.TestCase):
+    def test_base_mc_release_prefix_before_mod_version(self) -> None:
+        self.assertEqual(gm.clean_version("1.21.0-1.0.5", "1.21.1"), "1.0.5")
+
+    def test_standalone_version_is_not_a_mc_prefix(self) -> None:
+        self.assertEqual(gm.clean_version("1.21.0", "1.21.1"), "1.21.0")
+
     def test_strips_loader_and_mc_version_suffix(self) -> None:
         self.assertEqual(
             gm.clean_version("0.3.0-beta.2+neoforge-mc1.21.1", "1.21.1"), "0.3.0-beta.2")

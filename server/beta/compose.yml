@@ -237,6 +237,7 @@ services:
         create-dragons-plus:zQDQbNih
         oceans-delight:ja5Qg1xw
         small-ships:6poGZvvr
+        horse-combat-controls:nRj8AIPK
         cooking-for-blockheads:MQCIy6VF
         puzzles-lib:5A6wiMVf
         distanthorizons:ZpKb4kZp
@@ -464,6 +465,8 @@ services:
       - "../config-overrides/gravestone-server.toml:/config/gravestone-server.toml:ro"
       # Steam'n'Rails: realisticTrains=true (momentum physics trial 2026-08-15).
       - "../config-overrides/railways-server.toml:/config/railways-server.toml:ro"
+      # Horse Combat Controls: server-enforced steering; vanilla toggle disabled.
+      - "../config-overrides/horsecombatcontrols-server.toml:/config/horsecombatcontrols-server.toml:ro"
       # Upgrade Aquatic: Thrasher daytime spawn 0.0 (night ONLY; 2026-08-15); squid/turtle/sand kept.
       - "../config-overrides/upgrade_aquatic-common.toml:/config/upgrade_aquatic-common.toml:ro"
       # Vinery: wine aging reachable (daysPerYear 24->8, yearsPerEffectLevel 6->2); fermentation untouched.
