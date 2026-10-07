@@ -15,20 +15,19 @@ start until the gate passes. Nothing here runs on beta or prod before Stage 7.
 | Where | What happens |
 |---|---|
 | Claims and the 2-chunk ring around them | Every tree reset to a new tree of the **same species** |
-| Chunks with an hour or more of play, outside that zone | **Open, see Stage 0** |
+| Chunks with an hour or more of play, outside that zone | Standing trees replaced one for one; spots a player chopped stay empty, no extra trees |
 | Everywhere else (wild) | Standing trees replaced one for one by the species worldgen picks for the biome; half the bare roots get a young tree ("regen") |
-| Fixed-shape jungle trees and beach palms | Kept exactly as on prod; no new tree within 3 blocks of one |
+| Fixed-shape jungle trees and beach palms | All kept exactly as on prod, small ones included (92% are giants of 80 to 3,710 logs; the small ones are mostly fragments); no new tree within 3 blocks of one |
 | Dynamic Trees mega jungle and mega spruce | Treated like any other species (prod has 268 and 167 standing, the rest are bare roots) |
 
 Planner: `scripts/worldscan/replant.py`. "Hour of play" is the chunk's `InhabitedTime` (column 2 of `trees.npz`
 `chunks`), never the per-tree `inhabited` array; the two are different lengths and orders.
 
 ## Stage 0: decisions (blocking)
-- Played-chunk rule.
-- Jungle keep list: list every fixed-shape jungle tree and palm on the prod copy by size, then decide all or giants only.
-- The tall end of wild heights (29% at 25 blocks or more), which waits on the next design change.
+Settled 2026-10-06: played chunks replace standing trees only; every fixed-shape jungle tree and palm is kept.
+- Still open: the tall end of wild heights (29% at 25 blocks or more), which waits on the next design change.
 
-Gate: all three answered on #351.
+Gate: answered on #351.
 
 ## Stage 1: freeze content
 - Rename the scratch families (`nh_beech2` and the like) to final names. Old families and species stay defined,
