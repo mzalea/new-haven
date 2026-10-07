@@ -43,15 +43,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('tag'); ap.add_argument('--area', default=A + 'wild.json'); ap.add_argument('--planted'); ap.add_argument('--old', default=A + 'wild-old-heights.json')
     ap.add_argument('--port', type=int, default=25696); ap.add_argument('--password', default='treestest')
+    ap.add_argument('--from', dest='from_dir', help='measure this saved region set instead of saving and copying the live world')
     a = ap.parse_args()
     planted_path = a.planted or A + 'wild-%s-planted.json' % a.tag
     area = json.load(open(a.area)); chunks = {tuple(c) for c in area['area']}
     # which patch a chunk belongs to: the block origin (area['blocks'], block coords) it is nearest to
     origins = {name: (px >> 4, pz >> 4) for name, (px, pz) in area.get('blocks', {}).items()}
     patch_of = {c: min(origins, key=lambda n: max(abs(c[0] - origins[n][0] - 3.5), abs(c[1] - origins[n][1] - 3.5))) for c in chunks} if origins else {}
-    print(Rcon(a.port, a.password).cmd('save-all flush')[:60]); time.sleep(3)
-    W = A + 'run/wild-regions-%s-saved' % a.tag; os.makedirs(W, exist_ok=True)
-    for r in REGS: shutil.copy2(A + 'run/data/world/region/%s.mca' % r, W + '/%s.mca' % r)
+    W = a.from_dir or A + 'run/wild-regions-%s-saved' % a.tag
+    if not a.from_dir:
+        print(Rcon(a.port, a.password).cmd('save-all flush')[:60]); time.sleep(3)
+        os.makedirs(W, exist_ok=True)
+        for r in REGS: shutil.copy2(A + 'run/data/world/region/%s.mca' % r, W + '/%s.mca' % r)
     npz = A + 'wild-after-%s.npz' % a.tag
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'treemap.py'), W, npz], env=dict(os.environ, NH_WORKERS='3'), check=True, capture_output=True)
     before_l, before_w = per_chunk(B + '/trees.npz', chunks); after_l, after_w = per_chunk(npz, chunks)
@@ -69,8 +72,13 @@ def main():
     print('new heights in %.0f s' % (time.time() - t0))
     kinds_by_patch = {}
     for q in planted: kinds_by_patch.setdefault(patch_of.get((q['x'] >> 4, q['z'] >> 4), '?'), Counter())[q['key']] += 1
+    spared = Counter()
+    for x, z, k in zip(t['x'], t['z'], t['trunk']):
+        c = ((int(x) >> 4), (int(z) >> 4))
+        if c in chunks and tr[k] == 'dynamictrees:mangrove_branch': spared[patch_of.get(c, '?')] += 1   # prod's own mangroves, left standing
     for name, p in per_patch.items():
         pc = {c for c, n in patch_of.items() if n == name}
+        p['chunks'] = sorted(pc); p['spared'] = spared.get(name, 0)
         p['leaves_median'] = pct(after_l, pc)['median'] if pc else 0; p['leaves_before_median'] = pct(before_l, pc)['median'] if pc else 0
         p['kinds'] = kinds_by_patch.get(name, Counter()).most_common(); p['height_median'] = sorted(p['heights'])[len(p['heights']) // 2] if p['heights'] else 0
         del p['heights']

@@ -228,6 +228,10 @@ VETERAN_SHARE = 0.05
 # fixed-shape trees that stay as prod has them (owner, 2026-10-06): the jungle giants and the beach palms
 KEEP_STATIC = ('static:jungle', 'static:palm')
 KEEP_GAP = 3
+# species whose fork recipe does not stand yet (the mangroves collapse to one branch block seconds after placement,
+# 2026-10-07): the old Dynamic Trees tree of that kind is spared instead of replaced, and no young tree goes on a bare root
+UNPLANTABLE = {'mangrove', 'white_mangrove'}
+SPARE = set()            # (x, y, z) of old roots the clearing pass must leave alone
 
 
 def cut(t):
@@ -245,6 +249,7 @@ KEYS = {'oak', 'oak_forest', 'beech', 'beech_field', 'dark_oak', 'dark_oak_fores
         'mega_spruce', 'pine', 'black_pine', 'mangrove', 'white_mangrove', 'azalea', 'palm', 'coconut', 'river', 'jungle',
         'mega_jungle', 'pale_oak'}
 WATER_EDGE = {}          # biome -> the species that keeps a spot by the water there (default: the river tree)
+REGROW = {}              # biome -> share of its bare roots that get a young tree under --bare half (default 0.5)
 
 
 def wild_table(path):
@@ -260,6 +265,7 @@ def wild_table(path):
         if weights and all(sid.startswith('newhaven:') and sid[9:] in KEYS for sid in weights):
             out[biome] = [(sid[9:], w) for sid, w in weights.items()]
             if e.get('_water_edge'): WATER_EDGE[biome] = e['_water_edge']
+            if e.get('_regrow') is not None: REGROW[biome] = float(e['_regrow'])
             continue
         forest = any(w in biome for w in FOREST_WORDS)
         mix = []
@@ -277,11 +283,19 @@ def wild_table(path):
 
 def wild_key(table, s, rng):
     """The species a wild stand of this root's biome would hold; None when the table has nothing for it."""
-    if s.get('species') == 'dynamictrees:azalea': return 'azalea'
+    if s.get('species') == 'dynamictrees:azalea' and 'beach' not in s.get('biome', ''): return 'azalea'   # understory stays; not on sand
     # a beach with no row of its own, or a fixed-shape palm (carries no biome), takes the planner's beach mix
     mix = table.get(s.get('biome', '')) or (MIX['beach'] if 'beach' in s.get('biome', '') or s.get('kind') == 'static:palm' else None)
     if not mix: return None
     return rng.choices([k for k, _ in mix], [w for _, w in mix])[0]
+
+
+chunk_biome = {}         # (cx, cz) -> biome, from biomemap.py's biomes.npz when --biomes is given
+
+
+def load_chunk_biomes(path):
+    b = np.load(path); names = [str(s) for s in b['biome_names']]
+    chunk_biome.update({(int(x), int(z)): names[i] for x, z, i in zip(b['cx'], b['cz'], b['biome'])})
 
 
 def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='half'):
@@ -294,17 +308,24 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
     chunks = {tuple(c) for c in area['area']}
     old = [dict(x=q['x'], y=q['y'], z=q['z'], kind=q['trunk'], h=q['height'], biome=q.get('biome', ''), species=q.get('species', ''))
            for q in heights if q['height'] > 0 and (q['x'] >> 4, q['z'] >> 4) in chunks]
-    old += [dict(x=t['x'], y=t['y'], z=t['z'], kind=t['species'], h=t['height'], biome=t.get('biome', ''), species='') for t in static
-            if cut(t) and (t['x'] >> 4, t['z'] >> 4) in chunks]
+    # a fixed-shape tree carries no biome of its own; in the wild it takes its chunk's (biomes.npz), so it is replaced
+    # by what the biome table says and not by its old kind
+    old += [dict(x=t['x'], y=t['y'], z=t['z'], kind=t['species'], h=t['height'], biome=t.get('biome') or chunk_biome.get((t['x'] >> 4, t['z'] >> 4), ''), species='')
+            for t in static if cut(t) and (t['x'] >> 4, t['z'] >> 4) in chunks]
     if wild is not None and bare in ('all', 'half'):
-        # a bare root (the tree rotted at generation, #336) still marks where worldgen wanted a tree
+        # a bare root (the tree rotted at generation, #336) still marks where worldgen wanted a tree; how many of them
+        # get a young tree is the biome's call (REGROW from the table: none in open country, half in forest)
         old += [dict(x=q['x'], y=q['y'], z=q['z'], kind='bare', h=12, biome=q.get('biome', ''), species='') for q in heights
-                if q['height'] == 0 and (q['x'] >> 4, q['z'] >> 4) in chunks and (bare == 'all' or rng.random() < 0.5)]
+                if q['height'] == 0 and (q['x'] >> 4, q['z'] >> 4) in chunks and (bare == 'all' or rng.random() < REGROW.get(q.get('biome', ''), 0.5))]
     kept, drop = [], Counter()
     for s in old:
         key = KIND.get(s['kind']) or KIND.get(s['kind'].split('_with_')[0])   # an oak under jungle leaves is still an oak
         if wild is not None: key = wild_key(wild, s, rng) or key
         if not key: drop['unknown kind'] += 1; continue
+        if key in UNPLANTABLE:
+            if s['kind'] != 'bare' and 'mangrove' in s['kind']: SPARE.add((s['x'], s['y'], s['z'])); drop['old tree kept (no viable recipe)'] += 1
+            else: drop['no viable recipe'] += 1
+            continue
         if wild is None and key in COUSINS and rng.random() < COUSIN_SHARE:
             c = COUSINS[key]; key = rng.choices([k for k, _ in c], [w for _, w in c])[0]
         w = None if key in SHORE else ground.water_within(s['x'], s['z'], 4)
@@ -334,7 +355,12 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
         code = next(c for hh, c in shapes if hh >= target - 0.5)
         relief, crest = ground.relief(s['x'], s['z'], s['y'])
         capped = relief > 6 or crest > 3
-        kept.append(dict(x=s['x'], y=s['y'], z=s['z'], key=key, band=band, code=code, fertility=0 if capped else 4, target=round(target)))
+        y = s['y']
+        if key in SHORE:
+            # a shore tree stands on the ground at the water's edge, not at the height of the prop roots it replaces
+            g = ground.at(s['x'], s['z'])
+            if g and not g[1]: y = g[0]
+        kept.append(dict(x=s['x'], y=y, z=s['z'], key=key, band=band, code=code, fertility=0 if capped else 4, target=round(target)))
     # trees moved off a bank must not land on each other, nor on a kept giant or palm
     out, cells, giants = [], defaultdict(list), defaultdict(list)
     for t in static:
@@ -364,6 +390,7 @@ def main():
     ap.add_argument('--keep-layout', metavar='OLD_HEIGHTS', help='re-make the old forest tree for tree (old roots with measured heights); needs --histories')
     ap.add_argument('--histories', help='garden output files (comma-separated) whose growth histories give the shapes by height')
     ap.add_argument('--wild', metavar='WORLD_GEN_JSON', help="with --keep-layout: each new tree's species from the treepack worldgen table for its biome, not its old kind")
+    ap.add_argument('--biomes', metavar='BIOMES_NPZ', help='biomemap.py scan of the same world: gives fixed-shape trees their chunk biome')
     ap.add_argument('--bare', choices=('keep', 'all', 'half', 'clear'), default='half',
                     help="with --wild: bare roots stay (keep), get a mature tree (all), half get a young tree (half, the chosen 'regen' "
                          "treatment, 2026-10-05), or become plain soil (clear)")
@@ -375,6 +402,7 @@ def main():
     chunks = {tuple(c) for c in area['area']}
     rng = random.Random(a.seed)
     ground = Ground(terrain(chunks, a.area.replace('.json', '-terrain.npz'))); lap('terrain read')
+    if a.biomes: load_chunk_biomes(a.biomes)
     if a.keep_layout:
         hist = {}
         for f in a.histories.split(','): hist.update(json.load(open(f)).get('histories', {}))
@@ -397,7 +425,7 @@ def main():
     blocks = blocks_of(chunks)
     roots = defaultdict(list); trees = defaultdict(list); cuts = defaultdict(list)
     for q in area['roots']:
-        if (q['x'] >> 4, q['z'] >> 4) in chunks: roots[((q['x'] >> 4) // BLOCK, (q['z'] >> 4) // BLOCK)].append(q)
+        if (q['x'] >> 4, q['z'] >> 4) in chunks and (q['x'], q['y'], q['z']) not in SPARE: roots[((q['x'] >> 4) // BLOCK, (q['z'] >> 4) // BLOCK)].append(q)
     for s in kept: trees[((s['x'] >> 4) // BLOCK, (s['z'] >> 4) // BLOCK)].append(s)
     for t in static:
         if cut(t) and (t['x'] >> 4, t['z'] >> 4) in chunks: cuts[((t['x'] >> 4) // BLOCK, (t['z'] >> 4) // BLOCK)].append(t)
@@ -461,7 +489,7 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
                 reply = r.cmd('dt settree %d %d %d %s %s' % (s['x'], s['y'], s['z'], stages[s['key']]['id'], s['code'])); sent['plant'] += 1
                 if 'Successfully' not in reply: failed += 1; continue
                 r.cmd('dt fertility %d %d %d %d' % (s['x'], s['y'], s['z'], s['fertility'])); sent['fertility'] += 1
-                ground(r, s); sent['ground'] += 1
+                if s['key'] not in SHORE: ground(r, s); sent['ground'] += 1      # no dirt towers in the water under shore trees
         loaded(b, plant)
     r.cmd('save-all')
     lap('planted')

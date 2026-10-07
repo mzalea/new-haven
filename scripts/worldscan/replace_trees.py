@@ -16,12 +16,14 @@ from collections import defaultdict
 from garden import Rcon
 
 
-def ground(r, s):
+def ground(r, s, keep_water=False):
     """Solid ground under a trunk's whole 3x3 footprint, so a wide trunk never overhangs a hole. Fills anything
-    replaceable (air, grass, flowers, water), not just air: a pit holding short grass is still a pit."""
+    replaceable (air, grass, flowers, water), not just air: a pit holding short grass is still a pit.
+    keep_water: a shore tree (palm, coconut, willow) stands at the water's edge; fill air only, never the water."""
     x, y, z = s['x'], s['y'], s['z']
-    r.cmd('fill %d %d %d %d %d %d minecraft:dirt replace #minecraft:replaceable' % (x - 1, y - 3, z - 1, x + 1, y - 1, z + 1))
-    r.cmd('fill %d %d %d %d %d %d minecraft:grass_block replace #minecraft:replaceable' % (x - 1, y, z - 1, x + 1, y, z + 1))
+    what = 'minecraft:air' if keep_water else '#minecraft:replaceable'
+    r.cmd('fill %d %d %d %d %d %d minecraft:dirt replace %s' % (x - 1, y - 3, z - 1, x + 1, y - 1, z + 1, what))
+    r.cmd('fill %d %d %d %d %d %d minecraft:grass_block replace %s' % (x - 1, y, z - 1, x + 1, y, z + 1, what))
 
 
 def main():

@@ -58,6 +58,7 @@ def convert(matrix, ids=None):
         entry = {'_comment': (e.get('why') or d.get('notes') or '').strip()}
         if d.get('wishlist'): entry['_wishlist'] = d['wishlist']
         if d.get('water_edge'): entry['_water_edge'] = d['water_edge']
+        if d.get('regrow') is not None: entry['_regrow'] = d['regrow']      # share of bare roots the planner regrows here
         entry['select'] = biome if biome.startswith('still_life:') else 'still_life:' + biome
         entry['apply'] = {'species': {'random': {sid(k): w for k, w in weights.items()}},
                           'density': d.get('density', 'noise() * 0.5'), 'chance': d.get('chance', 1.0)}
