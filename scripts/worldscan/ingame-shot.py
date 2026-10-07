@@ -118,6 +118,26 @@ def toast(img):
     return float((img[0:112, -460:] == (8, 44, 76)).all(axis=2).mean()) > 0.2
 
 
+def client_phases(text):
+    """Seconds from the client's first log line to its loading milestones (mods constructed, resources reloaded,
+    connecting, world joined), read from latest.log time stamps; missing milestones are left out."""
+    import datetime
+    stamps = [(datetime.datetime.strptime(m.group(1), '%d%b%Y %H:%M:%S.%f'), m.group(2))
+              for m in re.finditer(r'^\[(\d\d\w{3}\d{4} [\d:.]+)\] (.*)$', text, re.M)]
+    if not stamps: return {}
+    t0 = stamps[0][0]; out = {}
+    marks = {'vanilla_bootstrap': 'Vanilla bootstrap took', 'connecting': 'ConnectScreen.*Connecting to', 'joined_world': r'Loaded \d+ advancements'}
+    for k, pat in marks.items():
+        for t, line in stamps:
+            if re.search(pat, line): out[k] = round((t - t0).total_seconds(), 2); break
+    # every resource reload and the block atlas that ends it: the client reloads once at boot and once more after
+    # joining, when the newhaven-client-fixes pack is switched on
+    out['reloads'] = [round((t - t0).total_seconds(), 2) for t, line in stamps if 'Reloading ResourceManager' in line]
+    out['block_atlas'] = [round((t - t0).total_seconds(), 2) for t, line in stamps if 'blocks.png-atlas' in line]
+    out['last_line'] = round((stamps[-1][0] - t0).total_seconds(), 2)
+    return out
+
+
 def save(img, dest):
     from PIL import Image
     Image.fromarray(img).save(dest)
@@ -226,12 +246,15 @@ class Shooter:
         return b, True
 
     def load(self, s, nxt):
-        """Keep exactly the boxes this spot and the next one need; remove the rest by their own coordinates."""
+        """Keep exactly the boxes this spot and the next one need; remove the rest by their own coordinates. Returns
+        how many boxes were newly force-loaded."""
+        before = list(self.boxes)
         here, fresh = self.box_for(s)
         keep = [here] + ([self.box_for(nxt)[0]] if nxt else [])
         for b in [b for b in self.boxes if b not in keep]:
             forceload(self.r, 'remove', b); self.boxes.remove(b)
         if fresh and self.prewarm_wait: time.sleep(self.prewarm_wait)
+        return len(keep) - len([b for b in keep if b in before])
 
     def pace(self, slow=0.5, cap=60):
         """Wait while the server is behind: RCON runs on the server thread, so a slow `list` means a busy tick. Moving on
@@ -239,33 +262,42 @@ class Shooter:
         t0 = time.time()
         while time.time() - t0 < cap:
             t = time.time(); self.r.cmd('list')
-            if time.time() - t < slow: return
+            if time.time() - t < slow: return round(time.time() - t0, 2)
             time.sleep(1)
         print('  server still slow after %d s' % cap, flush=True)
+        return round(time.time() - t0, 2)
 
     def shoot(self, spots, out, settle):
-        out = Path(out); out.mkdir(parents=True, exist_ok=True); times = {}
+        """Shoot every spot; returns one timing record per frame (seconds, see until_still for the settle phases)."""
+        out = Path(out); out.mkdir(parents=True, exist_ok=True); frames = []
         if self.screen is None: self.screen = Screen()
         self.r.cmd('time set 6000')                        # the same noon light in every batch, so --against compares trees, not sky
         for i, s in enumerate(spots):
-            t0 = time.time()
+            t0 = time.time(); rec = dict(name=s['name'], first=self.first)
             for c in s.get('before', []):                 # e.g. "season set mid_autumn"; the settle covers the re-render
                 self.r.cmd(c)
-            if self.prewarm: self.load(s, spots[i + 1] if i + 1 < len(spots) else None)
-            self.pace()
+            rec['before'] = round(time.time() - t0, 2)
+            if self.prewarm:
+                t = time.time(); rec['boxes_added'] = self.load(s, spots[i + 1] if i + 1 < len(spots) else None); rec['load'] = round(time.time() - t, 2)
+            rec['pace'] = self.pace()
             before = self.screen.grab()
+            t = time.time()
             self.r.cmd('execute in minecraft:overworld run tp %s %s %s %s %s %s' % (PLAYER, s['x'], s['y'], s['z'], s.get('yaw', 180), s.get('pitch', 10)))
+            rec['tp'] = round(time.time() - t, 2)
             if settle > 0:
                 time.sleep(settle * (2 if self.first else 1))
                 self.alive_or_die(s)
-                img = self.screen.grab()
+                img = self.screen.grab(); rec['settle'] = dict(fixed=settle)
             else:
-                img = self.until_still(before, s, cap=60 if self.first else 30)
-            save(img, out / ('%s.png' % s['name']))
+                img, rec['settle'] = self.until_still(before, s, cap=60 if self.first else 30)
+            t = time.time(); save(img, out / ('%s.png' % s['name'])); rec['save'] = round(time.time() - t, 2)
             self.first = False
-            times[s['name']] = round(time.time() - t0, 1)
-            print('shot %s in %.1f s' % (s['name'], times[s['name']]), flush=True)
-        return times
+            rec['total'] = round(time.time() - t0, 2); frames.append(rec)
+            st = rec['settle']
+            print('shot %s in %.1f s  (load %.1f, pace %.1f, tp %.2f, moved %s, terrain %s, last change %s, grabs %s%s)' % (
+                s['name'], rec['total'], rec.get('load', 0), rec['pace'], rec['tp'], st.get('moved'), st.get('terrain'),
+                st.get('last_change'), st.get('grabs'), ', CAPPED' if st.get('capped') else ''), flush=True)
+        return frames
 
     def warm_up(self, cap=180):
         """The server sees the join before the client has finished loading its resources: wait until the red loading
@@ -288,21 +320,30 @@ class Shooter:
     def until_still(self, before, s, cap, moved=2.0, every=0.2, still=0.4, empty=1.0):
         """Moved, then still: wait (up to 3 s) until the view differs from the one before the tp, then grab every 0.2 s
         and keep the frame once it has changed in under `still` percent of pixels for `hold` seconds, or at `cap`.
-        A frame with under `empty` percent textured pixels is the world before its chunks arrived and never counts."""
-        t0 = time.time(); img = before
+        A frame with under `empty` percent textured pixels is the world before its chunks arrived and never counts.
+        Returns (frame, phases): seconds after the tp until the view moved, first showed terrain, last changed, and the
+        time spent waiting on the join toast, with the grab count and whether the cap was hit."""
+        t0 = time.time(); img = before; info = dict(moved=None, terrain=None, last_change=None, toast=0.0, grabs=0, capped=False)
+        el = lambda: round(time.time() - t0, 2)
         while time.time() - t0 < 3:
-            time.sleep(0.1); img = self.screen.grab()
-            if changed(img, before) > moved: break        # a move to the same view never differs; it just goes on after 3 s
-        prev, calm_since, n = img, None, 0
+            time.sleep(0.1); img = self.screen.grab(); info['grabs'] += 1
+            if changed(img, before) > moved: info['moved'] = el(); break      # a move to the same view never differs; it just goes on after 3 s
+        prev, calm_since = img, None
         while True:
-            time.sleep(every); img = self.screen.grab(); n += 1
-            if n % 10 == 0: self.alive_or_die(s)
-            if changed(img, prev) < still and textured(img) >= empty and not toast(img):
+            time.sleep(every); img = self.screen.grab(); info['grabs'] += 1
+            if info['grabs'] % 10 == 0: self.alive_or_die(s)
+            tex, up, ch = textured(img), toast(img), changed(img, prev)
+            if info['terrain'] is None and tex >= empty: info['terrain'] = el()
+            if up: info['toast'] = round(info['toast'] + every, 2)
+            if ch >= still: info['last_change'] = el()
+            if ch < still and tex >= empty and not up:
                 calm_since = calm_since or time.time() - every
-                if time.time() - calm_since >= self.hold: return img
+                if time.time() - calm_since >= self.hold: info['kept'] = el(); return img, info
             else:
                 calm_since = None
-            if time.time() - t0 > cap: print('  %s still changing at %d s, kept the last frame' % (s['name'], cap), flush=True); return img
+            if time.time() - t0 > cap:
+                print('  %s still changing at %d s, kept the last frame' % (s['name'], cap), flush=True)
+                info['capped'] = True; info['kept'] = el(); return img, info
             prev = img
 
     def release(self):
@@ -333,8 +374,8 @@ def serve(shooter, queue, idle, settle):
             try:
                 req = json.loads(p.read_text())
                 spots = req['spots'] if 'spots' in req else json.load(open(req['spots_file']))
-                times = shooter.shoot(spots, req['out'], req.get('settle', settle))
-                p.unlink(); (queue / 'done' / p.name).write_text(json.dumps(dict(req, times=times, total=round(sum(times.values()), 1))))
+                t = time.time(); frames = shooter.shoot(spots, req['out'], req.get('settle', settle))
+                p.unlink(); (queue / 'done' / p.name).write_text(json.dumps(dict(req, frames=frames, started=t, total=round(time.time() - t, 1))))
             except SystemExit as e:                     # the client is gone: answer the waiting shot.py now, not after the cleanup
                 p.unlink(); (queue / 'failed' / p.name).write_text(json.dumps(dict(error=str(e))))
                 raise
@@ -379,11 +420,14 @@ def main():
     count = re.search(r'There are (\d+)', r.cmd('list'))
     if count and int(count.group(1)) > 0 and not a.allow_players:
         raise SystemExit('someone is online (%s); not starting a headless client (--allow-players to override)' % r.cmd('list'))
-    t0 = time.time()
+    t0 = time.time(); boot = dict(started=t0)
+    lap = lambda k: boot.__setitem__(k, round(time.time() - t0, 2))       # seconds since start at the end of each step
     weston = None
     if not a.software:
         weston, os.environ['DISPLAY'] = start_weston(out)
+    lap('display')
     parent, root, game = clone(a.instance, a.dt_jar, a.set, a.drop, a.trees_jar or None)
+    lap('clone')
     log = open(out / 'client.log', 'w')
     proc = launch(root, a.instance, a.port, log, a.software)
     shooter = Shooter(r, proc, out / 'client-latest.log', a.prewarm, a.prewarm_wait, a.hold)
@@ -395,11 +439,14 @@ def main():
             refused = re.search(r'Client disconnected with reason: (.{0,300})', latest.read_text(errors='replace')) if latest.exists() else None
             if refused: raise SystemExit('the server refused the client: %s' % refused.group(1))
             time.sleep(1)
-        print('joined after %.0f s' % (time.time() - t0), flush=True)
+        lap('joined'); print('joined after %.0f s' % (time.time() - t0), flush=True)
         r.cmd('gamemode spectator %s' % PLAYER)
         r.cmd('time set 6000'); r.cmd('weather clear')
         shooter.warm_up()
-        print('ready after %.0f s' % (time.time() - t0), flush=True)
+        lap('ready'); print('ready after %.0f s' % (time.time() - t0), flush=True)
+        latest = game / 'logs' / 'latest.log'                  # where the client's own time went, from its log stamps
+        if latest.exists(): boot['client_log'] = client_phases(latest.read_text(errors='replace'))
+        (out / 'boot.json').write_text(json.dumps(boot, indent=1))
         if spots: shooter.shoot(spots, out, a.settle)
         if a.serve: serve(shooter, a.serve, a.idle, a.settle)
     finally:

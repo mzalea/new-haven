@@ -3,6 +3,7 @@
 usage: shot.py <out dir> --spots spots.json [--settle S] [--against DIR]
        shot.py <out dir> --at NAME X Y Z [YAW PITCH] [--air]
        shot.py --stop
+       shot.py ... --trees-jar J --dt-jar J       (the jars of a client this call starts, e.g. prod's stock pair)
 
 The first call boots the client (about 20 s; GPU, headless, nothing on the desktop) with NH_SHOT_HEAP=2g and
 NH_SHOT_RENDER=6 unless set; later calls reuse it, and it leaves by itself after 10 minutes without a request (or at
@@ -34,22 +35,26 @@ def running(pidfile):
         return None
 
 
-def ensure_client(q, stale, boot_timeout=600):
-    """Start the resident client unless one is serving or booting. The lock makes two callers share one client."""
-    alive, pidfile = q / 'alive', q / 'client.pid'
+def ensure_client(q, stale, jars, boot_timeout=600):
+    """Start the resident client unless one is serving or booting. The lock makes two callers share one client; a
+    running client with other jars (prod mode against the fork) is refused rather than reused."""
+    alive, pidfile, jarfile = q / 'alive', q / 'client.pid', q / 'client.jars'
     with open(q / '.lock', 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         fresh = lambda: alive.exists() and time.time() - alive.stat().st_mtime <= stale
         pid = running(pidfile)
-        if fresh() and pid: return
+        if pid and jarfile.exists() and json.loads(jarfile.read_text()) != jars:
+            raise SystemExit('the running shot client has other jars (%s); shot.py --stop first' % jarfile.read_text())
+        if fresh() and pid: return False
         if not pid:
             if alive.exists(): alive.unlink()
             Path(LOGS).mkdir(parents=True, exist_ok=True)
             env = dict(os.environ); env.setdefault('NH_SHOT_HEAP', '2g'); env.setdefault('NH_SHOT_RENDER', '6')
             with open(Path(LOGS) / 'serve.log', 'w') as log:
-                proc = subprocess.Popen([sys.executable, str(HERE / 'ingame-shot.py'), LOGS, '--serve', str(q), '--prewarm', '6'],
+                extra = (['--trees-jar', jars['trees']] if jars['trees'] else []) + (['--dt-jar', jars['dt']] if jars['dt'] else [])
+                proc = subprocess.Popen([sys.executable, str(HERE / 'ingame-shot.py'), LOGS, '--serve', str(q), '--prewarm', '6'] + extra,
                                         env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-            pidfile.write_text(str(proc.pid)); pid = proc.pid
+            pidfile.write_text(str(proc.pid)); jarfile.write_text(json.dumps(jars)); pid = proc.pid
             print('starting the shot client (log %s/serve.log)' % LOGS, flush=True)
         t0 = time.time()
         while not fresh():
@@ -59,6 +64,7 @@ def ensure_client(q, stale, boot_timeout=600):
             if time.time() - t0 > boot_timeout: raise SystemExit('the shot client did not start in %d s; see %s' % (boot_timeout, LOGS))
             time.sleep(0.5)
         print('client up after %.0f s' % (time.time() - t0), flush=True)
+        return True
 
 
 def at_spot(args, air):
@@ -101,6 +107,8 @@ def main():
     ap.add_argument('--at', nargs='+', metavar='NAME X Y Z [YAW PITCH]'); ap.add_argument('--air', action='store_true')
     ap.add_argument('--against', help='an earlier shot dir: write sheet-vs.png with its same-named frames beside the new ones')
     ap.add_argument('--stop', action='store_true', help='ask the resident client to leave now')
+    ap.add_argument('--trees-jar', help="treepack for a client this call starts (default: ingame-shot.py's, the scratch candidate)")
+    ap.add_argument('--dt-jar', help='Dynamic Trees jar for a client this call starts (default: the instance\'s, the fork)')
     ap.add_argument('--queue', default=QUEUE); ap.add_argument('--timeout', type=int, default=1800)
     ap.add_argument('--stale', type=int, default=60, help='seconds without a heartbeat before the resident client counts as gone')
     a = ap.parse_args()
@@ -112,7 +120,10 @@ def main():
     if not a.out or bool(a.spots) == bool(a.at): ap.error('<out> and one of --spots or --at are needed')
     if a.at and len(a.at) not in (4, 5, 6): ap.error('--at takes NAME X Y Z [YAW [PITCH]]')
     spots = at_spot(a.at, a.air) if a.at else json.load(open(a.spots))
-    ensure_client(q, a.stale)
+    called = time.time()
+    jars = dict(trees=str(Path(a.trees_jar).resolve()) if a.trees_jar else None, dt=str(Path(a.dt_jar).resolve()) if a.dt_jar else None)
+    booted = ensure_client(q, a.stale, jars)
+    up = time.time()
     out = Path(a.out).resolve()
     name = '%d-%s' % (int(time.time() * 1000), out.name)
     req = dict(out=str(out), spots=spots)
@@ -123,12 +134,20 @@ def main():
         done = q / 'done' / (name + '.json'); failed = q / 'failed' / (name + '.json')
         if done.exists():
             res = json.loads(done.read_text())
-            n = len(res['times'])
+            n = len(res['frames'])
+            t = time.time()
             if a.at:
                 print('%s (%.1f s)' % (out / (spots[0]['name'] + '.png'), res['total']))
             else:
                 dest = sheet(out, [s['name'] for s in spots], Path(a.against).resolve() if a.against else None)
                 print('%d frames in %.0f s (%.1f s each) -> %s' % (n, res['total'], res['total'] / max(1, n), dest))
+            boot = Path(LOGS) / 'boot.json'
+            # where the wall time went, for improving this later: waiting on a client, its boot, the queue, each frame
+            (out / 'timing.json').write_text(json.dumps(dict(
+                called=called, client_wait=round(up - called, 2), booted=booted,
+                boot=json.loads(boot.read_text()) if booted and boot.exists() else None,
+                queue_wait=round(res['started'] - up, 2), shooting=res['total'], sheet=round(time.time() - t, 2),
+                wall=round(time.time() - called, 2), frames=res['frames']), indent=1))
             return
         if failed.exists(): raise SystemExit('shot request failed: ' + json.loads(failed.read_text())['error'])
         if not alive.exists() or time.time() - alive.stat().st_mtime > a.stale or not running(q / 'client.pid'):

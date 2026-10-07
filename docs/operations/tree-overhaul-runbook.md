@@ -62,7 +62,15 @@ ready in about 27 s; later calls reuse it, and it leaves after 10 idle minutes o
 once the view has moved, has terrain, and has held still for 1 s: about 2 s a frame, the 38 patch frames in under
 2 min. Each batch writes `sheet.png`; `--against <dir>` writes `sheet-vs.png` beside an earlier batch. A scratch
 server restart drops the client and the next call boots one with the server's current treepack. `--software` on
-`ingame-shot.py` is the old Xvfb path.
+`ingame-shot.py` is the old Xvfb path. Every batch also writes `timing.json`: the client's boot phases and each
+frame's load, pace, moved, terrain, last-change and kept times.
+
+Before a reshoot, `camfix.py <spots> <out> --world prod=<region dir> --world mix=<region dir>` reads the blocks of
+both worlds and moves any camera that sits inside a block, looks into one within a few blocks, or (from the air)
+sits below the canopy top in its view. `prod-today.sh <spots> <out>` shoots prod's side on prod's jars. It snapshots
+the whole scratch world first, because stock jars strip trial-only blocks from any chunk that loads, then restores
+all of it and checks every file's md5 before booting on the fork again. That takes about 4 minutes, two restarts
+included, so announce it to peers.
 
 ## Stage 1: freeze content
 - Rename the scratch families (`nh_beech2` and the like) to final names. Old families and species stay defined,
