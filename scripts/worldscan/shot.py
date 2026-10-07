@@ -1,46 +1,141 @@
-"""Take screenshots through a resident headless client (ingame-shot.py --serve QUEUE_DIR), without booting one.
+"""Take screenshots through the resident headless client (ingame-shot.py --serve), starting it when none is up.
 
-usage: shot.py <out dir> --spots spots.json [--settle 25] [--queue ~/.cache/nh-tree-shapes/shot-queue] [--timeout 1800]
+usage: shot.py <out dir> --spots spots.json [--settle S] [--against DIR]
+       shot.py <out dir> --at NAME X Y Z [YAW PITCH] [--air]
+       shot.py --stop
 
-Drops a request into the queue and waits for the frames. The resident client must be up: start it once with
-  NH_SHOT_HEAP=2g NH_SHOT_RENDER=6 python3 ingame-shot.py <log dir> --serve ~/.cache/nh-tree-shapes/shot-queue --prewarm 8
-and it leaves by itself after 15 min without a request (or when `stop` is touched in the queue dir).
+The first call boots the client (about 20 s; GPU, headless, nothing on the desktop) with NH_SHOT_HEAP=2g and
+NH_SHOT_RENDER=6 unless set; later calls reuse it, and it leaves by itself after 10 minutes without a request (or at
+--stop). A server restart drops it; the next call boots a fresh one with the server's current treepack. Every batch
+also writes sheet.png (all its frames in one image), or sheet-vs.png beside --against's same-named frames.
+--at shoots one camera spot; with --air X Y Z is the target and the camera sits 40 blocks back along YAW, 45 up.
 """
 import argparse
+import fcntl
 import json
+import math
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 QUEUE = os.path.expanduser('~/.cache/nh-tree-shapes/shot-queue')
+LOGS = os.path.expanduser('~/.cache/nh-tree-shapes/shot-client')
+HERE = Path(__file__).resolve().parent
+
+
+def running(pidfile):
+    """The pid in the file, if that process is still an ingame-shot.py."""
+    try:
+        pid = int(pidfile.read_text())
+        return pid if 'ingame-shot.py' in Path('/proc/%d/cmdline' % pid).read_bytes().decode(errors='replace') else None
+    except (FileNotFoundError, ValueError, ProcessLookupError):
+        return None
+
+
+def ensure_client(q, stale, boot_timeout=600):
+    """Start the resident client unless one is serving or booting. The lock makes two callers share one client."""
+    alive, pidfile = q / 'alive', q / 'client.pid'
+    with open(q / '.lock', 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        fresh = lambda: alive.exists() and time.time() - alive.stat().st_mtime <= stale
+        pid = running(pidfile)
+        if fresh() and pid: return
+        if not pid:
+            if alive.exists(): alive.unlink()
+            Path(LOGS).mkdir(parents=True, exist_ok=True)
+            env = dict(os.environ); env.setdefault('NH_SHOT_HEAP', '2g'); env.setdefault('NH_SHOT_RENDER', '6')
+            with open(Path(LOGS) / 'serve.log', 'w') as log:
+                proc = subprocess.Popen([sys.executable, str(HERE / 'ingame-shot.py'), LOGS, '--serve', str(q), '--prewarm', '6'],
+                                        env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            pidfile.write_text(str(proc.pid)); pid = proc.pid
+            print('starting the shot client (log %s/serve.log)' % LOGS, flush=True)
+        t0 = time.time()
+        while not fresh():
+            if not running(pidfile):
+                tail = (Path(LOGS) / 'serve.log').read_text(errors='replace').strip().splitlines()[-3:]
+                raise SystemExit('the shot client exited while starting:\n  ' + '\n  '.join(tail))
+            if time.time() - t0 > boot_timeout: raise SystemExit('the shot client did not start in %d s; see %s' % (boot_timeout, LOGS))
+            time.sleep(0.5)
+        print('client up after %.0f s' % (time.time() - t0), flush=True)
+
+
+def at_spot(args, air):
+    name, x, y, z = args[0], *map(float, args[1:4])
+    yaw = float(args[4]) if len(args) > 4 else 180.0
+    pitch = float(args[5]) if len(args) > 5 else (45.0 if air else 10.0)
+    if air:                                                # Minecraft yaw: the view direction is (-sin, cos) on x, z
+        x, z, y = x + 40 * math.sin(math.radians(yaw)), z - 40 * math.cos(math.radians(yaw)), y + 45
+    return [dict(name=name, x=round(x, 1), y=round(y, 1), z=round(z, 1), yaw=yaw, pitch=pitch)]
+
+
+def sheet(out, names, against=None, w=320):
+    """All frames of the batch in one image, named; with `against`, the earlier frame of the same name on the left."""
+    from PIL import Image, ImageDraw
+    cells = []
+    for n in names:
+        new = Image.open(out / (n + '.png')).convert('RGB')
+        h = round(new.height * w / new.width)
+        if against:
+            cell = Image.new('RGB', (2 * w + 4, h + 16), (24, 24, 24))
+            old = against / (n + '.png')
+            if old.exists(): cell.paste(Image.open(old).convert('RGB').resize((w, h)), (0, 16))
+            cell.paste(new.resize((w, h)), (w + 4, 16))
+            ImageDraw.Draw(cell).text((4, 2), '%s   (left: %s)' % (n, against.name), fill=(230, 230, 230))
+        else:
+            cell = Image.new('RGB', (w, h + 16), (24, 24, 24))
+            cell.paste(new.resize((w, h)), (0, 16)); ImageDraw.Draw(cell).text((4, 2), n, fill=(230, 230, 230))
+        cells.append(cell)
+    cols = min(len(cells), 2 if against else 4)
+    cw, ch = cells[0].size
+    img = Image.new('RGB', (cols * cw + (cols - 1) * 4, -(-len(cells) // cols) * (ch + 4)), (0, 0, 0))
+    for i, c in enumerate(cells): img.paste(c, ((i % cols) * (cw + 4), (i // cols) * (ch + 4)))
+    dest = out / ('sheet-vs.png' if against else 'sheet.png'); img.save(dest)
+    return dest
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('out'); ap.add_argument('--spots', required=True); ap.add_argument('--settle', type=float)
+    ap.add_argument('out', nargs='?'); ap.add_argument('--spots'); ap.add_argument('--settle', type=float)
+    ap.add_argument('--at', nargs='+', metavar='NAME X Y Z [YAW PITCH]'); ap.add_argument('--air', action='store_true')
+    ap.add_argument('--against', help='an earlier shot dir: write sheet-vs.png with its same-named frames beside the new ones')
+    ap.add_argument('--stop', action='store_true', help='ask the resident client to leave now')
     ap.add_argument('--queue', default=QUEUE); ap.add_argument('--timeout', type=int, default=1800)
     ap.add_argument('--stale', type=int, default=60, help='seconds without a heartbeat before the resident client counts as gone')
     a = ap.parse_args()
     q = Path(a.queue); q.mkdir(parents=True, exist_ok=True)
-    alive = q / 'alive'
-    if not alive.exists() or time.time() - alive.stat().st_mtime > a.stale:
-        raise SystemExit('no resident client is serving %s (alive file missing or stale); start ingame-shot.py --serve first' % q)
-    spots = json.load(open(a.spots))
-    name = '%d-%s' % (int(time.time() * 1000), Path(a.out).name)
-    req = dict(out=str(Path(a.out).resolve()), spots=spots)
+    if a.stop:
+        if running(q / 'client.pid'): (q / 'stop').touch(); print('asked the shot client to leave')
+        else: print('no shot client is running')
+        return
+    if not a.out or bool(a.spots) == bool(a.at): ap.error('<out> and one of --spots or --at are needed')
+    if a.at and len(a.at) not in (4, 5, 6): ap.error('--at takes NAME X Y Z [YAW [PITCH]]')
+    spots = at_spot(a.at, a.air) if a.at else json.load(open(a.spots))
+    ensure_client(q, a.stale)
+    out = Path(a.out).resolve()
+    name = '%d-%s' % (int(time.time() * 1000), out.name)
+    req = dict(out=str(out), spots=spots)
     if a.settle is not None: req['settle'] = a.settle
     tmp = q / (name + '.part'); tmp.write_text(json.dumps(req)); tmp.rename(q / (name + '.json'))   # whole file or nothing
-    t0 = time.time()
+    t0 = time.time(); alive = q / 'alive'
     while time.time() - t0 < a.timeout:
         done = q / 'done' / (name + '.json'); failed = q / 'failed' / (name + '.json')
         if done.exists():
             res = json.loads(done.read_text())
-            print('%d frames in %.0f s (%.1f s each) -> %s' % (len(res['times']), res['total'], res['total'] / max(1, len(res['times'])), a.out))
+            n = len(res['times'])
+            if a.at:
+                print('%s (%.1f s)' % (out / (spots[0]['name'] + '.png'), res['total']))
+            else:
+                dest = sheet(out, [s['name'] for s in spots], Path(a.against).resolve() if a.against else None)
+                print('%d frames in %.0f s (%.1f s each) -> %s' % (n, res['total'], res['total'] / max(1, n), dest))
             return
         if failed.exists(): raise SystemExit('shot request failed: ' + json.loads(failed.read_text())['error'])
-        if time.time() - alive.stat().st_mtime > a.stale: raise SystemExit('the resident client stopped answering; see its log dir')
-        time.sleep(2)
+        if not alive.exists() or time.time() - alive.stat().st_mtime > a.stale or not running(q / 'client.pid'):
+            (q / (name + '.json')).unlink(missing_ok=True)      # never leave a request for the next client to pick up
+            raise SystemExit('the resident client stopped answering; see %s/serve.log' % LOGS)
+        time.sleep(0.1)
+    (q / (name + '.json')).unlink(missing_ok=True)
     raise SystemExit('timed out after %d s waiting for %s' % (a.timeout, name))
 
 

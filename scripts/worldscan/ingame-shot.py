@@ -1,6 +1,7 @@
-"""Screenshots of real in-game trees, headless: a throwaway copy of a Prism instance joins the scratch server under
-Xvfb with software GL, is moved to each spot by RCON, and the screen is grabbed once it stops changing. With --serve
-it stays joined and shoots batches that shot.py drops into a queue dir, so the 20 s join is paid once.
+"""Screenshots of real in-game trees, headless: a throwaway copy of a Prism instance joins the scratch server inside a
+private headless weston that renders on the GPU (no window on the desktop), is moved to each spot by RCON, and the
+game window is grabbed once it has moved and then held still. With --serve it stays joined and shoots batches that
+shot.py drops into a queue dir (shot.py starts it when needed), so the join is paid once per working session.
 
 usage: ingame-shot.py <out dir> --spots spots.json [--dt-jar PATH] [--set section.key=value ...]
                       [--instance New-Haven-Trees] [--port 25596] [--rcon-port 25696] [--password treestest]
@@ -8,10 +9,11 @@ usage: ingame-shot.py <out dir> --spots spots.json [--dt-jar PATH] [--set sectio
 spots.json: [{"name": "oak", "x": .., "y": .., "z": .., "yaw": 180, "pitch": 10, "before": ["season set mid_autumn"]}, ...]
 (camera position, Minecraft yaw: 0 south, 180 north; "before" holds server commands run before the move). --dt-jar swaps the Dynamic Trees jar in the copy (stock or fork); --set writes the fork's
 dynamictrees-nh-client.toml so one feature can be switched off for an A/B frame. Shaders and Distant Horizons are
-turned off in the copy (software GL). Scratch servers only; the client is a spectator named SmokeBot.
-llvmpipe frame rates mean nothing, so this takes pictures only.
+turned off in the copy. Scratch servers only; the client is a spectator named SmokeBot. --software uses Xvfb with
+llvmpipe instead of the GPU. Frame rates here mean nothing (one small window, no shaders), so this takes pictures only.
 """
 import argparse
+import ctypes
 import importlib.util
 import json
 import os
@@ -31,6 +33,94 @@ PRISM = Path.home() / '.local/share/PrismLauncher'
 HERE = Path(__file__).resolve().parent
 CLJOIN = Path.home() / 'projects/new-haven/scripts/ci/cljoin-launch.py'
 PLAYER = 'SmokeBot'
+W, H = 1280, 720
+
+
+def die_with_parent():
+    """preexec_fn: the child gets SIGTERM when this script dies, however it dies, so no display or client outlives it."""
+    ctypes.CDLL('libc.so.6', use_errno=True).prctl(1, signal.SIGTERM)          # PR_SET_PDEATHSIG
+
+
+def start_weston(logdir):
+    """A private headless weston with the GL renderer and Xwayland; returns (process, X display). --idle-time=0 keeps
+    the output from blanking, which would stop the game's frames."""
+    log = Path(logdir) / 'weston.log'
+    if log.exists(): log.unlink()
+    env = dict(os.environ); env.pop('DISPLAY', None); env.pop('WAYLAND_DISPLAY', None)
+    proc = subprocess.Popen(['weston', '--backend=headless', '--renderer=gl', '--xwayland', '--idle-time=0',
+                             '--socket=nh-shot-%d' % os.getpid(), '--width=%d' % W, '--height=%d' % H, '--log=%s' % log],
+                            env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=die_with_parent)
+    t0 = time.time()
+    while time.time() - t0 < 20:
+        text = log.read_text(errors='replace') if log.exists() else ''
+        m = re.search(r'xserver listening on display (:\d+)', text)
+        if m:
+            gl = re.search(r'GL renderer: (.*)', text)
+            print('weston on %s, GL renderer %s' % (m.group(1), gl.group(1).strip() if gl else 'unknown'), flush=True)
+            return proc, m.group(1)
+        if proc.poll() is not None: break
+        time.sleep(0.1)
+    proc.terminate()
+    raise SystemExit('headless weston did not start; see %s (--software runs on Xvfb instead)' % log)
+
+
+class Screen:
+    """The game window, read straight from the X server into numpy (a few ms a grab, nothing written to disk)."""
+
+    def __init__(self):
+        from Xlib import display
+        self.d = display.Display(); self.win = None
+
+    def window(self):
+        if self.win is None:
+            def walk(w):
+                for c in w.query_tree().children:
+                    yield c; yield from walk(c)
+            best = None
+            for w in walk(self.d.screen().root):
+                try:
+                    g = w.get_geometry(); name = w.get_wm_name() or ''
+                    if w.get_attributes().map_state != 2: continue          # IsViewable
+                except Exception:                       # windows come and go while walking
+                    continue
+                if isinstance(name, bytes): name = name.decode(errors='replace')
+                score = (name.startswith('Minecraft'), g.width * g.height)
+                if g.width >= 640 and (best is None or score > best[0]): best = (score, w)
+            if best is None: raise RuntimeError('no game window on %s' % os.environ.get('DISPLAY'))
+            self.win = best[1]
+        return self.win
+
+    def grab(self):
+        import numpy as np
+        from Xlib import X
+        w = self.window(); g = w.get_geometry()
+        raw = w.get_image(0, 0, g.width, g.height, X.ZPixmap, 0xffffffff)
+        return np.frombuffer(raw.data, dtype=np.uint8).reshape(g.height, -1, 4)[:, :g.width, 2::-1]   # BGRX to RGB
+
+
+def changed(a, b):
+    """Share of pixels, in percent, that differ by more than 24 in any channel (water and leaves shimmer a little)."""
+    import numpy as np
+    if a.shape != b.shape: return 100.0
+    return float((np.abs(a.astype(np.int16) - b).max(axis=2) > 24).mean() * 100)
+
+
+def textured(img):
+    """Percent of pixels below the minimap that differ from their right neighbour by more than 8: an empty world (chunks
+    not sent yet) is a smooth sky at 0.1%, the least textured real frame (open savanna) 4.3%."""
+    import numpy as np
+    return float((np.abs(np.diff(img[200:].astype(np.int16), axis=1)).max(axis=2) > 8).mean() * 100)
+
+
+def toast(img):
+    """The join toast ("Chat messages can't be verified") is up: its navy fill covers the top-right corner."""
+    import numpy as np
+    return float((img[0:112, -460:] == (8, 44, 76)).all(axis=2).mean()) > 0.2
+
+
+def save(img, dest):
+    from PIL import Image
+    Image.fromarray(img).save(dest)
 
 
 def clone(instance, dt_jar, settings, drop=(), trees_jar=None):
@@ -64,7 +154,7 @@ def clone(instance, dt_jar, settings, drop=(), trees_jar=None):
     text = opts.read_text() if opts.exists() else ''
     for k, v in {'renderDistance': os.environ.get('NH_SHOT_RENDER', '10'), 'simulationDistance': '6', 'fov': '0.0', 'graphicsMode': '1', 'guiScale': '2',
                  'pauseOnLostFocus': 'false', 'onboardAccessibility': 'false', 'skipMultiplayerWarning': 'true',
-                 'joinedFirstServer': 'true', 'tutorialStep': 'none', 'maxFps': '30', 'enableVsync': 'false',
+                 'joinedFirstServer': 'true', 'tutorialStep': 'none', 'maxFps': '60', 'enableVsync': 'false',
                  'soundCategory_master': '0.0'}.items():       # a headless client must not play through the owner's headphones
         text, n = re.subn(r'(?m)^%s:.*$' % k, '%s:%s' % (k, v), text)
         if not n: text += '%s:%s\n' % (k, v)
@@ -85,7 +175,7 @@ def write_nh_config(path, settings):
     path.write_text(''.join('[%s]\n%s\n' % (sec, ''.join('%s = %s\n' % kv for kv in kvs)) for sec, kvs in by.items()))
 
 
-def launch(root, instance, port, log):
+def launch(root, instance, port, log, software=False):
     spec = importlib.util.spec_from_file_location('cljoin_launch', CLJOIN)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -93,13 +183,16 @@ def launch(root, instance, port, log):
     sel = {c['uid']: c['version'] for c in pack['components']}
     cmd = mod.launch_command(root, instance, port, {'minecraft': sel['net.minecraft'], 'neoforge': sel['net.neoforged']})
     i = cmd.index('--width')
-    cmd[i + 1:i + 4] = ['1280', '--height', '720']
-    heap = os.environ.get('NH_SHOT_HEAP', '3g')                        # software GL needs little; leave room for the server
+    cmd[i + 1:i + 4] = [str(W), '--height', str(H)]
+    heap = os.environ.get('NH_SHOT_HEAP', '3g')                        # one small window needs little; leave room for the server
     cmd = [c if c != '-Xmx4g' else '-Xmx' + heap for c in cmd]
-    env = dict(os.environ, __GLX_VENDOR_LIBRARY_NAME='mesa', LIBGL_ALWAYS_SOFTWARE='1', GALLIUM_DRIVER='llvmpipe')
+    if software:
+        env = dict(os.environ, __GLX_VENDOR_LIBRARY_NAME='mesa', LIBGL_ALWAYS_SOFTWARE='1', GALLIUM_DRIVER='llvmpipe')
+    else:                                                              # Xwayland in the headless weston hands GLX to the GPU driver
+        env = {k: v for k, v in os.environ.items() if k not in ('__GLX_VENDOR_LIBRARY_NAME', 'LIBGL_ALWAYS_SOFTWARE', 'GALLIUM_DRIVER')}
     env.pop('WAYLAND_DISPLAY', None)
     return subprocess.Popen(cmd, cwd=root / 'instances' / instance / '.minecraft', env=env, stdout=log, stderr=subprocess.STDOUT,
-                            start_new_session=True)
+                            start_new_session=True, preexec_fn=die_with_parent)
 
 
 def forceload(r, verb, box):
@@ -116,63 +209,105 @@ def online(r):
 
 
 class Shooter:
-    """The joined client: moves SmokeBot to each spot and grabs the screen. Keeps the force-loaded box between calls
-    so a run of spots in one area is loaded once."""
+    """The joined client: moves SmokeBot to each spot and keeps the frame once the view has moved and then held still.
+    The force-loaded box of the next spot is added while the current one is shot, so the server loads ahead."""
 
-    def __init__(self, r, proc, out_log, prewarm, prewarm_wait):
-        self.r, self.proc, self.out_log, self.prewarm, self.prewarm_wait = r, proc, out_log, prewarm, prewarm_wait
-        self.warm = None                                   # (cx0, cz0, cx1, cz1) of the force-loaded box, chunk coords
-        self.first = True                                  # the first move after joining gets three times the settle
+    def __init__(self, r, proc, out_log, prewarm, prewarm_wait, hold=1.0):
+        self.r, self.proc, self.out_log, self.prewarm, self.prewarm_wait, self.hold = r, proc, out_log, prewarm, prewarm_wait, hold
+        self.boxes = []                                    # force-loaded (cx0, cz0, cx1, cz1) boxes, chunk coords
+        self.first = True                                  # the first move after joining may wait twice as long
+        self.screen = None
+
+    def box_for(self, s):
+        cx, cz, p = int(s['x']) >> 4, int(s['z']) >> 4, self.prewarm
+        for b in self.boxes:
+            if b[0] <= cx - p // 2 and cx + p // 2 <= b[2] and b[1] <= cz - p // 2 and cz + p // 2 <= b[3]: return b, False
+        b = (cx - p, cz - p, cx + p, cz + p); forceload(self.r, 'add', b); self.boxes.append(b)
+        return b, True
+
+    def load(self, s, nxt):
+        """Keep exactly the boxes this spot and the next one need; remove the rest by their own coordinates."""
+        here, fresh = self.box_for(s)
+        keep = [here] + ([self.box_for(nxt)[0]] if nxt else [])
+        for b in [b for b in self.boxes if b not in keep]:
+            forceload(self.r, 'remove', b); self.boxes.remove(b)
+        if fresh and self.prewarm_wait: time.sleep(self.prewarm_wait)
+
+    def pace(self, slow=0.5, cap=60):
+        """Wait while the server is behind: RCON runs on the server thread, so a slow `list` means a busy tick. Moving on
+        while it catches up piles on more chunk loads (a 4 GB scratch server fell 45 s behind and timed the client out)."""
+        t0 = time.time()
+        while time.time() - t0 < cap:
+            t = time.time(); self.r.cmd('list')
+            if time.time() - t < slow: return
+            time.sleep(1)
+        print('  server still slow after %d s' % cap, flush=True)
 
     def shoot(self, spots, out, settle):
         out = Path(out); out.mkdir(parents=True, exist_ok=True); times = {}
-        for s in spots:
+        if self.screen is None: self.screen = Screen()
+        self.r.cmd('time set 6000')                        # the same noon light in every batch, so --against compares trees, not sky
+        for i, s in enumerate(spots):
             t0 = time.time()
-            for c in s.get('before', []):                 # e.g. "season set mid_autumn"; settle covers the re-render
+            for c in s.get('before', []):                 # e.g. "season set mid_autumn"; the settle covers the re-render
                 self.r.cmd(c)
-            if self.prewarm:
-                cx, cz = int(s['x']) >> 4, int(s['z']) >> 4; w = self.warm; p = self.prewarm
-                if not w or not (w[0] <= cx - p // 2 and cx + p // 2 <= w[2] and w[1] <= cz - p // 2 and cz + p // 2 <= w[3]):
-                    if w: forceload(self.r, 'remove', w)
-                    self.warm = (cx - p, cz - p, cx + p, cz + p)
-                    forceload(self.r, 'add', self.warm)
-                    time.sleep(self.prewarm_wait)
+            if self.prewarm: self.load(s, spots[i + 1] if i + 1 < len(spots) else None)
+            self.pace()
+            before = self.screen.grab()
             self.r.cmd('execute in minecraft:overworld run tp %s %s %s %s %s %s' % (PLAYER, s['x'], s['y'], s['z'], s.get('yaw', 180), s.get('pitch', 10)))
-            dest = out / ('%s.png' % s['name'])
             if settle > 0:
-                time.sleep(settle * (3 if self.first else 1))
+                time.sleep(settle * (2 if self.first else 1))
                 self.alive_or_die(s)
-                subprocess.run(['import', '-window', 'root', str(dest)], check=True)
+                img = self.screen.grab()
             else:
-                self.until_still(dest, s, cap=60 if self.first else 30)
+                img = self.until_still(before, s, cap=60 if self.first else 30)
+            save(img, out / ('%s.png' % s['name']))
             self.first = False
             times[s['name']] = round(time.time() - t0, 1)
-            print('shot %s in %.0f s' % (s['name'], times[s['name']]), flush=True)
+            print('shot %s in %.1f s' % (s['name'], times[s['name']]), flush=True)
         return times
+
+    def warm_up(self, cap=180):
+        """The server sees the join before the client has finished loading its resources: wait until the red loading
+        screen is gone, then for the join toast (unverified chat) to show; it shows once the world draws, and the first
+        frame's settle waits for it to leave while that spot's chunks load."""
+        import numpy as np
+        self.screen = self.screen or Screen(); t0 = time.time(); drawn = None
+        while time.time() - t0 < cap:
+            img = self.screen.grab()
+            if self.proc.poll() is not None: raise SystemExit('client died while loading; see %s' % self.out_log)
+            if drawn is None:
+                if float((np.abs(img.astype(np.int16) - (239, 50, 61)).max(axis=2) < 12).mean()) < 0.05: drawn = time.time()
+            elif toast(img) or time.time() - drawn > 15: return      # up, or a server that never sends it
+            time.sleep(0.25)
 
     def alive_or_die(self, s):
         if self.proc.poll() is not None or not online(self.r):
             raise SystemExit('client died before shot %s; see %s' % (s['name'], self.out_log))
 
-    def until_still(self, dest, s, cap, floor=3.0, every=1.0, still=0.4):
-        """Settle by looking: grab the screen every second from `floor` seconds on and keep the frame once two grabs in
-        a row differ in under `still` percent of pixels (water and clouds move a little), or at `cap` seconds."""
-        import numpy as np
-        from PIL import Image
-        t0 = time.time(); time.sleep(floor); prev = None; calm = 0
+    def until_still(self, before, s, cap, moved=2.0, every=0.2, still=0.4, empty=1.0):
+        """Moved, then still: wait (up to 3 s) until the view differs from the one before the tp, then grab every 0.2 s
+        and keep the frame once it has changed in under `still` percent of pixels for `hold` seconds, or at `cap`.
+        A frame with under `empty` percent textured pixels is the world before its chunks arrived and never counts."""
+        t0 = time.time(); img = before
+        while time.time() - t0 < 3:
+            time.sleep(0.1); img = self.screen.grab()
+            if changed(img, before) > moved: break        # a move to the same view never differs; it just goes on after 3 s
+        prev, calm_since, n = img, None, 0
         while True:
-            self.alive_or_die(s)
-            subprocess.run(['import', '-window', 'root', str(dest)], check=True)
-            img = np.asarray(Image.open(dest).convert('RGB'), dtype=np.int16)
-            if prev is not None:
-                changed = float((np.abs(img - prev).max(axis=2) > 24).mean() * 100)
-                calm = calm + 1 if changed < still else 0
-                if calm >= 2: return
-            if time.time() - t0 > cap: print('  %s still changing at %d s, kept the last frame' % (s['name'], cap), flush=True); return
-            prev = img; time.sleep(every)
+            time.sleep(every); img = self.screen.grab(); n += 1
+            if n % 10 == 0: self.alive_or_die(s)
+            if changed(img, prev) < still and textured(img) >= empty and not toast(img):
+                calm_since = calm_since or time.time() - every
+                if time.time() - calm_since >= self.hold: return img
+            else:
+                calm_since = None
+            if time.time() - t0 > cap: print('  %s still changing at %d s, kept the last frame' % (s['name'], cap), flush=True); return img
+            prev = img
 
     def release(self):
-        if self.warm: forceload(self.r, 'remove', self.warm); self.warm = None
+        for b in self.boxes: forceload(self.r, 'remove', b)
+        self.boxes = []
 
 
 def serve(shooter, queue, idle, settle):
@@ -180,25 +315,28 @@ def serve(shooter, queue, idle, settle):
     A request is <name>.json: {"out": dir, "spots": [...] | "spots_file": path, "settle": s?}; its result goes to
     done/<name>.json with the time per frame, or failed/<name>.json with the error. `alive` is touched every 5 s."""
     queue = Path(queue); (queue / 'done').mkdir(parents=True, exist_ok=True); (queue / 'failed').mkdir(exist_ok=True)
-    last = time.time(); print('serving %s (idle exit after %d s)' % (queue, idle), flush=True)
+    last = checked = time.time(); print('serving %s (idle exit after %d s)' % (queue, idle), flush=True)
     def beat():                                        # the heartbeat runs beside the shots, so a long request does not look like a dead client
         while True:
             (queue / 'alive').touch(); time.sleep(5)
     threading.Thread(target=beat, daemon=True).start()
     while True:
         if (queue / 'stop').exists(): (queue / 'stop').unlink(); print('stop file seen', flush=True); return
-        if shooter.proc.poll() is not None or not online(shooter.r): raise SystemExit('client died while serving; see %s' % shooter.out_log)
+        if time.time() - checked > 2:                  # the queue is polled fast, the client and the server less often
+            if shooter.proc.poll() is not None or not online(shooter.r): raise SystemExit('client died or was dropped while serving; see %s' % shooter.out_log)
+            checked = time.time()
         reqs = sorted(queue.glob('*.json'), key=lambda p: p.stat().st_mtime)
         if not reqs:
             if time.time() - last > idle: print('idle for %d s, leaving' % idle, flush=True); return
-            time.sleep(2); continue
+            time.sleep(0.1); continue
         for p in reqs:
             try:
                 req = json.loads(p.read_text())
                 spots = req['spots'] if 'spots' in req else json.load(open(req['spots_file']))
                 times = shooter.shoot(spots, req['out'], req.get('settle', settle))
                 p.unlink(); (queue / 'done' / p.name).write_text(json.dumps(dict(req, times=times, total=round(sum(times.values()), 1))))
-            except SystemExit:
+            except SystemExit as e:                     # the client is gone: answer the waiting shot.py now, not after the cleanup
+                p.unlink(); (queue / 'failed' / p.name).write_text(json.dumps(dict(error=str(e))))
                 raise
             except Exception as e:                      # one bad request must not take the resident client down
                 p.unlink(); (queue / 'failed' / p.name).write_text(json.dumps(dict(error='%s: %s' % (type(e).__name__, e))))
@@ -211,26 +349,28 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('out'); ap.add_argument('--spots'); ap.add_argument('--dt-jar')
     ap.add_argument('--serve', metavar='QUEUE_DIR', help='stay joined and shoot requests dropped into this dir (shot.py); <out> holds the client logs')
-    ap.add_argument('--idle', type=int, default=900, help='--serve: leave after this many seconds without a request')
+    ap.add_argument('--idle', type=int, default=600, help='--serve: leave after this many seconds without a request')
     ap.add_argument('--set', action='append', default=[]); ap.add_argument('--instance', default='New-Haven-Trees')
     ap.add_argument('--trees-jar', default=os.path.expanduser('~/.cache/nh-tree-shapes/run/newhaven-trees-candidate.jar'),
                     help="the scratch server's treepack, put in the client copy in place of the instance's trial jar ('' keeps the instance's)")
     ap.add_argument('--drop', action='append', default=[], metavar='PREFIX', help='leave mod jars starting with PREFIX out of the copy (e.g. the trial treepack, to match a stock server)')
     ap.add_argument('--port', type=int, default=25596); ap.add_argument('--rcon-port', type=int, default=25696)
     ap.add_argument('--password', default='treestest'); ap.add_argument('--join-timeout', type=int, default=900)
-    ap.add_argument('--settle', type=float, default=0, help='seconds to let chunks mesh after each move; 0 (default) waits until the screen stops changing')
+    ap.add_argument('--settle', type=float, default=0, help='fixed seconds to wait after each move; 0 (default) keeps the frame once the view has moved and held still')
+    ap.add_argument('--hold', type=float, default=1.0, help='seconds the view must hold still before the frame is kept')
+    ap.add_argument('--software', action='store_true', help='Xvfb with llvmpipe instead of the GPU (slow; a fallback)')
     ap.add_argument('--keep', action='store_true', help='keep the instance copy (for reading its log)')
     ap.add_argument('--allow-players', action='store_true', help='run even with players online (memory risk on this host)')
     ap.add_argument('--prewarm', type=int, default=0, metavar='CHUNKS',
-                    help='force-load this many chunks around each spot before the move; a cold region stalls the server long enough to time the client out')
-    ap.add_argument('--prewarm-wait', type=int, default=20, help='seconds to let a pre-loaded area settle')
+                    help='force-load this many chunks around each spot (and the next one) before the move; a cold region stalls the server long enough to time the client out')
+    ap.add_argument('--prewarm-wait', type=int, default=0, help='seconds to wait after force-loading an area that was not loaded ahead')
     a = ap.parse_args()
     if not a.spots and not a.serve: ap.error('--spots or --serve is needed')
-    if not os.environ.get('DISPLAY') or not os.environ.get('NH_SHOT_XVFB'):
+    if a.software and not os.environ.get('NH_SHOT_XVFB'):
         # run ourselves again inside a private Xvfb so the client never touches the real screen
         env = dict(os.environ, NH_SHOT_XVFB='1')
         env.pop('WAYLAND_DISPLAY', None); env.pop('DISPLAY', None)
-        sys.exit(subprocess.call(['xvfb-run', '-a', '-s', '-screen 0 1280x720x24', sys.executable] + sys.argv, env=env))
+        sys.exit(subprocess.call(['xvfb-run', '-a', '-s', '-screen 0 %dx%dx24' % (W, H), sys.executable] + sys.argv, env=env))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     spots = json.load(open(a.spots)) if a.spots else []
     r = Rcon(a.rcon_port, a.password)
@@ -239,11 +379,14 @@ def main():
     count = re.search(r'There are (\d+)', r.cmd('list'))
     if count and int(count.group(1)) > 0 and not a.allow_players:
         raise SystemExit('someone is online (%s); not starting a headless client (--allow-players to override)' % r.cmd('list'))
+    t0 = time.time()
+    weston = None
+    if not a.software:
+        weston, os.environ['DISPLAY'] = start_weston(out)
     parent, root, game = clone(a.instance, a.dt_jar, a.set, a.drop, a.trees_jar or None)
     log = open(out / 'client.log', 'w')
-    proc = launch(root, a.instance, a.port, log)
-    t0 = time.time()
-    shooter = Shooter(r, proc, out / 'client-latest.log', a.prewarm, a.prewarm_wait)
+    proc = launch(root, a.instance, a.port, log, a.software)
+    shooter = Shooter(r, proc, out / 'client-latest.log', a.prewarm, a.prewarm_wait, a.hold)
     try:
         while not online(r):
             if proc.poll() is not None: raise SystemExit('client exited (%s) before joining; see %s' % (proc.returncode, out / 'client.log'))
@@ -251,10 +394,12 @@ def main():
             latest = game / 'logs' / 'latest.log'           # a refused join leaves the client on a menu; say why instead of waiting it out
             refused = re.search(r'Client disconnected with reason: (.{0,300})', latest.read_text(errors='replace')) if latest.exists() else None
             if refused: raise SystemExit('the server refused the client: %s' % refused.group(1))
-            time.sleep(5)
+            time.sleep(1)
         print('joined after %.0f s' % (time.time() - t0), flush=True)
         r.cmd('gamemode spectator %s' % PLAYER)
         r.cmd('time set 6000'); r.cmd('weather clear')
+        shooter.warm_up()
+        print('ready after %.0f s' % (time.time() - t0), flush=True)
         if spots: shooter.shoot(spots, out, a.settle)
         if a.serve: serve(shooter, a.serve, a.idle, a.settle)
     finally:
@@ -265,6 +410,10 @@ def main():
         except (ProcessLookupError, subprocess.TimeoutExpired):
             try: os.killpg(proc.pid, signal.SIGKILL)
             except ProcessLookupError: pass
+        if weston:
+            weston.terminate()
+            try: weston.wait(timeout=10)
+            except subprocess.TimeoutExpired: weston.kill()
         log.close()
         latest = game / 'logs' / 'latest.log'
         if latest.exists(): shutil.copy2(latest, out / 'client-latest.log')

@@ -56,10 +56,13 @@ Owner review of the first mix frames (2026-10-07):
   by name.
 - No Dynamic Trees palm on beaches where prod's fixed-shape palms stand. Apple grows only in clearings and steppe.
 
-Screenshots go through one resident client. Start it once with `NH_SHOT_HEAP=2g NH_SHOT_RENDER=6 ingame-shot.py
-<log dir> --serve ~/.cache/nh-tree-shapes/shot-queue --prewarm 8 --prewarm-wait 5`, then run `shot.py <out> --spots
-<file>` per batch. It joins once in about 20 s, puts the scratch server's treepack into its throwaway copy, takes
-each frame once two screen grabs a second apart match, and leaves after 15 idle minutes. 40 frames take about 6 min.
+Screenshots: `scripts/worldscan/shot.py <out> --spots <file>` (or `--at NAME X Y Z [YAW PITCH] [--air]` for one look).
+The first call boots a throwaway client in a private headless weston that renders on the GPU (nothing on the desktop),
+ready in about 27 s; later calls reuse it, and it leaves after 10 idle minutes or at `shot.py --stop`. A frame is kept
+once the view has moved, has terrain, and has held still for 1 s: about 2 s a frame, the 38 patch frames in under
+2 min. Each batch writes `sheet.png`; `--against <dir>` writes `sheet-vs.png` beside an earlier batch. A scratch
+server restart drops the client and the next call boots one with the server's current treepack. `--software` on
+`ingame-shot.py` is the old Xvfb path.
 
 ## Stage 1: freeze content
 - Rename the scratch families (`nh_beech2` and the like) to final names. Old families and species stay defined,
