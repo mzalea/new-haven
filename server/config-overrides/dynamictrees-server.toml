@@ -49,9 +49,10 @@
 	# Range: 0.0 ~ 16.0
 	treeGrowthMultiplier = 0.7
 	#Factor that multiplies the wood returned from harvesting a tree.  You cheat.
+	# New Haven (#351, tree overhaul): a felled tree returns three quarters of its wood.
 	# Default: 1.0
 	# Range: 0.0 ~ 128.0
-	treeHarvestMultiplier = 1.0
+	treeHarvestMultiplier = 0.75
 	#Maximum harvesting hardness that can be calculated. Regardless of tree thickness.
 	# Default: 20.0
 	# Range: 1.0 ~ 200.0

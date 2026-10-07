@@ -30,17 +30,17 @@ class SnapshotRuntimeTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.root = self.tmp / "prod"
 
-        # The four things a prod deploy overwrites...
+        # The things a prod deploy overwrites...
         self.write("server/compose.yml", "services: {minecraft: {image: old}}\n")
         self.write("server/config-overrides/create-server.toml", "old = true\n")
         self.write("pack/datapacks/zz_test/pack.mcmeta", '{"pack": {}}\n')
         self.write("pack/datapacks/zz_test/data/m/recipe/a.json", '{"old": true}')
         self.write("mods/newhaven-core/build/libs/newhaven-core-0.1.0.jar", "OLDJAR")
+        self.write("mods-vendored/dynamictrees-nh1.jar", "OLDVENDORED")
         # ...and the things it must not touch.
         self.write("server/data/world/region/r.0.0.mca", "PLAYER WORLD")
         self.write("server/data/world/datapacks/zz_test/pack.mcmeta", '{"pack": {}}\n')
         self.write("server/discord-bot/.env", "TOKEN=secret")
-        self.write("mods-vendored/framework.jar", "VENDORED")
 
         self.snapshot_dir = self.root / ".newhaven-rollback"
 
@@ -67,7 +67,8 @@ class SnapshotRuntimeTests(unittest.TestCase):
         for rel in ("server/compose.yml",
                     "server/config-overrides/create-server.toml",
                     "pack/datapacks/zz_test/data/m/recipe/a.json",
-                    "mods/newhaven-core/build/libs/newhaven-core-0.1.0.jar"):
+                    "mods/newhaven-core/build/libs/newhaven-core-0.1.0.jar",
+                    "mods-vendored/dynamictrees-nh1.jar"):
             self.assertTrue((self.snapshot_dir / rel).exists(), rel)
 
     def test_never_captures_the_world(self) -> None:
@@ -76,11 +77,9 @@ class SnapshotRuntimeTests(unittest.TestCase):
         self.assertFalse((self.snapshot_dir / "server/data").exists())
         self.assertEqual(self.run_script("verify").returncode, 0)
 
-    def test_does_not_capture_unwritten_or_stateful_trees(self) -> None:
-        # mods-vendored is bind-mounted but no deploy step writes it, and the bot
-        # carries its own secrets and SQLite state.
+    def test_does_not_capture_stateful_trees(self) -> None:
+        # The bot carries its own secrets and SQLite state.
         self.snapshot()
-        self.assertFalse((self.snapshot_dir / "mods-vendored").exists())
         self.assertFalse((self.snapshot_dir / "server/discord-bot").exists())
 
     def test_manifest_lists_every_captured_input(self) -> None:
@@ -177,6 +176,17 @@ class SnapshotRuntimeTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("unchanged server/compose.yml", result.stdout)
         self.assertIn("image: old", (self.root / "server/compose.yml").read_text())
+
+    def test_restore_puts_back_a_vendored_jar_the_deploy_swapped(self) -> None:
+        # deploy-prod rsyncs mods-vendored without --delete: a new patched jar lands
+        # beside the old one and the new compose mounts it. The rollback must leave
+        # only the jar the old compose mounts.
+        self.snapshot()
+        self.write("mods-vendored/dynamictrees-nh2.jar", "NEWVENDORED")
+        self.land_like_a_deploy("mods-vendored/dynamictrees-nh1.jar", "CHANGED")
+        self.assertEqual(self.run_script("restore").returncode, 0)
+        self.assertFalse((self.root / "mods-vendored/dynamictrees-nh2.jar").exists())
+        self.assertEqual((self.root / "mods-vendored/dynamictrees-nh1.jar").read_text(), "OLDVENDORED")
 
     def test_restore_removes_files_the_deploy_added(self) -> None:
         self.snapshot()

@@ -95,6 +95,8 @@ done < <(python3 "$REPO/scripts/ci/mod-manifest.py" list client)
 VENDORED_JARS=(
   "$REPO/mods-vendored/framework-neoforge-1.21.1-0.13.11.jar"
   "$REPO/mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar"
+  # Both-sided: the Dynamic Trees fork replaces stock DT on server and client alike.
+  "$REPO/mods-vendored/dynamictrees-neoforge-1.21.1-1.7.2-nh2.jar"
   # Client-only: keeps Iris/DH depth attachments valid after window resizing.
   "$REPO/mods-vendored/irisscalefix-1.3.1.jar"
 )
@@ -188,6 +190,14 @@ for entry in "${CLIENT_ONLY[@]}"; do
   fi
   echo "  pin  $slug @ $vid"
 done
+
+# Dynamic Trees Plus requires dynamictrees, so packwiz pulls stock DT in as a dependency. The
+# vendored fork in VENDORED_JARS replaces it; two jars with one mod id stop the client at load.
+rm -f mods/dynamictrees.pw.toml
+if grep -l 'mod-id = "vdjF5PL5"' mods/*.pw.toml; then
+  echo "ERROR: a stock Dynamic Trees metafile is still in the pack; the vendored fork replaces it" >&2
+  exit 1
+fi
 
 echo "== shaderpack (bundled, on by default) =="
 for entry in "${SHADERPACKS[@]}"; do
