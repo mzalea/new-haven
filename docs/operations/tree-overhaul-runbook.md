@@ -45,6 +45,22 @@ ids for a fresh-generation test). The planner (`replant.wild_table`) reads that 
 Wishlist species (holm oak, stone pine, sweet chestnut, teak, alder) are noted on their rows with the stand-in
 that takes their weight until a recipe exists.
 
+Owner review of the first mix frames (2026-10-07):
+- Canopy weights count double against rare ones (`biomemix.CANOPY_X`), so a rare tree is about 1 in 20.
+- Regrowth of bare roots: none in open country, a quarter in light woods and broadleaf forest, half in taiga.
+- Jungle and mega jungle keep the vanilla look. The pack's `nh_jungle_c` and `nh_mega_jungle_f` are the stock
+  Dynamic Trees recipes on the pack's jungle leaves; the stock `dynamictrees:jungle` planted on the fork grows no
+  leaves. Stage 1 names them `newhaven:jungle` and `newhaven:mega_jungle`. The pole forms (`nh_jungle_b`,
+  `nh_mega_jungle_d`) stay in the trials as the alternative.
+- Every prod mangrove is spared until the mangrove recipe stands, and nothing a spared tree is made of is wiped
+  by name.
+- No Dynamic Trees palm on beaches where prod's fixed-shape palms stand. Apple grows only in clearings and steppe.
+
+Screenshots go through one resident client. Start it once with `NH_SHOT_HEAP=2g NH_SHOT_RENDER=6 ingame-shot.py
+<log dir> --serve ~/.cache/nh-tree-shapes/shot-queue --prewarm 8 --prewarm-wait 5`, then run `shot.py <out> --spots
+<file>` per batch. It joins once in about 20 s, puts the scratch server's treepack into its throwaway copy, takes
+each frame once two screen grabs a second apart match, and leaves after 15 idle minutes. 40 frames take about 6 min.
+
 ## Stage 1: freeze content
 - Rename the scratch families (`nh_beech2` and the like) to final names. Old families and species stay defined,
   so kept trees and `TreeLogMigration` still resolve. Species ids must match the `newhaven:<key>` names the

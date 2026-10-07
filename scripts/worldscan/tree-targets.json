@@ -35,8 +35,8 @@
   "apple":               {"tall": [7, 9], "canopy": [11, 13], "trunk": 1, "form": "short clear trunk, lowest limbs at about 2 m, low wide rounded crown"},
   "dark_cherry":         {"tall": [17, 21], "canopy": [10, 12], "trunk": 1, "form": "taller than wide: conical young, rounding with age, slim trunk"},
   "river":               {"tall": [9, 11], "canopy": [11, 13], "trunk": 1, "form": "low, wide, rounded, by water"},
-  "jungle":              {"tall": [24, 28], "canopy": [8, 10], "trunk": 1, "form": "tall straight unbranched trunk, crown only at the top"},
-  "mega_jungle":         {"tall": [50, 54], "canopy": [23, 25], "trunk": 2, "form": "kapok: aim at the fixed-shape giants, wide flat crown above the canopy"},
+  "jungle":              {"tall": [20, 26], "canopy": [10, 14], "trunk": 1, "form": "vanilla jungle tree (owner, 7 October 2026): branches from low on the trunk, spreading crown, vines; the stock Dynamic Trees recipe"},
+  "mega_jungle":         {"tall": [30, 36], "canopy": [16, 22], "trunk": 2, "form": "vanilla big jungle tree (owner, 7 October 2026): 2x2 trunk with a flare and roots, broad crown over the canopy; the stock Dynamic Trees recipe"},
   "jungle_undergrowth":  {"tall": [2, 3], "canopy": [4, 6], "trunk": 0.125, "form": "low dense bush"},
   "oak_undergrowth":     {"tall": [2, 3], "canopy": [4, 6], "trunk": 0.125, "form": "low dense bush"},
   "coconut":             {"tall": [14, 16], "canopy": [2, 4], "trunk": 1, "form": "slender unbranched trunk of one width from the second stage up, crown of fronds, nuts under the crown"}

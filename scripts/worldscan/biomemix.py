@@ -26,6 +26,9 @@ PATTERNS = [
      'apply': {'species': 'null'}},
     {'_comment': 'overworld catch-all: biomes without a row below grow nothing',
      'select': {'name': 'still_life:.*', 'tag': '#minecraft:is_overworld'}, 'apply': {'species': 'null'}}]
+# canopy weights count double against the edge (rare) ones: a rare at 1 beside a 6-3 canopy is then one tree in
+# about twenty, not one in eleven (owner, 2026-10-07: "rare" read as a tenth of the stand on screen)
+CANOPY_X = 2
 
 
 def row_of(entry):
@@ -53,7 +56,7 @@ def convert(matrix, ids=None):
     for biome, e in sorted(matrix.items()):
         d = row_of(e); weights = {}
         for part in ('canopy', 'edge'):
-            for k, w in d.get(part, []): weights[k] = weights.get(k, 0) + w
+            for k, w in d.get(part, []): weights[k] = weights.get(k, 0) + w * (CANOPY_X if part == 'canopy' else 1)
         sid = lambda k: ids[k]['id'] if ids else 'newhaven:' + k
         entry = {'_comment': (e.get('why') or d.get('notes') or '').strip()}
         if d.get('wishlist'): entry['_wishlist'] = d['wishlist']

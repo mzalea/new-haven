@@ -232,6 +232,7 @@ KEEP_GAP = 3
 # 2026-10-07): the old Dynamic Trees tree of that kind is spared instead of replaced, and no young tree goes on a bare root
 UNPLANTABLE = {'mangrove', 'white_mangrove'}
 SPARE = set()            # (x, y, z) of old roots the clearing pass must leave alone
+SPARE_NAMES = set()      # block names those spared trees are made of; the by-name wipe skips them
 
 
 def cut(t):
@@ -319,13 +320,16 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
                 if q['height'] == 0 and (q['x'] >> 4, q['z'] >> 4) in chunks and (bare == 'all' or rng.random() < REGROW.get(q.get('biome', ''), 0.5))]
     kept, drop = [], Counter()
     for s in old:
+        if s['kind'] != 'bare' and 'mangrove' in s['kind']:
+            # every old mangrove stands, whatever the table would draw for its spot: the first marsh run let the
+            # ones that drew the edge species be killed, and wiping their branch name took the spared ones with them
+            SPARE.add((s['x'], s['y'], s['z'])); drop['old tree kept (no viable recipe)'] += 1
+            if s['kind'].endswith('_branch'): SPARE_NAMES.update({s['kind'], s['kind'][:-len('_branch')] + '_leaves'})
+            continue
         key = KIND.get(s['kind']) or KIND.get(s['kind'].split('_with_')[0])   # an oak under jungle leaves is still an oak
         if wild is not None: key = wild_key(wild, s, rng) or key
         if not key: drop['unknown kind'] += 1; continue
-        if key in UNPLANTABLE:
-            if s['kind'] != 'bare' and 'mangrove' in s['kind']: SPARE.add((s['x'], s['y'], s['z'])); drop['old tree kept (no viable recipe)'] += 1
-            else: drop['no viable recipe'] += 1
-            continue
+        if key in UNPLANTABLE: drop['no viable recipe'] += 1; continue
         if wild is None and key in COUSINS and rng.random() < COUSIN_SHARE:
             c = COUSINS[key]; key = rng.choices([k for k, _ in c], [w for _, w in c])[0]
         w = None if key in SHORE else ground.water_within(s['x'], s['z'], 4)
@@ -469,7 +473,7 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
             # killtree only reaches what still connects to a root; prod also holds leafless branch skeletons whose roots
             # rotted at generation (#336), so every old family's branch and leaf block in the block is wiped by name
             old = {q['trunk'] for q in roots[b] if str(q.get('trunk', '')).endswith('_branch')}   # a bush over a bare root reports its leaves; leave those
-            names = set(LEAVES) | old | {n[:-len('_branch')] + '_leaves' for n in old}
+            names = (set(LEAVES) | old | {n[:-len('_branch')] + '_leaves' for n in old}) - SPARE_NAMES
             for cx, cz in blocks[b]:
                 for name in sorted(names):
                     r.cmd('fill %d 40 %d %d 167 %d air replace %s' % (cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15, name)); sent['leaves'] += 1
