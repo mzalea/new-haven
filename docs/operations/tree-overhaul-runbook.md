@@ -1,0 +1,111 @@
+# Tree overhaul runbook (#351)
+
+How the tree overhaul gets from the scratch server to prod. Each stage ends in a gate; the next stage does not
+start until the gate passes. Nothing here runs on beta or prod before Stage 7.
+
+## What ships
+- **Dynamic Trees fork** `mzalea/DynamicTrees` branch `nh/1.21.1` (pad crowns, chamfered trunks, buttresses, moss,
+  leaf fringe, `bole_taper`, `spreading` growth). Both sides: server and client.
+- **Treepack** `mods/newhaven-trees`: 34 species with real-size recipes, one leaf type per family, the new worldgen
+  table, stripped-branch drops and Jade names (#340), pale oak.
+- **Config**: `treeHarvestMultiplier = 0.75` in `server/config-overrides/dynamictrees-server.toml`.
+- **A one-time world replant**, done offline on a copy of prod and swapped in as region files.
+
+## Replant rules (owner decisions)
+| Where | What happens |
+|---|---|
+| Claims and the 2-chunk ring around them | Every tree reset to a new tree of the **same species** |
+| Chunks with an hour or more of play, outside that zone | **Open, see Stage 0** |
+| Everywhere else (wild) | Standing trees replaced one for one by the species worldgen picks for the biome; half the bare roots get a young tree ("regen") |
+| Fixed-shape jungle trees and beach palms | Kept exactly as on prod; no new tree within 3 blocks of one |
+| Dynamic Trees mega jungle and mega spruce | Treated like any other species (prod has 268 and 167 standing, the rest are bare roots) |
+
+Planner: `scripts/worldscan/replant.py`. "Hour of play" is the chunk's `InhabitedTime` (column 2 of `trees.npz`
+`chunks`), never the per-tree `inhabited` array; the two are different lengths and orders.
+
+## Stage 0: decisions (blocking)
+- Played-chunk rule.
+- Jungle keep list: list every fixed-shape jungle tree and palm on the prod copy by size, then decide all or giants only.
+- The tall end of wild heights (29% at 25 blocks or more), which waits on the next design change.
+
+Gate: all three answered on #351.
+
+## Stage 1: freeze content
+- Rename the scratch families (`nh_beech2` and the like) to final names. Old families and species stay defined,
+  so kept trees and `TreeLogMigration` still resolve.
+- Build the treepack from `mods/newhaven-trees/trials/` and set the harvest multiplier.
+- Rebuild the tree catalog from the final names. Its block extract was an inline script; save it as a file first.
+
+Gate: `python3 mods/newhaven-trees/verify.py --shapes` passes.
+
+## Stage 2: fork release
+Version `1.7.2-nh2`. `./gradlew :neoforge:build` with the fork's JUnit tests, `./gradlew --stop`. Record SHA-256
+and the upstream base commit.
+
+## Stage 3: delivery PR
+- Jar in `mods-vendored/`; `PATCHES.md` gets an entry and its "server-only" header is amended: this is the first
+  patched jar both sides run.
+- Both compose files: drop `dynamictrees:G4uJ0UA0` from `MODRINTH_PROJECTS`, mount the jar as
+  `/data/mods/dynamictrees.jar`, add it to `REMOVE_OLD_MODS_EXCLUDE`.
+- `scripts/gen-client-pack.sh`: the jar goes in `VENDORED_JARS`. Check the generated pack has no stock
+  `dynamictrees.pw.toml` pulled in by Dynamic Trees Plus.
+- `newhaven-trees` reaches the VPS: today it is `deploy_prod = false` and nothing rsyncs it to prod. Flip it or
+  ship it another way, on purpose.
+- `scripts/deploy/snapshot-runtime.sh` must snapshot `mods-vendored`, or a rollback keeps the new jar.
+- `scripts/worldscan/paths.py` `dt_jar()` must find the bind-mounted name.
+
+Gate: CI green (`datapack-verify`, `compose-verify`), exactly one Dynamic Trees jar in the client pack.
+
+## Stage 4: replant executor
+- `mods/newhaven-replant`: an in-process mod that reads the per-region plan and places trees through the Dynamic
+  Trees API, drops off, items swept. Never mounted on beta or prod; it runs only on the copy.
+- `replant.py` gets the three zones above and the Stage 0 played-chunk rule.
+- A checker that every chunk outside the plan is byte-identical before and after.
+
+Gate: gametest, and a scratch rerun of the hub areas (`hubs2.json`) treating played chunks per the rule.
+
+## Stage 5: measure on shipped settings
+Put the scratch server back on prod config first: seasonal growth and fruit on, `scaleBiomeGrowthRate = 0.5`,
+harvest 0.75, and the garden overrides removed from `run/data/config`.
+- Client frame rate on a real GPU, fringe on and off; Sildur's shaders.
+- Server tick cost with spark: at most +2 ms at 5 players against today's forest (prod is already tight, #317).
+- Growth speed, chop time and yield from real felling, light under a closed stand.
+
+Gate: all within budget.
+
+## Stage 6: full-copy rehearsal (Arcturus)
+Stopped-world prod backup, beta paused for RAM, one heavy process at a time.
+
+Gate: zero executor failures; chunks outside the plan byte-identical; no orphans and no bare roots beyond the plan;
+run time measured; the backup passes `python3 scripts/verify-delivery.py restore-proof`.
+
+## Stage 7: beta
+Merge the delivery PR (deploy-beta runs `full`), put the rehearsal's migrated regions on beta, real-client feel
+test, join smoke.
+
+Gate: owner feel pass.
+
+## Stage 8: prod cutover
+Empty window only. `python3 scripts/verify-delivery.py contract --candidate <sha>`, then
+`scripts/promote-when-empty.sh <sha>`. In the same stopped window:
+1. Save-safe stop (`scripts/deploy/lib-safe-restart.sh`); manual backup
+   (`NH_BACKUP_CLASS=manual bash /opt/new-haven/scripts/deploy/backup-prod.sh backup`).
+2. md5 every region file against the rehearsal's starting copy. Unchanged regions take the pre-migrated files;
+   changed ones are re-run through the executor.
+3. Swap `region`, `entities` and `poi` for each region together.
+4. Remove the server's `DistantHorizons.sqlite` so its data rebuilds.
+5. Start, wait healthy, join smoke, RCON spot checks (`dt gettree` at known trees, one claim).
+
+Anything said to players is the owner's call.
+
+Gate: 48 h of spark, tick p95 at or under 50 ms.
+Rollback: stop, restore the backup's region files and the previous jar.
+
+## Stage 9: after
+New chunks already use the new worldgen table. Retire `TreeLogMigration` once a scan finds no old families left.
+Close #351.
+
+## Where things are
+- Prod copy: `~/backups/new-haven-prod/full-region-2026-09-29/` (`trees.npz`, the brief, the tree book).
+- Scratch server and planner inputs: `~/.cache/nh-tree-shapes/` (`run/`, `*-static.json`, `*-old-heights.json`).
+- Brief: claude.ai artifact `3xt8Yn1N1MPqwor1PDgq9n`. Tree catalog: `NVPThYkfUw4SEGM456wcYf`.

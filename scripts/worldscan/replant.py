@@ -1,0 +1,453 @@
+"""Strip the trees from an area of a SCRATCH world and plant the real-size roster in their place, over RCON.
+
+usage: replant.py <area.json> <static.json> <stages.json> --region DIR [--built built.json] [--seed 7] [--dry]
+
+area.json   chunks to replant (`area`) and the Dynamic Trees roots standing there (`roots`: x y z biome).
+static.json fixed-shape trees standing there (statictrees.extract output): removed when they have 4+ logs,
+            left alone when they are bushes, jungle trees or palms (those stay as prod has them).
+stages.json species key -> {id, stages: [JoCode by share of full height: 0.6, 0.7, 0.8, 0.9, 1.0, full]}.
+--region    region dir of the same world as it was before the run (terrain and water are read from it).
+--built     per-chunk built-block counts ("x,z" -> n): chunks over 20 get no new sites, and their
+            neighbours get middle-aged trees only.
+
+The stand it plants (#351, arborist notes of 2026-10-03; owner: nothing too young, at least 1:1):
+- three ages, a third each: middle-aged (60 to 70% of full height), mature (80 to 90%), full grown;
+  full-grown trees are placed first with full room, then mature, then middle-aged in the gaps
+- room between trees by species and age; big broadleaves 12, field oak 16
+- glades: about 12% of the ground, in blobs, left open
+- water: nothing within 2 blocks; only the river tree from 2 to 4 blocks
+- slopes and crests: at most mature, and no further growth (fertility 0)
+- never fewer trees than stood before in any 4 x 4 chunk block: short blocks get middle-aged trees back at
+  their old tree spots, glade or not
+
+It works a block of 8 x 8 chunks at a time (force-load, work, release), in two passes: clear everything, then
+plant. Memory stays flat however large the area. Never point it at beta or prod.
+"""
+import argparse
+import json
+import math
+import os
+import random
+import time
+from collections import Counter, defaultdict
+
+import numpy as np
+
+from garden import Rcon
+from replace_trees import ground
+
+MIX = {
+    'woodlands': [('oak_forest', 5), ('beech', 6), ('dark_oak_forest', 1), ('linden_forest', 1), ('tall_birch', 2), ('birch', 1),
+                  ('black_pine', 3), ('dark_cherry', 1), ('walnut', 1), ('apple', 1), ('oak', 1)],
+    'forest': [('oak_forest', 5), ('beech', 6), ('dark_oak_forest', 1), ('linden_forest', 1), ('tall_birch', 2), ('black_pine', 2)],
+    'clearings': [('oak', 3), ('beech_field', 1), ('linden', 1), ('birch', 2), ('apple', 1), ('dark_cherry', 1), ('walnut', 1)],
+    'beach': [('palm', 2), ('coconut', 2), ('olive', 1)],
+    'taiga': [('spruce', 4), ('fir', 2), ('pine', 2), ('larch', 1), ('mega_spruce', 1)],
+    'savanna': [('acacia', 3), ('marula', 2), ('baobab', 1)],
+}
+DEFAULT_MIX = MIX['woodlands']
+# room a full-grown tree needs, in blocks (Chebyshev distance to the next trunk)
+SPACING = {'oak': 16, 'beech_field': 14, 'walnut': 12, 'dark_oak': 12, 'linden': 12, 'oak_forest': 12, 'beech': 12, 'dark_oak_forest': 12,
+           'linden_forest': 12, 'black_pine': 8, 'pine': 8, 'mega_spruce': 10, 'cedar': 11, 'spruce': 7, 'fir': 7, 'larch': 6,
+           'tall_birch': 7, 'birch': 7, 'dark_cherry': 8, 'apple': 8, 'cypress': 4, 'olive': 6, 'palm': 6, 'coconut': 6,
+           'acacia': 9, 'marula': 8, 'baobab': 10, 'river': 7, 'jungle': 7, 'mega_jungle': 14, 'azalea': 4, 'mangrove': 6, 'white_mangrove': 5}
+BANDS = ('middle', 'mature', 'full')
+BAND_PICK = {'middle': (0, 1), 'mature': (2, 3), 'full': (4, 5)}      # indexes into the six height stages
+AGE_ROOM = {'middle': 0.6, 'mature': 0.8, 'full': 1.0}
+# drawn more mature than full, because full-grown trees are placed first and take the room; the 1:1 top-up adds middle-aged
+BAND_WEIGHT = (0.3, 0.55, 0.15)    # middle, mature, full
+FERTILITY = {'middle': 10, 'mature': 4, 'full': 2}
+LEAVES = ('dynamictrees:oak_leaves', 'dynamictrees:dark_oak_leaves', 'dynamictrees:spruce_leaves', 'dynamictrees:birch_leaves')
+GROUND = ('minecraft:grass_block', 'minecraft:dirt', 'minecraft:podzol', 'minecraft:coarse_dirt', 'minecraft:rooted_dirt', 'minecraft:mud',
+          'minecraft:sand', 'dynamictrees:rooty_grass_block', 'dynamictrees:rooty_dirt', 'dynamictrees:rooty_coarse_dirt', 'dynamictrees:rooty_rooted_dirt')
+BLOCK = 8          # chunks per side of a work block
+GLADE_SHARE = 0.12
+
+
+def mix_for(biome):
+    for frag, mix in MIX.items():
+        if frag in biome: return mix
+    return DEFAULT_MIX
+
+
+def room(s):
+    return max(3, round(SPACING.get(s['key'], 8) * AGE_ROOM[s['band']]))
+
+
+def terrain(chunks, cache):
+    """Per chunk: the top ground height (16 x 16, world y; trees, plants and air skipped), whether that top is water,
+    and whether it is natural ground. Read once from the region files and cached."""
+    if os.path.isfile(cache):
+        d = np.load(cache)
+        c, h, w, g = d['c'], d['h'], d['w'], d['g']                     # each array once: d['h'] reads the whole file again
+        return {(int(c[i][0]), int(c[i][1])): (h[i], w[i], g[i]) for i in range(len(c))}
+    import treeshapes
+    from treeshapes import box_ids
+    from treeshapes import AIR, THIN, TREE
+    out = {}
+    for cx, cz in sorted(chunks, key=lambda c: (c[0] >> 5, c[1] >> 5, c)):
+        ids = box_ids(cx * 16, cx * 16 + 15, 40, 200, cz * 16, cz * 16 + 15)
+        names = treeshapes._names
+        skip = np.zeros(len(names) + 1, bool); water = np.zeros(len(names) + 1, bool); good = np.zeros(len(names) + 1, bool)
+        for i, n in enumerate(names):
+            b = n.split('|')[0]
+            skip[i] = b in AIR or b == 'minecraft:light' or any(p in b for p in TREE + THIN) or b == 'dynamictrees:trunk_shell'
+            water[i] = b == 'minecraft:water'; good[i] = b in GROUND
+        skip[-1] = True
+        solid = ~skip[ids]
+        top = solid.shape[0] - 1 - np.argmax(solid[::-1], 0)
+        top_id = np.take_along_axis(ids, top[None], 0)[0]
+        out[(cx, cz)] = ((top + 40).astype(np.int16), water[top_id], good[top_id])
+    keys = sorted(out)
+    np.savez_compressed(cache, c=np.array(keys), h=np.array([out[k][0] for k in keys]), w=np.array([out[k][1] for k in keys]),
+                        g=np.array([out[k][2] for k in keys]))
+    return out
+
+
+class Ground:
+    def __init__(self, tiles): self.t = tiles
+
+    def at(self, x, z):
+        tile = self.t.get((x >> 4, z >> 4))
+        return None if tile is None else (int(tile[0][z & 15, x & 15]), bool(tile[1][z & 15, x & 15]), bool(tile[2][z & 15, x & 15]))
+
+    def water_within(self, x, z, r):
+        best = None                                  # the nearest water, not the first one found
+        for dx in range(-r, r + 1):
+            for dz in range(-r, r + 1):
+                g = self.at(x + dx, z + dz)
+                if g and g[1]:
+                    d = max(abs(dx), abs(dz))
+                    best = d if best is None else min(best, d)
+        return best
+
+    def relief(self, x, z, y):
+        hs = [g[0] for dx in range(-4, 5) for dz in range(-4, 5) for g in [self.at(x + dx, z + dz)] if g and not g[1]]
+        if not hs: return 0, 0
+        return max(hs) - min(hs), y - sum(hs) / len(hs)
+
+
+def glades(chunks, rng):
+    """About GLADE_SHARE of the chunks, in round blobs 2 to 4 chunks across."""
+    cs = sorted(chunks); out = set()
+    while len(out) < GLADE_SHARE * len(cs):
+        cx, cz = rng.choice(cs); r = rng.uniform(1.0, 2.0)
+        out |= {(cx + dx, cz + dz) for dx in range(-2, 3) for dz in range(-2, 3) if dx * dx + dz * dz <= r * r and (cx + dx, cz + dz) in chunks}
+    return out
+
+
+def plan(a, area, static, stages, built, ground, rng):
+    chunks = {tuple(c) for c in area['area']}
+    old = [dict(x=q['x'], y=q['y'], z=q['z'], biome=q.get('biome', '')) for q in area['roots'] if (q['x'] >> 4, q['z'] >> 4) in chunks]
+    old += [dict(x=t['x'], y=t['y'], z=t['z'], biome='woodlands') for t in static if cut(t) and (t['x'] >> 4, t['z'] >> 4) in chunks]
+    for s in old: s['old'] = True
+    biome_of = {}
+    for q in old: biome_of.setdefault((q['x'] >> 4, q['z'] >> 4), q['biome'])
+    built_chunks = {tuple(map(int, k.split(','))) for k, n in built.items() if n > 20}
+    built_near = {(cx + dx, cz + dz) for cx, cz in built_chunks for dx in (-1, 0, 1) for dz in (-1, 0, 1)}
+    glade = glades(chunks, rng)
+    grid = []
+    for cx, cz in sorted(chunks):
+        if (cx, cz) in built_chunks or (cx, cz) in glade: continue
+        for gx in range(cx * 16 + 2, cx * 16 + 16, 5):
+            for gz in range(cz * 16 + 2, cz * 16 + 16, 5):
+                x, z = gx + rng.randint(-2, 2), gz + rng.randint(-2, 2)
+                g = ground.at(x, z)
+                if not g or g[1] or not g[2]: continue
+                grid.append(dict(x=x, y=g[0], z=z, biome=biome_of.get((cx, cz), 'woodlands')))
+    drop = Counter()
+
+    def dress(s, band=None, relaxed=False):
+        """Give a site its species, age and shape, or None when the spot must stay open."""
+        w = None if key in SHORE else ground.water_within(s['x'], s['z'], 4)
+        if w is not None and w <= 2: drop['water'] += 1; return None
+        if w is not None:
+            key = 'river' if 'river' in stages else None
+            if key is None: drop['water'] += 1; return None
+        else:
+            mix = mix_for(s['biome']); key = rng.choices([k for k, _ in mix], [x for _, x in mix])[0]
+        if key not in stages: return None
+        band = band or rng.choices(BANDS, BAND_WEIGHT)[0]
+        if (s['x'] >> 4, s['z'] >> 4) in built_near: band = 'middle'
+        relief, crest = ground.relief(s['x'], s['z'], s['y'])
+        capped = relief > 6 or crest > 3
+        if capped and band == 'full': band = 'mature'; drop['slope_capped'] += 1
+        codes = stages[key]['stages']
+        pick = BAND_PICK[band]
+        i = min(len(codes) - 1, rng.choice(pick) if len(codes) >= 6 else round(pick[0] * (len(codes) - 1) / 5))
+        if capped: i = min(i, min(len(codes) - 1, pick[0]))
+        return dict(s, key=key, band=band, code=codes[i], fertility=0 if capped else FERTILITY[band], relaxed=relaxed)
+
+    cand = [d for d in (dress(s) for s in old + grid) if d]
+    rng.shuffle(cand)
+    cand.sort(key=lambda s: (-BANDS.index(s['band']), 0 if s.get('old') else 1))
+    kept = []; cells = defaultdict(list)
+
+    def fits(s, factor=1.0):
+        cx, cz = s['x'] >> 4, s['z'] >> 4
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                for k in cells[(cx + dx, cz + dz)]:
+                    if max(abs(s['x'] - k['x']), abs(s['z'] - k['z'])) < factor * max(room(s), room(k)): return False
+        return True
+
+    for s in cand:
+        if fits(s): kept.append(s); cells[(s['x'] >> 4, s['z'] >> 4)].append(s)
+    # 1:1 floor per 4 x 4 chunk block: put middle-aged trees back at the old spots, with tighter room, glade or not
+    blk = lambda s: ((s['x'] >> 4) // 4, (s['z'] >> 4) // 4)
+    need = Counter(blk(s) for s in old); have = Counter(blk(s) for s in kept)
+    by_block = defaultdict(list)
+    for s in old: by_block[blk(s)].append(s)
+    topped = 0
+    for b, n in need.items():
+        spots = by_block[b][:]; rng.shuffle(spots)
+        for factor in (0.6, 0.45, 0.3):
+            for s in spots:
+                if have[b] >= n: break
+                d = dress(s, 'middle', relaxed=True)
+                if d and fits(d, factor): kept.append(d); cells[(d['x'] >> 4, d['z'] >> 4)].append(d); have[b] += 1; topped += 1
+    short = {b: need[b] - have[b] for b in need if have[b] < need[b]}
+    return kept, old, dict(drop=drop, glade_chunks=len(glade), grid=len(grid), topped_up=topped, short_blocks=short)
+
+
+# the forest players know, re-made: what each old trunk becomes, and the cousins that take about one spot in ten
+KIND = {'dynamictrees:oak_branch': 'oak_forest', 'dynamictrees:nh_beech_branch': 'beech', 'dynamictrees:nh_blackpine_branch': 'black_pine',
+        'static:oak': 'oak_forest', 'static:oak_with_birch_leaves': 'birch', 'static:oak_with_azalea_leaves': 'oak_forest',
+        'static:dark_cherry': 'dark_cherry', 'static:apple': 'apple', 'static:river': 'river',
+        # the other hubs: coast, savanna-edge woodland and rainforest
+        'dynamictrees:acacia_branch': 'acacia', 'dynamictrees:mangrove_branch': 'mangrove', 'dynamictrees:nh_baobab_branch': 'baobab',
+        'static:palm': 'palm', 'static:acacia': 'acacia', 'static:jungle': 'jungle', 'static:spruce': 'spruce', 'static:birch': 'birch',
+        'static:walnut': 'walnut', 'static:mangrove': 'mangrove', 'static:dark_oak': 'dark_oak_forest'}
+# kinds that belong at the water's edge: they keep their spot instead of stepping back or turning into river trees
+SHORE = {'mangrove', 'white_mangrove', 'palm', 'coconut', 'river'}
+COUSINS = {'oak_forest': [('walnut', 2), ('linden_forest', 2), ('dark_oak_forest', 2), ('apple', 1), ('dark_cherry', 1), ('oak', 1)],
+           'beech': [('linden_forest', 2), ('dark_oak_forest', 1), ('tall_birch', 2)],
+           'black_pine': [('tall_birch', 1)]}
+COUSIN_SHARE = 0.1
+VETERAN_SHARE = 0.05
+# fixed-shape trees that stay as prod has them (owner, 2026-10-06): the jungle giants and the beach palms
+KEEP_STATIC = ('static:jungle', 'static:palm')
+KEEP_GAP = 3
+
+
+def cut(t):
+    """A fixed-shape tree the replant removes: 4+ logs (fewer is a bush) and not a kept kind."""
+    return len(t['branches']) >= 4 and t['species'].split('_with_')[0] not in KEEP_STATIC
+# --wild: species from the treepack's worldgen table instead of the old tree's kind
+FOREST_WORDS = ('forest', 'woodlands', 'taiga', 'swamp', 'rainforest', 'marsh', 'woods', 'mire', 'bog', 'fen', 'tundra')
+FIELD = {'oak_forest': 'oak', 'beech': 'beech_field', 'linden_forest': 'linden', 'dark_oak_forest': 'dark_oak'}
+FRUIT = [('apple', 1), ('dark_cherry', 1), ('walnut', 1)]
+
+
+def wild_table(path):
+    """biome -> [(key, weight)] from the treepack's worldgen table (world_gen/default.json), forest or field variants by
+    biome name, the planner's fruit trees added in temperate biomes and a field dark oak in swamps."""
+    out = {}
+    for e in json.load(open(path)):
+        biome = e['select']
+        if not isinstance(biome, str): continue           # the pattern entries are the treeless ones
+        sp = e['apply'].get('species'); weights = {sp: 1} if isinstance(sp, str) else (sp or {}).get('random', {})
+        forest = any(w in biome for w in FOREST_WORDS)
+        mix = []
+        for sid, w in weights.items():
+            if sid == 'null': continue
+            k = sid.split(':')[1]
+            k = {'oak': 'oak_forest', 'linden': 'linden_forest', 'dark_oak': 'dark_oak_forest', 'nh_pale_oak': 'pale_oak'}.get(k, k)
+            if not forest: k = FIELD.get(k, k)
+            mix.append((k, w))
+        if 'temperate' in biome or 'birch' in biome or 'mixed_forest' in biome: mix += FRUIT
+        if 'swamp' in biome: mix.append(('dark_oak', 3))
+        out[biome] = mix
+    return out
+
+
+def wild_key(table, s, rng):
+    """The species a wild stand of this root's biome would hold; None when the table has nothing for it."""
+    if s.get('species') == 'dynamictrees:azalea': return 'azalea'
+    # fixed-shape trees carry no biome; a fixed-shape palm stands on a beach
+    mix = MIX['beach'] if 'beach' in s.get('biome', '') or s.get('kind') == 'static:palm' else table.get(s.get('biome', ''))
+    if not mix: return None
+    return rng.choices([k for k, _ in mix], [w for _, w in mix])[0]
+
+
+def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='half'):
+    """One new tree per old tree, at its spot, of its kind (or a cousin), at about its old height.
+    With a wild table, of the species the treepack's worldgen would put in that biome instead."""
+    import sys
+    sys.path.insert(0, os.path.expanduser('~/worktrees/new-haven/trees-realsize/mods/newhaven-trees'))
+    import jocode
+    tall = {k: [(jocode.measure(c)['height'], c) for c in codes] for k, codes in histories.items()}
+    chunks = {tuple(c) for c in area['area']}
+    old = [dict(x=q['x'], y=q['y'], z=q['z'], kind=q['trunk'], h=q['height'], biome=q.get('biome', ''), species=q.get('species', ''))
+           for q in heights if q['height'] > 0 and (q['x'] >> 4, q['z'] >> 4) in chunks]
+    old += [dict(x=t['x'], y=t['y'], z=t['z'], kind=t['species'], h=t['height'], biome=t.get('biome', ''), species='') for t in static
+            if cut(t) and (t['x'] >> 4, t['z'] >> 4) in chunks]
+    if wild is not None and bare in ('all', 'half'):
+        # a bare root (the tree rotted at generation, #336) still marks where worldgen wanted a tree
+        old += [dict(x=q['x'], y=q['y'], z=q['z'], kind='bare', h=12, biome=q.get('biome', ''), species='') for q in heights
+                if q['height'] == 0 and (q['x'] >> 4, q['z'] >> 4) in chunks and (bare == 'all' or rng.random() < 0.5)]
+    kept, drop = [], Counter()
+    for s in old:
+        key = KIND.get(s['kind']) or KIND.get(s['kind'].split('_with_')[0])   # an oak under jungle leaves is still an oak
+        if wild is not None: key = wild_key(wild, s, rng) or key
+        if not key: drop['unknown kind'] += 1; continue
+        if wild is None and key in COUSINS and rng.random() < COUSIN_SHARE:
+            c = COUSINS[key]; key = rng.choices([k for k, _ in c], [w for _, w in c])[0]
+        w = None if key in SHORE else ground.water_within(s['x'], s['z'], 4)
+        if w is not None and w <= 2:
+            # step back from the water: the nearest dry natural spot 3 to 5 blocks inland in this chunk
+            spot = None
+            for r in (3, 4, 5):
+                for dx in range(-r, r + 1):
+                    for dz in (-r, r):
+                        for x, z in ((s['x'] + dx, s['z'] + dz), (s['x'] + dz, s['z'] + dx)):
+                            g = ground.at(x, z)
+                            if g and not g[1] and g[2] and (ground.water_within(x, z, 2) is None) and spot is None: spot = (x, g[0], z)
+            if not spot: drop['water'] += 1; continue
+            s = dict(s, x=spot[0], y=spot[1], z=spot[2]); drop['moved from water'] += 1
+        elif w is not None:
+            key = 'river'
+        if key not in tall: drop['no shape'] += 1; continue
+        shapes = tall[key]; full = shapes[-1][0]
+        if s['kind'] == 'bare' and bare == 'half':
+            target = rng.uniform(0.45, 0.65) * full; band = 'middle'          # regrowth: young trees fill the gaps
+        elif rng.random() < VETERAN_SHARE: target = full; band = 'full'
+        else:
+            same = (KIND.get(s['kind']) or KIND.get(s['kind'].split('_with_')[0])) == key
+            target = min(full, max(6, s['h'] * rng.uniform(1.0, 1.35))) if same else rng.uniform(0.6, 0.9) * full
+            band = 'mature' if target >= 0.6 * full else 'middle'
+        code = next(c for hh, c in shapes if hh >= target - 0.5)
+        relief, crest = ground.relief(s['x'], s['z'], s['y'])
+        capped = relief > 6 or crest > 3
+        kept.append(dict(x=s['x'], y=s['y'], z=s['z'], key=key, band=band, code=code, fertility=0 if capped else 4, target=round(target)))
+    # trees moved off a bank must not land on each other, nor on a kept giant or palm
+    out, cells, giants = [], defaultdict(list), defaultdict(list)
+    for t in static:
+        if len(t['branches']) >= 4 and not cut(t): giants[(t['x'] >> 4, t['z'] >> 4)].append(t)
+    near = lambda s, grid, c: any(max(abs(s['x'] - k['x']), abs(s['z'] - k['z'])) < KEEP_GAP
+                                  for dx in (-1, 0, 1) for dz in (-1, 0, 1) for k in grid[(c[0] + dx, c[1] + dz)])
+    for s in kept:
+        c = (s['x'] >> 4, s['z'] >> 4)
+        if near(s, giants, c): drop['next to a kept tree'] += 1; continue
+        if near(s, cells, c): drop['too close'] += 1; continue
+        out.append(s); cells[c].append(s)
+    return out, old, dict(drop=drop)
+
+
+def blocks_of(chunks):
+    out = defaultdict(list)
+    for cx, cz in chunks: out[(cx // BLOCK, cz // BLOCK)].append((cx, cz))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('area'); ap.add_argument('static'); ap.add_argument('stages')
+    ap.add_argument('--region', required=True); ap.add_argument('--built')
+    ap.add_argument('--port', type=int, default=25696); ap.add_argument('--password', default='treestest')
+    ap.add_argument('--seed', type=int, default=7); ap.add_argument('--dry', action='store_true')
+    ap.add_argument('--keep-layout', metavar='OLD_HEIGHTS', help='re-make the old forest tree for tree (old roots with measured heights); needs --histories')
+    ap.add_argument('--histories', help='garden output files (comma-separated) whose growth histories give the shapes by height')
+    ap.add_argument('--wild', metavar='WORLD_GEN_JSON', help="with --keep-layout: each new tree's species from the treepack worldgen table for its biome, not its old kind")
+    ap.add_argument('--bare', choices=('keep', 'all', 'half', 'clear'), default='half',
+                    help="with --wild: bare roots stay (keep), get a mature tree (all), half get a young tree (half, the chosen 'regen' "
+                         "treatment, 2026-10-05), or become plain soil (clear)")
+    a = ap.parse_args()
+    t0 = time.time(); lap = lambda what: print('%s: %.0f s' % (what, time.time() - t0), flush=True)
+    from treeshapes import use_region; use_region(a.region)
+    area = json.load(open(a.area)); static = json.load(open(a.static)); stages = json.load(open(a.stages))
+    built = json.load(open(a.built)) if a.built else {}
+    chunks = {tuple(c) for c in area['area']}
+    rng = random.Random(a.seed)
+    ground = Ground(terrain(chunks, a.area.replace('.json', '-terrain.npz'))); lap('terrain read')
+    if a.keep_layout:
+        hist = {}
+        for f in a.histories.split(','): hist.update(json.load(open(f)).get('histories', {}))
+        by_key = {k: hist[v['id']] for k, v in stages.items() if v['id'] in hist}
+        kept, old, info = plan_keep(area, static, json.load(open(a.keep_layout)), by_key, ground, rng, wild_table(a.wild) if a.wild else None, a.bare)
+        info.update(glade_chunks=0, grid=0, topped_up=0, short_blocks={})
+    else:
+        kept, old, info = plan(a, area, static, stages, built, ground, rng)
+    lap('planned')
+    bands = Counter(s['band'] for s in kept); species = Counter(s['key'] for s in kept)
+    print('old trees %d, new %d (%.2f to 1); by age %s; capped on slopes %d' % (len(old), len(kept), len(kept) / max(1, len(old)),
+          dict(bands), sum(1 for s in kept if s['fertility'] == 0)))
+    print('by species:', ', '.join('%s %d' % kv for kv in species.most_common()))
+    print('dropped: %s; glade chunks %d of %d; grid sites %d; topped up for 1:1: %d; blocks still short: %s' % (
+          dict(info['drop']), info['glade_chunks'], len(chunks), info['grid'], info['topped_up'], info['short_blocks'] or 'none'))
+    json.dump(dict(kept=kept), open(a.area.replace('.json', '-plan.json' if a.dry else '-planted.json'), 'w'))
+    if a.dry: return
+
+    r = Rcon(a.port, a.password); sent = Counter()
+    blocks = blocks_of(chunks)
+    roots = defaultdict(list); trees = defaultdict(list); cuts = defaultdict(list)
+    for q in area['roots']:
+        if (q['x'] >> 4, q['z'] >> 4) in chunks: roots[((q['x'] >> 4) // BLOCK, (q['z'] >> 4) // BLOCK)].append(q)
+    for s in kept: trees[((s['x'] >> 4) // BLOCK, (s['z'] >> 4) // BLOCK)].append(s)
+    for t in static:
+        if cut(t) and (t['x'] >> 4, t['z'] >> 4) in chunks: cuts[((t['x'] >> 4) // BLOCK, (t['z'] >> 4) // BLOCK)].append(t)
+
+    def loaded(b, work):
+        x0, z0 = b[0] * BLOCK * 16, b[1] * BLOCK * 16
+        r.cmd('forceload add %d %d %d %d' % (x0, z0, x0 + BLOCK * 16 - 1, z0 + BLOCK * 16 - 1)); time.sleep(1.5)
+        work()
+        # anything that still fell (decaying leaves outside the cut) goes before the block unloads and freezes it
+        r.cmd('kill @e[type=minecraft:item,x=%d,y=-64,z=%d,dx=%d,dy=384,dz=%d]' % (x0, z0, BLOCK * 16 - 1, BLOCK * 16 - 1)); sent['sweep'] += 1
+        r.cmd('forceload remove %d %d %d %d' % (x0, z0, x0 + BLOCK * 16 - 1, z0 + BLOCK * 16 - 1))
+
+    # Killing trees and clearing leaves with drops on scatters seeds and sticks over the whole area, and they lie
+    # frozen in every chunk that unloads; drops stay off for both passes.
+    drops = 'true' in r.cmd('gamerule doTileDrops')
+    r.cmd('gamerule doTileDrops false')
+    try:
+        bare_xyz = set()
+        if a.keep_layout and a.bare == 'clear':
+            bare_xyz = {(q['x'], q['y'], q['z']) for q in json.load(open(a.keep_layout)) if q['height'] == 0}
+        work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_xyz)
+    finally:
+        if drops: r.cmd('gamerule doTileDrops true')
+
+
+SOILS = ('grass_block', 'dirt', 'podzol', 'coarse_dirt', 'rooted_dirt', 'moss_block', 'mud', 'sand', 'mycelium', 'red_sand')
+
+
+def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_xyz=frozenset()):
+
+    # pass 1: everything that stands goes
+    for b in sorted(blocks):
+        def clear():
+            for q in roots[b]:
+                r.cmd('dt killtree %d %d %d' % (q['x'], q['y'], q['z'])); sent['kill'] += 1
+                if (q['x'], q['y'], q['z']) in bare_xyz:
+                    # --bare clear: the rooty block goes back to the soil it mimics
+                    for soil in SOILS:
+                        r.cmd('execute if block %d %d %d dynamictrees:rooty_%s run setblock %d %d %d minecraft:%s' % (q['x'], q['y'], q['z'], soil, q['x'], q['y'], q['z'], soil))
+                    sent['soil'] += 1
+            for cx, cz in blocks[b]:
+                for leaf in LEAVES:
+                    r.cmd('fill %d 40 %d %d 167 %d air replace %s' % (cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15, leaf)); sent['leaves'] += 1
+            for t in cuts[b]:
+                pts = [(t['x'] + v[0], t['y'] + v[1], t['z'] + v[2]) for v in t['branches'] + t['leaves']]
+                box = [min(p[i] for p in pts) for i in range(3)] + [max(p[i] for p in pts) for i in range(3)]
+                for name in sorted({v[4] for v in t['branches']} | {v[3] for v in t['leaves']}):
+                    r.cmd('fill %d %d %d %d %d %d air replace %s' % tuple(box + [name])); sent['cut'] += 1
+        loaded(b, clear)
+    lap('cleared')
+    # pass 2: plant, set fertility, and fill any air under the trunk footprint
+    failed = 0
+    for b in sorted(blocks):
+        def plant():
+            nonlocal failed
+            for s in trees[b]:
+                reply = r.cmd('dt settree %d %d %d %s %s' % (s['x'], s['y'], s['z'], stages[s['key']]['id'], s['code'])); sent['plant'] += 1
+                if 'Successfully' not in reply: failed += 1; continue
+                r.cmd('dt fertility %d %d %d %d' % (s['x'], s['y'], s['z'], s['fertility'])); sent['fertility'] += 1
+                ground(r, s); sent['ground'] += 1
+        loaded(b, plant)
+    r.cmd('save-all')
+    lap('planted')
+    print('failed plantings %d; commands %s' % (failed, dict(sent)))
+
+
+if __name__ == '__main__':
+    main()
