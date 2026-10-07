@@ -239,14 +239,28 @@ FIELD = {'oak_forest': 'oak', 'beech': 'beech_field', 'linden_forest': 'linden',
 FRUIT = [('apple', 1), ('dark_cherry', 1), ('walnut', 1)]
 
 
+# the 34 planner keys; a worldgen entry that names newhaven:<key> is read as is (the biome matrix writes those)
+KEYS = {'oak', 'oak_forest', 'beech', 'beech_field', 'dark_oak', 'dark_oak_forest', 'linden', 'linden_forest', 'walnut', 'birch',
+        'tall_birch', 'dark_cherry', 'apple', 'acacia', 'marula', 'baobab', 'olive', 'cypress', 'cedar', 'spruce', 'fir', 'larch',
+        'mega_spruce', 'pine', 'black_pine', 'mangrove', 'white_mangrove', 'azalea', 'palm', 'coconut', 'river', 'jungle',
+        'mega_jungle', 'pale_oak'}
+WATER_EDGE = {}          # biome -> the species that keeps a spot by the water there (default: the river tree)
+
+
 def wild_table(path):
-    """biome -> [(key, weight)] from the treepack's worldgen table (world_gen/default.json), forest or field variants by
-    biome name, the planner's fruit trees added in temperate biomes and a field dark oak in swamps."""
+    """biome -> [(key, weight)] from the treepack's worldgen table (world_gen/default.json).
+    New-format entries (newhaven:<key> ids from the biome matrix) are taken as written, with `_water_edge`.
+    Old-format entries get forest or field variants by biome name, the planner's fruit trees in temperate
+    biomes and a field dark oak in swamps."""
     out = {}
     for e in json.load(open(path)):
         biome = e['select']
         if not isinstance(biome, str): continue           # the pattern entries are the treeless ones
         sp = e['apply'].get('species'); weights = {sp: 1} if isinstance(sp, str) else (sp or {}).get('random', {})
+        if weights and all(sid.startswith('newhaven:') and sid[9:] in KEYS for sid in weights):
+            out[biome] = [(sid[9:], w) for sid, w in weights.items()]
+            if e.get('_water_edge'): WATER_EDGE[biome] = e['_water_edge']
+            continue
         forest = any(w in biome for w in FOREST_WORDS)
         mix = []
         for sid, w in weights.items():
@@ -264,8 +278,8 @@ def wild_table(path):
 def wild_key(table, s, rng):
     """The species a wild stand of this root's biome would hold; None when the table has nothing for it."""
     if s.get('species') == 'dynamictrees:azalea': return 'azalea'
-    # fixed-shape trees carry no biome; a fixed-shape palm stands on a beach
-    mix = MIX['beach'] if 'beach' in s.get('biome', '') or s.get('kind') == 'static:palm' else table.get(s.get('biome', ''))
+    # a beach with no row of its own, or a fixed-shape palm (carries no biome), takes the planner's beach mix
+    mix = table.get(s.get('biome', '')) or (MIX['beach'] if 'beach' in s.get('biome', '') or s.get('kind') == 'static:palm' else None)
     if not mix: return None
     return rng.choices([k for k, _ in mix], [w for _, w in mix])[0]
 
@@ -306,7 +320,8 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
             if not spot: drop['water'] += 1; continue
             s = dict(s, x=spot[0], y=spot[1], z=spot[2]); drop['moved from water'] += 1
         elif w is not None:
-            key = 'river'
+            edge = WATER_EDGE.get(s.get('biome', ''))
+            key = rng.choice(edge) if edge else 'river'
         if key not in tall: drop['no shape'] += 1; continue
         shapes = tall[key]; full = shapes[-1][0]
         if s['kind'] == 'bare' and bare == 'half':
@@ -423,9 +438,13 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
                     for soil in SOILS:
                         r.cmd('execute if block %d %d %d dynamictrees:rooty_%s run setblock %d %d %d minecraft:%s' % (q['x'], q['y'], q['z'], soil, q['x'], q['y'], q['z'], soil))
                     sent['soil'] += 1
+            # killtree only reaches what still connects to a root; prod also holds leafless branch skeletons whose roots
+            # rotted at generation (#336), so every old family's branch and leaf block in the block is wiped by name
+            old = {q['trunk'] for q in roots[b] if str(q.get('trunk', '')).endswith('_branch')}   # a bush over a bare root reports its leaves; leave those
+            names = set(LEAVES) | old | {n[:-len('_branch')] + '_leaves' for n in old}
             for cx, cz in blocks[b]:
-                for leaf in LEAVES:
-                    r.cmd('fill %d 40 %d %d 167 %d air replace %s' % (cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15, leaf)); sent['leaves'] += 1
+                for name in sorted(names):
+                    r.cmd('fill %d 40 %d %d 167 %d air replace %s' % (cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15, name)); sent['leaves'] += 1
             for t in cuts[b]:
                 pts = [(t['x'] + v[0], t['y'] + v[1], t['z'] + v[2]) for v in t['branches'] + t['leaves']]
                 box = [min(p[i] for p in pts) for i in range(3)] + [max(p[i] for p in pts) for i in range(3)]

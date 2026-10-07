@@ -33,9 +33,23 @@ Settled 2026-10-06: played chunks replace standing trees only; every fixed-shape
 
 Gate: answered on #351.
 
+## Trees by biome (2026-10-07)
+The species table comes from a census of the live world, not from biome names. `scripts/worldscan/biomemap.py`
+scans every full chunk's surface biome (`biomes.npz` beside `trees.npz`; 9.5 min at 3 workers) and reports the
+census, the 1 px per chunk map, adjacency and Still Life climate into `~/.cache/nh-tree-shapes/mix/packet/`. Two
+expert passes (arborist: communities per climate; geographer: belts, elevation, coasts, borders) each write a
+`proposal-<role>.json`; `mix_merge.py` merges them into `mix/matrix.json` (+ `matrix.html` for review), the
+editor settles contested rows so no two neighbouring biomes share a signature tree, and `biomemix.py` writes
+`world_gen/default.json` with `newhaven:<key>` ids (the Stage 1 rename contract; `--ids` maps to today's trial
+ids for a fresh-generation test). The planner (`replant.wild_table`) reads that table as written.
+Wishlist species (holm oak, stone pine, sweet chestnut, teak, alder) are noted on their rows with the stand-in
+that takes their weight until a recipe exists.
+
 ## Stage 1: freeze content
 - Rename the scratch families (`nh_beech2` and the like) to final names. Old families and species stay defined,
-  so kept trees and `TreeLogMigration` still resolve.
+  so kept trees and `TreeLogMigration` still resolve. Species ids must match the `newhaven:<key>` names the
+  biome table uses.
+- Wishlist species: recipe, garden run and card each, then reshoot the patches they stand in.
 - Build the treepack from `mods/newhaven-trees/trials/` and set the harvest multiplier.
 - Rebuild the tree catalog from the final names. Its block extract was an inline script; save it as a file first.
 

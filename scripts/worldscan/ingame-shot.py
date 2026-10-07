@@ -59,7 +59,8 @@ def clone(instance, dt_jar, settings, drop=()):
     text = opts.read_text() if opts.exists() else ''
     for k, v in {'renderDistance': os.environ.get('NH_SHOT_RENDER', '10'), 'simulationDistance': '6', 'fov': '0.0', 'graphicsMode': '1', 'guiScale': '2',
                  'pauseOnLostFocus': 'false', 'onboardAccessibility': 'false', 'skipMultiplayerWarning': 'true',
-                 'joinedFirstServer': 'true', 'tutorialStep': 'none', 'maxFps': '30', 'enableVsync': 'false'}.items():
+                 'joinedFirstServer': 'true', 'tutorialStep': 'none', 'maxFps': '30', 'enableVsync': 'false',
+                 'soundCategory_master': '0.0'}.items():       # a headless client must not play through the owner's headphones
         text, n = re.subn(r'(?m)^%s:.*$' % k, '%s:%s' % (k, v), text)
         if not n: text += '%s:%s\n' % (k, v)
     opts.write_text(text)
