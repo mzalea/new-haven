@@ -28,21 +28,21 @@
     }
   },
   {
-    "_comment": "still_life:arid_desert from groups ['desert_vegetation']",
+    "_comment": "Beech is drought-sensitive (arborist, 2026-10-02); acacia stands in until a dead-tree species exists.",
     "select": "still_life:arid_desert",
     "apply": {
-      "species": "newhaven:beech",
+      "species": "dynamictrees:acacia",
       "density": "noise() * 0.5",
-      "chance": 0.6
+      "chance": 0.3
     }
   },
   {
-    "_comment": "still_life:arid_highlands from groups ['desert_vegetation']",
+    "_comment": "Beech is drought-sensitive (arborist, 2026-10-02); acacia stands in until a dead-tree species exists.",
     "select": "still_life:arid_highlands",
     "apply": {
-      "species": "newhaven:beech",
+      "species": "dynamictrees:acacia",
       "density": "noise() * 0.5",
-      "chance": 0.6
+      "chance": 0.3
     }
   },
   {
@@ -64,13 +64,14 @@
     }
   },
   {
-    "_comment": "still_life:bog full-fidelity mirror (int=2)",
+    "_comment": "still_life:bog full-fidelity mirror (int=2) Pale oak: rare, cold wet ground (2026-10-05).",
     "select": "still_life:bog",
     "apply": {
       "species": {
         "random": {
           "dynamictrees:spruce": 6,
-          "dynamictrees:birch": 2
+          "dynamictrees:birch": 2,
+          "newhaven:nh_pale_oak": 1
         }
       },
       "density": "noise() * 0.35",
@@ -118,9 +119,7 @@
     "select": "still_life:desert_wetlands",
     "apply": {
       "species": {
-        "random": {
-          "newhaven:beech": 6
-        }
+        "random": {}
       },
       "density": "noise() * 0.55",
       "chance": 0.9,
@@ -154,14 +153,15 @@
     }
   },
   {
-    "_comment": "still_life:fen full-fidelity mirror (int=23)",
+    "_comment": "still_life:fen full-fidelity mirror (int=23) Pale oak: rare, cold wet ground (2026-10-05).",
     "select": "still_life:fen",
     "apply": {
       "species": {
         "random": {
           "dynamictrees:spruce": 6,
           "dynamictrees:birch": 3,
-          "newhaven:pine": 2
+          "newhaven:pine": 2,
+          "newhaven:nh_pale_oak": 1
         }
       },
       "density": "noise() * 0.35",
@@ -350,7 +350,7 @@
     }
   },
   {
-    "_comment": "still_life:mire full-fidelity mirror (int=47)",
+    "_comment": "still_life:mire full-fidelity mirror (int=47) Pale oak: rare, cold wet ground (2026-10-05).",
     "select": "still_life:mire",
     "apply": {
       "species": {
@@ -360,7 +360,8 @@
           "dynamictrees:spruce": 2,
           "newhaven:beech": 2,
           "dynamictrees:dark_oak": 1,
-          "newhaven:pine": 1
+          "newhaven:pine": 1,
+          "newhaven:nh_pale_oak": 1
         }
       },
       "density": "noise() * 0.45",
@@ -404,7 +405,7 @@
     }
   },
   {
-    "_comment": "still_life:old_growth_temperate_forest full-fidelity mirror (int=222)",
+    "_comment": "still_life:old_growth_temperate_forest full-fidelity mirror (int=222) Pale oak: rare, cold wet ground (2026-10-05).",
     "select": "still_life:old_growth_temperate_forest",
     "apply": {
       "species": {
@@ -413,7 +414,8 @@
           "dynamictrees:oak": 3,
           "dynamictrees:spruce": 3,
           "dynamictrees:birch": 2,
-          "newhaven:pine": 2
+          "newhaven:pine": 2,
+          "newhaven:nh_pale_oak": 1
         }
       },
       "density": "noise() * 0.5",
@@ -429,8 +431,7 @@
         "random": {
           "dynamictrees:jungle": 6,
           "dynamictrees:mega_jungle": 6,
-          "dynamictrees:oak": 5,
-          "newhaven:marula": 1
+          "dynamictrees:oak": 5
         }
       },
       "density": "noise() * 0.5",
@@ -457,12 +458,12 @@
     }
   },
   {
-    "_comment": "still_life:semiarid_desert from groups ['desert_vegetation']",
+    "_comment": "Beech is drought-sensitive (arborist, 2026-10-02); acacia stands in until a dead-tree species exists.",
     "select": "still_life:semiarid_desert",
     "apply": {
-      "species": "newhaven:beech",
+      "species": "dynamictrees:acacia",
       "density": "noise() * 0.5",
-      "chance": 0.6
+      "chance": 0.3
     }
   },
   {
@@ -540,7 +541,7 @@
     }
   },
   {
-    "_comment": "still_life:temperate_swamp full-fidelity mirror (int=107)",
+    "_comment": "still_life:temperate_swamp full-fidelity mirror (int=107) Pale oak: rare, cold wet ground (2026-10-05).",
     "select": "still_life:temperate_swamp",
     "apply": {
       "species": {
@@ -549,7 +550,8 @@
           "dynamictrees:birch": 3,
           "newhaven:beech": 2,
           "newhaven:pine": 1,
-          "dynamictrees:oak": 1
+          "dynamictrees:oak": 1,
+          "newhaven:nh_pale_oak": 1
         }
       },
       "density": "noise() * 0.55",
@@ -583,8 +585,7 @@
           "dynamictrees:jungle": 6,
           "dynamictrees:mega_jungle": 6,
           "dynamictrees:oak": 2,
-          "dynamictrees:acacia": 1,
-          "newhaven:marula": 1
+          "dynamictrees:acacia": 1
         }
       },
       "density": "noise() * 0.5",
@@ -601,8 +602,7 @@
           "dynamictrees:jungle": 6,
           "dynamictrees:mega_jungle": 6,
           "dynamictrees:oak": 2,
-          "dynamictrees:acacia": 1,
-          "newhaven:marula": 1
+          "dynamictrees:acacia": 1
         }
       },
       "density": "noise() * 0.5",
@@ -727,8 +727,7 @@
       "species": {
         "random": {
           "dynamictrees:acacia": 6,
-          "dynamictrees:oak": 6,
-          "newhaven:beech": 2
+          "dynamictrees:oak": 6
         }
       },
       "density": "noise() * 0.35",
@@ -751,12 +750,12 @@
     }
   },
   {
-    "_comment": "still_life:xeric_shrubland from groups ['desert_vegetation']",
+    "_comment": "Beech is drought-sensitive (arborist, 2026-10-02); acacia stands in until a dead-tree species exists.",
     "select": "still_life:xeric_shrubland",
     "apply": {
-      "species": "newhaven:beech",
+      "species": "dynamictrees:acacia",
       "density": "noise() * 0.5",
-      "chance": 0.6
+      "chance": 0.3
     }
   },
   {
