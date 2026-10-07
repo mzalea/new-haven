@@ -269,7 +269,7 @@
    "chance": 0.6,
    "forestness": null,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "cedar on dry mountains"
@@ -950,7 +950,7 @@
    "forestness": null,
    "notes": "Not in the live census. Ethiopian highland acacia with African juniper and wild olive.",
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "arborist row for a biome the live world does not have; kept so it is not empty"
@@ -1871,7 +1871,7 @@
      "stand_in": "oak_forest"
     }
    ],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "pine skyline over evergreen oak with cypress columns between: stone pine stands in as black pine, holm oak as oak_forest"
@@ -1950,7 +1950,7 @@
    "chance": 0.5,
    "forestness": null,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "cedar of the mountains (not in the live census)"
@@ -2041,7 +2041,7 @@
    "chance": 1.0,
    "forestness": null,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "both agree on river"
@@ -2308,7 +2308,7 @@
    "forestness": 1.0,
    "notes": "Not in the live census. Mediterranean riparian swamp: willow/poplar/ash with floodplain oak.",
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "arborist row for a biome the live world does not have; kept so it is not empty"
@@ -2812,7 +2812,7 @@
    "chance": 1.0,
    "forestness": 1.0,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "the primeval wood: dark oak giants with linden and beech, pale oak rare on the wet ground; beech already signs temperate_forest"
@@ -2909,7 +2909,7 @@
    "chance": 1.0,
    "forestness": 1.0,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "kapok emergents over a jungle canopy: the kapok is the signature by sight, not by count (one in five); azalea is understory and must not outnumber it"
@@ -3054,10 +3054,6 @@
   "decision": {
    "canopy": [
     [
-     "palm",
-     3
-    ],
-    [
      "coconut",
      3
     ],
@@ -3078,7 +3074,7 @@
    "regrow": 0.0
   },
   "contested": false,
-  "why": "baobabs on the savanna shore between the coconut beach and the palm beach, so all three coasts read apart"
+  "why": "baobabs on the savanna shore between the coconut beach and the palm beach, so all three coasts read apart; prod's fixed-shape palms already stand here, so no second palm silhouette (owner, 2026-10-07)"
  },
  "still_life:savanna_river": {
   "arborist": {
@@ -3630,12 +3626,7 @@
      1
     ]
    ],
-   "edge": [
-    [
-     "apple",
-     1
-    ]
-   ],
+   "edge": [],
    "water_edge": [
     "river"
    ],
@@ -3644,10 +3635,10 @@
    "chance": 1.0,
    "forestness": 1.0,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
-  "why": "beech wood: cathedral trunks under a closed crown, the contrast to the oak heartland next door"
+  "why": "beech wood: cathedral trunks under a closed crown, the contrast to the oak heartland next door; apple is a clearing tree and read as a stand of saplings here (owner, 2026-10-07)"
  },
  "still_life:temperate_mixed_forest": {
   "arborist": {
@@ -3854,7 +3845,7 @@
      "stand_in": "river"
     }
    ],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "both agree on river"
@@ -3961,7 +3952,7 @@
    "chance": 0.9,
    "forestness": null,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "willows on the water, dark oak behind, white birch trunks for contrast; pale oak about one in sixteen"
@@ -4026,10 +4017,6 @@
     [
      "coconut",
      6
-    ],
-    [
-     "palm",
-     2
     ]
    ],
    "edge": [
@@ -4049,7 +4036,7 @@
    "regrow": 0.0
   },
   "contested": false,
-  "why": "both agree on coconut"
+  "why": "coconut on the sand, white mangrove where it meets the marsh; prod's fixed-shape palms stay, so the Dynamic Trees palm is left off this beach (three palm shapes on one beach, owner 2026-10-07)"
  },
  "still_life:tropical_dry_forest": {
   "arborist": {
@@ -4224,7 +4211,7 @@
    "chance": 0.3,
    "forestness": null,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "montane pine-oak with an azalea layer, at y 216"
@@ -4321,7 +4308,7 @@
    "chance": 1.0,
    "forestness": 1.0,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "jungle with palms on the wet ground, a kapok now and then"
@@ -4401,7 +4388,7 @@
    "chance": 1.0,
    "forestness": null,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "both agree on palm"
@@ -4661,7 +4648,7 @@
    "chance": 1.0,
    "forestness": null,
    "wishlist": [],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "both agree on river"
@@ -4782,7 +4769,7 @@
      "stand_in": "linden_forest"
     }
    ],
-   "regrow": 0.5
+   "regrow": 0.25
   },
   "contested": false,
   "why": "the spawn heartland is an oak-linden wood (arborist); linden stays the companion until sweet chestnut exists"

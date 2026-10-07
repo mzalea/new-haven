@@ -13,8 +13,8 @@ WHY_WISH = {'holm_oak': 'the evergreen oak of every Mediterranean wood; oak_fore
 D = {
  'warm_temperate_woodlands': ([('oak_forest', 6), ('linden_forest', 4), ('walnut', 2)], [('dark_cherry', 1)], ['river'], 'oak_forest',
     'the spawn heartland is an oak-linden wood (arborist); linden stays the companion until sweet chestnut exists', ['sweet_chestnut']),
- 'temperate_forest': ([('beech', 6), ('oak_forest', 3), ('dark_cherry', 1)], [('apple', 1)], ['river'], 'beech',
-    'beech wood: cathedral trunks under a closed crown, the contrast to the oak heartland next door', []),
+ 'temperate_forest': ([('beech', 6), ('oak_forest', 3), ('dark_cherry', 1)], [], ['river'], 'beech',
+    'beech wood: cathedral trunks under a closed crown, the contrast to the oak heartland next door; apple is a clearing tree and read as a stand of saplings here (owner, 2026-10-07)', []),
  'old_growth_temperate_forest': ([('dark_oak_forest', 6), ('linden_forest', 3), ('beech', 3)], [('pale_oak', 1)], ['river'], 'dark_oak_forest',
     'the primeval wood: dark oak giants with linden and beech, pale oak rare on the wet ground; beech already signs temperate_forest', []),
  'temperate_mixed_forest': ([('spruce', 5), ('oak_forest', 3), ('pine', 2)], [('tall_birch', 1)], ['birch'], 'spruce',
@@ -51,8 +51,10 @@ D = {
     'oasis: willows on the water, palms behind; palm already signs the arid beach next door', []),
  'warm_temperate_clearings': ([('walnut', 5), ('oak', 4), ('beech_field', 1)], [('apple', 1), ('linden', 1)], ['river'], 'walnut',
     'wide walnuts in the openings (geographer); field oak signs the forest steppe it borders', []),
- 'savanna_beach': ([('palm', 3), ('coconut', 3), ('baobab', 2)], [], ['coconut'], 'baobab',
-    'baobabs on the savanna shore between the coconut beach and the palm beach, so all three coasts read apart', []),
+ 'savanna_beach': ([('coconut', 3), ('baobab', 2)], [], ['coconut'], 'baobab',
+    'baobabs on the savanna shore between the coconut beach and the palm beach, so all three coasts read apart; prod\'s fixed-shape palms already stand here, so no second palm silhouette (owner, 2026-10-07)', []),
+ 'tropical_beach': ([('coconut', 6)], [('white_mangrove', 1)], ['coconut'], 'coconut',
+    'coconut on the sand, white mangrove where it meets the marsh; prod\'s fixed-shape palms stay, so the Dynamic Trees palm is left off this beach (three palm shapes on one beach, owner 2026-10-07)', []),
  'flooded_savanna': ([('palm', 6), ('marula', 3), ('acacia', 3)], [('baobab', 1)], ['palm'], 'palm', 'palms on the flooded ground', []),
  'tropical_highlands': ([('pine', 6), ('oak_forest', 3)], [('azalea', 2)], [], 'pine', 'montane pine-oak with an azalea layer, at y 216', []),
  'wooded_highlands': ([('fir', 6), ('spruce', 3)], [('larch', 1), ('beech', 1)], [], 'fir', 'fir on the high ground', []),
@@ -78,7 +80,8 @@ D = {
  'humid_savanna': ([('marula', 5), ('acacia', 4), ('baobab', 2)], [('palm', 1)], ['palm'], 'marula',
     'the wet western parkland: round marula crowns with tall acacia and baobab emergents over them; acacia signs the dry eastern savannas', []),
 }
-# how much of the bare-root half grows back: open country none, light woods a quarter, forest half
+# how much of the bare-root half grows back: open country none, light woods and closed broadleaf forest a quarter
+# (owner, 2026-10-07: prod's thinner stand is the feel), taiga half (prod has almost nothing standing there)
 OPEN = ('clearings', 'steppe', 'savanna', 'tundra', 'beach', 'shrubland', 'desert', 'grassland', 'heath', 'plains', 'marsh', 'wetlands')
 LIGHT = ('wooded_', 'pine_woods', 'mixed_forest', 'birch_forest', 'larch_woodlands', 'dry_forest', 'monsoon', 'mire', 'bog', 'fen')
 def regrow(biome):
@@ -86,7 +89,8 @@ def regrow(biome):
     if b == 'mangrove_marsh': return 0.5
     if any(w in b for w in OPEN): return 0.0
     if any(w in b for w in LIGHT): return 0.25
-    return 0.5
+    if 'taiga' in b: return 0.5
+    return 0.25
 for b, (canopy, edge, water, sig, why, wish) in D.items():
     key = 'still_life:' + b
     e = m.setdefault(key, dict(arborist=None, geographer=None, decision={}, contested=True, why=''))

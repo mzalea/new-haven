@@ -242,7 +242,7 @@
    "leaves": [
     "nh_jungle"
    ],
-   "common": "nh_jungle_b",
+   "common": "nh_jungle_c",
    "log": "minecraft:jungle_log",
    "stripped": "minecraft:stripped_jungle_log",
    "max_branch_radius": 16
@@ -2414,6 +2414,84 @@
      }
     }
    ]
+  },
+  "nh_jungle_c": {
+   "family": "nh_jungle",
+   "leaves_properties": "nh_jungle",
+   "preferred_climate": "tropical",
+   "climate_tolerance": 0.3,
+   "placeholder": "jungle",
+   "name": "Jungle",
+   "_comment": "the stock Dynamic Trees jungle recipe, which copies the vanilla jungle tree (owner, 2026-10-07: the pole form of b read as lollipops); stock worldgen JoCodes",
+   "tapering": 0.2,
+   "signal_energy": 24.0,
+   "up_probability": 3,
+   "lowest_branch_height": 2,
+   "growth_rate": 1.0,
+   "growth_logic_kit": "jungle",
+   "features": [
+    {
+     "name": "vines",
+     "properties": {
+      "quantity": 16,
+      "max_length": 16
+     }
+    }
+   ]
+  },
+  "nh_mega_jungle_f": {
+   "family": "nh_jungle",
+   "leaves_properties": "nh_jungle",
+   "preferred_climate": "tropical",
+   "climate_tolerance": 0.3,
+   "placeholder": "mega_jungle",
+   "name": "Mega Jungle",
+   "_comment": "the stock Dynamic Trees mega jungle recipe (vanilla big jungle tree: 2x2 trunk, flare, roots, broad crown); stock worldgen JoCodes",
+   "tapering": 0.17,
+   "signal_energy": 35.0,
+   "up_probability": 10,
+   "lowest_branch_height": 8,
+   "growth_rate": 1.2,
+   "soil_longevity": 12,
+   "world_gen_leaf_map_height": 40,
+   "growth_logic_kit": {
+    "name": "jungle",
+    "properties": {
+     "canopy_height": 25,
+     "branch_out_chance": 3
+    }
+   },
+   "max_branch_radius": 16,
+   "features": [
+    {
+     "name": "vines",
+     "properties": {
+      "quantity": 16,
+      "max_length": 16
+     }
+    },
+    {
+     "name": "mound",
+     "properties": {
+      "mound_cutoff_radius": 999
+     }
+    },
+    {
+     "name": "roots",
+     "properties": {
+      "min_trunk_radius": 9,
+      "scale_factor": 20
+     }
+    },
+    {
+     "name": "clear_volume",
+     "properties": {
+      "height": 20
+     }
+    },
+    "bottom_flare"
+   ],
+   "sapling_shape": "fat_sapling"
   }
  },
  "fruits": {
