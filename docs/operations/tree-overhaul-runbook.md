@@ -19,6 +19,10 @@ start until the gate passes. Nothing here runs on beta or prod before Stage 7.
 | Everywhere else (wild) | Standing trees replaced one for one by the species worldgen picks for the biome; half the bare roots get a young tree ("regen") |
 | Fixed-shape jungle trees and beach palms | All kept exactly as on prod, small ones included (92% are giants of 80 to 3,710 logs; the small ones are mostly fragments); no new tree within 3 blocks of one |
 | Dynamic Trees mega jungle and mega spruce | Treated like any other species (prod has 268 and 167 standing, the rest are bare roots) |
+| Every other fixed-shape tree (Vinery apple, dark cherry, walnut; old-worldgen dark oak, spruce, birch; mangrove, river) | Replaced by a Dynamic Trees tree of the same kind at the same spot |
+| Bushes (1 to 3 logs under leaves) | Never touched |
+
+Stage 4 fix: the planner drops a 4+ log `cherry_with_mangrove_leaves` as "unknown kind" but still cuts it; give it a kind or skip the cut.
 
 Planner: `scripts/worldscan/replant.py`. "Hour of play" is the chunk's `InhabitedTime` (column 2 of `trees.npz`
 `chunks`), never the per-tree `inhabited` array; the two are different lengths and orders.
