@@ -1,0 +1,540 @@
+{
+ "acacia": {
+  "form": "flat umbrella wider than tall, bare trunk below, leaning",
+  "target_tall": [
+   9,
+   11
+  ],
+  "target_canopy": [
+   15,
+   17
+  ],
+  "trunk": 1,
+  "grown_height": 9,
+  "grown_reach": 5,
+  "biomes_today": 15,
+  "trial_id": "newhaven:nh_acacia_c"
+ },
+ "apple": {
+  "form": "short clear trunk, lowest limbs at about 2 m, low wide rounded crown",
+  "target_tall": [
+   7,
+   9
+  ],
+  "target_canopy": [
+   11,
+   13
+  ],
+  "trunk": 1,
+  "grown_height": 7,
+  "grown_reach": 3,
+  "biomes_today": 9,
+  "trial_id": "newhaven:nh_apple_b"
+ },
+ "azalea": {
+  "form": "multi-stemmed shrub, foliage to the ground, wider than tall",
+  "target_tall": [
+   2,
+   4
+  ],
+  "target_canopy": [
+   4,
+   6
+  ],
+  "trunk": 0.375,
+  "grown_height": 3,
+  "grown_reach": null,
+  "biomes_today": 0,
+  "trial_id": "newhaven:nh_azalea_b"
+ },
+ "baobab": {
+  "form": "the trunk is the whole tree (real ones are 7 to 11 m across): short stubby branches, sparse crown",
+  "target_tall": [
+   16,
+   20
+  ],
+  "target_canopy": [
+   14,
+   16
+  ],
+  "trunk": 3,
+  "grown_height": 17,
+  "grown_reach": 6,
+  "biomes_today": 7,
+  "trial_id": "newhaven:nh_baobab_c"
+ },
+ "beech": {
+  "form": "forest beech: smooth grey column clear to 12 m, branching high, dense dome",
+  "target_tall": [
+   26,
+   30
+  ],
+  "target_canopy": [
+   11,
+   13
+  ],
+  "trunk": 2,
+  "grown_height": 25,
+  "grown_reach": 4,
+  "biomes_today": 9,
+  "trial_id": "newhaven:nh_beech_forest_b"
+ },
+ "beech_field": {
+  "form": "field beech: low branching, crown nearly as wide as tall",
+  "target_tall": [
+   23,
+   27
+  ],
+  "target_canopy": [
+   20,
+   24
+  ],
+  "trunk": 2,
+  "grown_height": 24,
+  "grown_reach": 9,
+  "biomes_today": 1,
+  "trial_id": "newhaven:nh_beech_field_a"
+ },
+ "birch": {
+  "form": "slender white trunk, light airy crown, lowest branches from 5 to 6 m",
+  "target_tall": [
+   16,
+   20
+  ],
+  "target_canopy": [
+   9,
+   11
+  ],
+  "trunk": 1,
+  "grown_height": 17,
+  "grown_reach": 4,
+  "biomes_today": 17,
+  "trial_id": "newhaven:nh_birch_b"
+ },
+ "black_pine": {
+  "form": "flat or umbrella top at maturity, darker and denser than the pine, no orange upper trunk",
+  "target_tall": [
+   24,
+   28
+  ],
+  "target_canopy": [
+   10,
+   12
+  ],
+  "trunk": 2,
+  "grown_height": 19,
+  "grown_reach": 3,
+  "biomes_today": 7,
+  "trial_id": "newhaven:nh_black_pine_c"
+ },
+ "cedar": {
+  "form": "massive trunk, flat horizontal tiers, flat top, several leaders when old, crown as wide as tall",
+  "target_tall": [
+   20,
+   24
+  ],
+  "target_canopy": [
+   19,
+   21
+  ],
+  "trunk": 3,
+  "grown_height": 13,
+  "grown_reach": 8,
+  "biomes_today": 7,
+  "trial_id": "newhaven:nh_cedar_d"
+ },
+ "coconut": {
+  "form": "slender unbranched trunk of one width from the second stage up, crown of fronds, nuts under the crown",
+  "target_tall": [
+   14,
+   16
+  ],
+  "target_canopy": [
+   2,
+   4
+  ],
+  "trunk": 1,
+  "grown_height": 13,
+  "grown_reach": null,
+  "biomes_today": 0,
+  "trial_id": "newhaven:nh_coconut_d"
+ },
+ "cypress": {
+  "form": "a pencil: 3-wide column of leaves with the trunk inside, foliage nearly to the ground",
+  "target_tall": [
+   15,
+   19
+  ],
+  "target_canopy": [
+   3,
+   4
+  ],
+  "trunk": 1,
+  "grown_height": 19,
+  "grown_reach": 1,
+  "biomes_today": 7,
+  "trial_id": "newhaven:nh_cypress_a"
+ },
+ "dark_cherry": {
+  "form": "taller than wide: conical young, rounding with age, slim trunk",
+  "target_tall": [
+   17,
+   21
+  ],
+  "target_canopy": [
+   10,
+   12
+  ],
+  "trunk": 1,
+  "grown_height": 15,
+  "grown_reach": 10,
+  "biomes_today": 9,
+  "trial_id": "newhaven:nh_dark_cherry_c"
+ },
+ "dark_oak": {
+  "form": "clearings and edges: thick trunk, broad even dome",
+  "target_tall": [
+   21,
+   25
+  ],
+  "target_canopy": [
+   17,
+   21
+  ],
+  "trunk": 2,
+  "grown_height": 20,
+  "grown_reach": 7,
+  "biomes_today": 2,
+  "trial_id": "newhaven:nh_dark_oak"
+ },
+ "dark_oak_forest": {
+  "form": "forest form: tall clean trunk, dense dome",
+  "target_tall": [
+   21,
+   25
+  ],
+  "target_canopy": [
+   11,
+   13
+  ],
+  "trunk": 2,
+  "grown_height": 22,
+  "grown_reach": 4,
+  "biomes_today": 4,
+  "trial_id": "newhaven:nh_dark_oak_forest_d"
+ },
+ "fir": {
+  "form": "broad regular horizontal tiers, blunt flat top from the fifth stage, conical from knee height",
+  "target_tall": [
+   33,
+   37
+  ],
+  "target_canopy": [
+   9,
+   11
+  ],
+  "trunk": 2,
+  "grown_height": 34,
+  "grown_reach": 2,
+  "biomes_today": 2,
+  "trial_id": "newhaven:nh_fir_c"
+ },
+ "jungle": {
+  "form": "tall straight unbranched trunk, crown only at the top",
+  "target_tall": [
+   24,
+   28
+  ],
+  "target_canopy": [
+   8,
+   10
+  ],
+  "trunk": 1,
+  "grown_height": 24,
+  "grown_reach": 3,
+  "biomes_today": 7,
+  "trial_id": "newhaven:nh_jungle_b"
+ },
+ "larch": {
+  "form": "narrow cone, light, air between the tiers",
+  "target_tall": [
+   26,
+   30
+  ],
+  "target_canopy": [
+   6,
+   8
+  ],
+  "trunk": 1,
+  "grown_height": 25,
+  "grown_reach": 1,
+  "biomes_today": 7,
+  "trial_id": "newhaven:nh_larch_b"
+ },
+ "linden": {
+  "form": "dense oval crown taller than wide, lower branches arching down",
+  "target_tall": [
+   22,
+   26
+  ],
+  "target_canopy": [
+   12,
+   14
+  ],
+  "trunk": 2,
+  "grown_height": 21,
+  "grown_reach": 7,
+  "biomes_today": 1,
+  "trial_id": "newhaven:nh_linden_a"
+ },
+ "linden_forest": {
+  "form": "forest form of the linden",
+  "target_tall": [
+   22,
+   26
+  ],
+  "target_canopy": [
+   10,
+   12
+  ],
+  "trunk": 2,
+  "grown_height": 23,
+  "grown_reach": 4,
+  "biomes_today": 1,
+  "trial_id": "newhaven:nh_linden_forest_a"
+ },
+ "mangrove": {
+  "form": "low dense rounded crown from about 2 m up, prop roots below",
+  "target_tall": [
+   9,
+   11
+  ],
+  "target_canopy": [
+   8,
+   10
+  ],
+  "trunk": 1,
+  "grown_height": 9,
+  "grown_reach": 6,
+  "biomes_today": 1,
+  "trial_id": "newhaven:nh_mangrove_a"
+ },
+ "marula": {
+  "form": "single stout trunk, dense rounded crown: round where the acacia is flat",
+  "target_tall": [
+   12,
+   14
+  ],
+  "target_canopy": [
+   12,
+   14
+  ],
+  "trunk": 1,
+  "grown_height": 10,
+  "grown_reach": 4,
+  "biomes_today": 7,
+  "trial_id": "newhaven:nh_marula_c"
+ },
+ "mega_jungle": {
+  "form": "kapok: aim at the fixed-shape giants, wide flat crown above the canopy",
+  "target_tall": [
+   50,
+   54
+  ],
+  "target_canopy": [
+   23,
+   25
+  ],
+  "trunk": 2,
+  "grown_height": 48,
+  "grown_reach": 10,
+  "biomes_today": 3,
+  "trial_id": "newhaven:nh_mega_jungle_d"
+ },
+ "mega_spruce": {
+  "form": "very tall thick trunk, crown on the upper half; a stand tree",
+  "target_tall": [
+   49,
+   53
+  ],
+  "target_canopy": [
+   11,
+   13
+  ],
+  "trunk": 3,
+  "grown_height": 48,
+  "grown_reach": 4,
+  "biomes_today": 3,
+  "trial_id": "newhaven:nh_mega_spruce"
+ },
+ "oak": {
+  "form": "field oak for open ground: short stout trunk, heavy crooked limbs, crown as wide as tall, one or two dead stubs in the crown",
+  "target_tall": [
+   23,
+   27
+  ],
+  "target_canopy": [
+   22,
+   26
+  ],
+  "trunk": 2,
+  "grown_height": 14,
+  "grown_reach": 13,
+  "biomes_today": 3,
+  "trial_id": "newhaven:nh_oak"
+ },
+ "oak_forest": {
+  "form": "forest oak: trunk clear to 10 m, oak limbs and leaves on a tall narrow frame, crown stops where the neighbour starts; 350 to 450 leaves",
+  "target_tall": [
+   23,
+   27
+  ],
+  "target_canopy": [
+   10,
+   12
+  ],
+  "trunk": 2,
+  "grown_height": 24,
+  "grown_reach": 6,
+  "biomes_today": 12,
+  "trial_id": "newhaven:nh_oak_forest_e"
+ },
+ "olive": {
+  "form": "short, gnarled, broad crown, often multi-stemmed",
+  "target_tall": [
+   6,
+   8
+  ],
+  "target_canopy": [
+   7,
+   9
+  ],
+  "trunk": 1,
+  "grown_height": 4,
+  "grown_reach": 1,
+  "biomes_today": 8,
+  "trial_id": "newhaven:nh_olive_b"
+ },
+ "pale_oak": {
+  "form": "",
+  "target_tall": null,
+  "target_canopy": null,
+  "trunk": null,
+  "grown_height": 10,
+  "grown_reach": 7,
+  "biomes_today": 5,
+  "trial_id": "newhaven:nh_pale_oak"
+ },
+ "palm": {
+  "form": "thick straight trunk of one width, dense heavy crown of fronds, no lean",
+  "target_tall": [
+   13,
+   15
+  ],
+  "target_canopy": [
+   2,
+   4
+  ],
+  "trunk": 1,
+  "grown_height": 14,
+  "grown_reach": null,
+  "biomes_today": 0,
+  "trial_id": "newhaven:nh_palm_c"
+ },
+ "pine": {
+  "form": "young: dense cone, wider at the base; old: bare lower two thirds and a flat tiered crown from the fourth stage",
+  "target_tall": [
+   25,
+   29
+  ],
+  "target_canopy": [
+   12,
+   14
+  ],
+  "trunk": 2,
+  "grown_height": 21,
+  "grown_reach": 3,
+  "biomes_today": 16,
+  "trial_id": "newhaven:nh_pine"
+ },
+ "river": {
+  "form": "low, wide, rounded, by water",
+  "target_tall": [
+   9,
+   11
+  ],
+  "target_canopy": [
+   11,
+   13
+  ],
+  "trunk": 1,
+  "grown_height": 8,
+  "grown_reach": 5,
+  "biomes_today": 0,
+  "trial_id": "newhaven:nh_river"
+ },
+ "spruce": {
+  "form": "narrow cone with a sharp tip, drooping skirt, lowest branches from 1 to 2 m in the open",
+  "target_tall": [
+   35,
+   39
+  ],
+  "target_canopy": [
+   8,
+   10
+  ],
+  "trunk": 2,
+  "grown_height": 35,
+  "grown_reach": 2,
+  "biomes_today": 25,
+  "trial_id": "newhaven:nh_spruce_b"
+ },
+ "tall_birch": {
+  "form": "forest birch: long slender trunk, small light crown near the top",
+  "target_tall": [
+   20,
+   24
+  ],
+  "target_canopy": [
+   6,
+   8
+  ],
+  "trunk": 0.5,
+  "grown_height": 20,
+  "grown_reach": 3,
+  "biomes_today": 2,
+  "trial_id": "newhaven:nh_tall_birch_b"
+ },
+ "walnut": {
+  "form": "short stout trunk, broad open crown with visible holes, few thick straight limbs",
+  "target_tall": [
+   19,
+   23
+  ],
+  "target_canopy": [
+   21,
+   25
+  ],
+  "trunk": 2,
+  "grown_height": 12,
+  "grown_reach": 10,
+  "biomes_today": 9,
+  "trial_id": "newhaven:nh_walnut"
+ },
+ "white_mangrove": {
+  "form": "multi-stemmed and bushy, half the height of the red mangrove",
+  "target_tall": [
+   6,
+   8
+  ],
+  "target_canopy": [
+   7,
+   9
+  ],
+  "trunk": 1,
+  "grown_height": 6,
+  "grown_reach": 3,
+  "biomes_today": 1,
+  "trial_id": "newhaven:nh_white_mangrove_a"
+ }
+}
