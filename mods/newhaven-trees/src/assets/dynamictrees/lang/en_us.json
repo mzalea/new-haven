@@ -1,5 +1,19 @@
 {
-  "_comment": "New Haven custom Dynamic Trees display names. DT registers our species' blocks/items under the dynamictrees namespace but ships no lang for them, so JEI/inventories showed raw keys. Keys enumerated from the built jar (13 saplings, 13 seeds, 7 custom-family branches). Static (generate.py writes only blockstates/models under assets/dynamictrees, never lang/), so it survives a regen; update by hand if the species set changes.",
+  "_comment": "New Haven custom Dynamic Trees display names. DT registers our species' blocks/items under the dynamictrees namespace but ships no lang for them, so Jade, JEI and inventories showed raw keys. One name per species (the Species line in Jade, key species.<namespace>.<id>), sapling and seed, and one per custom-family branch (the Jade title; a stripped branch shows the same name). Static (generate.py writes only blockstates/models under assets/dynamictrees, never lang/), so it survives a regen; verify.py fails when a species or family has no name.",
+
+  "species.newhaven.baobab": "Baobab",
+  "species.newhaven.beech": "Beech",
+  "species.newhaven.black_pine": "Black Pine",
+  "species.newhaven.cedar": "Cedar",
+  "species.newhaven.cypress": "Cypress",
+  "species.newhaven.fir": "Fir",
+  "species.newhaven.larch": "Larch",
+  "species.newhaven.linden": "Linden",
+  "species.newhaven.marula": "Marula",
+  "species.newhaven.olive": "Olive",
+  "species.newhaven.palm": "Palm",
+  "species.newhaven.pine": "Pine",
+  "species.newhaven.white_mangrove": "White Mangrove",
 
   "block.dynamictrees.baobab_sapling": "Baobab Sapling",
   "block.dynamictrees.beech_sapling": "Beech Sapling",
