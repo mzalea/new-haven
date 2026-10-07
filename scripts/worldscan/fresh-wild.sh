@@ -3,12 +3,13 @@
 # there under a name, then restart on the fork jars.
 #   fresh-wild.sh <keep-name>      e.g. fresh-wild.sh regen   -> regions saved in run/wild-regions-regen/
 #   fresh-wild.sh restore <name>   put a kept set back and verify md5
+#   REGS="r.-20.10 r.-20.11" fresh-wild.sh <keep-name>   the same for any list of regions
 # Never point this at beta or prod.
 set -euo pipefail
 R=$HOME/.cache/nh-tree-shapes/run
 W=$R/data/world/region
 B=$HOME/backups/new-haven-prod/full-region-2026-09-29/region
-REGS="r.-19.-3 r.-35.12 r.-37.2 r.-31.-20 r.-32.9 r.-49.-21 r.-27.12 r.-27.9 r.-43.10 r.-48.-3 r.-28.10 r.-30.-18 r.-34.7 r.-28.8 r.-18.-7"
+REGS=${REGS:-"r.-19.-3 r.-35.12 r.-37.2 r.-31.-20 r.-32.9 r.-49.-21 r.-27.12 r.-27.9 r.-43.10 r.-48.-3 r.-28.10 r.-30.-18 r.-34.7 r.-28.8 r.-18.-7"}   # REGS="r.x.z ..." swaps other regions
 base=(docker compose --env-file /dev/null -p nh-dev-trees-b -f "$R/compose.yml" -f "$R/override.yml" --project-directory "$HOME/projects/new-haven/server/beta")
 mode=${1:-}; name=${2:-}
 [[ $mode == restore && -n $name ]] || [[ $mode != restore && -n $mode ]] || { echo "usage: fresh-wild.sh <keep-name> | restore <name>"; exit 2; }

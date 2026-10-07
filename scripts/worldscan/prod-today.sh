@@ -5,6 +5,8 @@
 # again. Stock jars strip trial-only blocks from every chunk that loads, anywhere in the world; restoring all of it
 # (not only the 15 regions) undoes that wherever it happened.
 #   prod-today.sh <spots.json> <out dir>
+#   PASSES=$'name|shot.py args\nname|args' prod-today.sh ...   several client passes in the one prod-jar window, each
+#   into <out dir>/<name> (e.g. frame-rate runs: 'plain|--fps-hold 8' and 'shaders|--fps-hold 8 --shaders PACK')
 # Steps and their times go to <out dir>/timeline.jsonl. Never point this at beta or prod.
 set -euo pipefail
 spots=$1; out=$2
@@ -31,6 +33,7 @@ stop_server() {
   [[ "$players" != *"players online:"* || "$players" == *"are 0 of"* ]] || { echo "players online, not stopping: $players"; exit 1; }
   local forced; forced=$(docker exec nh-dev-trees-b rcon-cli forceload query 2>/dev/null || true)
   [[ -z "$forced" || "$forced" == *"No force loaded"* ]] || { echo "chunks are force-loaded, not stopping: $forced"; exit 1; }
+  docker exec nh-dev-trees-b rcon-cli save-all flush >/dev/null   # a force-load removed at runtime reaches chunks.dat only on a save
   compose "$1" stop -t 120
   [[ "$(docker inspect -f '{{.State.Running}}' nh-dev-trees-b)" == "false" ]] || { echo "server still running"; exit 1; }
 }
@@ -66,7 +69,21 @@ recover() {                                            # any failure after the s
 trap recover EXIT
 step "prod copies of the 15 regions in" prod_regions
 step "boot server on prod jars" start_server override-prod.yml
-step "shoot prod (client boot + frames)" python3 "$HERE/shot.py" "$out" --spots "$spots" --trees-jar "$STOCK_TREES" --dt-jar "$STOCK_DT"
+shoot() {                                             # shoot <dir> [shot.py args...]: one client, then let it go
+  local dir=$1; shift
+  python3 "$HERE/shot.py" "$dir" --spots "$spots" --trees-jar "$STOCK_TREES" --dt-jar "$STOCK_DT" "$@"
+  python3 "$HERE/shot.py" --stop
+  for _ in $(seq 1 60); do pgrep -f 'ingame-shot[.]py' >/dev/null || break; sleep 1; done
+}
+if [[ -z ${PASSES:-} ]]; then
+  step "shoot prod (client boot + frames)" shoot "$out"
+else
+  while IFS='|' read -r name args; do
+    [[ -n $name ]] || continue
+    eval "set -- $args"                                  # the args are ours (shader pack names carry quotes)
+    step "pass $name (client boot + frames)" shoot "$out/$name" "$@"
+  done <<< "$PASSES"
+fi
 step "stop server (prod jars)" stop_server override-prod.yml
 step "restore whole world + md5 check" restore
 step "boot server on fork jars" start_server override.yml

@@ -13,6 +13,7 @@ also writes sheet.png (all its frames in one image), or sheet-vs.png beside --ag
 """
 import argparse
 import fcntl
+import re
 import json
 import math
 import os
@@ -37,21 +38,29 @@ def running(pidfile):
 
 def ensure_client(q, stale, jars, boot_timeout=600):
     """Start the resident client unless one is serving or booting. The lock makes two callers share one client; a
-    running client with other jars (prod mode against the fork) is refused rather than reused."""
+    running client set up differently (other jars, shaders, a frame-rate run) is refused rather than reused."""
     alive, pidfile, jarfile = q / 'alive', q / 'client.pid', q / 'client.jars'
     with open(q / '.lock', 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         fresh = lambda: alive.exists() and time.time() - alive.stat().st_mtime <= stale
         pid = running(pidfile)
-        if pid and jarfile.exists() and json.loads(jarfile.read_text()) != jars:
+        if pid and jarfile.exists() and {k: v for k, v in json.loads(jarfile.read_text()).items() if k != 'mangohud'} != jars:
             raise SystemExit('the running shot client has other jars (%s); shot.py --stop first' % jarfile.read_text())
-        if fresh() and pid: return False
+        if fresh() and pid:
+            jars.update(json.loads(jarfile.read_text())); return False
         if not pid:
             if alive.exists(): alive.unlink()
             Path(LOGS).mkdir(parents=True, exist_ok=True)
-            env = dict(os.environ); env.setdefault('NH_SHOT_HEAP', '2g'); env.setdefault('NH_SHOT_RENDER', '6')
+            env = dict(os.environ)
+            if jars.get('fps'):                            # what a player sees: render distance 12, no frame cap, every frame logged
+                mango = str(Path(LOGS) / ('mangohud-%d' % time.time())); jars['mangohud'] = mango
+                env.update(NH_SHOT_MANGOHUD=mango, NH_SHOT_MAXFPS='260'); env.setdefault('NH_SHOT_RENDER', '12'); env.setdefault('NH_SHOT_HEAP', '3g')
+            if jars.get('shaders'): env['NH_SHOT_SHADERPACK'] = jars['shaders']
+            if jars.get('gpu'): env['NH_SHOT_GPU'] = jars['gpu']
+            env.setdefault('NH_SHOT_HEAP', '2g'); env.setdefault('NH_SHOT_RENDER', '6')
             with open(Path(LOGS) / 'serve.log', 'w') as log:
                 extra = (['--trees-jar', jars['trees']] if jars['trees'] else []) + (['--dt-jar', jars['dt']] if jars['dt'] else [])
+                extra += [x for kv in jars.get('set') or [] for x in ('--set', kv)]
                 proc = subprocess.Popen([sys.executable, str(HERE / 'ingame-shot.py'), LOGS, '--serve', str(q), '--prewarm', '6'] + extra,
                                         env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             pidfile.write_text(str(proc.pid)); jarfile.write_text(json.dumps(jars)); pid = proc.pid
@@ -64,6 +73,7 @@ def ensure_client(q, stale, jars, boot_timeout=600):
             if time.time() - t0 > boot_timeout: raise SystemExit('the shot client did not start in %d s; see %s' % (boot_timeout, LOGS))
             time.sleep(0.5)
         print('client up after %.0f s' % (time.time() - t0), flush=True)
+        jars.update(json.loads(jarfile.read_text()))
         return True
 
 
@@ -74,6 +84,30 @@ def at_spot(args, air):
     if air:                                                # Minecraft yaw: the view direction is (-sin, cos) on x, z
         x, z, y = x + 40 * math.sin(math.radians(yaw)), z - 40 * math.cos(math.radians(yaw)), y + 45
     return [dict(name=name, x=round(x, 1), y=round(y, 1), z=round(z, 1), yaw=yaw, pitch=pitch)]
+
+
+def frame_rates(mango, frames):
+    """Average and 1%-low frame rate in each frame's hold window, from the client's MangoHud log. The log's file name
+    gives its start to the second and each row its offset, so a second is trimmed from both ends of every window."""
+    import csv, datetime, glob
+    logs = [f for f in glob.glob(os.path.join(mango, '*.csv')) if not f.endswith('_summary.csv')]
+    if not logs: return {}
+    f = max(logs, key=os.path.getmtime)
+    stamp = re.search(r'(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)', os.path.basename(f)).group(1)
+    t0 = datetime.datetime.strptime(stamp, '%Y-%m-%d_%H-%M-%S').timestamp()
+    rows = list(csv.reader(open(f)))
+    head = next(i for i, r in enumerate(rows) if r and r[0] == 'fps')
+    col = {k: i for i, k in enumerate(rows[head])}
+    data = [(t0 + int(r[col['elapsed']]) / 1e9, float(r[col['frametime']])) for r in rows[head + 1:] if len(r) == len(rows[head])]
+    out = {}
+    for fr in frames:
+        if 'hold' not in fr: continue
+        a, b = fr['hold'][0] + 1.0, fr['hold'][1] - 1.0
+        ft = sorted(x for t, x in data if a <= t <= b)
+        if len(ft) < 10: out[fr['name']] = None; continue
+        out[fr['name']] = dict(avg=round(1000 * len(ft) / sum(ft), 1), low1=round(1000 / ft[int(0.99 * (len(ft) - 1))], 1),
+                               frames=len(ft), window=round(b - a, 1))
+    return out
 
 
 def sheet(out, names, against=None, w=320):
@@ -109,6 +143,11 @@ def main():
     ap.add_argument('--stop', action='store_true', help='ask the resident client to leave now')
     ap.add_argument('--trees-jar', help="treepack for a client this call starts (default: ingame-shot.py's, the scratch candidate)")
     ap.add_argument('--dt-jar', help='Dynamic Trees jar for a client this call starts (default: the instance\'s, the fork)')
+    ap.add_argument('--fps-hold', type=float, help='frame-rate run: hold each view this many seconds and report its frame rate '
+                    '(the client runs uncapped under MangoHud at render distance 12)')
+    ap.add_argument('--gpu', choices=('nvidia', 'amd'), help='GPU for a client this call starts: the RTX 3060 (default) or the integrated Radeon')
+    ap.add_argument('--shaders', metavar='PACK', help="shader pack file name for a client this call starts (frame-rate runs)")
+    ap.add_argument('--set', action='append', default=[], metavar='SECTION.KEY=VALUE', help="fork client setting for a client this call starts, e.g. leaves.fringe=false")
     ap.add_argument('--queue', default=QUEUE); ap.add_argument('--timeout', type=int, default=1800)
     ap.add_argument('--stale', type=int, default=60, help='seconds without a heartbeat before the resident client counts as gone')
     a = ap.parse_args()
@@ -121,7 +160,9 @@ def main():
     if a.at and len(a.at) not in (4, 5, 6): ap.error('--at takes NAME X Y Z [YAW [PITCH]]')
     spots = at_spot(a.at, a.air) if a.at else json.load(open(a.spots))
     called = time.time()
-    jars = dict(trees=str(Path(a.trees_jar).resolve()) if a.trees_jar else None, dt=str(Path(a.dt_jar).resolve()) if a.dt_jar else None)
+    jars = dict(trees=str(Path(a.trees_jar).resolve()) if a.trees_jar else None, dt=str(Path(a.dt_jar).resolve()) if a.dt_jar else None,
+                fps=bool(a.fps_hold), shaders=a.shaders, set=sorted(a.set), gpu=a.gpu if a.gpu != 'nvidia' else None)
+    if a.fps_hold: spots = [dict(sp, hold=a.fps_hold) for sp in spots]
     booted = ensure_client(q, a.stale, jars)
     up = time.time()
     out = Path(a.out).resolve()
@@ -141,6 +182,10 @@ def main():
             else:
                 dest = sheet(out, [s['name'] for s in spots], Path(a.against).resolve() if a.against else None)
                 print('%d frames in %.0f s (%.1f s each) -> %s' % (n, res['total'], res['total'] / max(1, n), dest))
+            if a.fps_hold:
+                rates = frame_rates(jars['mangohud'], res['frames'])
+                (out / 'fps.json').write_text(json.dumps(dict(client=jars, rates=rates), indent=1))
+                for k, v in rates.items(): print('  %-46s %s' % (k, 'avg %(avg)6.1f  1%% low %(low1)6.1f  (%(frames)d frames)' % v if v else 'no frames logged'))
             boot = Path(LOGS) / 'boot.json'
             # where the wall time went, for improving this later: waiting on a client, its boot, the queue, each frame
             (out / 'timing.json').write_text(json.dumps(dict(

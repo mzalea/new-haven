@@ -52,8 +52,10 @@ Owner review of the first mix frames (2026-10-07):
   Dynamic Trees recipes on the pack's jungle leaves; the stock `dynamictrees:jungle` planted on the fork grows no
   leaves. Stage 1 names them `newhaven:jungle` and `newhaven:mega_jungle`. The pole forms (`nh_jungle_b`,
   `nh_mega_jungle_d`) stay in the trials as the alternative.
-- Every prod mangrove is spared until the mangrove recipe stands, and nothing a spared tree is made of is wiped
-  by name.
+- Mangroves are replanted one for one like any tree. The fork's mangrove stands on mud, sand, dirt and in water
+  (tested 2026-10-07); the earlier collapse was the planner putting the new root block at the old tree's root
+  height, up on its prop roots. A shore tree (mangrove, palm, coconut, river) now takes the live surface height at
+  planting (`replant.surface`): the top non-replaceable block, if it is soil, a bare root block turned back to soil.
 - No Dynamic Trees palm on beaches where prod's fixed-shape palms stand. Apple grows only in clearings and steppe.
 
 Screenshots: `scripts/worldscan/shot.py <out> --spots <file>` (or `--at NAME X Y Z [YAW PITCH] [--air]` for one look).
@@ -103,7 +105,13 @@ Gate: CI green (`datapack-verify`, `compose-verify`), exactly one Dynamic Trees 
 ## Stage 4: replant executor
 - `mods/newhaven-replant`: an in-process mod that reads the per-region plan and places trees through the Dynamic
   Trees API, drops off, items swept. Never mounted on beta or prod; it runs only on the copy.
-- `replant.py` gets the three zones above and the Stage 0 played-chunk rule.
+- Zones (done 2026-10-07): `zones.py` labels every chunk claim, ring (2 chunks around a claim) or played (its own
+  InhabitedTime >= 72,000 ticks; never the per-tree array) from the Open Parties and Claims files and `trees.npz`.
+  `replant.py --zones` brings claim and ring trees back as the same kind on the same spot (no cousins, no water
+  step-back, no spacing drops, about the old size) and leaves bare roots bare outside the wild. `area_inputs.py`
+  builds the planner's inputs for any chunk list; `verify_zones.py` checks the result against the saved world.
+  Scratch rerun of the four bases plus their 1,240 claim and ring chunks: 5,306 trees, the 990 claim and ring trees
+  all the same kind, 966 of them standing (the misses are mangroves whose spot another new mangrove's roots took).
 - A checker that every chunk outside the plan is byte-identical before and after.
 
 Gate: gametest, and a scratch rerun of the hub areas (`hubs2.json`) treating played chunks per the rule.
@@ -111,7 +119,10 @@ Gate: gametest, and a scratch rerun of the hub areas (`hubs2.json`) treating pla
 ## Stage 5: measure on shipped settings
 Put the scratch server back on prod config first: seasonal growth and fruit on, `scaleBiomeGrowthRate = 0.5`,
 harvest 0.75, and the garden overrides removed from `run/data/config`.
-- Client frame rate on a real GPU, fringe on and off; Sildur's shaders.
+- Client frame rate (done 2026-10-07, `shot.py --fps-hold`, MangoHud, 1280x720, render distance 12, 32 patch
+  cameras, median; `fork-shots/25-fps`): RTX 3060 today 1,078 fps, after 764 (895 fringe off); Sildur's 335 to 258.
+  Integrated Radeon (2 CU, a weak-laptop stand-in, `--gpu amd`): today 292, after 195 (245 fringe off); worst
+  camera's 1% low 107. Fringe costs about 15 to 20%.
 - Server tick cost with spark: at most +2 ms at 5 players against today's forest (prod is already tight, #317).
 - Growth speed, chop time and yield from real felling, light under a closed stand.
 

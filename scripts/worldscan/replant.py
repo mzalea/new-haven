@@ -76,11 +76,14 @@ def room(s):
 
 def terrain(chunks, cache):
     """Per chunk: the top ground height (16 x 16, world y; trees, plants and air skipped), whether that top is water,
-    and whether it is natural ground. Read once from the region files and cached."""
+    whether it is natural ground, and the floor: the top solid block that is neither water nor tree roots, which is
+    where a shore tree's root block goes (a mangrove planted on its old prop roots or on the water collapses at once).
+    Read once from the region files and cached; a cache without the floor is read again."""
     if os.path.isfile(cache):
         d = np.load(cache)
-        c, h, w, g = d['c'], d['h'], d['w'], d['g']                     # each array once: d['h'] reads the whole file again
-        return {(int(c[i][0]), int(c[i][1])): (h[i], w[i], g[i]) for i in range(len(c))}
+        if 'f' in d.files:
+            c, h, w, g, f = d['c'], d['h'], d['w'], d['g'], d['f']        # each array once: d['h'] reads the whole file again
+            return {(int(c[i][0]), int(c[i][1])): (h[i], w[i], g[i], f[i]) for i in range(len(c))}
     import treeshapes
     from treeshapes import box_ids
     from treeshapes import AIR, THIN, TREE
@@ -89,18 +92,22 @@ def terrain(chunks, cache):
         ids = box_ids(cx * 16, cx * 16 + 15, 40, 200, cz * 16, cz * 16 + 15)
         names = treeshapes._names
         skip = np.zeros(len(names) + 1, bool); water = np.zeros(len(names) + 1, bool); good = np.zeros(len(names) + 1, bool)
+        roots = np.zeros(len(names) + 1, bool)
         for i, n in enumerate(names):
             b = n.split('|')[0]
             skip[i] = b in AIR or b == 'minecraft:light' or any(p in b for p in TREE + THIN) or b == 'dynamictrees:trunk_shell'
             water[i] = b == 'minecraft:water'; good[i] = b in GROUND
+            roots[i] = b.startswith('dynamictrees:') and ('roots' in b or 'rooty' in b) or b == 'minecraft:mangrove_roots'
         skip[-1] = True
         solid = ~skip[ids]
         top = solid.shape[0] - 1 - np.argmax(solid[::-1], 0)
         top_id = np.take_along_axis(ids, top[None], 0)[0]
-        out[(cx, cz)] = ((top + 40).astype(np.int16), water[top_id], good[top_id])
+        firm = solid & ~water[ids] & ~roots[ids]
+        floor = firm.shape[0] - 1 - np.argmax(firm[::-1], 0)
+        out[(cx, cz)] = ((top + 40).astype(np.int16), water[top_id], good[top_id], (floor + 40).astype(np.int16))
     keys = sorted(out)
     np.savez_compressed(cache, c=np.array(keys), h=np.array([out[k][0] for k in keys]), w=np.array([out[k][1] for k in keys]),
-                        g=np.array([out[k][2] for k in keys]))
+                        g=np.array([out[k][2] for k in keys]), f=np.array([out[k][3] for k in keys]))
     return out
 
 
@@ -110,6 +117,10 @@ class Ground:
     def at(self, x, z):
         tile = self.t.get((x >> 4, z >> 4))
         return None if tile is None else (int(tile[0][z & 15, x & 15]), bool(tile[1][z & 15, x & 15]), bool(tile[2][z & 15, x & 15]))
+
+    def floor(self, x, z):
+        tile = self.t.get((x >> 4, z >> 4))
+        return None if tile is None else int(tile[3][z & 15, x & 15])
 
     def water_within(self, x, z, r):
         best = None                                  # the nearest water, not the first one found
@@ -230,7 +241,8 @@ KEEP_STATIC = ('static:jungle', 'static:palm')
 KEEP_GAP = 3
 # species whose fork recipe does not stand yet (the mangroves collapse to one branch block seconds after placement,
 # 2026-10-07): the old Dynamic Trees tree of that kind is spared instead of replaced, and no young tree goes on a bare root
-UNPLANTABLE = {'mangrove', 'white_mangrove'}
+UNPLANTABLE = set()      # keys with no recipe that stands; mangroves left it once they were planted on the floor
+ZONES = {}               # (cx, cz) -> 'claim' | 'ring' | 'played' (zones.py); a chunk not listed is wild
 SPARE = set()            # (x, y, z) of old roots the clearing pass must leave alone
 SPARE_NAMES = set()      # block names those spared trees are made of; the by-name wipe skips them
 
@@ -320,19 +332,19 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
                 if q['height'] == 0 and (q['x'] >> 4, q['z'] >> 4) in chunks and (bare == 'all' or rng.random() < REGROW.get(q.get('biome', ''), 0.5))]
     kept, drop = [], Counter()
     for s in old:
-        if s['kind'] != 'bare' and 'mangrove' in s['kind']:
-            # every old mangrove stands, whatever the table would draw for its spot: the first marsh run let the
-            # ones that drew the edge species be killed, and wiping their branch name took the spared ones with them
-            SPARE.add((s['x'], s['y'], s['z'])); drop['old tree kept (no viable recipe)'] += 1
-            if s['kind'].endswith('_branch'): SPARE_NAMES.update({s['kind'], s['kind'][:-len('_branch')] + '_leaves'})
-            continue
+        # Stage 0 rules (owner, 2026-10-06): in a claim and the two chunks around it every tree comes back as the same
+        # kind on the same spot; where someone has played an hour or more, standing trees are replaced one for one and
+        # the spots they cleared (bare roots) stay clear; everywhere else the biome table and regrowth decide
+        zone = ZONES.get((s['x'] >> 4, s['z'] >> 4), 'wild')
+        protected = zone in ('claim', 'ring')
+        if s['kind'] == 'bare' and zone != 'wild': drop['bare root left bare (%s)' % zone] += 1; continue
         key = KIND.get(s['kind']) or KIND.get(s['kind'].split('_with_')[0])   # an oak under jungle leaves is still an oak
-        if wild is not None: key = wild_key(wild, s, rng) or key
+        if wild is not None and not protected: key = wild_key(wild, s, rng) or key
         if not key: drop['unknown kind'] += 1; continue
         if key in UNPLANTABLE: drop['no viable recipe'] += 1; continue
-        if wild is None and key in COUSINS and rng.random() < COUSIN_SHARE:
+        if wild is None and not protected and key in COUSINS and rng.random() < COUSIN_SHARE:
             c = COUSINS[key]; key = rng.choices([k for k, _ in c], [w for _, w in c])[0]
-        w = None if key in SHORE else ground.water_within(s['x'], s['z'], 4)
+        w = None if key in SHORE or protected else ground.water_within(s['x'], s['z'], 4)   # a player's tree keeps its spot
         if w is not None and w <= 2:
             # step back from the water: the nearest dry natural spot 3 to 5 blocks inland in this chunk
             spot = None
@@ -351,6 +363,8 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
         shapes = tall[key]; full = shapes[-1][0]
         if s['kind'] == 'bare' and bare == 'half':
             target = rng.uniform(0.45, 0.65) * full; band = 'middle'          # regrowth: young trees fill the gaps
+        elif protected:                                   # a player's tree comes back about the size it was, never a giant
+            target = min(full, max(6, s['h'] * rng.uniform(1.0, 1.15))); band = 'mature' if target >= 0.6 * full else 'middle'
         elif rng.random() < VETERAN_SHARE: target = full; band = 'full'
         else:
             same = (KIND.get(s['kind']) or KIND.get(s['kind'].split('_with_')[0])) == key
@@ -361,10 +375,12 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
         capped = relief > 6 or crest > 3
         y = s['y']
         if key in SHORE:
-            # a shore tree stands on the ground at the water's edge, not at the height of the prop roots it replaces
-            g = ground.at(s['x'], s['z'])
-            if g and not g[1]: y = g[0]
-        kept.append(dict(x=s['x'], y=y, z=s['z'], key=key, band=band, code=code, fertility=0 if capped else 4, target=round(target)))
+            # a shore tree's root block goes on the floor: the soil under the water, below the prop roots it replaces.
+            # Planted at the old root height (up on the prop roots, or on the water) a mangrove drops to one block
+            # within two seconds; on the floor it stands (tested 2026-10-07, 3 of 3 each way)
+            f = ground.floor(s['x'], s['z'])
+            if f is not None: y = f
+        kept.append(dict(x=s['x'], y=y, z=s['z'], key=key, band=band, code=code, fertility=0 if capped else 4, target=round(target), zone=zone))
     # trees moved off a bank must not land on each other, nor on a kept giant or palm
     out, cells, giants = [], defaultdict(list), defaultdict(list)
     for t in static:
@@ -373,10 +389,30 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
                                   for dx in (-1, 0, 1) for dz in (-1, 0, 1) for k in grid[(c[0] + dx, c[1] + dz)])
     for s in kept:
         c = (s['x'] >> 4, s['z'] >> 4)
+        if s['zone'] in ('claim', 'ring'): out.append(s); cells[c].append(s); continue   # same spot: it stood there before
         if near(s, giants, c): drop['next to a kept tree'] += 1; continue
         if near(s, cells, c): drop['too close'] += 1; continue
         out.append(s); cells[c].append(s)
     return out, old, dict(drop=drop)
+
+
+SOIL_TAGS = ('#minecraft:dirt', '#minecraft:sand', 'minecraft:clay', 'minecraft:gravel')
+ROOTY = ('grass_block', 'podzol', 'moss_block', 'mud', 'dirt', 'coarse_dirt', 'sand', 'red_sand')
+
+
+def surface(r, x, z, guess, up=8, down=8):
+    """The top soil block of a column in the live world, after the clearing pass: scanning down from above the planned
+    height, the first block that is not replaceable (air, water and plants are), if it is soil; None otherwise. The
+    region files cannot tell a mangrove's buried roots from its prop roots (block names carry no state), so a shore
+    tree's height comes from here; planted a block too deep, inside the mud, it does not stand."""
+    for y in range(guess + up, guess - down, -1):
+        if 'passed' in r.cmd('execute unless block %d %d %d #minecraft:replaceable' % (x, y, z)).lower():
+            if any('passed' in r.cmd('execute if block %d %d %d %s' % (x, y, z, t)).lower() for t in SOIL_TAGS): return y
+            for soil in ROOTY:                           # a bare root left on the surface is ground: back to its soil
+                if 'passed' in r.cmd('execute if block %d %d %d dynamictrees:rooty_%s' % (x, y, z, soil)).lower():
+                    r.cmd('setblock %d %d %d minecraft:%s' % (x, y, z, soil)); return y
+            return None
+    return None
 
 
 def blocks_of(chunks):
@@ -398,7 +434,12 @@ def main():
     ap.add_argument('--bare', choices=('keep', 'all', 'half', 'clear'), default='half',
                     help="with --wild: bare roots stay (keep), get a mature tree (all), half get a young tree (half, the chosen 'regen' "
                          "treatment, 2026-10-05), or become plain soil (clear)")
+    ap.add_argument('--zones', metavar='ZONES_JSON', help="zones.py output: claim and ring chunks get the same kind on the same spot, "
+                    "played chunks (an hour or more) keep their bare roots bare; with --keep-layout")
     a = ap.parse_args()
+    if a.zones:
+        z = json.load(open(a.zones))
+        ZONES.update({tuple(c): k for k in ('played', 'ring', 'claim') for c in z[k]})
     t0 = time.time(); lap = lambda what: print('%s: %.0f s' % (what, time.time() - t0), flush=True)
     from treeshapes import use_region; use_region(a.region)
     area = json.load(open(a.area)); static = json.load(open(a.static)); stages = json.load(open(a.stages))
@@ -490,6 +531,10 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
         def plant():
             nonlocal failed
             for s in trees[b]:
+                if s['key'] in SHORE:
+                    y = surface(r, s['x'], s['z'], s['y']); sent['surface'] += 1
+                    if y is None: failed += 1; continue
+                    s['y'] = y
                 reply = r.cmd('dt settree %d %d %d %s %s' % (s['x'], s['y'], s['z'], stages[s['key']]['id'], s['code'])); sent['plant'] += 1
                 if 'Successfully' not in reply: failed += 1; continue
                 r.cmd('dt fertility %d %d %d %d' % (s['x'], s['y'], s['z'], s['fertility'])); sent['fertility'] += 1
@@ -497,6 +542,7 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
         loaded(b, plant)
     r.cmd('save-all')
     lap('planted')
+    json.dump(dict(kept=kept), open(a.area.replace('.json', '-planted.json'), 'w'))   # again: shore trees took the live surface height
     print('failed plantings %d; commands %s' % (failed, dict(sent)))
 
 

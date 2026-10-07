@@ -47,6 +47,8 @@ def start_weston(logdir):
     log = Path(logdir) / 'weston.log'
     if log.exists(): log.unlink()
     env = dict(os.environ); env.pop('DISPLAY', None); env.pop('WAYLAND_DISPLAY', None)
+    if os.environ.get('NH_SHOT_GPU') == 'amd':             # the integrated Radeon: a stand-in for a player's weak laptop GPU
+        env['__EGL_VENDOR_LIBRARY_FILENAMES'] = '/usr/share/glvnd/egl_vendor.d/50_mesa.json'
     proc = subprocess.Popen(['weston', '--backend=headless', '--renderer=gl', '--xwayland', '--idle-time=0',
                              '--socket=nh-shot-%d' % os.getpid(), '--width=%d' % W, '--height=%d' % H, '--log=%s' % log],
                             env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=die_with_parent)
@@ -155,7 +157,7 @@ def clone(instance, dt_jar, settings, drop=(), trees_jar=None):
     game = inst / '.minecraft'
     game.mkdir(parents=True)
     shutil.copy2(src / 'mmc-pack.json', inst / 'mmc-pack.json')
-    for name in ('mods', 'config', 'defaultconfigs', 'resourcepacks', 'options.txt', 'servers.dat'):
+    for name in ('mods', 'config', 'defaultconfigs', 'resourcepacks', 'shaderpacks', 'options.txt', 'servers.dat'):
         if (src / '.minecraft' / name).exists():
             subprocess.run(['cp', '-a', '--reflink=always', str(src / '.minecraft' / name), str(game / name)], check=True)
     mods = game / 'mods'
@@ -169,12 +171,16 @@ def clone(instance, dt_jar, settings, drop=(), trees_jar=None):
         shutil.copy2(trees_jar, mods / 'newhaven-trees-trial.jar')
     iris = game / 'config' / 'iris.properties'
     if iris.exists():
-        iris.write_text(re.sub(r'(?m)^enableShaders=.*$', 'enableShaders=false', iris.read_text()))
+        pack = os.environ.get('NH_SHOT_SHADERPACK', '')       # a frame-rate run under shaders; pictures stay shader-free
+        text = re.sub(r'(?m)^enableShaders=.*$', 'enableShaders=%s' % ('true' if pack else 'false'), iris.read_text())
+        if pack:
+            text = re.sub(r'(?m)^shaderPack=.*$', 'shaderPack=' + pack.replace('\\', '\\\\'), text) if re.search(r'(?m)^shaderPack=', text) else text + '\nshaderPack=%s\n' % pack
+        iris.write_text(text)
     opts = game / 'options.txt'
     text = opts.read_text() if opts.exists() else ''
     for k, v in {'renderDistance': os.environ.get('NH_SHOT_RENDER', '10'), 'simulationDistance': '6', 'fov': '0.0', 'graphicsMode': '1', 'guiScale': '2',
                  'pauseOnLostFocus': 'false', 'onboardAccessibility': 'false', 'skipMultiplayerWarning': 'true',
-                 'joinedFirstServer': 'true', 'tutorialStep': 'none', 'maxFps': '60', 'enableVsync': 'false',
+                 'joinedFirstServer': 'true', 'tutorialStep': 'none', 'maxFps': os.environ.get('NH_SHOT_MAXFPS', '60'), 'enableVsync': 'false',
                  'soundCategory_master': '0.0'}.items():       # a headless client must not play through the owner's headphones
         text, n = re.subn(r'(?m)^%s:.*$' % k, '%s:%s' % (k, v), text)
         if not n: text += '%s:%s\n' % (k, v)
@@ -210,7 +216,13 @@ def launch(root, instance, port, log, software=False):
         env = dict(os.environ, __GLX_VENDOR_LIBRARY_NAME='mesa', LIBGL_ALWAYS_SOFTWARE='1', GALLIUM_DRIVER='llvmpipe')
     else:                                                              # Xwayland in the headless weston hands GLX to the GPU driver
         env = {k: v for k, v in os.environ.items() if k not in ('__GLX_VENDOR_LIBRARY_NAME', 'LIBGL_ALWAYS_SOFTWARE', 'GALLIUM_DRIVER')}
+        if os.environ.get('NH_SHOT_GPU') == 'amd': env['__GLX_VENDOR_LIBRARY_NAME'] = 'mesa'
     env.pop('WAYLAND_DISPLAY', None)
+    mango = os.environ.get('NH_SHOT_MANGOHUD')                         # frame-rate run: one MangoHud log of every frame
+    if mango:
+        Path(mango).mkdir(parents=True, exist_ok=True)
+        env.update(MANGOHUD_CONFIG='autostart_log=1,log_duration=86400,output_folder=%s' % mango, __GL_SYNC_TO_VBLANK='0')
+        cmd = ['mangohud', '--dlsym'] + cmd                            # the HUD stays on: with no_display MangoHud logs nothing
     return subprocess.Popen(cmd, cwd=root / 'instances' / instance / '.minecraft', env=env, stdout=log, stderr=subprocess.STDOUT,
                             start_new_session=True, preexec_fn=die_with_parent)
 
@@ -271,7 +283,9 @@ class Shooter:
         """Shoot every spot; returns one timing record per frame (seconds, see until_still for the settle phases)."""
         out = Path(out); out.mkdir(parents=True, exist_ok=True); frames = []
         if self.screen is None: self.screen = Screen()
-        self.r.cmd('time set 6000')                        # the same noon light in every batch, so --against compares trees, not sky
+        if spots:                                          # the same noon light in every batch, so --against compares trees, not sky;
+            now = int(re.search(r'\d+', self.r.cmd('time query daytime')).group())   # forward only: `time set` moves Serene Seasons back
+            if (6000 - now) % 24000: self.r.cmd('time add %d' % ((6000 - now) % 24000))
         for i, s in enumerate(spots):
             t0 = time.time(); rec = dict(name=s['name'], first=self.first)
             for c in s.get('before', []):                 # e.g. "season set mid_autumn"; the settle covers the re-render
@@ -291,6 +305,8 @@ class Shooter:
             else:
                 img, rec['settle'] = self.until_still(before, s, cap=60 if self.first else 30)
             t = time.time(); save(img, out / ('%s.png' % s['name'])); rec['save'] = round(time.time() - t, 2)
+            if s.get('hold'):                              # frame-rate window: the view held still for this long
+                rec['hold'] = [time.time()]; time.sleep(s['hold']); rec['hold'].append(time.time())
             self.first = False
             rec['total'] = round(time.time() - t0, 2); frames.append(rec)
             st = rec['settle']
