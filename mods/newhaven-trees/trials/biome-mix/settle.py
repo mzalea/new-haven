@@ -61,9 +61,32 @@ D = {
  'mediterranean_highlands': ([('cedar', 6), ('cypress', 2)], [('olive', 1)], [], 'cedar', 'cedar of the mountains (not in the live census)', []),
  'mediterranean_wooded_highlands': ([('black_pine', 6), ('fir', 3)], [('cedar', 2)], [], 'black_pine', 'not in the live census', []),
  # agreed rows the editor adjusted
- 'old_growth_tropical_rainforest': ([('jungle', 6), ('mega_jungle', 2)], [('azalea', 2), ('palm', 1)], ['palm'], 'mega_jungle',
-    'kapok emergents over a jungle canopy: the kapok is the signature by sight, not by count (one in five)', []),
+ 'old_growth_tropical_rainforest': ([('jungle', 6), ('mega_jungle', 2)], [('azalea', 1), ('palm', 1)], ['palm'], 'mega_jungle',
+    'kapok emergents over a jungle canopy: the kapok is the signature by sight, not by count (one in five); azalea is understory and must not outnumber it', []),
+ # review of the first mix frames (2026-10-07): weights that did not read on screen
+ 'tropical_rainforest': ([('jungle', 6), ('palm', 2)], [('azalea', 2), ('mega_jungle', 1)], ['palm'], 'jungle', 'jungle with palms on the wet ground, a kapok now and then', []),
+ 'temperate_swamp': ([('river', 6), ('dark_oak_forest', 5), ('birch', 2)], [('oak_forest', 2), ('pale_oak', 1)], ['river'], 'river',
+    'willows on the water, dark oak behind, white birch trunks for contrast; pale oak about one in sixteen', []),
+ 'warm_temperate_clearings': ([('walnut', 5), ('oak', 4), ('beech_field', 2)], [('apple', 1), ('linden', 1)], ['river'], 'walnut',
+    'wide walnuts in the openings (geographer); field beech before apple; field oak signs the forest steppe it borders', []),
+ 'evergreen_taiga': ([('spruce', 6), ('mega_spruce', 3), ('fir', 3)], [('tall_birch', 1)], ['river'], 'mega_spruce',
+    'wet coastal taiga (rain 0.9): the one home of the giant spruce, about a quarter of the stand; today 0.01 trees and 2.7 bare roots per chunk', []),
+ 'mediterranean_forest': ([('black_pine', 4), ('oak_forest', 4), ('cypress', 3)], [('olive', 1)], ['river'], 'black_pine',
+    'pine skyline over evergreen oak with cypress columns between: stone pine stands in as black pine, holm oak as oak_forest', ['stone_pine', 'holm_oak']),
+ 'wooded_mediterranean_steppe': ([('oak', 6), ('olive', 3), ('cypress', 2)], [('black_pine', 1)], ['river'], 'oak',
+    'open dehesa: wide field oaks over grass with olive, a cypress column here and there', ['holm_oak']),
+ 'humid_savanna': ([('marula', 5), ('acacia', 4), ('baobab', 2)], [('palm', 1)], ['palm'], 'marula',
+    'the wet western parkland: round marula crowns with tall acacia and baobab emergents over them; acacia signs the dry eastern savannas', []),
 }
+# how much of the bare-root half grows back: open country none, light woods a quarter, forest half
+OPEN = ('clearings', 'steppe', 'savanna', 'tundra', 'beach', 'shrubland', 'desert', 'grassland', 'heath', 'plains', 'marsh', 'wetlands')
+LIGHT = ('wooded_', 'pine_woods', 'mixed_forest', 'birch_forest', 'larch_woodlands', 'dry_forest', 'monsoon', 'mire', 'bog', 'fen')
+def regrow(biome):
+    b = biome.split(':')[-1]
+    if b == 'mangrove_marsh': return 0.5
+    if any(w in b for w in OPEN): return 0.0
+    if any(w in b for w in LIGHT): return 0.25
+    return 0.5
 for b, (canopy, edge, water, sig, why, wish) in D.items():
     key = 'still_life:' + b
     e = m.setdefault(key, dict(arborist=None, geographer=None, decision={}, contested=True, why=''))
@@ -75,6 +98,7 @@ for b, e in m.items():
     if e['contested'] and e['geographer'] is None: e['contested'] = False; e['why'] = 'arborist row for a biome the live world does not have; kept so it is not empty'
     d = e['decision']; d['wishlist'] = [w for w in d.get('wishlist', []) if w['name'] in WISH and (not d.get('wishlist') or True)]
     d['wishlist'] = [dict(name=w['name'], why=WHY_WISH[w['name']], stand_in=WISH[w['name']]) for w in d['wishlist'] if w['name'] in WISH]
+    d['regrow'] = regrow(b)
 json.dump(m, open(M, 'w'), indent=1)
 print('contested left', [b for b, e in m.items() if e['contested']])
 sig = {}

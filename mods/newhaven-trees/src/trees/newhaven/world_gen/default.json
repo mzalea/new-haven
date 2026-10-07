@@ -25,6 +25,7 @@
   },
   {
     "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_regrow": 0.0,
     "select": "still_life:alpine_heathlands",
     "apply": {
       "species": {
@@ -40,6 +41,7 @@
   },
   {
     "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_regrow": 0.0,
     "select": "still_life:alpine_plains",
     "apply": {
       "species": {
@@ -58,6 +60,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:arid_beach",
     "apply": {
       "species": {
@@ -73,6 +76,7 @@
   },
   {
     "_comment": "cedar on dry mountains",
+    "_regrow": 0.5,
     "select": "still_life:arid_highlands",
     "apply": {
       "species": {
@@ -91,6 +95,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.25,
     "select": "still_life:birch_forest",
     "apply": {
       "species": {
@@ -111,6 +116,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.25,
     "select": "still_life:bog",
     "apply": {
       "species": {
@@ -130,6 +136,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.0,
     "select": "still_life:cold_steppe",
     "apply": {
       "species": {
@@ -147,6 +154,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:cold_taiga",
     "apply": {
       "species": {
@@ -167,6 +175,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.0,
     "select": "still_life:cold_taiga_clearings",
     "apply": {
       "species": {
@@ -185,6 +194,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:desert_river",
     "apply": {
       "species": {
@@ -204,6 +214,7 @@
       "river",
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:desert_wetlands",
     "apply": {
       "species": {
@@ -219,6 +230,7 @@
   },
   {
     "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_regrow": 0.5,
     "select": "still_life:dry_tropical_highlands",
     "apply": {
       "species": {
@@ -233,17 +245,18 @@
     }
   },
   {
-    "_comment": "wet coastal taiga (rain 0.9): the one home of the giant spruce; today 0.01 trees and 2.7 bare roots per chunk",
+    "_comment": "wet coastal taiga (rain 0.9): the one home of the giant spruce, about a quarter of the stand; today 0.01 trees and 2.7 bare roots per chunk",
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:evergreen_taiga",
     "apply": {
       "species": {
         "random": {
-          "newhaven:mega_spruce": 5,
-          "newhaven:spruce": 5,
-          "newhaven:fir": 2,
+          "newhaven:spruce": 6,
+          "newhaven:mega_spruce": 3,
+          "newhaven:fir": 3,
           "newhaven:tall_birch": 1
         }
       },
@@ -264,6 +277,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.25,
     "select": "still_life:fen",
     "apply": {
       "species": {
@@ -283,6 +297,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:flooded_savanna",
     "apply": {
       "species": {
@@ -302,6 +317,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:grassland_savanna",
     "apply": {
       "species": {
@@ -316,17 +332,18 @@
     }
   },
   {
-    "_comment": "the wet western parkland: round marula crowns, the densest savanna today; acacia signs the dry eastern savannas",
+    "_comment": "the wet western parkland: round marula crowns with tall acacia and baobab emergents over them; acacia signs the dry eastern savannas",
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:humid_savanna",
     "apply": {
       "species": {
         "random": {
-          "newhaven:marula": 6,
+          "newhaven:marula": 5,
           "newhaven:acacia": 4,
-          "newhaven:baobab": 1,
+          "newhaven:baobab": 2,
           "newhaven:palm": 1
         }
       },
@@ -339,6 +356,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.25,
     "select": "still_life:larch_woodlands",
     "apply": {
       "species": {
@@ -358,6 +376,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.0,
     "select": "still_life:lush_tundra",
     "apply": {
       "species": {
@@ -375,6 +394,7 @@
     "_water_edge": [
       "mangrove"
     ],
+    "_regrow": 0.5,
     "select": "still_life:mangrove_marsh",
     "apply": {
       "species": {
@@ -400,6 +420,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:mediterranean_beach",
     "apply": {
       "species": {
@@ -414,7 +435,7 @@
     }
   },
   {
-    "_comment": "pine skyline over evergreen oak: stone pine stands in as black pine, holm oak as oak_forest; oak_forest already signs the heartland it borders",
+    "_comment": "pine skyline over evergreen oak with cypress columns between: stone pine stands in as black pine, holm oak as oak_forest",
     "_wishlist": [
       {
         "name": "stone_pine",
@@ -430,13 +451,14 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:mediterranean_forest",
     "apply": {
       "species": {
         "random": {
-          "newhaven:black_pine": 6,
+          "newhaven:black_pine": 4,
           "newhaven:oak_forest": 4,
-          "newhaven:cypress": 2,
+          "newhaven:cypress": 3,
           "newhaven:olive": 1
         }
       },
@@ -447,6 +469,7 @@
   },
   {
     "_comment": "cedar of the mountains (not in the live census)",
+    "_regrow": 0.5,
     "select": "still_life:mediterranean_highlands",
     "apply": {
       "species": {
@@ -465,6 +488,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:mediterranean_river",
     "apply": {
       "species": {
@@ -495,6 +519,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.0,
     "select": "still_life:mediterranean_shrubland",
     "apply": {
       "species": {
@@ -514,6 +539,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:mediterranean_steppe",
     "apply": {
       "species": {
@@ -532,6 +558,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:mediterranean_swamp",
     "apply": {
       "species": {
@@ -548,6 +575,7 @@
   },
   {
     "_comment": "not in the live census",
+    "_regrow": 0.25,
     "select": "still_life:mediterranean_wooded_highlands",
     "apply": {
       "species": {
@@ -574,6 +602,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.25,
     "select": "still_life:mire",
     "apply": {
       "species": {
@@ -593,6 +622,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.0,
     "select": "still_life:mixed_forest_steppe",
     "apply": {
       "species": {
@@ -620,6 +650,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.25,
     "select": "still_life:monsoon_forest",
     "apply": {
       "species": {
@@ -640,6 +671,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:old_growth_temperate_forest",
     "apply": {
       "species": {
@@ -656,17 +688,18 @@
     }
   },
   {
-    "_comment": "kapok emergents over a jungle canopy: the kapok is the signature by sight, not by count (one in five)",
+    "_comment": "kapok emergents over a jungle canopy: the kapok is the signature by sight, not by count (one in five); azalea is understory and must not outnumber it",
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.5,
     "select": "still_life:old_growth_tropical_rainforest",
     "apply": {
       "species": {
         "random": {
           "newhaven:jungle": 6,
           "newhaven:mega_jungle": 2,
-          "newhaven:azalea": 2,
+          "newhaven:azalea": 1,
           "newhaven:palm": 1
         }
       },
@@ -680,6 +713,7 @@
     "_water_edge": [
       "birch"
     ],
+    "_regrow": 0.25,
     "select": "still_life:pine_woods",
     "apply": {
       "species": {
@@ -699,6 +733,7 @@
     "_water_edge": [
       "coconut"
     ],
+    "_regrow": 0.0,
     "select": "still_life:savanna_beach",
     "apply": {
       "species": {
@@ -717,6 +752,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:savanna_river",
     "apply": {
       "species": {
@@ -735,6 +771,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:semiarid_desert",
     "apply": {
       "species": {
@@ -753,6 +790,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.0,
     "select": "still_life:shrub_steppe",
     "apply": {
       "species": {
@@ -768,6 +806,7 @@
   },
   {
     "_comment": "a few pines behind the cold shore, kept sparse",
+    "_regrow": 0.0,
     "select": "still_life:taiga_beach",
     "apply": {
       "species": {
@@ -783,6 +822,7 @@
   },
   {
     "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_regrow": 0.5,
     "select": "still_life:taiga_highlands",
     "apply": {
       "species": {
@@ -799,6 +839,7 @@
   },
   {
     "_comment": "both agree on black_pine",
+    "_regrow": 0.0,
     "select": "still_life:temperate_beach",
     "apply": {
       "species": {
@@ -817,6 +858,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:temperate_forest",
     "apply": {
       "species": {
@@ -837,6 +879,7 @@
     "_water_edge": [
       "birch"
     ],
+    "_regrow": 0.25,
     "select": "still_life:temperate_mixed_forest",
     "apply": {
       "species": {
@@ -864,6 +907,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:temperate_river",
     "apply": {
       "species": {
@@ -878,23 +922,18 @@
     }
   },
   {
-    "_comment": "both agree on river",
-    "_wishlist": [
-      {
-        "name": "alder",
-        "why": "the tree of fens and stream banks in the cold belt; river stands in",
-        "stand_in": "river"
-      }
-    ],
+    "_comment": "willows on the water, dark oak behind, white birch trunks for contrast; pale oak about one in sixteen",
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:temperate_swamp",
     "apply": {
       "species": {
         "random": {
           "newhaven:river": 6,
           "newhaven:dark_oak_forest": 5,
+          "newhaven:birch": 2,
           "newhaven:oak_forest": 2,
           "newhaven:pale_oak": 1
         }
@@ -908,6 +947,7 @@
     "_water_edge": [
       "coconut"
     ],
+    "_regrow": 0.0,
     "select": "still_life:tropical_beach",
     "apply": {
       "species": {
@@ -933,6 +973,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.25,
     "select": "still_life:tropical_dry_forest",
     "apply": {
       "species": {
@@ -948,6 +989,7 @@
   },
   {
     "_comment": "montane pine-oak with an azalea layer, at y 216",
+    "_regrow": 0.5,
     "select": "still_life:tropical_highlands",
     "apply": {
       "species": {
@@ -962,17 +1004,18 @@
     }
   },
   {
-    "_comment": "both agree on jungle",
+    "_comment": "jungle with palms on the wet ground, a kapok now and then",
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.5,
     "select": "still_life:tropical_rainforest",
     "apply": {
       "species": {
         "random": {
           "newhaven:jungle": 6,
           "newhaven:palm": 2,
-          "newhaven:azalea": 3,
+          "newhaven:azalea": 2,
           "newhaven:mega_jungle": 1
         }
       },
@@ -986,6 +1029,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.5,
     "select": "still_life:tropical_rainforest_river",
     "apply": {
       "species": {
@@ -1004,6 +1048,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:tropical_wetlands",
     "apply": {
       "species": {
@@ -1019,17 +1064,18 @@
     }
   },
   {
-    "_comment": "wide walnuts in the openings (geographer); field oak signs the forest steppe it borders",
+    "_comment": "wide walnuts in the openings (geographer); field beech before apple; field oak signs the forest steppe it borders",
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.0,
     "select": "still_life:warm_temperate_clearings",
     "apply": {
       "species": {
         "random": {
           "newhaven:walnut": 5,
           "newhaven:oak": 4,
-          "newhaven:beech_field": 1,
+          "newhaven:beech_field": 2,
           "newhaven:apple": 1,
           "newhaven:linden": 1
         }
@@ -1043,6 +1089,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:warm_temperate_river",
     "apply": {
       "species": {
@@ -1068,6 +1115,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.5,
     "select": "still_life:warm_temperate_woodlands",
     "apply": {
       "species": {
@@ -1085,6 +1133,7 @@
   },
   {
     "_comment": "fir on the high ground",
+    "_regrow": 0.25,
     "select": "still_life:wooded_highlands",
     "apply": {
       "species": {
@@ -1101,7 +1150,7 @@
     }
   },
   {
-    "_comment": "open dehesa: wide field oaks over grass with olive",
+    "_comment": "open dehesa: wide field oaks over grass with olive, a cypress column here and there",
     "_wishlist": [
       {
         "name": "holm_oak",
@@ -1112,12 +1161,14 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.0,
     "select": "still_life:wooded_mediterranean_steppe",
     "apply": {
       "species": {
         "random": {
           "newhaven:oak": 6,
           "newhaven:olive": 3,
+          "newhaven:cypress": 2,
           "newhaven:black_pine": 1
         }
       },
@@ -1130,6 +1181,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:wooded_savanna",
     "apply": {
       "species": {
@@ -1155,6 +1207,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:wooded_semiarid_desert",
     "apply": {
       "species": {
@@ -1173,6 +1226,7 @@
     "_water_edge": [
       "river"
     ],
+    "_regrow": 0.0,
     "select": "still_life:wooded_tundra",
     "apply": {
       "species": {
@@ -1191,6 +1245,7 @@
     "_water_edge": [
       "palm"
     ],
+    "_regrow": 0.0,
     "select": "still_life:xeric_shrubland",
     "apply": {
       "species": {
