@@ -2871,7 +2871,7 @@
      6
     ],
     [
-     "kapok",
+     "mega_jungle",
      2
     ]
    ],
@@ -2888,7 +2888,7 @@
    "water_edge": [
     "palm"
    ],
-   "signature": "kapok",
+   "signature": "mega_jungle",
    "density": "noise() * 0.5",
    "chance": 1.0,
    "forestness": 1.0,
@@ -4280,7 +4280,7 @@
      2
     ],
     [
-     "kapok",
+     "mega_jungle",
      1
     ]
    ],

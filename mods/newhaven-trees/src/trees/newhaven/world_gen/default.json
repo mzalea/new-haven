@@ -681,7 +681,7 @@
       "species": {
         "random": {
           "newhaven:nh_jungle": 12,
-          "newhaven:kapok": 4,
+          "newhaven:nh_mega_jungle": 4,
           "newhaven:nh_azalea": 1,
           "newhaven:palm": 1
         }
@@ -996,7 +996,7 @@
           "newhaven:nh_jungle": 12,
           "newhaven:palm": 4,
           "newhaven:nh_azalea": 2,
-          "newhaven:kapok": 1
+          "newhaven:nh_mega_jungle": 1
         }
       },
       "density": "noise() * 0.5",
