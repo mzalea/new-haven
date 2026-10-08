@@ -4,7 +4,7 @@ trees' heights, and the fixed-shape trees standing there.
 usage: area_inputs.py <chunks.json> <out prefix> [--region DIR] [--trees trees.npz] [--biomes biomes.npz]
 
 chunks.json  [[cx, cz], ...] or {"area": [[cx, cz], ...]}.
-Writes <prefix>.json ({area, roots, regions}), <prefix>-old-heights.json (each root with height and width; 0 for a bare
+Writes <prefix>.json ({area, roots, regions, tree_chunks: the chunks holding any wood or leaf block}), <prefix>-old-heights.json (each root with height and width; 0 for a bare
 root) and <prefix>-static.json (statictrees.extract over every wood in the area), the files replant.py takes.
 Read-only. NH_WORKERS caps the pool (default 3).
 """
@@ -42,7 +42,8 @@ def main():
     roots = [dict(x=int(t['x'][i]), y=int(t['y'][i]), z=int(t['z'][i]), trunk=str(tr[t['trunk'][i]]), species=str(sp[t['species'][i]]),
                   biome=str(bi[t['biome'][i]])) for i in np.nonzero(inside)[0]]
     regions = sorted({'r.%d.%d.mca' % (cx >> 5, cz >> 5) for cx, cz in area})
-    json.dump(dict(area=[list(c) for c in area], roots=roots, regions=regions), open(a.prefix + '.json', 'w'))
+    tree_chunks = sorted({(int(r[0]), int(r[1])) for r in t['blk_chunks'] if (int(r[0]), int(r[1])) in chunks})   # any wood or leaf block at all
+    json.dump(dict(area=[list(c) for c in area], roots=roots, regions=regions, tree_chunks=[list(c) for c in tree_chunks]), open(a.prefix + '.json', 'w'))
     print('area %d chunks in %d regions, %d roots' % (len(area), len(regions), len(roots)), flush=True)
     order = sorted(roots, key=lambda q: (q['x'] >> 9, q['z'] >> 9, q['x'] >> 4, q['z'] >> 4))
     names = t['blk_names']; rows = t['blk_chunks']; which = t['blk']

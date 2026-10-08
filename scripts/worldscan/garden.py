@@ -96,10 +96,14 @@ def main():
     if not a.biome_scaling: full.append(('dynamictrees-server.toml', 'scaleBiomeGrowthRate', '1.0'))
     was = [(name, key, set_config(a.run_dir, name, key, value)) for name, key, value in full]
     time.sleep(6)                                # the config watcher picks the change up
+    a.boxes = []
     try:
         grow(a, species)
     finally:
         for name, key, value in was: set_config(a.run_dir, name, key, value)
+        if a.boxes:                              # exactly the boxes this run added, after the final save
+            r = Rcon(a.port, a.password)
+            for box in a.boxes: r.cmd('forceload remove %d %d %d %d' % box)
 
 
 def grow(a, species):
@@ -111,7 +115,8 @@ def grow(a, species):
     width, depth = (a.copies + len(STAGES)) * a.spacing, len(species) * a.spacing     # room for the stage row beside each tree
     for z0 in range(oz, oz + depth + 16, 128):           # forceload takes at most 256 chunks per call
         for x0 in range(ox, ox + width + 16, 128):
-            r.cmd('forceload add %d %d %d %d' % (x0 - 16, z0 - 16, min(x0 + 127, ox + width + 15), min(z0 + 127, oz + depth + 15)))
+            box = (x0 - 16, z0 - 16, min(x0 + 127, ox + width + 15), min(z0 + 127, oz + depth + 15))
+            r.cmd('forceload add %d %d %d %d' % box); a.boxes.append(box)
     time.sleep(8)
     for z0 in range(oz, oz + depth, 64):                 # fill is limited to 32768 blocks per call
         for x0 in range(ox, ox + width, 64):

@@ -5,7 +5,8 @@ usage: replant.py <area.json> <static.json> <stages.json> --region DIR [--built 
 area.json   chunks to replant (`area`) and the Dynamic Trees roots standing there (`roots`: x y z biome).
 static.json fixed-shape trees standing there (statictrees.extract output): removed when they have 4+ logs,
             left alone when they are bushes, jungle trees or palms (those stay as prod has them).
-stages.json species key -> {id, stages: [JoCode by share of full height: 0.6, 0.7, 0.8, 0.9, 1.0, full]}.
+stages.json species key -> {id, stages: [JoCode by share of full height: 0.6, 0.7, 0.8, 0.9, 1.0, full]}; `trial`, when
+            given, is the trial species id the garden histories were grown under (the shipped id differs after the rename).
 --region    region dir of the same world as it was before the run (terrain and water are read from it).
 --built     per-chunk built-block counts ("x,z" -> n): chunks over 20 get no new sites, and their
             neighbours get middle-aged trees only.
@@ -50,7 +51,8 @@ DEFAULT_MIX = MIX['woodlands']
 SPACING = {'oak': 16, 'beech_field': 14, 'walnut': 12, 'dark_oak': 12, 'linden': 12, 'oak_forest': 12, 'beech': 12, 'dark_oak_forest': 12,
            'linden_forest': 12, 'black_pine': 8, 'pine': 8, 'mega_spruce': 10, 'cedar': 11, 'spruce': 7, 'fir': 7, 'larch': 6,
            'tall_birch': 7, 'birch': 7, 'dark_cherry': 8, 'apple': 8, 'cypress': 4, 'olive': 6, 'palm': 6, 'coconut': 6,
-           'acacia': 9, 'marula': 8, 'baobab': 10, 'river': 7, 'jungle': 7, 'mega_jungle': 14, 'azalea': 4, 'mangrove': 6, 'white_mangrove': 5}
+           'acacia': 9, 'marula': 8, 'baobab': 10, 'river': 7, 'jungle': 7, 'mega_jungle': 14, 'azalea': 4, 'mangrove': 6, 'white_mangrove': 5,
+           'holm_oak': 15, 'pale_oak': 12}
 BANDS = ('middle', 'mature', 'full')
 BAND_PICK = {'middle': (0, 1), 'mature': (2, 3), 'full': (4, 5)}      # indexes into the six height stages
 AGE_ROOM = {'middle': 0.6, 'mature': 0.8, 'full': 1.0}
@@ -347,7 +349,7 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
         if wild is None and not protected and key in COUSINS and rng.random() < COUSIN_SHARE:
             c = COUSINS[key]; key = rng.choices([k for k, _ in c], [w for _, w in c])[0]
         w = None if key in SHORE or protected else ground.water_within(s['x'], s['z'], 4)   # a player's tree keeps its spot
-        if w is not None and w <= 2:
+        if w is not None and w <= 2 and zone != 'played':     # a played chunk's tree keeps its spot; it takes the water-edge kind
             # step back from the water: the nearest dry natural spot 3 to 5 blocks inland in this chunk
             spot = None
             for r in (3, 4, 5):
@@ -439,6 +441,7 @@ def main():
     ap.add_argument('--zones', metavar='ZONES_JSON', help="zones.py output: claim and ring chunks get the same kind on the same spot, "
                     "played chunks (an hour or more) keep their bare roots bare; with --keep-layout")
     a = ap.parse_args()
+    if KEYS - set(SPACING): raise SystemExit('planner keys with no SPACING entry: %s' % sorted(KEYS - set(SPACING)))
     if a.zones:
         z = json.load(open(a.zones))
         ZONES.update({tuple(c): k for k in ('played', 'ring', 'claim') for c in z[k]})
@@ -453,7 +456,7 @@ def main():
     if a.keep_layout:
         hist = {}
         for f in a.histories.split(','): hist.update(json.load(open(f)).get('histories', {}))
-        by_key = {k: hist[v['id']] for k, v in stages.items() if v['id'] in hist}
+        by_key = {k: hist[v.get('trial', v['id'])] for k, v in stages.items() if v.get('trial', v['id']) in hist}   # shapes by the trial id they grew under
         kept, old, info = plan_keep(area, static, json.load(open(a.keep_layout)), by_key, ground, rng, wild_table(a.wild) if a.wild else None, a.bare)
         info.update(glade_chunks=0, grid=0, topped_up=0, short_blocks={})
     else:
@@ -476,6 +479,8 @@ def main():
     for s in kept: trees[((s['x'] >> 4) // BLOCK, (s['z'] >> 4) // BLOCK)].append(s)
     for t in static:
         if cut(t) and (t['x'] >> 4, t['z'] >> 4) in chunks: cuts[((t['x'] >> 4) // BLOCK, (t['z'] >> 4) // BLOCK)].append(t)
+    # a block with no wood or leaf block at all (area_inputs' tree_chunks) has nothing to clear: it is never loaded for it
+    woody = {((cx // BLOCK), (cz // BLOCK)) for cx, cz in area['tree_chunks']} if 'tree_chunks' in area else set(blocks)
 
     def loaded(b, work):
         x0, z0 = b[0] * BLOCK * 16, b[1] * BLOCK * 16
@@ -493,18 +498,21 @@ def main():
         bare_xyz = set()
         if a.keep_layout and a.bare == 'clear':
             bare_xyz = {(q['x'], q['y'], q['z']) for q in json.load(open(a.keep_layout)) if q['height'] == 0}
-        work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_xyz)
+        work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_xyz, woody)
     finally:
         if drops: r.cmd('gamerule doTileDrops true')
+    json.dump(dict(kept=kept), open(a.area.replace('.json', '-planted.json'), 'w'))   # again: shore trees took the live surface height
 
 
 SOILS = ('grass_block', 'dirt', 'podzol', 'coarse_dirt', 'rooted_dirt', 'moss_block', 'mud', 'sand', 'mycelium', 'red_sand')
 
 
-def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_xyz=frozenset()):
+def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_xyz=frozenset(), woody=None):
 
     # pass 1: everything that stands goes
     for b in sorted(blocks):
+        if not (roots[b] or cuts[b] or b in (woody if woody is not None else blocks)):
+            sent['skipped clear'] += 1; continue
         def clear():
             for q in roots[b]:
                 r.cmd('dt killtree %d %d %d' % (q['x'], q['y'], q['z'])); sent['kill'] += 1
@@ -530,6 +538,8 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
     # pass 2: plant, set fertility, and fill any air under the trunk footprint
     failed = 0
     for b in sorted(blocks):
+        if not trees[b]:
+            sent['skipped plant'] += 1; continue
         def plant():
             nonlocal failed
             for s in trees[b]:
@@ -544,7 +554,6 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
         loaded(b, plant)
     r.cmd('save-all')
     lap('planted')
-    json.dump(dict(kept=kept), open(a.area.replace('.json', '-planted.json'), 'w'))   # again: shore trees took the live surface height
     print('failed plantings %d; commands %s' % (failed, dict(sent)))
 
 
