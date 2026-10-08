@@ -260,6 +260,10 @@ def main():
         e = drop['pools'][0]['entries'][0]; e['name'] = pd['item']; e['conditions'][0]['block'] = 'dynamictrees:' + name
         drop['random_sequence'] = 'dynamictrees:blocks/' + name
         w('data/dynamictrees/loot_table/blocks/%s.json' % name, drop)
+    # stock Dynamic Trees tags only its own leaves; a pack's leaf blocks join #dynamictrees:leaves the way an add-on's
+    # datagen would put them, so commands and other mods can tell them from solid blocks
+    leaves = sorted('dynamictrees:%s_leaves' % f[:-5] for f in os.listdir(os.path.join(SRC, T, 'leaves_properties')))
+    w('data/dynamictrees/tags/block/leaves.json', {'replace': False, 'values': leaves})
     if os.environ.get('NH_PACK_LANG', '1') != '0':
         # Jade titles a trunk with the family's branch block and adds "Species: <name>"; without these the raw keys show
         path = os.path.join(SRC, A, 'lang/en_us.json')

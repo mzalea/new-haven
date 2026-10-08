@@ -198,6 +198,11 @@ for fam in sorted(family_ids):
 for lp in sorted(ids("leaves_properties")):
     if not lang.get(f"block.dynamictrees.{lp}_leaves"):
         fail(f"leaves_properties/{lp}: no English name for block.dynamictrees.{lp}_leaves")
+# every leaf type is tagged #dynamictrees:leaves (stock tags only its own), so commands can tell leaves from ground
+tag = load_json(os.path.join(SRC, "data", "dynamictrees", "tags", "block", "leaves.json")) or {}
+for lp in sorted(ids("leaves_properties")):
+    if f"dynamictrees:{lp}_leaves" not in tag.get("values", []):
+        fail(f"leaves_properties/{lp}: dynamictrees:{lp}_leaves is not in data/dynamictrees/tags/block/leaves.json")
 # stock Dynamic Trees ships no names for its leaves, stripped trunks or rooty soil; this pack supplies them
 for key in STOCK_NAMED:
     if not lang.get(key): fail(f"stock: no English name for {key}")
