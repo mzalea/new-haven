@@ -47,7 +47,11 @@
 	#Factor that multiplies the rate at which trees grow. Use at own risk
 	# Default: 0.5
 	# Range: 0.0 ~ 16.0
-	treeGrowthMultiplier = 0.7
+	# New Haven (#351): trees are slow. The multiplier counts twice (whether a tick grows, then how far), so speed goes
+	# with its square: 0.3 is about 6x slower than 0.7 (timed 2026-10-08 on live settings, mid-spring, a player by the
+	# tree: a beech sapling reaches 16 blocks in 24 game days, about 12 hours nearby, against 4 days at 0.7; late
+	# winter is about 4x slower again). Tempo's [trees] multiplier only reaches vanilla saplings, not these trees.
+	treeGrowthMultiplier = 0.3
 	#Factor that multiplies the wood returned from harvesting a tree.  You cheat.
 	# Default: 1.0
 	# Range: 0.0 ~ 128.0
