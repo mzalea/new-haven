@@ -17,7 +17,8 @@ BASE = os.path.expanduser(os.environ.get('NH_PACK_BASE', '~/worktrees/new-haven/
 DT_JAR = os.path.expanduser('~/projects/new-haven/server/data/mods/dynamictrees-neoforge-1.21.1-1.7.2.jar')
 SRC = os.path.expanduser(os.environ.get('NH_PACK_OUT', os.path.join(HERE, 'src')))
 # what the seed of a wood is called; anything else is "<Name> Seed"
-SEEDS = {'nh_oak': 'Acorn', 'nh_dark_oak': 'Acorn', 'nh_spruce': 'Cone', 'nh_pine': 'Cone', 'nh_apple': 'Pip', 'nh_dark_cherry': 'Pit'}
+SEEDS = {'nh_oak': 'Acorn', 'nh_dark_oak': 'Acorn', 'nh_spruce': 'Cone', 'nh_pine': 'Cone', 'nh_apple': 'Pip', 'nh_dark_cherry': 'Pit',
+         'nh_holm_oak': 'Acorn', 'nh_stone_pine': 'Cone'}
 
 
 def title(key):
