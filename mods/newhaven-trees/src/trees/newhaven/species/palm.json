@@ -1,14 +1,4 @@
 {
-  "_target": "SL palm \u2014 tall tropical; DT jungle family (was cypress/stripped_spruce)",
-  "family": "dynamictrees:jungle",
-  "leaves_properties": "dynamictrees:jungle",
-  "tapering": 0.2,
-  "signal_energy": 14.0,
-  "up_probability": 6,
-  "lowest_branch_height": 5,
-  "growth_rate": 0.8,
-  "preferred_climate": "tropical",
-  "climate_tolerance": 0.5,
   "acceptable_soils": [
     "dirt_like",
     "sand_like"
@@ -17,5 +7,30 @@
     "dirt_like",
     "sand_like"
   ],
-  "generate_seed": true
+  "generate_seed": true,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "type": "palm",
+  "family": "newhaven:nh_palm",
+  "leaves_properties": "newhaven:nh_palm",
+  "tapering": 0.8,
+  "signal_energy": 13.0,
+  "up_probability": 6,
+  "lowest_branch_height": 5,
+  "growth_rate": 1.0,
+  "soil_longevity": 30,
+  "world_gen_leaf_map_height": 36,
+  "growth_logic_kit": "palm",
+  "fruits": [
+    "newhaven:beach_coconut"
+  ],
+  "features": [
+    {
+      "name": "fruit",
+      "properties": {
+        "fruit": "newhaven:beach_coconut"
+      }
+    }
+  ],
+  "max_branch_radius": 8
 }

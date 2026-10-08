@@ -1,0 +1,9 @@
+{
+  "_comment": "Linden",
+  "common_leaves": "newhaven:nh_linden2",
+  "common_species": "newhaven:linden",
+  "primitive_log": "minecraft:stripped_oak_log",
+  "primitive_stripped_log": "minecraft:stripped_oak_log",
+  "max_branch_radius": 16,
+  "max_signal_depth": 96
+}

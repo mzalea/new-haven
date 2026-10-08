@@ -1,0 +1,30 @@
+{
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "family": "newhaven:nh_beech2",
+  "leaves_properties": "newhaven:nh_beech2",
+  "tapering": 0.6,
+  "signal_energy": 25.0,
+  "up_probability": 3,
+  "lowest_branch_height": 7,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "world_gen_leaf_map_height": 39,
+  "max_branch_radius": 16,
+  "features": [
+    {
+      "name": "roots",
+      "properties": {
+        "min_trunk_radius": 9,
+        "scale_factor": 20
+      }
+    }
+  ]
+}

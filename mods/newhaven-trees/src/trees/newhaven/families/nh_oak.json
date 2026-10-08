@@ -1,0 +1,9 @@
+{
+  "_comment": "Real-size oak: oak wood, trunk up to 3 wide.",
+  "common_leaves": "newhaven:nh_oak",
+  "common_species": "newhaven:nh_oak",
+  "primitive_log": "minecraft:oak_log",
+  "primitive_stripped_log": "minecraft:stripped_oak_log",
+  "max_branch_radius": 24,
+  "max_signal_depth": 96
+}

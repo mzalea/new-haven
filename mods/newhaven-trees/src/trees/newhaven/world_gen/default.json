@@ -31,7 +31,7 @@
       "species": {
         "random": {
           "newhaven:larch": 12,
-          "newhaven:spruce": 4,
+          "newhaven:nh_spruce": 4,
           "newhaven:pine": 1
         }
       },
@@ -47,7 +47,7 @@
       "species": {
         "random": {
           "newhaven:larch": 12,
-          "newhaven:spruce": 4,
+          "newhaven:nh_spruce": 4,
           "newhaven:pine": 1
         }
       },
@@ -66,7 +66,7 @@
       "species": {
         "random": {
           "newhaven:palm": 12,
-          "newhaven:acacia": 4,
+          "newhaven:nh_acacia": 4,
           "newhaven:olive": 1
         }
       },
@@ -100,10 +100,10 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:tall_birch": 12,
-          "newhaven:birch": 6,
+          "newhaven:nh_tall_birch": 12,
+          "newhaven:nh_birch": 6,
           "newhaven:pine": 4,
-          "newhaven:spruce": 1
+          "newhaven:nh_spruce": 1
         }
       },
       "density": "noise() * 0.5",
@@ -121,9 +121,9 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:spruce": 12,
+          "newhaven:nh_spruce": 12,
           "newhaven:larch": 6,
-          "newhaven:birch": 6,
+          "newhaven:nh_birch": 6,
           "newhaven:pale_oak": 1
         }
       },
@@ -141,8 +141,8 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:birch": 6,
-          "newhaven:oak": 4
+          "newhaven:nh_birch": 6,
+          "newhaven:nh_oak": 4
         }
       },
       "density": "noise() * 0.1",
@@ -159,9 +159,9 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:spruce": 12,
+          "newhaven:nh_spruce": 12,
           "newhaven:larch": 8,
-          "newhaven:birch": 4,
+          "newhaven:nh_birch": 4,
           "newhaven:pine": 1
         }
       },
@@ -181,7 +181,7 @@
       "species": {
         "random": {
           "newhaven:pine": 10,
-          "newhaven:birch": 6,
+          "newhaven:nh_birch": 6,
           "newhaven:larch": 4
         }
       },
@@ -200,7 +200,7 @@
       "species": {
         "random": {
           "newhaven:palm": 12,
-          "newhaven:acacia": 4,
+          "newhaven:nh_acacia": 4,
           "newhaven:river": 1
         }
       },
@@ -221,7 +221,7 @@
         "random": {
           "newhaven:river": 10,
           "newhaven:palm": 8,
-          "newhaven:acacia": 2
+          "newhaven:nh_acacia": 2
         }
       },
       "density": "noise() * 0.55",
@@ -235,7 +235,7 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:acacia": 12,
+          "newhaven:nh_acacia": 12,
           "newhaven:cypress": 4,
           "newhaven:olive": 1
         }
@@ -254,10 +254,10 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:spruce": 12,
-          "newhaven:mega_spruce": 6,
+          "newhaven:nh_spruce": 12,
+          "newhaven:nh_mega_spruce": 6,
           "newhaven:fir": 6,
-          "newhaven:tall_birch": 1
+          "newhaven:nh_tall_birch": 1
         }
       },
       "density": "noise() * 0.5",
@@ -283,8 +283,8 @@
       "species": {
         "random": {
           "newhaven:river": 10,
-          "newhaven:birch": 8,
-          "newhaven:spruce": 4,
+          "newhaven:nh_birch": 8,
+          "newhaven:nh_spruce": 4,
           "newhaven:pale_oak": 1
         }
       },
@@ -304,7 +304,7 @@
         "random": {
           "newhaven:palm": 12,
           "newhaven:marula": 6,
-          "newhaven:acacia": 6,
+          "newhaven:nh_acacia": 6,
           "newhaven:baobab": 1
         }
       },
@@ -322,7 +322,7 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:acacia": 8,
+          "newhaven:nh_acacia": 8,
           "newhaven:baobab": 6,
           "newhaven:marula": 2
         }
@@ -342,7 +342,7 @@
       "species": {
         "random": {
           "newhaven:marula": 10,
-          "newhaven:acacia": 8,
+          "newhaven:nh_acacia": 8,
           "newhaven:baobab": 4,
           "newhaven:palm": 1
         }
@@ -362,7 +362,7 @@
       "species": {
         "random": {
           "newhaven:larch": 12,
-          "newhaven:spruce": 6,
+          "newhaven:nh_spruce": 6,
           "newhaven:pine": 1
         }
       },
@@ -381,7 +381,7 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:birch": 12,
+          "newhaven:nh_birch": 12,
           "newhaven:larch": 4
         }
       },
@@ -399,7 +399,7 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:mangrove": 12,
+          "newhaven:nh_mangrove": 12,
           "newhaven:white_mangrove": 8,
           "newhaven:coconut": 1
         }
@@ -490,7 +490,7 @@
         "random": {
           "newhaven:river": 12,
           "newhaven:cypress": 4,
-          "newhaven:oak": 1
+          "newhaven:nh_oak": 1
         }
       },
       "density": "noise()",
@@ -529,7 +529,7 @@
         "random": {
           "newhaven:cypress": 12,
           "newhaven:olive": 4,
-          "newhaven:oak": 1
+          "newhaven:nh_oak": 1
         }
       },
       "density": "noise() * 0.35",
@@ -591,7 +591,7 @@
       "species": {
         "random": {
           "newhaven:pine": 12,
-          "newhaven:birch": 10,
+          "newhaven:nh_birch": 10,
           "newhaven:river": 2,
           "newhaven:pale_oak": 1
         }
@@ -610,8 +610,8 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:oak": 12,
-          "newhaven:birch": 8,
+          "newhaven:nh_oak": 12,
+          "newhaven:nh_birch": 8,
           "newhaven:linden": 4,
           "newhaven:apple": 1,
           "newhaven:pine": 1
@@ -639,9 +639,9 @@
       "species": {
         "random": {
           "newhaven:dark_oak_forest": 10,
-          "newhaven:jungle": 6,
+          "newhaven:nh_jungle": 6,
           "newhaven:marula": 4,
-          "newhaven:acacia": 1
+          "newhaven:nh_acacia": 1
         }
       },
       "density": "noise() * 0.5",
@@ -680,9 +680,9 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:jungle": 12,
-          "newhaven:mega_jungle": 4,
-          "newhaven:azalea": 1,
+          "newhaven:nh_jungle": 12,
+          "newhaven:nh_mega_jungle": 4,
+          "newhaven:nh_azalea": 1,
           "newhaven:palm": 1
         }
       },
@@ -702,7 +702,7 @@
       "species": {
         "random": {
           "newhaven:pine": 12,
-          "newhaven:spruce": 4,
+          "newhaven:nh_spruce": 4,
           "newhaven:oak_forest": 1
         }
       },
@@ -739,7 +739,7 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:acacia": 8,
+          "newhaven:nh_acacia": 8,
           "newhaven:palm": 6,
           "newhaven:river": 4
         }
@@ -758,7 +758,7 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:acacia": 12,
+          "newhaven:nh_acacia": 12,
           "newhaven:olive": 2,
           "newhaven:baobab": 1
         }
@@ -794,7 +794,7 @@
       "species": {
         "random": {
           "newhaven:pine": 12,
-          "newhaven:birch": 6,
+          "newhaven:nh_birch": 6,
           "newhaven:larch": 1
         }
       },
@@ -809,7 +809,7 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:spruce": 12,
+          "newhaven:nh_spruce": 12,
           "newhaven:fir": 6,
           "newhaven:larch": 1
         }
@@ -828,7 +828,7 @@
         "random": {
           "newhaven:black_pine": 12,
           "newhaven:pine": 6,
-          "newhaven:oak": 1
+          "newhaven:nh_oak": 1
         }
       },
       "density": "noise() * 0.1",
@@ -865,10 +865,10 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:spruce": 10,
+          "newhaven:nh_spruce": 10,
           "newhaven:oak_forest": 6,
           "newhaven:pine": 4,
-          "newhaven:tall_birch": 1
+          "newhaven:nh_tall_birch": 1
         }
       },
       "density": "noise() * 0.5",
@@ -894,7 +894,7 @@
       "species": {
         "random": {
           "newhaven:river": 12,
-          "newhaven:oak": 4,
+          "newhaven:nh_oak": 4,
           "newhaven:oak_forest": 1
         }
       },
@@ -914,7 +914,7 @@
         "random": {
           "newhaven:river": 12,
           "newhaven:dark_oak_forest": 10,
-          "newhaven:birch": 4,
+          "newhaven:nh_birch": 4,
           "newhaven:oak_forest": 2,
           "newhaven:pale_oak": 1
         }
@@ -976,7 +976,7 @@
         "random": {
           "newhaven:pine": 12,
           "newhaven:oak_forest": 6,
-          "newhaven:azalea": 2
+          "newhaven:nh_azalea": 2
         }
       },
       "density": "noise() * 0.1",
@@ -993,10 +993,10 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:jungle": 12,
+          "newhaven:nh_jungle": 12,
           "newhaven:palm": 4,
-          "newhaven:azalea": 2,
-          "newhaven:mega_jungle": 1
+          "newhaven:nh_azalea": 2,
+          "newhaven:nh_mega_jungle": 1
         }
       },
       "density": "noise() * 0.5",
@@ -1015,8 +1015,8 @@
       "species": {
         "random": {
           "newhaven:palm": 12,
-          "newhaven:jungle": 8,
-          "newhaven:azalea": 2
+          "newhaven:nh_jungle": 8,
+          "newhaven:nh_azalea": 2
         }
       },
       "density": "noise() * 0.5",
@@ -1034,8 +1034,8 @@
       "species": {
         "random": {
           "newhaven:palm": 12,
-          "newhaven:jungle": 6,
-          "newhaven:azalea": 1
+          "newhaven:nh_jungle": 6,
+          "newhaven:nh_azalea": 1
         }
       },
       "density": "noise() * 0.5",
@@ -1054,7 +1054,7 @@
       "species": {
         "random": {
           "newhaven:walnut": 10,
-          "newhaven:oak": 8,
+          "newhaven:nh_oak": 8,
           "newhaven:beech_field": 4,
           "newhaven:apple": 1,
           "newhaven:linden": 1
@@ -1119,7 +1119,7 @@
       "species": {
         "random": {
           "newhaven:fir": 12,
-          "newhaven:spruce": 6,
+          "newhaven:nh_spruce": 6,
           "newhaven:larch": 1,
           "newhaven:beech": 1
         }
@@ -1159,7 +1159,7 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:acacia": 12,
+          "newhaven:nh_acacia": 12,
           "newhaven:marula": 6,
           "newhaven:baobab": 2
         }
@@ -1179,7 +1179,7 @@
       "species": {
         "random": {
           "newhaven:holm_oak": 10,
-          "newhaven:acacia": 6,
+          "newhaven:nh_acacia": 6,
           "newhaven:olive": 2
         }
       },
@@ -1198,8 +1198,8 @@
       "species": {
         "random": {
           "newhaven:larch": 12,
-          "newhaven:spruce": 6,
-          "newhaven:birch": 2
+          "newhaven:nh_spruce": 6,
+          "newhaven:nh_birch": 2
         }
       },
       "density": "noise() * 0.4",
@@ -1217,7 +1217,7 @@
       "species": {
         "random": {
           "newhaven:olive": 10,
-          "newhaven:acacia": 6,
+          "newhaven:nh_acacia": 6,
           "newhaven:cypress": 1
         }
       },

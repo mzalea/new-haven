@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/leaves",
+  "textures": {
+    "all": "dynamictrees:block/nh_apple_leaves"
+  }
+}
