@@ -39,5 +39,7 @@
   "mega_jungle":         {"tall": [30, 36], "canopy": [16, 22], "trunk": 2, "form": "vanilla big jungle tree (owner, 7 October 2026): 2x2 trunk with a flare and roots, broad crown over the canopy; the stock Dynamic Trees recipe"},
   "jungle_undergrowth":  {"tall": [2, 3], "canopy": [4, 6], "trunk": 0.125, "form": "low dense bush"},
   "oak_undergrowth":     {"tall": [2, 3], "canopy": [4, 6], "trunk": 0.125, "form": "low dense bush"},
-  "coconut":             {"tall": [14, 16], "canopy": [2, 4], "trunk": 1, "form": "slender unbranched trunk of one width from the second stage up, crown of fronds, nuts under the crown"}
+  "coconut":             {"tall": [14, 16], "canopy": [2, 4], "trunk": 1, "form": "slender unbranched trunk of one width from the second stage up, crown of fronds, nuts under the crown"},
+  "holm_oak":            {"tall": [12, 16], "canopy": [20, 25], "trunk": 2, "form": "evergreen dome, low and as wide as tall, the same dark green all year"},
+  "kapok":               {"tall": [34, 42], "canopy": [22, 30], "trunk": 3, "form": "emergent over the jungle canopy: tall clear bole on buttress roots, flat spreading crown on a few long limbs"}
 }

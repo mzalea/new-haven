@@ -12,7 +12,7 @@ worldgen needs for its sizes 2 to 8 (written to the output as jo_lines). Ends wi
 
 Seasonal growth scaling is switched off in the run dir's Dynamic Trees config first (with it on,
 growth pulses do nothing on an empty test server), and so is biome suitability scaling unless
---biome-scaling is given, so every tree grows as it would in its ideal biome.
+--biome-scaling is given, so every tree grows as it would in its ideal biome. Both are put back when the run ends.
 """
 import argparse
 import json
@@ -67,15 +67,13 @@ class Rcon:
 
 
 def set_config(run_dir, name, key, value):
-    """Change one key in a Dynamic Trees config in the run dir; the server reloads it by itself."""
+    """Change one key in a Dynamic Trees config in the run dir; the server reloads it by itself. Returns the old value."""
     path = os.path.join(run_dir, 'data', 'config', name)
     text = open(path).read()
-    new, n = re.subn(r'(?m)^(\s*%s = ).*$' % re.escape(key), r'\g<1>%s' % value, text)
-    if n != 1: raise RuntimeError('%s not found once in %s' % (key, path))
-    if new != text:
-        open(path, 'w').write(new)
-        return True
-    return False
+    m = re.findall(r'(?m)^\s*%s = (.*)$' % re.escape(key), text)
+    if len(m) != 1: raise RuntimeError('%s not found once in %s' % (key, path))
+    if m[0] != value: open(path, 'w').write(re.sub(r'(?m)^(\s*%s = ).*$' % re.escape(key), r'\g<1>%s' % value, text))
+    return m[0]
 
 
 def main():
@@ -92,10 +90,19 @@ def main():
     species = [s for s in a.species.split(',') if s]
     # Season and biome both scale growth; on an empty test world that leaves trees stunted or frozen.
     # Grow at full strength instead: the result is the tree at its best, in the middle of its season.
-    changed = set_config(a.run_dir, 'dynamictrees-common.toml', 'enableSeasonalGrowthFactor', 'false')
-    changed |= set_config(a.run_dir, 'dynamictrees-common.toml', 'enableSeasonalFruitProductionFactor', 'false')
-    if not a.biome_scaling: changed |= set_config(a.run_dir, 'dynamictrees-server.toml', 'scaleBiomeGrowthRate', '1.0')
-    if changed: time.sleep(6)                    # the config watcher picks the change up
+    # The live values come back at the end, so later runs on this server (growth timing) see the real settings.
+    full = [('dynamictrees-common.toml', 'enableSeasonalGrowthFactor', 'false'),
+            ('dynamictrees-common.toml', 'enableSeasonalFruitProductionFactor', 'false')]
+    if not a.biome_scaling: full.append(('dynamictrees-server.toml', 'scaleBiomeGrowthRate', '1.0'))
+    was = [(name, key, set_config(a.run_dir, name, key, value)) for name, key, value in full]
+    time.sleep(6)                                # the config watcher picks the change up
+    try:
+        grow(a, species)
+    finally:
+        for name, key, value in was: set_config(a.run_dir, name, key, value)
+
+
+def grow(a, species):
     r = Rcon(a.port, a.password)
 
     # one row per species, --copies trees along it

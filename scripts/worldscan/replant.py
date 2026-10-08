@@ -260,7 +260,7 @@ FRUIT = [('apple', 1), ('dark_cherry', 1), ('walnut', 1)]
 KEYS = {'oak', 'oak_forest', 'beech', 'beech_field', 'dark_oak', 'dark_oak_forest', 'linden', 'linden_forest', 'walnut', 'birch',
         'tall_birch', 'dark_cherry', 'apple', 'acacia', 'marula', 'baobab', 'olive', 'cypress', 'cedar', 'spruce', 'fir', 'larch',
         'mega_spruce', 'pine', 'black_pine', 'mangrove', 'white_mangrove', 'azalea', 'palm', 'coconut', 'river', 'jungle',
-        'mega_jungle', 'pale_oak'}
+        'mega_jungle', 'pale_oak', 'holm_oak'}
 WATER_EDGE = {}          # biome -> the species that keeps a spot by the water there (default: the river tree)
 REGROW = {}              # biome -> share of its bare roots that get a young tree under --bare half (default 0.5)
 
@@ -275,6 +275,8 @@ def wild_table(path):
         biome = e['select']
         if not isinstance(biome, str): continue           # the pattern entries are the treeless ones
         sp = e['apply'].get('species'); weights = {sp: 1} if isinstance(sp, str) else (sp or {}).get('random', {})
+        unknown = sorted(sid for sid in weights if sid.startswith('newhaven:') and sid[9:] not in KEYS and sid != 'newhaven:nh_pale_oak')
+        if unknown: raise SystemExit('%s: %s in %s is not a planner key; add it to replant.KEYS' % (path, ', '.join(unknown), biome))
         if weights and all(sid.startswith('newhaven:') and sid[9:] in KEYS for sid in weights):
             out[biome] = [(sid[9:], w) for sid, w in weights.items()]
             if e.get('_water_edge'): WATER_EDGE[biome] = e['_water_edge']
