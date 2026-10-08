@@ -52,7 +52,7 @@ SPACING = {'oak': 16, 'beech_field': 14, 'walnut': 12, 'dark_oak': 12, 'linden':
            'linden_forest': 12, 'black_pine': 8, 'pine': 8, 'mega_spruce': 10, 'cedar': 11, 'spruce': 7, 'fir': 7, 'larch': 6,
            'tall_birch': 7, 'birch': 7, 'dark_cherry': 8, 'apple': 8, 'cypress': 4, 'olive': 6, 'palm': 6, 'coconut': 6,
            'acacia': 9, 'marula': 8, 'baobab': 10, 'river': 7, 'jungle': 7, 'mega_jungle': 14, 'azalea': 4, 'mangrove': 6, 'white_mangrove': 5,
-           'holm_oak': 15, 'pale_oak': 12}
+           'holm_oak': 15, 'pale_oak': 12, 'kapok': 14}
 BANDS = ('middle', 'mature', 'full')
 BAND_PICK = {'middle': (0, 1), 'mature': (2, 3), 'full': (4, 5)}      # indexes into the six height stages
 AGE_ROOM = {'middle': 0.6, 'mature': 0.8, 'full': 1.0}
@@ -262,7 +262,7 @@ FRUIT = [('apple', 1), ('dark_cherry', 1), ('walnut', 1)]
 KEYS = {'oak', 'oak_forest', 'beech', 'beech_field', 'dark_oak', 'dark_oak_forest', 'linden', 'linden_forest', 'walnut', 'birch',
         'tall_birch', 'dark_cherry', 'apple', 'acacia', 'marula', 'baobab', 'olive', 'cypress', 'cedar', 'spruce', 'fir', 'larch',
         'mega_spruce', 'pine', 'black_pine', 'mangrove', 'white_mangrove', 'azalea', 'palm', 'coconut', 'river', 'jungle',
-        'mega_jungle', 'pale_oak', 'holm_oak'}
+        'mega_jungle', 'pale_oak', 'holm_oak', 'kapok'}
 WATER_EDGE = {}          # biome -> the species that keeps a spot by the water there (default: the river tree)
 REGROW = {}              # biome -> share of its bare roots that get a young tree under --bare half (default 0.5)
 

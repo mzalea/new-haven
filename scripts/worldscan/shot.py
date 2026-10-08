@@ -61,6 +61,7 @@ def ensure_client(q, stale, jars, boot_timeout=600):
             with open(Path(LOGS) / 'serve.log', 'w') as log:
                 extra = (['--trees-jar', jars['trees']] if jars['trees'] else []) + (['--dt-jar', jars['dt']] if jars['dt'] else [])
                 extra += [x for kv in jars.get('set') or [] for x in ('--set', kv)]
+                if jars.get('server'): extra += ['--port', str(jars['server'][0]), '--rcon-port', str(jars['server'][1])]
                 proc = subprocess.Popen([sys.executable, str(HERE / 'ingame-shot.py'), LOGS, '--serve', str(q), '--prewarm', '6'] + extra,
                                         env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             pidfile.write_text(str(proc.pid)); jarfile.write_text(json.dumps(jars)); pid = proc.pid
@@ -148,6 +149,8 @@ def main():
     ap.add_argument('--gpu', choices=('nvidia', 'amd'), help='GPU for a client this call starts: the RTX 3060 (default) or the integrated Radeon')
     ap.add_argument('--shaders', metavar='PACK', help="shader pack file name for a client this call starts (frame-rate runs)")
     ap.add_argument('--set', action='append', default=[], metavar='SECTION.KEY=VALUE', help="fork client setting for a client this call starts, e.g. leaves.fringe=false")
+    ap.add_argument('--port', type=int, default=25596, help='game port of the server a client this call starts joins')
+    ap.add_argument('--rcon-port', type=int, default=25696, help="that server's RCON port")
     ap.add_argument('--queue', default=QUEUE); ap.add_argument('--timeout', type=int, default=1800)
     ap.add_argument('--stale', type=int, default=60, help='seconds without a heartbeat before the resident client counts as gone')
     a = ap.parse_args()
@@ -162,6 +165,7 @@ def main():
     called = time.time()
     jars = dict(trees=str(Path(a.trees_jar).resolve()) if a.trees_jar else None, dt=str(Path(a.dt_jar).resolve()) if a.dt_jar else None,
                 fps=bool(a.fps_hold), shaders=a.shaders, set=sorted(a.set), gpu=a.gpu if a.gpu != 'nvidia' else None)
+    if (a.port, a.rcon_port) != (25596, 25696): jars['server'] = [a.port, a.rcon_port]   # another scratch server (side server)
     if a.fps_hold: spots = [dict(sp, hold=a.fps_hold) for sp in spots]
     booted = ensure_client(q, a.stale, jars)
     up = time.time()
