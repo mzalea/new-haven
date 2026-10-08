@@ -240,6 +240,16 @@ COUSIN_SHARE = 0.1
 VETERAN_SHARE = 0.05
 # fixed-shape trees that stay as prod has them (owner, 2026-10-06): the jungle giants and the beach palms
 KEEP_STATIC = ('static:jungle', 'static:palm')
+# on claimed land, fruit, cherry blossom, azalea and pale oak stay exactly as they are (owner, 2026-10-08), and so do
+# mangroves: players plant them in tight groves, and a new mangrove dropped into one stands in its neighbours' fresh
+# shade, which Dynamic Trees does not let a tree survive (a quarter of a 84-tree grove did not stand). Matched by word
+# in a fixed-shape kind (static:dark_cherry, static:oak_with_azalea_leaves) or a Dynamic Trees species or trunk id
+CLAIM_KEEP_WORDS = ('apple', 'cherry', 'walnut', 'azalea', 'pale_oak', 'mangrove')
+
+
+def claim_keep(x, z, kind):
+    return ZONES.get((x >> 4, z >> 4)) == 'claim' and any(w in (kind or '') for w in CLAIM_KEEP_WORDS)
+
 KEEP_GAP = 3
 # species whose fork recipe does not stand yet (the mangroves collapse to one branch block seconds after placement,
 # 2026-10-07): the old Dynamic Trees tree of that kind is spared instead of replaced, and no young tree goes on a bare root
@@ -247,11 +257,20 @@ UNPLANTABLE = set()      # keys with no recipe that stands; mangroves left it on
 ZONES = {}               # (cx, cz) -> 'claim' | 'ring' | 'played' (zones.py); a chunk not listed is wild
 SPARE = set()            # (x, y, z) of old roots the clearing pass must leave alone
 SPARE_NAMES = set()      # block names those spared trees are made of; the by-name wipe skips them
+SPARE_NAMES_AT = defaultdict(set)   # chunk -> names the by-name wipe skips there (a kept claim tree and its neighbours)
+KEPT_BLOCKS = defaultdict(list)   # chunk -> blocks of kept fixed-shape trees there; a cut whose box reaches one goes block by block
+KEPT_OWN = {}            # (x, y, z) -> block name, for the kept claim trees' own logs and leaves; restored after planting
+
+
+def own_blocks(t):
+    """A fixed-shape tree's own blocks: its logs and leaves, not leaves of a Dynamic Trees neighbour its scan took in."""
+    return [((t['x'] + v[0], t['y'] + v[1], t['z'] + v[2]), name) for v, name in
+            [(v, v[4]) for v in t['branches']] + [(v, v[3]) for v in t['leaves']] if not name.startswith('dynamictrees:')]
 
 
 def cut(t):
-    """A fixed-shape tree the replant removes: 4+ logs (fewer is a bush) and not a kept kind."""
-    return len(t['branches']) >= 4 and t['species'].split('_with_')[0] not in KEEP_STATIC
+    """A fixed-shape tree the replant removes: 4+ logs (fewer is a bush), not a kept kind, not a kept claim tree."""
+    return len(t['branches']) >= 4 and t['species'].split('_with_')[0] not in KEEP_STATIC and not claim_keep(t['x'], t['z'], t['species'])
 # --wild: species from the treepack's worldgen table instead of the old tree's kind
 FOREST_WORDS = ('forest', 'woodlands', 'taiga', 'swamp', 'rainforest', 'marsh', 'woods', 'mire', 'bog', 'fen', 'tundra')
 FIELD = {'oak_forest': 'oak', 'beech': 'beech_field', 'linden_forest': 'linden', 'dark_oak_forest': 'dark_oak'}
@@ -323,8 +342,15 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
     import jocode
     tall = {k: [(jocode.measure(c)['height'], c) for c in codes] for k, codes in histories.items()}
     chunks = {tuple(c) for c in area['area']}
+    kept_dt = [q for q in heights if q['height'] > 0 and (q['x'] >> 4, q['z'] >> 4) in chunks
+               and claim_keep(q['x'], q['z'], '%s %s' % (q.get('species') or '', q['trunk']))]
+    for q in kept_dt:                                    # a kept claim tree: the clearing pass leaves it and its blocks
+        SPARE.add((q['x'], q['y'], q['z']))
+        names = {q['trunk'], q['trunk'][:-len('_branch')] + '_leaves'} if q['trunk'].endswith('_branch') else {q['trunk']}
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1): SPARE_NAMES_AT[((q['x'] >> 4) + dx, (q['z'] >> 4) + dz)] |= names
     old = [dict(x=q['x'], y=q['y'], z=q['z'], kind=q['trunk'], h=q['height'], biome=q.get('biome', ''), species=q.get('species', ''))
-           for q in heights if q['height'] > 0 and (q['x'] >> 4, q['z'] >> 4) in chunks]
+           for q in heights if q['height'] > 0 and (q['x'] >> 4, q['z'] >> 4) in chunks and (q['x'], q['y'], q['z']) not in SPARE]
     # a fixed-shape tree carries no biome of its own; in the wild it takes its chunk's (biomes.npz), so it is replaced
     # by what the biome table says and not by its old kind
     old += [dict(x=t['x'], y=t['y'], z=t['z'], kind=t['species'], h=t['height'], biome=t.get('biome') or chunk_biome.get((t['x'] >> 4, t['z'] >> 4), ''), species='')
@@ -336,11 +362,11 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
                 if q['height'] == 0 and (q['x'] >> 4, q['z'] >> 4) in chunks and (bare == 'all' or rng.random() < REGROW.get(q.get('biome', ''), 0.5))]
     kept, drop = [], Counter()
     for s in old:
-        # Stage 0 rules (owner, 2026-10-06): in a claim and the two chunks around it every tree comes back as the same
-        # kind on the same spot; where someone has played an hour or more, standing trees are replaced one for one and
-        # the spots they cleared (bare roots) stay clear; everywhere else the biome table and regrowth decide
+        # Stage 0 rules (owner, 2026-10-08): in a claim every tree comes back as the same kind on the same spot (fruit,
+        # cherry blossom, azalea and pale oak are not touched at all); outside claims the biome table decides, and where
+        # someone has played an hour or more the spots they cleared (bare roots) stay clear
         zone = ZONES.get((s['x'] >> 4, s['z'] >> 4), 'wild')
-        protected = zone in ('claim', 'ring')
+        protected = zone == 'claim'
         if s['kind'] == 'bare' and zone != 'wild': drop['bare root left bare (%s)' % zone] += 1; continue
         key = KIND.get(s['kind']) or KIND.get(s['kind'].split('_with_')[0])   # an oak under jungle leaves is still an oak
         if wild is not None and not protected: key = wild_key(wild, s, rng) or key
@@ -388,12 +414,17 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
     # trees moved off a bank must not land on each other, nor on a kept giant or palm
     out, cells, giants = [], defaultdict(list), defaultdict(list)
     for t in static:
-        if len(t['branches']) >= 4 and not cut(t): giants[(t['x'] >> 4, t['z'] >> 4)].append(t)
+        if len(t['branches']) >= 4 and not cut(t):
+            giants[(t['x'] >> 4, t['z'] >> 4)].append(t)
+            if claim_keep(t['x'], t['z'], t['species']): KEPT_OWN.update(own_blocks(t))
+            for v in t['branches'] + t['leaves']:
+                p = (t['x'] + v[0], t['y'] + v[1], t['z'] + v[2]); KEPT_BLOCKS[(p[0] >> 4, p[2] >> 4)].append(p)
+    for q in kept_dt: giants[(q['x'] >> 4, q['z'] >> 4)].append(q)
     near = lambda s, grid, c: any(max(abs(s['x'] - k['x']), abs(s['z'] - k['z'])) < KEEP_GAP
                                   for dx in (-1, 0, 1) for dz in (-1, 0, 1) for k in grid[(c[0] + dx, c[1] + dz)])
     for s in kept:
         c = (s['x'] >> 4, s['z'] >> 4)
-        if s['zone'] in ('claim', 'ring'): out.append(s); cells[c].append(s); continue   # same spot: it stood there before
+        if s['zone'] == 'claim': out.append(s); cells[c].append(s); continue   # same spot: it stood there before
         if near(s, giants, c): drop['next to a kept tree'] += 1; continue
         if near(s, cells, c): drop['too close'] += 1; continue
         out.append(s); cells[c].append(s)
@@ -401,6 +432,7 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
 
 
 SOIL_TAGS = ('#minecraft:dirt', '#minecraft:sand', 'minecraft:clay', 'minecraft:gravel')
+LEAF_TAGS = ('#minecraft:leaves', '#dynamictrees:leaves')    # the treepack tags its own leaf blocks into the second
 ROOTY = ('grass_block', 'podzol', 'moss_block', 'mud', 'dirt', 'coarse_dirt', 'sand', 'red_sand')
 
 
@@ -411,6 +443,7 @@ def surface(r, x, z, guess, up=8, down=8):
     tree's height comes from here; planted a block too deep, inside the mud, it does not stand."""
     for y in range(guess + up, guess - down, -1):
         if 'passed' in r.cmd('execute unless block %d %d %d #minecraft:replaceable' % (x, y, z)).lower():
+            if any('passed' in r.cmd('execute if block %d %d %d %s' % (x, y, z, t)).lower() for t in LEAF_TAGS): continue   # a neighbour's crown
             if any('passed' in r.cmd('execute if block %d %d %d %s' % (x, y, z, t)).lower() for t in SOIL_TAGS): return y
             for soil in ROOTY:                           # a bare root left on the surface is ground: back to its soil
                 if 'passed' in r.cmd('execute if block %d %d %d dynamictrees:rooty_%s' % (x, y, z, soil)).lower():
@@ -526,11 +559,18 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
             old = {q['trunk'] for q in roots[b] if str(q.get('trunk', '')).endswith('_branch')}   # a bush over a bare root reports its leaves; leave those
             names = (set(LEAVES) | old | {n[:-len('_branch')] + '_leaves' for n in old}) - SPARE_NAMES
             for cx, cz in blocks[b]:
-                for name in sorted(names):
+                for name in sorted(names - SPARE_NAMES_AT.get((cx, cz), set())):
                     r.cmd('fill %d 40 %d %d 167 %d air replace %s' % (cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15, name)); sent['leaves'] += 1
             for t in cuts[b]:
                 pts = [(t['x'] + v[0], t['y'] + v[1], t['z'] + v[2]) for v in t['branches'] + t['leaves']]
                 box = [min(p[i] for p in pts) for i in range(3)] + [max(p[i] for p in pts) for i in range(3)]
+                near = [p for cx in range(box[0] >> 4, (box[3] >> 4) + 1) for cz in range(box[2] >> 4, (box[5] >> 4) + 1) for p in KEPT_BLOCKS.get((cx, cz), ())]
+                if any(box[0] <= x <= box[3] and box[1] <= y <= box[4] and box[2] <= z <= box[5] for x, y, z in near):
+                    # a kept tree stands inside this one's box: clear only this tree's own blocks
+                    for (x, y, z), name in zip(pts, [v[4] for v in t['branches']] + [v[3] for v in t['leaves']]):
+                        if (x, y, z) in KEPT_OWN: continue      # two scans can share a log; the kept tree keeps it
+                        r.cmd('execute if block %d %d %d %s run setblock %d %d %d air' % (x, y, z, name, x, y, z)); sent['cut by block'] += 1
+                    continue
                 for name in sorted({v[4] for v in t['branches']} | {v[3] for v in t['leaves']}):
                     r.cmd('fill %d %d %d %d %d %d air replace %s' % tuple(box + [name])); sent['cut'] += 1
         loaded(b, clear)
@@ -542,7 +582,10 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
             sent['skipped plant'] += 1; continue
         def plant():
             nonlocal failed
-            for s in trees[b]:
+            # shortest first: a tree planted under a neighbour's fresh crown gets too little light for its leaves and
+            # Dynamic Trees takes it down on the spot (tested 2026-10-08, any species); short trees planted first stand
+            # in the open, and the taller ones' crowns go over them
+            for s in sorted(trees[b], key=lambda s: s['target']):
                 if s['key'] in SHORE:
                     y = surface(r, s['x'], s['z'], s['y']); sent['surface'] += 1
                     if y is None: failed += 1; continue
@@ -552,6 +595,18 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
                 r.cmd('dt fertility %d %d %d %d' % (s['x'], s['y'], s['z'], s['fertility'])); sent['fertility'] += 1
                 if s['key'] not in SHORE: ground(r, s); sent['ground'] += 1      # no dirt towers in the water under shore trees
         loaded(b, plant)
+    # pass 3: a new crown planted beside a kept claim tree (fruit, cherry blossom, azalea, pale oak) overwrites its
+    # leaves; put back every one of its own blocks that is now air or leaves, never a new tree's branch
+    kept_at = defaultdict(list)
+    for (x, y, z), name in KEPT_OWN.items(): kept_at[((x >> 4) // BLOCK, (z >> 4) // BLOCK)].append((x, y, z, name))
+    for b in sorted(kept_at):
+        def restore():
+            for x, y, z, name in kept_at[b]:
+                state = name + ('[persistent=true]' if name.endswith('_leaves') else '')
+                for test in LEAF_TAGS + ('minecraft:air',):
+                    r.cmd('execute if block %d %d %d %s unless block %d %d %d %s run setblock %d %d %d %s' % (x, y, z, test, x, y, z, name, x, y, z, state))
+                sent['restore'] += 1
+        loaded(b, restore)
     r.cmd('save-all')
     lap('planted')
     print('failed plantings %d; commands %s' % (failed, dict(sent)))

@@ -12,15 +12,15 @@ start until the gate passes. Nothing here runs on beta or prod before Stage 7.
   where the key is a stock Dynamic Trees species. Thirteen keys take over a name prod already has (beech, cypress,
   pine and the like): seeds players hold grow the new tree, `TreeLogMigration` moves an old tree that kept its
   stored species onto the new wood, and the old family resolves to `<key>_legacy`.
-- **Config**: `treeHarvestMultiplier = 0.75` and `treeGrowthMultiplier = 0.3` in
+- **Config**: `treeHarvestMultiplier = 0.75` and `treeGrowthMultiplier = 0.5` in
   `server/config-overrides/dynamictrees-server.toml`.
 - **A one-time world replant**, done offline on a copy of prod and swapped in as region files.
 
 ## Replant rules (owner decisions)
 | Where | What happens |
 |---|---|
-| Claims and the 2-chunk ring around them | Every tree reset to a new tree of the **same species** |
-| Chunks with an hour or more of play, outside that zone | Standing trees replaced one for one by the biome table's species; spots a player chopped stay empty, no extra trees |
+| Claims | Every tree reset to a new tree of the **same species** on the same spot; fruit trees (apple, dark cherry, walnut), cherry blossom, azalea and pale oak are not touched at all |
+| Chunks with an hour or more of play, outside claims | Standing trees replaced one for one by the biome table's species; spots a player chopped stay empty, no extra trees |
 | Everywhere else (wild) | Standing trees replaced one for one by the species worldgen picks for the biome; half the bare roots get a young tree ("regen") |
 | Fixed-shape jungle trees and beach palms | All kept exactly as on prod, small ones included (92% are giants of 80 to 3,710 logs; the small ones are mostly fragments); no new tree within 3 blocks of one |
 | Dynamic Trees mega jungle and mega spruce | Treated like any other species (prod has 268 and 167 standing, the rest are bare roots) |
@@ -38,6 +38,9 @@ Settled 2026-10-08 (owner): claims keep the same kind on the same spot; played c
 growth multiplier 0.3; holm oak is the one wishlist tree for launch; signature shapes get one round each (oak,
 kapok, cypress); the rename happens now; the replant runs region by region with the command replanter on a copy,
 no replant mod.
+Settled 2026-10-08 (second): growth multiplier 0.5; the 2-chunk ring around claims gets no protection (its chunks
+are played or wild by their own play time); in claims, fruit, cherry blossom, azalea and pale oak stay exactly as they
+are. Kapok is skipped for launch.
 - Still open: the tall end of wild heights (29% at 25 blocks or more), which waits on the next design change.
 
 Gate: answered on #351.
