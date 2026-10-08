@@ -6,6 +6,17 @@ table), seed item models, English names and placeholder shapes so verify.py and 
 
 NH_PACK_BASE picks the treepack src to start from, NH_PACK_OUT where to write, NH_PACK_LANG=0 leaves the
 English names out (the state before names were added, for a before/after test).
+
+NH_PACK_SHIP=ship.json builds the pack that ships (#351 Stage 1) instead of the trial pack. ship.json maps each
+planner key to the trial species that won; start from prod's treepack (NH_PACK_BASE) so its families stay
+defined. Only the winners are written, each renamed to newhaven:<key>, or newhaven:nh_<key> where <key> is a stock
+Dynamic Trees species (their seeds and saplings share the dynamictrees namespace, so oak_seed is taken). Families
+keep their names: they are block ids, and prod's own families hold the plain ones. Families and leaves no winner
+uses are left out. Where a winner takes a name prod already has (newhaven:beech), the new recipe takes it over:
+seeds players hold grow the new tree, and TreeLogMigration moves any old tree that kept its stored species onto
+the new wood. The old family's common species becomes <key>_legacy (the old recipe, no seed or sapling of its own,
+dropping the new seed), so trees with no stored species still resolve. Writes ship-ids.json (key -> {id}) beside
+ship.json for biomemix.py --ids and the planner.
 """
 import json
 import os
@@ -132,11 +143,59 @@ def greyscale_leaves(name, lp):
     w('%s/models/block/%s_leaves.json' % (A, name), {'parent': 'minecraft:block/leaves', 'textures': {'all': 'dynamictrees:block/%s_leaves' % name}})
     w('%s/blockstates/%s_leaves.json' % (A, name), {'variants': {'': {'model': 'dynamictrees:block/%s_leaves' % name}}})
 
+def stock_species(stock):
+    return {n.split('/')[-1][:-5] for n in stock.namelist() if n.startswith('trees/dynamictrees/species/') and n.endswith('.json')}
+
+
+def ship_trials(trials, ship, stock):
+    """The trials cut down to the winners in ship.json and renamed; returns (trials, final name -> trial name)."""
+    taken = stock_species(stock)
+    final = {trial: ('nh_' + key if key in taken else key) for key, trial in ship.items()}
+    if len(set(final.values())) != len(final): raise SystemExit('two keys ship the same trial species: %s' % ship)
+    missing = sorted(set(final) - set(trials['species']))
+    if missing: raise SystemExit('ship.json names trial species that do not exist: %s' % missing)
+    species = {final[n]: sp for n, sp in trials['species'].items() if n in final}
+    families = {}
+    for fam, f in trials['families'].items():
+        mine = [final[n] for n in ship.values() if trials['species'][n]['family'] == fam]
+        if not mine: continue
+        families[fam] = dict(f, common=final.get(f['common']) or mine[0])
+    used = {sp['leaves_properties'] for sp in species.values()} | {f['leaves'][0] for f in families.values()}
+    for f in families.values(): f['leaves'] = [l for l in f['leaves'] if l in used]
+    leaves = {n: lp for n, lp in trials['leaves'].items() if n in used}
+    return dict(trials, species=species, families=families, leaves=leaves), {v: k for k, v in final.items()}
+
+
+def take_over(names):
+    """Old prod species the winners replace: a family whose common species is one of them gets <name>_legacy."""
+    fams = os.path.join(SRC, T, 'families'); legacy = []
+    for fn in sorted(os.listdir(fams)):
+        f = json.load(open(os.path.join(fams, fn)))
+        name = f.get('common_species', '').split(':')[-1]
+        if name not in names: continue
+        old = json.load(open(os.path.join(SRC, T, 'species', name + '.json')))
+        w('%s/species/%s_legacy.json' % (T, name), dict(old, generate_seed=False, generate_sapling=False, seed='dynamictrees:%s_seed' % name,
+          _comment='the old recipe, kept so old trees with no stored species resolve; drops the new %s seed' % name))
+        shutil.copy(os.path.join(SRC, T, 'jo_codes', name + '.txt'), os.path.join(SRC, T, 'jo_codes', name + '_legacy.txt'))
+        w('%s/families/%s' % (T, fn), dict(f, common_species='newhaven:%s_legacy' % name))
+        print('took over newhaven:%s; family %s now resolves to newhaven:%s_legacy' % (name, fn[:-5], name))
+        legacy.append(name)
+    return legacy
+
+
 def main():
     trials = json.load(open(os.path.join(HERE, 'trials.json')))
     shutil.rmtree(SRC, ignore_errors=True)
     shutil.copytree(BASE, SRC)
     stock = zipfile.ZipFile(DT_JAR)
+    trial_of = {}; legacy = []
+    if os.environ.get('NH_PACK_SHIP'):
+        ship_path = os.environ['NH_PACK_SHIP']; ship = json.load(open(ship_path))
+        trials, trial_of = ship_trials(trials, ship, stock)
+        old = set(n[:-5] for n in os.listdir(os.path.join(SRC, T, 'species')))
+        legacy = take_over(set(trials['species']) & old)
+        ids = {key: {'id': 'newhaven:' + next(f for f, t in trial_of.items() if t == trial)} for key, trial in ship.items()}
+        json.dump(ids, open(os.path.join(os.path.dirname(os.path.abspath(ship_path)), 'ship-ids.json'), 'w'), indent=1, sort_keys=True)
     seed_model = json.load(open(os.path.join(SRC, A, 'models/item/beech_seed.json')))
     loot = json.load(open(os.path.join(SRC, 'data/newhaven/loot_table/trees/branches/pine.json')))
     thick_rings = set()
@@ -179,7 +238,7 @@ def main():
         d['family'] = 'newhaven:' + sp['family']; d['leaves_properties'] = 'newhaven:' + sp['leaves_properties']
         w('%s/species/%s.json' % (T, name), d)
         w('%s/models/item/%s_seed.json' % (A, name), seed_model)
-        grown = os.path.join(HERE, 'jo_codes', name + '.txt')                        # shapes captured by garden.py
+        grown = os.path.join(HERE, 'jo_codes', trial_of.get(name, name) + '.txt')    # shapes captured by garden.py
         codes = open(grown, 'rb').read() if os.path.isfile(grown) else stock.read('trees/dynamictrees/jo_codes/%s.txt' % sp.get('placeholder', 'oak'))
         open(os.path.join(SRC, T, 'jo_codes', name + '.txt'), 'wb').write(codes)      # placeholder until grown shapes are captured
     apple = json.loads(stock.read('trees/dynamictrees/fruits/apple.json'))
@@ -210,6 +269,8 @@ def main():
             lang['species.newhaven.' + name] = shown
             lang['block.dynamictrees.%s_sapling' % name] = shown + ' Sapling'
             lang['item.dynamictrees.%s_seed' % name] = '%s %s' % (shown, SEEDS.get(sp['family'], 'Seed'))
+        for name in legacy:                                                            # an old tree reads as its kind
+            lang['species.newhaven.%s_legacy' % name] = trials['species'][name].get('name') or title(name)
         json.dump(lang, open(path, 'w'), indent=2)
     print('wrote', SRC, '(%d families, %d leaf types, %d species)' % (len(trials['families']), len(trials['leaves']), len(trials['species'])))
 

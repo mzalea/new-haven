@@ -103,6 +103,8 @@ for fn in sorted(os.listdir(jodir)) if os.path.isdir(jodir) else []:
         if ":" not in line:
             fail(f"jo_codes/{fn}:{i}: no radius: prefix"); continue
         r, code = line.split(":", 1)
+        if r.startswith("*") and r[1:].isdigit():      # a roots code (mangrove prop roots); Dynamic Trees reads it apart
+            n += 1; continue
         if not r.isdigit():
             fail(f"jo_codes/{fn}:{i}: radius '{r}' not an int")
         if not decode_ok(code):
@@ -120,10 +122,18 @@ def family_limits(fam):
         return f.get("max_signal_depth", DEFAULT_SIGNAL_DEPTH), f.get("max_branch_radius", 8)
     return STOCK_SIGNAL_DEPTH.get(fam, DEFAULT_SIGNAL_DEPTH), STOCK_MAX_RADIUS.get(fam, 8)
 
+# the size checks matter for what worldgen plants: species the world_gen table names (a *_legacy species only
+# resolves old trees and never generates)
+planted = set()
+for e in load_json(os.path.join(ROOT, "world_gen", "default.json")) or []:
+    sp = (e.get("apply") or {}).get("species")
+    for sid in ([sp] if isinstance(sp, str) else list(((sp or {}).get("random") or {}).keys())):
+        if sid.startswith("newhaven:"): planted.add(sid.split(":", 1)[1])
+
 shape_rows = []
 for sp, d in sorted(species_data.items()):
     lines = codes.get(sp, [])
-    if not lines: continue
+    if not lines or sp not in planted: continue
     depth, fam_radius = family_limits(d.get("family", ""))
     max_radius = min(d.get("max_branch_radius", 8), fam_radius)
     leaf_h = d.get("world_gen_leaf_map_height", DEFAULT_LEAF_MAP_HEIGHT)
