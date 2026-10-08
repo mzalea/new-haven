@@ -24,6 +24,8 @@ import shutil
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+import sys; sys.path.insert(0, os.path.dirname(HERE))
+import stock_dt
 BASE = os.path.expanduser(os.environ.get('NH_PACK_BASE', '~/worktrees/new-haven/trees-realsize/mods/newhaven-trees/src'))
 DT_JAR = os.path.expanduser('~/projects/new-haven/server/data/mods/dynamictrees-neoforge-1.21.1-1.7.2.jar')
 SRC = os.path.expanduser(os.environ.get('NH_PACK_OUT', os.path.join(HERE, 'src')))
@@ -271,6 +273,14 @@ def main():
             lang['item.dynamictrees.%s_seed' % name] = '%s %s' % (shown, SEEDS.get(sp['family'], 'Seed'))
         for name in legacy:                                                            # an old tree reads as its kind
             lang['species.newhaven.%s_legacy' % name] = trials['species'][name].get('name') or title(name)
+        # Jade on leaves and on a stripped trunk shows the block's own name; nothing names them otherwise
+        for fam, f in trials['families'].items():
+            for lp in f['leaves']: lang['block.dynamictrees.%s_leaves' % lp] = (f.get('name') or title(fam)) + ' Leaves'
+        for fn in sorted(os.listdir(os.path.join(SRC, T, 'families'))):                 # prod's old families too
+            fam = fn[:-5]
+            branch = lang.setdefault('block.dynamictrees.%s_branch' % fam, title(fam) + ' Tree')
+            lang['block.dynamictrees.stripped_%s_branch' % fam] = 'Stripped ' + branch
+        for key, name in stock_dt.names().items(): lang.setdefault(key, name)         # stock ships none for these
         json.dump(lang, open(path, 'w'), indent=2)
     print('wrote', SRC, '(%d families, %d leaf types, %d species)' % (len(trials['families']), len(trials['leaves']), len(trials['species'])))
 

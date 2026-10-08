@@ -617,7 +617,8 @@
    },
    "features": [
     "conifer_topper"
-   ]
+   ],
+   "name": "Spruce"
   },
   "nh_pine": {
    "family": "nh_pine",
@@ -1109,7 +1110,8 @@
      "arch": 0,
      "lean": 2
     }
-   }
+   },
+   "name": "Dark Oak"
   },
   "nh_beech_forest_a": {
    "family": "nh_beech2",
@@ -2073,7 +2075,7 @@
    "family": "nh_birch",
    "leaves_properties": "nh_birch",
    "placeholder": "birch",
-   "name": "Tall Birch",
+   "name": "Birch",
    "tapering": 0.22,
    "signal_energy": 21.0,
    "up_probability": 40,
@@ -2539,7 +2541,7 @@
    "preferred_climate": "tropical",
    "climate_tolerance": 0.3,
    "placeholder": "mega_jungle",
-   "name": "Mega Jungle",
+   "name": "Jungle",
    "_comment": "the stock Dynamic Trees mega jungle recipe (vanilla big jungle tree: 2x2 trunk, flare, roots, broad crown); stock worldgen JoCodes",
    "tapering": 0.17,
    "signal_energy": 35.0,
@@ -2773,7 +2775,8 @@
      "lean": 4
     }
    },
-   "_comment": "irregular oak crown (#351 signatures): crown from a sixth of the height, long leaning limbs"
+   "_comment": "irregular oak crown (#351 signatures): crown from a sixth of the height, long leaning limbs",
+   "name": "Oak"
   },
   "nh_oak_forest_h": {
    "family": "nh_oak",
