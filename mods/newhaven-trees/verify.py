@@ -192,6 +192,8 @@ for sp in sorted(species_ids):
     if d.get("generate_sapling", True): wanted.append(f"block.dynamictrees.{sp}_sapling")
     for key in wanted:
         if not lang.get(key): fail(f"species/{sp}: no English name for {key}")
+    if d.get("generate_sapling", True) and not os.path.isfile(os.path.join(SRC, "assets", "dynamictrees", "blockstates", f"{sp}_sapling.json")):
+        fail(f"species/{sp}: no blockstates/{sp}_sapling.json (its sapling would render as the missing-texture cube)")
 for fam in sorted(family_ids):
     for key in (f"block.dynamictrees.{fam}_branch", f"block.dynamictrees.stripped_{fam}_branch"):
         if not lang.get(key): fail(f"families/{fam}: no English name for {key}")

@@ -240,6 +240,9 @@ def main():
         d['family'] = 'newhaven:' + sp['family']; d['leaves_properties'] = 'newhaven:' + sp['leaves_properties']
         w('%s/species/%s.json' % (T, name), d)
         w('%s/models/item/%s_seed.json' % (A, name), seed_model)
+        # the sapling a planted seed shows: stock's sapling model for the wood this tree is built from (without a state
+        # file the sapling renders as the missing-texture cube)
+        w('%s/blockstates/%s_sapling.json' % (A, name), {'variants': {'': {'model': 'dynamictrees:block/saplings/%s' % sp.get('placeholder', 'oak')}}})
         grown = os.path.join(HERE, 'jo_codes', trial_of.get(name, name) + '.txt')    # shapes captured by garden.py
         codes = open(grown, 'rb').read() if os.path.isfile(grown) else stock.read('trees/dynamictrees/jo_codes/%s.txt' % sp.get('placeholder', 'oak'))
         open(os.path.join(SRC, T, 'jo_codes', name + '.txt'), 'wb').write(codes)      # placeholder until grown shapes are captured

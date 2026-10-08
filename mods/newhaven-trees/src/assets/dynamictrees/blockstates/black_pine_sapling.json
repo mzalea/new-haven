@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "dynamictrees:block/saplings/spruce"
+      "model": "dynamictrees:block/saplings/mega_spruce"
     }
   }
 }
