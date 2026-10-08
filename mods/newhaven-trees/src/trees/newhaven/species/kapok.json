@@ -1,0 +1,41 @@
+{
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true,
+  "preferred_climate": "tropical",
+  "climate_tolerance": 0.3,
+  "family": "newhaven:nh_jungle",
+  "leaves_properties": "newhaven:nh_kapok",
+  "tapering": 0.35,
+  "bole_taper": 0.3,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "max_branch_radius": 16,
+  "world_gen_leaf_map_height": 58,
+  "features": [
+    {
+      "name": "roots",
+      "properties": {
+        "min_trunk_radius": 9,
+        "scale_factor": 20
+      }
+    },
+    "bottom_flare"
+  ],
+  "_comment": "kapok, wide flat crown (#351, after in-game shots 2026-10-08): limbs only from 26 blocks up, long and level, to stand over the kept jungle giants",
+  "signal_energy": 48.0,
+  "up_probability": 40,
+  "lowest_branch_height": 26,
+  "growth_logic_kit": {
+    "name": "spreading",
+    "properties": {
+      "limb_reach": 9,
+      "arch": 0,
+      "lean": 1
+    }
+  }
+}

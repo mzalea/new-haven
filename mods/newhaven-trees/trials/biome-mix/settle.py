@@ -115,6 +115,13 @@ for b, e in m.items():
             d[part] = [[w if k == stand[0] else k, n] for k, n in d.get(part, [])]
         if d.get('signature') == stand[0]: d['signature'] = w
         d['wishlist'] = [x for x in d['wishlist'] if x['name'] != w]
+# kapok (owner, 2026-10-08): the mega jungle stood in for the kapok emergent in the two rainforest rows; the kapok
+# recipe takes its place there, weight and signature alike. Mega jungle stays a planner key for claims that hold one.
+for b in ('still_life:old_growth_tropical_rainforest', 'still_life:tropical_rainforest'):
+    d = m[b]['decision']
+    for part in ('canopy', 'edge'):
+        d[part] = [['kapok' if k == 'mega_jungle' else k, n] for k, n in d.get(part, [])]
+    if d.get('signature') == 'mega_jungle': d['signature'] = 'kapok'
 json.dump(m, open(M, 'w'), indent=1)
 print('contested left', [b for b, e in m.items() if e['contested']])
 sig = {}
