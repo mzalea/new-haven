@@ -124,7 +124,14 @@ harvest 0.75, and the garden overrides removed from `run/data/config`.
   Integrated Radeon (2 CU, a weak-laptop stand-in, `--gpu amd`): today 292, after 195 (245 fringe off); worst
   camera's 1% low 107. Fringe costs about 15 to 20%.
 - Server tick cost with spark: at most +2 ms at 5 players against today's forest (prod is already tight, #317).
-- Growth speed, chop time and yield from real felling, light under a closed stand.
+- Growth (done 2026-10-07, `growth_test.py`, `fork-shots/28-growth`): a fertility-15 start in its home biome, a
+  player within 128 blocks, mid-spring with the daylight cycle off (noon light), sprinted with /tick sprint. Median
+  trunk height reaches 55 to 75% of full in 4 game days (2 hours of play nearby) and levels off at 70 to 80% by day
+  8 to 12: beech 20 of 26, oak forest 18.5 of 24, spruce 19 of 30, jungle 18.5 of 24, black pine 20 of 26, acacia
+  8.5 of 10. Tempo's `[trees] 0.25` does not reach this: it scales vanilla sapling growth (BlockGrowFeatureEvent),
+  and Dynamic Trees grows through its own soil-block ticks (0.7 multiplier, biome scale 0.5, seasons). Still to
+  measure: a night and the colder seasons, and stock prod trees on the same test.
+- Chop time and yield from real felling, light under a closed stand.
 
 Gate: all within budget.
 
