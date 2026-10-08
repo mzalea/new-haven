@@ -441,11 +441,6 @@
         "name": "stone_pine",
         "why": "the umbrella pine that makes a Mediterranean skyline; black_pine stands in",
         "stand_in": "black_pine"
-      },
-      {
-        "name": "holm_oak",
-        "why": "the evergreen oak of every Mediterranean wood; oak_forest stands in",
-        "stand_in": "oak_forest"
       }
     ],
     "_water_edge": [
@@ -457,7 +452,7 @@
       "species": {
         "random": {
           "newhaven:black_pine": 8,
-          "newhaven:oak_forest": 8,
+          "newhaven:holm_oak": 8,
           "newhaven:cypress": 6,
           "newhaven:olive": 1
         }
@@ -504,18 +499,6 @@
   },
   {
     "_comment": "both agree on olive",
-    "_wishlist": [
-      {
-        "name": "holm_oak",
-        "why": "the evergreen oak of every Mediterranean wood; oak_forest stands in",
-        "stand_in": "oak_forest"
-      },
-      {
-        "name": "holm_oak",
-        "why": "the evergreen oak of every Mediterranean wood; oak_forest stands in",
-        "stand_in": "oak_forest"
-      }
-    ],
     "_water_edge": [
       "river"
     ],
@@ -525,7 +508,7 @@
       "species": {
         "random": {
           "newhaven:olive": 12,
-          "newhaven:oak": 6,
+          "newhaven:holm_oak": 6,
           "newhaven:cypress": 4,
           "newhaven:black_pine": 1
         }
@@ -1148,13 +1131,6 @@
   },
   {
     "_comment": "open dehesa: wide field oaks over grass with olive, a cypress column here and there",
-    "_wishlist": [
-      {
-        "name": "holm_oak",
-        "why": "the evergreen oak of every Mediterranean wood; oak_forest stands in",
-        "stand_in": "oak_forest"
-      }
-    ],
     "_water_edge": [
       "river"
     ],
@@ -1163,7 +1139,7 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:oak": 12,
+          "newhaven:holm_oak": 12,
           "newhaven:olive": 6,
           "newhaven:cypress": 4,
           "newhaven:black_pine": 1
@@ -1194,13 +1170,6 @@
   },
   {
     "_comment": "oak savanna on the desert edge (geographer): field oaks over scrub",
-    "_wishlist": [
-      {
-        "name": "holm_oak",
-        "why": "the evergreen oak of every Mediterranean wood; oak_forest stands in",
-        "stand_in": "oak_forest"
-      }
-    ],
     "_water_edge": [
       "palm"
     ],
@@ -1209,7 +1178,7 @@
     "apply": {
       "species": {
         "random": {
-          "newhaven:oak": 10,
+          "newhaven:holm_oak": 10,
           "newhaven:acacia": 6,
           "newhaven:olive": 2
         }

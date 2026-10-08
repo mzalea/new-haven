@@ -179,8 +179,9 @@ def main():
         d['family'] = 'newhaven:' + sp['family']; d['leaves_properties'] = 'newhaven:' + sp['leaves_properties']
         w('%s/species/%s.json' % (T, name), d)
         w('%s/models/item/%s_seed.json' % (A, name), seed_model)
-        codes = stock.read('trees/dynamictrees/jo_codes/%s.txt' % sp.get('placeholder', 'oak'))
-        open(os.path.join(SRC, T, 'jo_codes', name + '.txt'), 'wb').write(codes)      # until grown shapes are captured
+        grown = os.path.join(HERE, 'jo_codes', name + '.txt')                        # shapes captured by garden.py
+        codes = open(grown, 'rb').read() if os.path.isfile(grown) else stock.read('trees/dynamictrees/jo_codes/%s.txt' % sp.get('placeholder', 'oak'))
+        open(os.path.join(SRC, T, 'jo_codes', name + '.txt'), 'wb').write(codes)      # placeholder until grown shapes are captured
     apple = json.loads(stock.read('trees/dynamictrees/fruits/apple.json'))
     for name, fr in trials.get('fruits', {}).items():
         w('%s/fruits/%s.json' % (T, name), dict(apple, item_stack=fr['item']))

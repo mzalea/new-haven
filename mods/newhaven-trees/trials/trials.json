@@ -2592,9 +2592,9 @@
    "growth_logic_kit": {
     "name": "spreading",
     "properties": {
-     "limb_reach": 3,
+     "limb_reach": 2,
      "arch": 2,
-     "lean": 2
+     "lean": 1
     }
    },
    "features": [

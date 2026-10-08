@@ -1838,7 +1838,7 @@
      4
     ],
     [
-     "oak_forest",
+     "holm_oak",
      4
     ],
     [
@@ -1864,11 +1864,6 @@
      "name": "stone_pine",
      "why": "the umbrella pine that makes a Mediterranean skyline; black_pine stands in",
      "stand_in": "black_pine"
-    },
-    {
-     "name": "holm_oak",
-     "why": "the evergreen oak of every Mediterranean wood; oak_forest stands in",
-     "stand_in": "oak_forest"
     }
    ],
    "regrow": 0.25
@@ -2128,7 +2123,7 @@
      6
     ],
     [
-     "oak",
+     "holm_oak",
      3
     ],
     [
@@ -2149,18 +2144,7 @@
    "density": "noise() * 0.55",
    "chance": 0.9,
    "forestness": null,
-   "wishlist": [
-    {
-     "name": "holm_oak",
-     "why": "the evergreen oak of every Mediterranean wood; oak_forest stands in",
-     "stand_in": "oak_forest"
-    },
-    {
-     "name": "holm_oak",
-     "why": "the evergreen oak of every Mediterranean wood; oak_forest stands in",
-     "stand_in": "oak_forest"
-    }
-   ],
+   "wishlist": [],
    "regrow": 0.0
   },
   "contested": false,
@@ -4938,7 +4922,7 @@
   "decision": {
    "canopy": [
     [
-     "oak",
+     "holm_oak",
      6
     ],
     [
@@ -4959,17 +4943,11 @@
    "water_edge": [
     "river"
    ],
-   "signature": "oak",
+   "signature": "holm_oak",
    "density": "noise() * 0.55",
    "chance": 0.9,
    "forestness": null,
-   "wishlist": [
-    {
-     "name": "holm_oak",
-     "why": "the evergreen oak of every Mediterranean wood; oak_forest stands in",
-     "stand_in": "oak_forest"
-    }
-   ],
+   "wishlist": [],
    "regrow": 0.0
   },
   "contested": false,
@@ -5126,7 +5104,7 @@
   "decision": {
    "canopy": [
     [
-     "oak",
+     "holm_oak",
      5
     ],
     [
@@ -5142,17 +5120,11 @@
    "water_edge": [
     "palm"
    ],
-   "signature": "oak",
+   "signature": "holm_oak",
    "density": "noise() * 0.35",
    "chance": 0.5,
    "forestness": null,
-   "wishlist": [
-    {
-     "name": "holm_oak",
-     "why": "the evergreen oak of every Mediterranean wood; oak_forest stands in",
-     "stand_in": "oak_forest"
-    }
-   ],
+   "wishlist": [],
    "regrow": 0.0
   },
   "contested": false,

@@ -103,6 +103,18 @@ for b, e in m.items():
     d = e['decision']; d['wishlist'] = [w for w in d.get('wishlist', []) if w['name'] in WISH and (not d.get('wishlist') or True)]
     d['wishlist'] = [dict(name=w['name'], why=WHY_WISH[w['name']], stand_in=WISH[w['name']]) for w in d['wishlist'] if w['name'] in WISH]
     d['regrow'] = regrow(b)
+# wishlist trees that ship (owner, 2026-10-08: holm oak only): each takes its stand-in's weight in the rows marked for it.
+# The Mediterranean rows hold the field oak where the wishlist names oak_forest, so either oak is the stand-in.
+LAUNCH = {'holm_oak': ('oak_forest', 'oak')}
+for b, e in m.items():
+    d = e['decision']
+    for w in sorted({w['name'] for w in d.get('wishlist', []) if w['name'] in LAUNCH}):     # shrubland lists one twice
+        stand = [k for part in ('canopy', 'edge') for k, _ in d.get(part, []) if k in LAUNCH[w]]
+        if len(stand) != 1: sys.exit('%s: expected one stand-in for %s, found %s' % (b, w, stand))
+        for part in ('canopy', 'edge'):
+            d[part] = [[w if k == stand[0] else k, n] for k, n in d.get(part, [])]
+        if d.get('signature') == stand[0]: d['signature'] = w
+        d['wishlist'] = [x for x in d['wishlist'] if x['name'] != w]
 json.dump(m, open(M, 'w'), indent=1)
 print('contested left', [b for b, e in m.items() if e['contested']])
 sig = {}
