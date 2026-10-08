@@ -19,7 +19,7 @@ start until the gate passes. Nothing here runs on beta or prod before Stage 7.
 ## Replant rules (owner decisions)
 | Where | What happens |
 |---|---|
-| Claims | Every tree reset to a new tree of the **same species** on the same spot; fruit trees (apple, dark cherry, walnut), cherry blossom, azalea and pale oak are not touched at all |
+| Claims | Every tree reset to a new tree of the **same species** on the same spot; fruit trees (apple, dark cherry, walnut), cherry blossom, azalea, pale oak and mangroves are not touched at all (mangrove groves players plant are too tight for new trees to stand in each other's fresh shade) |
 | Chunks with an hour or more of play, outside claims | Standing trees replaced one for one by the biome table's species; spots a player chopped stay empty, no extra trees |
 | Everywhere else (wild) | Standing trees replaced one for one by the species worldgen picks for the biome; half the bare roots get a young tree ("regen") |
 | Fixed-shape jungle trees and beach palms | All kept exactly as on prod, small ones included (92% are giants of 80 to 3,710 logs; the small ones are mostly fragments); no new tree within 3 blocks of one |
@@ -135,7 +135,7 @@ Gate: CI green (`datapack-verify`, `compose-verify`), exactly one Dynamic Trees 
   worker's stack overflowed, and the server thread waited on that chunk forever. Prod would hit it wherever new
   chunks generate after the cutover; the fork stops the rot when the block is still there (`fix(nh): rot stops
   when a branch could not be removed`). The A/B on the same 20 regions is in `~/.cache/nh-tree-shapes/ab.log`.
-- Zones (done 2026-10-07): `zones.py` labels every chunk claim, ring (2 chunks around a claim) or played (its own
+- Zones (2026-10-08: built with `--ring 0`, so the ring is gone): `zones.py` labels every chunk claim, ring (2 chunks around a claim) or played (its own
   InhabitedTime >= 72,000 ticks; never the per-tree array) from the Open Parties and Claims files and `trees.npz`.
   `replant.py --zones` brings claim and ring trees back as the same kind on the same spot (no cousins, no water
   step-back, no spacing drops, about the old size) and leaves bare roots bare outside the wild. `area_inputs.py`
