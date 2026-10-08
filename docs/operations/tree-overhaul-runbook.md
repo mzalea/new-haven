@@ -91,8 +91,9 @@ included, so announce it to peers.
 - Wishlist (done 2026-10-08): holm oak takes the oak's slot in the four Mediterranean rows and passed a fresh-land
   generation test; chestnut, teak, stone pine and alder stay as trial recipes only.
 - Signature shapes, one round each (2026-10-08): oak forest G (crown from a sixth of the height on long leaning
-  limbs) and cypress D (fork `column` kit, 3 to 5 wide, 19 to 21 m) ship. Kapok A (clear bole to 20 m, 39 m tall)
-  is grown but not in `ship.json`: its crown is still an oval, the owner decides by eye. Larch, marula and beech
+  limbs) and cypress D (fork `column` kit, 3 to 5 wide, 19 to 21 m) ship. Kapok is skipped for launch (owner,
+  2026-10-08): in-game shots put A (39 m) inside the canopy of the fixed-shape jungle giants prod keeps, C (47 m)
+  reached it but kept an oval crown; a flat umbrella needs new growth logic in the fork. The mega jungle stands in. Larch, marula and beech
   bark ship as they are.
 - Build the treepack from `mods/newhaven-trees/trials/` and set the harvest multiplier.
 - Rebuild the tree catalog from the final names. Its block extract was an inline script; save it as a file first.
