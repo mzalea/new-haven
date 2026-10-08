@@ -203,7 +203,8 @@
    "comment": "Cypress",
    "name": "Cypress",
    "leaves": [
-    "nh_cypress2"
+    "nh_cypress2",
+    "nh_cypress_column"
    ],
    "common": "nh_cypress_a",
    "log": "minecraft:stripped_spruce_log",
@@ -240,7 +241,8 @@
    "comment": "Jungle",
    "name": "Jungle",
    "leaves": [
-    "nh_jungle"
+    "nh_jungle",
+    "nh_kapok"
    ],
    "common": "nh_jungle_c",
    "log": "minecraft:jungle_log",
@@ -505,6 +507,16 @@
    "primitive_leaves": "minecraft:dark_oak_leaves",
    "cell_kit": "dynamictrees:deciduous",
    "smother": 3
+  },
+  "nh_kapok": {
+   "primitive_leaves": "minecraft:jungle_leaves",
+   "cell_kit": "dynamictrees:pad",
+   "smother": 2
+  },
+  "nh_cypress_column": {
+   "primitive_leaves": "minecraft:spruce_leaves",
+   "cell_kit": "dynamictrees:column",
+   "smother": 4
   }
  },
  "species": {
@@ -2730,6 +2742,186 @@
      "horizontal_limiter": 5.0
     }
    }
+  },
+  "nh_oak_forest_g": {
+   "family": "nh_oak",
+   "leaves_properties": "nh_oak",
+   "placeholder": "oak",
+   "tapering": 0.6,
+   "signal_energy": 26.0,
+   "up_probability": 14,
+   "lowest_branch_height": 4,
+   "growth_rate": 1.0,
+   "soil_longevity": 40,
+   "max_branch_radius": 16,
+   "world_gen_leaf_map_height": 44,
+   "features": [
+    {
+     "name": "roots",
+     "properties": {
+      "min_trunk_radius": 9,
+      "scale_factor": 20
+     }
+    }
+   ],
+   "bole_taper": 0.35,
+   "growth_logic_kit": {
+    "name": "spreading",
+    "properties": {
+     "limb_reach": 5,
+     "arch": 1,
+     "lean": 4
+    }
+   },
+   "_comment": "irregular oak crown (#351 signatures): crown from a sixth of the height, long leaning limbs"
+  },
+  "nh_oak_forest_h": {
+   "family": "nh_oak",
+   "leaves_properties": "nh_oak",
+   "placeholder": "oak",
+   "tapering": 0.55,
+   "signal_energy": 28.0,
+   "up_probability": 18,
+   "lowest_branch_height": 5,
+   "growth_rate": 1.0,
+   "soil_longevity": 40,
+   "max_branch_radius": 16,
+   "world_gen_leaf_map_height": 44,
+   "features": [
+    {
+     "name": "roots",
+     "properties": {
+      "min_trunk_radius": 9,
+      "scale_factor": 20
+     }
+    }
+   ],
+   "bole_taper": 0.35,
+   "growth_logic_kit": {
+    "name": "spreading",
+    "properties": {
+     "limb_reach": 4,
+     "arch": 2,
+     "lean": 5
+    }
+   },
+   "_comment": "irregular oak crown, taller variant: limbs arch up more"
+  },
+  "nh_kapok_a": {
+   "family": "nh_jungle",
+   "leaves_properties": "nh_kapok",
+   "preferred_climate": "tropical",
+   "climate_tolerance": 0.3,
+   "placeholder": "mega_jungle",
+   "name": "Kapok",
+   "tapering": 0.25,
+   "bole_taper": 0.3,
+   "growth_rate": 1.0,
+   "soil_longevity": 40,
+   "max_branch_radius": 16,
+   "world_gen_leaf_map_height": 48,
+   "features": [
+    {
+     "name": "roots",
+     "properties": {
+      "min_trunk_radius": 9,
+      "scale_factor": 20
+     }
+    },
+    "bottom_flare"
+   ],
+   "_comment": "kapok emergent (#351 signatures): tall clear bole, buttresses, flat spreading crown above the jungle canopy",
+   "signal_energy": 40.0,
+   "up_probability": 30,
+   "lowest_branch_height": 20,
+   "growth_logic_kit": {
+    "name": "spreading",
+    "properties": {
+     "limb_reach": 6,
+     "arch": 0,
+     "lean": 1
+    }
+   }
+  },
+  "nh_kapok_b": {
+   "family": "nh_jungle",
+   "leaves_properties": "nh_kapok",
+   "preferred_climate": "tropical",
+   "climate_tolerance": 0.3,
+   "placeholder": "mega_jungle",
+   "name": "Kapok",
+   "tapering": 0.25,
+   "bole_taper": 0.3,
+   "growth_rate": 1.0,
+   "soil_longevity": 40,
+   "max_branch_radius": 16,
+   "world_gen_leaf_map_height": 48,
+   "features": [
+    {
+     "name": "roots",
+     "properties": {
+      "min_trunk_radius": 9,
+      "scale_factor": 20
+     }
+    },
+    "bottom_flare"
+   ],
+   "_comment": "kapok, lower crown variant",
+   "signal_energy": 36.0,
+   "up_probability": 20,
+   "lowest_branch_height": 16,
+   "growth_logic_kit": {
+    "name": "spreading",
+    "properties": {
+     "limb_reach": 5,
+     "arch": 1,
+     "lean": 2
+    }
+   }
+  },
+  "nh_cypress_d": {
+   "family": "nh_cypress2",
+   "leaves_properties": "nh_cypress_column",
+   "placeholder": "spruce",
+   "name": "Cypress",
+   "tapering": 0.5,
+   "signal_energy": 20.0,
+   "up_probability": 30,
+   "lowest_branch_height": 1,
+   "growth_rate": 1.0,
+   "soil_longevity": 40,
+   "world_gen_leaf_map_height": 31,
+   "max_branch_radius": 8,
+   "growth_logic_kit": {
+    "name": "conifer",
+    "properties": {
+     "energy_divisor": 20.0,
+     "horizontal_limiter": 1.0
+    }
+   },
+   "_comment": "cypress as a column (#351 signatures): the fork column leaf kit, leaves one block out"
+  },
+  "nh_cypress_e": {
+   "family": "nh_cypress2",
+   "leaves_properties": "nh_cypress_column",
+   "placeholder": "spruce",
+   "name": "Cypress",
+   "tapering": 0.5,
+   "signal_energy": 24.0,
+   "up_probability": 30,
+   "lowest_branch_height": 1,
+   "growth_rate": 1.0,
+   "soil_longevity": 40,
+   "world_gen_leaf_map_height": 31,
+   "max_branch_radius": 8,
+   "growth_logic_kit": {
+    "name": "conifer",
+    "properties": {
+     "energy_divisor": 20.0,
+     "horizontal_limiter": 1.0
+    }
+   },
+   "_comment": "column cypress, taller"
   }
  },
  "fruits": {
