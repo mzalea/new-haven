@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "newhaven_core:block/pale_oak_planks",
+    "side": "newhaven_core:block/pale_oak_planks",
+    "top": "newhaven_core:block/pale_oak_planks"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    [
+      {
+        "item": "newhaven_core:pale_oak_log"
+      },
+      {
+        "item": "newhaven_core:pale_oak_wood"
+      },
+      {
+        "item": "newhaven_core:stripped_pale_oak_log"
+      },
+      {
+        "item": "newhaven_core:stripped_pale_oak_wood"
+      }
+    ]
+  ],
+  "result": {
+    "id": "newhaven_core:pale_oak_planks",
+    "count": 4
+  }
+}
