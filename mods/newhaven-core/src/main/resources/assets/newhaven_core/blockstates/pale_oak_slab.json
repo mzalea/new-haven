@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "newhaven_core:block/pale_oak_slab"
+    },
+    "type=double": {
+      "model": "newhaven_core:block/pale_oak_planks"
+    },
+    "type=top": {
+      "model": "newhaven_core:block/pale_oak_slab_top"
+    }
+  }
+}

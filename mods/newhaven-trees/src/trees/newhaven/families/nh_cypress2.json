@@ -1,0 +1,9 @@
+{
+  "_comment": "Cypress",
+  "common_leaves": "newhaven:nh_cypress2",
+  "common_species": "newhaven:cypress",
+  "primitive_log": "minecraft:stripped_spruce_log",
+  "primitive_stripped_log": "minecraft:stripped_spruce_log",
+  "max_branch_radius": 8,
+  "max_signal_depth": 96
+}

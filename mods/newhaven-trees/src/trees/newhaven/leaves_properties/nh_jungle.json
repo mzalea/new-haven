@@ -1,0 +1,5 @@
+{
+  "primitive_leaves": "minecraft:jungle_leaves",
+  "cell_kit": "dynamictrees:deciduous",
+  "smother": 3
+}

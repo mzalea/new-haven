@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "***"
+  ],
+  "key": {
+    "*": {
+      "item": "newhaven_core:pale_oak_planks"
+    }
+  },
+  "result": {
+    "id": "newhaven_core:pale_oak_slab",
+    "count": 6
+  }
+}

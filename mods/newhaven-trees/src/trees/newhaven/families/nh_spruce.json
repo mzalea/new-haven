@@ -1,0 +1,9 @@
+{
+  "_comment": "Real-size spruce wood: spruce, fir form, giant spruce.",
+  "common_leaves": "newhaven:nh_spruce",
+  "common_species": "newhaven:fir",
+  "primitive_log": "minecraft:spruce_log",
+  "primitive_stripped_log": "minecraft:stripped_spruce_log",
+  "max_branch_radius": 24,
+  "max_signal_depth": 96
+}

@@ -1,0 +1,8 @@
+{
+  "loader": "dynamictrees:thick_branch",
+  "family": "newhaven:nh_walnut",
+  "textures": {
+    "bark": "ecologics:block/stripped_walnut_log",
+    "rings": "ecologics:block/stripped_walnut_log_top"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "_comment": "Acacia",
+  "common_leaves": "newhaven:nh_acacia",
+  "common_species": "newhaven:nh_acacia",
+  "primitive_log": "minecraft:acacia_log",
+  "primitive_stripped_log": "minecraft:stripped_acacia_log",
+  "max_branch_radius": 8,
+  "max_signal_depth": 96
+}

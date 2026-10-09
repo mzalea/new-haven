@@ -1,0 +1,8 @@
+{
+  "loader": "dynamictrees:branch",
+  "family": "newhaven:nh_palm",
+  "textures": {
+    "bark": "beachparty:block/palm_log_stripped",
+    "rings": "beachparty:block/palm_log_top_stripped"
+  }
+}

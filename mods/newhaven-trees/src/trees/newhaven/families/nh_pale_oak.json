@@ -1,0 +1,9 @@
+{
+  "_comment": "Pale oak (newhaven-core wood set). Dark-oak form: 2-wide trunk, broad flat crown.",
+  "common_leaves": "newhaven:nh_pale_oak",
+  "common_species": "newhaven:pale_oak",
+  "primitive_log": "newhaven_core:pale_oak_log",
+  "primitive_stripped_log": "newhaven_core:stripped_pale_oak_log",
+  "max_branch_radius": 16,
+  "max_signal_depth": 96
+}

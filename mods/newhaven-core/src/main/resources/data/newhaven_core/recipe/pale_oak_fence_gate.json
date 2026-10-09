@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#*#",
+    "#*#"
+  ],
+  "key": {
+    "*": {
+      "item": "newhaven_core:pale_oak_planks"
+    },
+    "#": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "newhaven_core:pale_oak_fence_gate",
+    "count": 1
+  }
+}

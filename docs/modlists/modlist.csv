@@ -14,7 +14,7 @@ Diet - AppleSeed Edition,2.2.0,Both,Cooking,"Food-variety layer: eating across g
 Still Life,latest tested,Both,World Generation,Active launch biome/worldgen path. Requires Lithosphere.
 Lithosphere,latest tested,Both,World Generation,"Active launch terrain path: cinematic continents, deep oceans, mountain ranges, lakes, large climate regions."
 zz_new_haven_still_life_tuning,repo overlay,Server,World Generation,"New Haven's active tuning layer for continent scale, islands, temperature, and vegetation. Freeze this before final world creation."
-Dynamic Trees,1.7.2,Both,World Generation,"Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** Validate against Still Life biomes before locking addons."
+Dynamic Trees,1.7.2-nh3,Both,World Generation,"Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** Validate against Still Life biomes before locking addons. Runs the New Haven fork from `mods-vendored/` on both sides."
 Dynamic Trees Plus,1.3.2,Both,World Generation,Dynamic cacti + huge mushrooms; req. Dynamic Trees
 Distant Horizons,3.2.0,Both,World Generation,LOD render — terrain to the true horizon; high-impact over open ocean. Run server-side too to serve LODs to clients (see Performance baseline). **Beta.**
 Serene Seasons,10.1.0.3,Both,World & Time,Four seasons; farming pauses in winter. Still Life biomes need a season-mapping pass once the final seed/biome set is locked.
@@ -86,6 +86,8 @@ Iris,1.8.14-beta.1,Client,Performance,"Shader loader; **default off**. Bundles S
 Window Resize Fix (Iris & Distant Horizons),,Client,Performance,"1.3.1, stock vendored CurseForge file 8626217 (MIT). Repairs DH/Iris depth attachments after window resizing; shipped with the enabled DH baseline."
 ImmediatelyFast,1.6.14,Client,Performance,Immediate-mode rendering speedup
 Entity Culling,1.10.5,Client,Performance,Skip rendering off-screen entities
+More Culling,1.0.10,Client,Performance,"Culls hidden leaf faces inside tree canopies (leaves mode DEPTH 2, set in the pack's `config/moreculling.toml`). Needs Cloth Config. Modrinth slug `moreculling`"
+Better Leaves,9.6,Client,Performance,"Resource pack, not a mod (MIT): bushier leaves. Bundled and enabled for new profiles through Default Options; existing profiles turn it on in Resource Packs. Modrinth slug `better-leaves`"
 Chunky,1.4.23,Server,Performance,Pre-generate the world to the border before launch; moves worldgen CPU cost off clients entirely.
 ServerCore,1.5.19,Server,Performance,Server-side tick and chunk optimizations
 FerriteCore,7.0.3,Both,Performance,Memory usage reduction

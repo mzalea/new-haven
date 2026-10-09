@@ -1,0 +1,32 @@
+{
+  "replace": false,
+  "values": [
+    "dynamictrees:nh_acacia_leaves",
+    "dynamictrees:nh_apple_leaves",
+    "dynamictrees:nh_azalea_leaves",
+    "dynamictrees:nh_baobab2_leaves",
+    "dynamictrees:nh_beech2_leaves",
+    "dynamictrees:nh_birch_leaves",
+    "dynamictrees:nh_black_pine_leaves",
+    "dynamictrees:nh_cedar_leaves",
+    "dynamictrees:nh_coconut_leaves",
+    "dynamictrees:nh_cypress2_leaves",
+    "dynamictrees:nh_cypress_column_leaves",
+    "dynamictrees:nh_dark_cherry_leaves",
+    "dynamictrees:nh_dark_oak_leaves",
+    "dynamictrees:nh_holm_oak_leaves",
+    "dynamictrees:nh_jungle_leaves",
+    "dynamictrees:nh_larch_leaves",
+    "dynamictrees:nh_linden2_leaves",
+    "dynamictrees:nh_mangrove_leaves",
+    "dynamictrees:nh_marula_leaves",
+    "dynamictrees:nh_oak_leaves",
+    "dynamictrees:nh_olive2_leaves",
+    "dynamictrees:nh_pale_oak_leaves",
+    "dynamictrees:nh_palm_leaves",
+    "dynamictrees:nh_pine_leaves",
+    "dynamictrees:nh_river_leaves",
+    "dynamictrees:nh_spruce_leaves",
+    "dynamictrees:nh_walnut_leaves"
+  ]
+}

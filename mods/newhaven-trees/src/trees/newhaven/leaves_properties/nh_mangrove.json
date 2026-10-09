@@ -1,0 +1,6 @@
+{
+  "type": "scruffy",
+  "primitive_leaves": "minecraft:mangrove_leaves",
+  "cell_kit": "dynamictrees:deciduous",
+  "smother": 6
+}

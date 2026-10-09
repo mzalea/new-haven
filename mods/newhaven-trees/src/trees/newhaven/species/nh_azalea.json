@@ -1,0 +1,22 @@
+{
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "family": "newhaven:nh_azalea",
+  "leaves_properties": "newhaven:nh_azalea",
+  "tapering": 0.6,
+  "signal_energy": 3.0,
+  "up_probability": 0,
+  "lowest_branch_height": 0,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "world_gen_leaf_map_height": 18,
+  "max_branch_radius": 8,
+  "growth_logic_kit": "azalea"
+}

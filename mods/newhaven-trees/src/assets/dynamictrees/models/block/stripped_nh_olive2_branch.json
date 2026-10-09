@@ -1,0 +1,8 @@
+{
+  "loader": "dynamictrees:branch",
+  "family": "newhaven:nh_olive2",
+  "textures": {
+    "bark": "minecraft:block/stripped_acacia_log",
+    "rings": "minecraft:block/stripped_acacia_log_top"
+  }
+}

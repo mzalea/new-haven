@@ -1,0 +1,9 @@
+{
+  "_comment": "Holm oak: evergreen Mediterranean oak, on oak wood like the oak it stands in for.",
+  "common_leaves": "newhaven:nh_holm_oak",
+  "common_species": "newhaven:holm_oak",
+  "primitive_log": "minecraft:oak_log",
+  "primitive_stripped_log": "minecraft:stripped_oak_log",
+  "max_branch_radius": 16,
+  "max_signal_depth": 96
+}
