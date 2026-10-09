@@ -56,7 +56,7 @@ Base terrain and biomes. Rugged, realistic, ocean-forward — variety comes from
 | Still Life | latest tested | Both | Active launch biome/worldgen path. Requires Lithosphere. |
 | Lithosphere | latest tested | Both | Active launch terrain path: cinematic continents, deep oceans, mountain ranges, lakes, large climate regions. |
 | `zz_new_haven_still_life_tuning` | repo overlay | Server | New Haven's active tuning layer for continent scale, islands, temperature, and vegetation. Freeze this before final world creation. |
-| Dynamic Trees | 1.7.2-nh2 | Both | Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** Validate against Still Life biomes before locking addons. Runs the New Haven fork from `mods-vendored/` on both sides. |
+| Dynamic Trees | 1.7.2-nh3 | Both | Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** Validate against Still Life biomes before locking addons. Runs the New Haven fork from `mods-vendored/` on both sides. |
 | Dynamic Trees Plus | 1.3.2 | Both | Dynamic cacti + huge mushrooms; req. Dynamic Trees |
 | Distant Horizons | 3.2.0 | Both | LOD render — terrain to the true horizon; high-impact over open ocean. Run server-side too to serve LODs to clients (see Performance baseline). **Beta.** |
 

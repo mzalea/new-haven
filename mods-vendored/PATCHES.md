@@ -51,19 +51,22 @@ ships it. Re-apply on any version bump (we pin MC 1.21.1 / NeoForge 21.1.235, so
 - **Verified:** Create gametest `ropePulleyLightBlocks` (fails stock, passes patched; all 65 pass);
   scratch-server replay of the prod region with the affected elevator (see the PR).
 
-## dynamictrees-neoforge-1.21.1-1.7.2-nh2.jar (both sides)
+## dynamictrees-neoforge-1.21.1-1.7.2-nh3.jar (both sides)
 - **Upstream:** Dynamic Trees 1.7.2 (Modrinth `dynamictrees:G4uJ0UA0`), MIT. Fork base is upstream
   `release/1.21.1` at `8bf66d83` (the 1.7.2 release branch head).
-- **Source:** `mzalea/DynamicTrees` branch `nh/1.21.1`, commit `4390b59e` (version bump on top of `fbc34b0d`).
-- **SHA-256:** `4e6e57730f58cbfa694d0f17de7c909da9e475fa59aad29f43adaf96730c23dc`
-- **Change:** a rebuilt jar, not a class swap. Pad-shaped crowns, chamfered log models, buttress roots,
-  branch stubs, moss, leaf fringe and biome tint; the `bole_taper` species property and the `spreading`
-  growth logic the treepack's species use.
+- **Source:** `mzalea/DynamicTrees` branch `nh/1.21.1`, commit `5b4b3f54`.
+- **SHA-256:** `ee8328a2f9522e1fbadb0e18b5b13d29e8917b23c331f06ba88138b647d834b6`
+- **Change:** a rebuilt jar, not a class swap. Pad-shaped crowns, a column leaf kit for narrow
+  columnar trees, chamfered log models, buttress roots, branch stubs, moss and biome tint; the
+  `bole_taper` species property and the `spreading` growth logic the treepack's species use. The leaf
+  fringe is off by default. Worldgen rot stops when a branch could not be removed, which fixes a
+  recursion that hung chunk generation.
 - **Why:** the tree overhaul (#351). The overhaul treepack's species use `bole_taper` and `spreading`,
   which stock DT does not have.
-- **Both sides:** the models and fringe are client rendering and the growth logic is server-side, so
-  server and client must match. Shipped as a raw jar in `scripts/gen-client-pack.sh` `VENDORED_JARS`;
-  the stock `dynamictrees.pw.toml` that Dynamic Trees Plus pulls in as a dependency is removed there.
+- **Both sides:** the models are client rendering and the growth logic is server-side, so server and
+  client must match. This is the first patched jar both sides run. Shipped as a raw jar in
+  `scripts/gen-client-pack.sh` `VENDORED_JARS`; the stock `dynamictrees.pw.toml` that Dynamic Trees
+  Plus pulls in as a dependency is removed there.
 - **Delivery:** delisted from `MODRINTH_PROJECTS` and bind-mounted as `dynamictrees.jar` in
   server/compose.yml + server/beta/compose.yml. itzg removes the stock download on the next boot.
 - **Re-apply:** rebase `nh/1.21.1` onto the new upstream release, bump `mod_version` to the next
@@ -71,5 +74,4 @@ ships it. Re-apply on any version bump (we pin MC 1.21.1 / NeoForge 21.1.235, so
   `neoforge/build/libs/dynamictrees-neoforge-1.21.1-<version>.jar` here and update both composes and
   `VENDORED_JARS`.
 - **Verified:** fork JUnit tests 16/16 (`ChamferProfileTest`, `FoliageBlendTest`, `BarkUvTest`,
-  `PadCellKitTest`); the same code (minus the palm-frond tint fix `fbc34b0d`) has run on the scratch
-  server for the tree overhaul.
+  `PadCellKitTest`).

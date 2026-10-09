@@ -96,7 +96,7 @@ VENDORED_JARS=(
   "$REPO/mods-vendored/framework-neoforge-1.21.1-0.13.11.jar"
   "$REPO/mods-vendored/backpacked-neoforge-1.21.1-3.0.5.jar"
   # Both-sided: the Dynamic Trees fork replaces stock DT on server and client alike.
-  "$REPO/mods-vendored/dynamictrees-neoforge-1.21.1-1.7.2-nh2.jar"
+  "$REPO/mods-vendored/dynamictrees-neoforge-1.21.1-1.7.2-nh3.jar"
   # Client-only: keeps Iris/DH depth attachments valid after window resizing.
   "$REPO/mods-vendored/irisscalefix-1.3.1.jar"
 )

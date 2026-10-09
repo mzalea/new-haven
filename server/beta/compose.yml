@@ -353,7 +353,7 @@ services:
       # Dynamic Trees 1.7.2, New Haven fork (pad crowns, chamfered trunks, buttresses, moss, leaf fringe).
       # Both sides run it: the client pack ships the same jar. Delisted from MODRINTH_PROJECTS above so
       # only this loads. See mods-vendored/PATCHES.md.
-      - ../../mods-vendored/dynamictrees-neoforge-1.21.1-1.7.2-nh2.jar:/data/mods/dynamictrees.jar:ro
+      - ../../mods-vendored/dynamictrees-neoforge-1.21.1-1.7.2-nh3.jar:/data/mods/dynamictrees.jar:ro
       # Version-locked worldgen datapacks. Bind-mounted into a read-only STAGING dir
       # (/datapacks-src, NOT under /data/world) — itzg's start-setupDatapack copies each
       # listed source into <world>/datapacks at boot via the DATAPACKS env above.
