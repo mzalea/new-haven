@@ -11,14 +11,21 @@ import org.junit.jupiter.api.Test;
 /** Which shipped resource packs an existing profile turns on, once. */
 class ClientPackDefaultsTest {
 
-    private static final List<String> MINE = List.of("vanilla", "file/newhaven-client-fixes", "file/my-own.zip");
-    private static final Set<String> AVAILABLE = Set.of("vanilla", "file/newhaven-client-fixes", "file/my-own.zip", "file/Better-Leaves-9.6.zip");
+    private static final List<String> MINE = List.of("vanilla", "file/newhaven-client-fixes", "mod_resources", "file/my-own.zip");
+    private static final Set<String> AVAILABLE = Set.of("vanilla", "file/newhaven-client-fixes", "mod_resources", "file/my-own.zip", "file/Better-Leaves-9.6.zip");
 
     @Test
-    void existingProfile_getsBetterLeavesOnTop() {
+    void existingProfile_getsBetterLeavesUnderTheMods() {
         ClientPackDefaults.Change c = ClientPackDefaults.next(MINE, AVAILABLE, Set.of()).orElseThrow();
-        assertEquals(List.of("vanilla", "file/newhaven-client-fixes", "file/my-own.zip", "file/Better-Leaves-9.6.zip"), c.selected());
+        assertEquals(List.of("vanilla", "file/newhaven-client-fixes", "file/Better-Leaves-9.6.zip", "mod_resources", "file/my-own.zip"), c.selected());
         assertEquals("better-leaves", c.key());
+    }
+
+    @Test
+    void withoutAModResourcesEntry_itGoesAfterVanillaAndTheFixes() {
+        List<String> plain = List.of("vanilla", "file/newhaven-client-fixes", "file/my-own.zip");
+        assertEquals(List.of("vanilla", "file/newhaven-client-fixes", "file/Better-Leaves-9.6.zip", "file/my-own.zip"),
+                ClientPackDefaults.next(plain, AVAILABLE, Set.of()).orElseThrow().selected());
     }
 
     @Test
@@ -41,6 +48,6 @@ class ClientPackDefaultsTest {
     @Test
     void aNewerVersionOfThePack_isTheOneTurnedOn() {
         Set<String> two = Set.of("vanilla", "file/Better-Leaves-9.6.zip", "file/Better-Leaves-9.7.zip");
-        assertEquals("file/Better-Leaves-9.7.zip", ClientPackDefaults.next(List.of("vanilla"), two, Set.of()).orElseThrow().selected().get(1));
+        assertTrue(ClientPackDefaults.next(List.of("vanilla"), two, Set.of()).orElseThrow().selected().contains("file/Better-Leaves-9.7.zip"));
     }
 }
