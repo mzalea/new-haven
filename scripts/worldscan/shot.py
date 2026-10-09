@@ -172,7 +172,7 @@ def main():
     jars = dict(trees=str(Path(a.trees_jar).resolve()) if a.trees_jar else None, dt=str(Path(a.dt_jar).resolve()) if a.dt_jar else None,
                 fps=bool(a.fps_hold), shaders=a.shaders, set=sorted(a.set), gpu=a.gpu if a.gpu != 'nvidia' else None)
     if a.mod: jars['mods'] = sorted(str(Path(j).resolve()) for j in a.mod)
-    if a.config: jars['configs'] = sorted(str(Path(c).resolve()) for c in a.config)
+    if a.config: jars['configs'] = sorted((c.rpartition('=')[0] + '=' if '=' in c else '') + str(Path(c.rpartition('=')[2]).resolve()) for c in a.config)
     if a.resourcepack: jars['packs'] = [str(Path(p).resolve()) for p in a.resourcepack]      # order matters
     if (a.port, a.rcon_port) != (25596, 25696): jars['server'] = [a.port, a.rcon_port]   # another scratch server (side server)
     if a.fps_hold: spots = [dict(sp, hold=a.fps_hold) for sp in spots]

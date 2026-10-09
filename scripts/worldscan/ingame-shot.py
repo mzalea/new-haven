@@ -169,8 +169,10 @@ def clone(instance, dt_jar, settings, drop=(), trees_jar=None, extra_mods=(), co
         shutil.copy2(dt_jar, mods / Path(dt_jar).name)
     for j in extra_mods:                                   # client-only test mods (a culling mod for a frame-rate run)
         shutil.copy2(j, mods / Path(j).name)
-    for c in configs:                                      # their settings, copied into config/ under the same name
-        shutil.copy2(c, game / 'config' / Path(c).name)
+    for c in configs:                                      # their settings: SRC lands in config/ by name, REL=SRC at config/REL
+        rel, _, src = c.rpartition('=')
+        dest = game / 'config' / (rel or Path(src).name); dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dest)
     if trees_jar:                                          # the server's scratch treepack: its species register items, so both sides must match
         shutil.copy2(trees_jar, mods / 'newhaven-trees-trial.jar')
     iris = game / 'config' / 'iris.properties'

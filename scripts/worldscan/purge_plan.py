@@ -76,7 +76,7 @@ def scan_region(args):
             if c not in out or not (0 < out[c][0] < ticks): continue
             for e in nbt.get('Entities', []):
                 eid = str(e.get('id', ''))
-                if any(k in e for k in ('Owner', 'owner', 'OwnerUUID')) or eid.split(':')[-1] in LEFT_ENTITIES \
+                if any(k in e for k in ('Owner', 'owner', 'OwnerUUID')) or eid.split(':')[-1] in LEFT_ENTITIES or eid.startswith('smallships:') \
                         or e.get('Tame') == 1 or 'Passengers' in e:
                     out[c][2] = eid; break
     return [(cx, cz, *v) for (cx, cz), v in out.items()], bad
