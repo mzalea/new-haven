@@ -145,7 +145,7 @@ def save(img, dest):
     Image.fromarray(img).save(dest)
 
 
-def clone(instance, dt_jar, settings, drop=(), trees_jar=None):
+def clone(instance, dt_jar, settings, drop=(), trees_jar=None, extra_mods=(), configs=(), packs=()):
     """Reflinked copy of the Prism runtime and instance, with the requested changes; returns (root, game dir)."""
     parent = Path(tempfile.mkdtemp(prefix='.nh-shot-prism.', dir=PRISM))
     root = parent / 'prism'
@@ -167,6 +167,10 @@ def clone(instance, dt_jar, settings, drop=(), trees_jar=None):
             j.unlink()
     if dt_jar:
         shutil.copy2(dt_jar, mods / Path(dt_jar).name)
+    for j in extra_mods:                                   # client-only test mods (a culling mod for a frame-rate run)
+        shutil.copy2(j, mods / Path(j).name)
+    for c in configs:                                      # their settings, copied into config/ under the same name
+        shutil.copy2(c, game / 'config' / Path(c).name)
     if trees_jar:                                          # the server's scratch treepack: its species register items, so both sides must match
         shutil.copy2(trees_jar, mods / 'newhaven-trees-trial.jar')
     iris = game / 'config' / 'iris.properties'
@@ -178,6 +182,19 @@ def clone(instance, dt_jar, settings, drop=(), trees_jar=None):
         iris.write_text(text)
     opts = game / 'options.txt'
     text = opts.read_text() if opts.exists() else ''
+    if packs:                                              # resource packs on top of the instance's, last one highest
+        (game / 'resourcepacks').mkdir(exist_ok=True)
+        for p in packs: shutil.copy2(p, game / 'resourcepacks' / Path(p).name)
+        m = re.search(r'(?m)^resourcePacks:(.*)$', text)
+        have = json.loads(m.group(1)) if m else ['vanilla']
+        line = 'resourcePacks:' + json.dumps(have + ['file/' + Path(p).name for p in packs])
+        text = text.replace(m.group(0), line) if m else text + line + '\n'
+        dflt = game / 'config' / 'defaultoptions-common.toml'   # Default Options sets the list on a copy's first run
+        if dflt.exists():
+            d = dflt.read_text(); m2 = re.search(r'(?m)^defaultResourcePacks\s*=\s*(\[.*\])\s*$', d)
+            lst = (json.loads(m2.group(1)) if m2 else []) + ['file/' + Path(p).name for p in packs]
+            new = 'defaultResourcePacks = ' + json.dumps(lst)
+            dflt.write_text(d.replace(m2.group(0), new) if m2 else d + '\n' + new + '\n')
     for k, v in {'renderDistance': os.environ.get('NH_SHOT_RENDER', '10'), 'simulationDistance': '6', 'fov': '0.0', 'graphicsMode': '1', 'guiScale': '2',
                  'pauseOnLostFocus': 'false', 'onboardAccessibility': 'false', 'skipMultiplayerWarning': 'true',
                  'joinedFirstServer': 'true', 'tutorialStep': 'none', 'maxFps': os.environ.get('NH_SHOT_MAXFPS', '60'), 'enableVsync': 'false',
@@ -408,6 +425,9 @@ def main():
     ap.add_argument('--serve', metavar='QUEUE_DIR', help='stay joined and shoot requests dropped into this dir (shot.py); <out> holds the client logs')
     ap.add_argument('--idle', type=int, default=600, help='--serve: leave after this many seconds without a request')
     ap.add_argument('--set', action='append', default=[]); ap.add_argument('--instance', default='New-Haven-Trees')
+    ap.add_argument('--mod', action='append', default=[], help='an extra client mod jar for the copy (repeatable)')
+    ap.add_argument('--config', action='append', default=[], help='a client config file put in the copy\'s config/ (repeatable)')
+    ap.add_argument('--resourcepack', action='append', default=[], help='a resource pack zip enabled on top, in the order given (repeatable)')
     ap.add_argument('--trees-jar', default=os.path.expanduser('~/.cache/nh-tree-shapes/run/newhaven-trees-candidate.jar'),
                     help="the scratch server's treepack, put in the client copy in place of the instance's trial jar ('' keeps the instance's)")
     ap.add_argument('--drop', action='append', default=[], metavar='PREFIX', help='leave mod jars starting with PREFIX out of the copy (e.g. the trial treepack, to match a stock server)')
@@ -442,7 +462,7 @@ def main():
     if not a.software:
         weston, os.environ['DISPLAY'] = start_weston(out)
     lap('display')
-    parent, root, game = clone(a.instance, a.dt_jar, a.set, a.drop, a.trees_jar or None)
+    parent, root, game = clone(a.instance, a.dt_jar, a.set, a.drop, a.trees_jar or None, a.mod, a.config, a.resourcepack)
     lap('clone')
     log = open(out / 'client.log', 'w')
     proc = launch(root, a.instance, a.port, log, a.software)

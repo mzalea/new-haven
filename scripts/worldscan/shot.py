@@ -61,6 +61,9 @@ def ensure_client(q, stale, jars, boot_timeout=600):
             with open(Path(LOGS) / 'serve.log', 'w') as log:
                 extra = (['--trees-jar', jars['trees']] if jars['trees'] else []) + (['--dt-jar', jars['dt']] if jars['dt'] else [])
                 extra += [x for kv in jars.get('set') or [] for x in ('--set', kv)]
+                extra += [x for j in jars.get('mods') or [] for x in ('--mod', j)]
+                extra += [x for c in jars.get('configs') or [] for x in ('--config', c)]
+                extra += [x for p in jars.get('packs') or [] for x in ('--resourcepack', p)]
                 if jars.get('server'): extra += ['--port', str(jars['server'][0]), '--rcon-port', str(jars['server'][1])]
                 proc = subprocess.Popen([sys.executable, str(HERE / 'ingame-shot.py'), LOGS, '--serve', str(q), '--prewarm', '6'] + extra,
                                         env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
@@ -149,6 +152,9 @@ def main():
     ap.add_argument('--gpu', choices=('nvidia', 'amd'), help='GPU for a client this call starts: the RTX 3060 (default) or the integrated Radeon')
     ap.add_argument('--shaders', metavar='PACK', help="shader pack file name for a client this call starts (frame-rate runs)")
     ap.add_argument('--set', action='append', default=[], metavar='SECTION.KEY=VALUE', help="fork client setting for a client this call starts, e.g. leaves.fringe=false")
+    ap.add_argument('--mod', action='append', default=[], metavar='JAR', help='extra client mod for a client this call starts (e.g. a culling mod)')
+    ap.add_argument('--config', action='append', default=[], metavar='FILE', help="client config file for a client this call starts (lands in its config/)")
+    ap.add_argument('--resourcepack', action='append', default=[], metavar='ZIP', help='resource pack enabled on top for a client this call starts (in order, last highest)')
     ap.add_argument('--port', type=int, default=25596, help='game port of the server a client this call starts joins')
     ap.add_argument('--rcon-port', type=int, default=25696, help="that server's RCON port")
     ap.add_argument('--queue', default=QUEUE); ap.add_argument('--timeout', type=int, default=1800)
@@ -165,6 +171,9 @@ def main():
     called = time.time()
     jars = dict(trees=str(Path(a.trees_jar).resolve()) if a.trees_jar else None, dt=str(Path(a.dt_jar).resolve()) if a.dt_jar else None,
                 fps=bool(a.fps_hold), shaders=a.shaders, set=sorted(a.set), gpu=a.gpu if a.gpu != 'nvidia' else None)
+    if a.mod: jars['mods'] = sorted(str(Path(j).resolve()) for j in a.mod)
+    if a.config: jars['configs'] = sorted(str(Path(c).resolve()) for c in a.config)
+    if a.resourcepack: jars['packs'] = [str(Path(p).resolve()) for p in a.resourcepack]      # order matters
     if (a.port, a.rcon_port) != (25596, 25696): jars['server'] = [a.port, a.rcon_port]   # another scratch server (side server)
     if a.fps_hold: spots = [dict(sp, hold=a.fps_hold) for sp in spots]
     booted = ensure_client(q, a.stale, jars)
