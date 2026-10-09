@@ -24,10 +24,11 @@ start until the gate passes. Nothing here runs on beta or prod before Stage 7.
 | Everywhere else (wild) | Standing trees replaced one for one by the species worldgen picks for the biome; half the bare roots get a young tree ("regen") |
 | Fixed-shape jungle trees and beach palms | All kept exactly as on prod, small ones included (92% are giants of 80 to 3,710 logs; the small ones are mostly fragments); no new tree within 3 blocks of one |
 | Dynamic Trees mega jungle and mega spruce | Treated like any other species (prod has 268 and 167 standing, the rest are bare roots) |
-| Every other fixed-shape tree (Vinery apple, dark cherry, walnut; old-worldgen dark oak, spruce, birch; mangrove, river) | Replaced by a Dynamic Trees tree of the same kind at the same spot |
+| Mangroves, anywhere | Every prod mangrove (Dynamic Trees or fixed-shape, claim or wild) stays exactly as it is, and no new mangrove is planted; a draw of one is drawn again from the rest of the biome's row |
+| Every other fixed-shape tree (Vinery apple, dark cherry, walnut; old-worldgen dark oak, spruce, birch; river) | Replaced by a Dynamic Trees tree of the same kind at the same spot |
 | Bushes (1 to 3 logs under leaves) | Never touched |
 
-Stage 4 fix: the planner drops a 4+ log `cherry_with_mangrove_leaves` as "unknown kind" but still cuts it; give it a kind or skip the cut.
+A 4+ log `cherry_with_mangrove_leaves` is kept as it is, with the mangroves (2026-10-09; it used to be cut with no kind).
 
 Planner: `scripts/worldscan/replant.py`. "Hour of play" is the chunk's `InhabitedTime` (column 2 of `trees.npz`
 `chunks`), never the per-tree `inhabited` array; the two are different lengths and orders.
@@ -41,7 +42,22 @@ no replant mod.
 Settled 2026-10-08 (second): growth multiplier 0.5; the 2-chunk ring around claims gets no protection (its chunks
 are played or wild by their own play time); in claims, fruit, cherry blossom, azalea and pale oak stay exactly as they
 are. Kapok is skipped for launch.
-- Still open: the tall end of wild heights (29% at 25 blocks or more), which waits on the next design change.
+Settled 2026-10-09 (owner asked for final calls):
+- Tall end: it was a data gap, not a design. The planner's growth histories held spruce, larch, fir and pine only
+  full grown, so every one was planted full height. Their sapling-to-grown histories from the catalog garden run
+  (`garden-conifers-cards.json`, added last to the histories list) fix it; mega spruce stays full grown (its young
+  stages are bare poles). Measured on the 16 patches: 25 blocks or more 20.6% -> 8.6%, 30 or more 3.2% -> 2.5%,
+  median 16, leaves per chunk 382 -> 347. No height cap (one at 26 touched 15 trees).
+- Mangroves: every prod mangrove stays as it is, anywhere, and none are planted new (marsh 183 of 183 standing, as
+  prod; replanted ones stood 140 of 183 and read as plain leaf blocks).
+- Wooded tundra keeps a median of 24 blocks for launch.
+- Leaf rendering (owner, 2026-10-09): the fork's leaf fringe is off by default (a client setting stays for anyone who
+  wants it); the client pack gains More Culling with `leavesCullingMode = "DEPTH"` (its default mode culls nothing) and
+  Better Leaves (MIT resource pack, applies to our leaves as is because they reuse the vanilla leaf models). RTX 3060
+  median over 32 cameras: today 829 fps, with all three 984 (+19%). Evidence in `fork-shots/34-leaves` and `35-leafpacks`.
+- Variety (2026-10-09): 1,850 replanted trees used 170 shapes (every marula one tree) because the garden kept one
+  copy's growth per species and the planner never turned a tree. `garden.py` now keeps every copy (`copy_histories`) and
+  the planner draws a copy and a turn (0-3, as Dynamic Trees worldgen does) per tree; turns alone make 485 looks.
 
 Gate: answered on #351.
 
@@ -99,6 +115,9 @@ included, so announce it to peers.
   reached it but kept an oval crown; a flat umbrella needs new growth logic in the fork. The mega jungle stands in. Larch, marula and beech
   bark ship as they are.
 - Build the treepack from `mods/newhaven-trees/trials/` and set the harvest multiplier.
+- Regrow the garden from the shipped recipes (`after-stages-ship.json` trial ids) with `garden.py --copies 6`: the wild test
+  runs still planted oak forest E and cypress A shapes and no holm oak. That gives the replant its histories, and more
+  shapes per species. The fork's `fringe` default goes to false.
 - Rebuild the tree catalog from the final names. Its block extract was an inline script; save it as a file first.
 
 Gate: `python3 mods/newhaven-trees/verify.py --shapes` passes.
