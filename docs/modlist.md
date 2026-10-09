@@ -212,6 +212,8 @@ Settlement density is tuned down so towns read as landmarks, not clutter.
 | Window Resize Fix (Iris & Distant Horizons) | Client | 1.3.1, stock vendored CurseForge file 8626217 (MIT). Repairs DH/Iris depth attachments after window resizing; shipped with the enabled DH baseline. |
 | ImmediatelyFast | Client | Immediate-mode rendering speedup |
 | Entity Culling | Client | Skip rendering off-screen entities |
+| More Culling | Client | Culls hidden leaf faces inside tree canopies (leaves mode DEPTH 2, set in the pack's `config/moreculling.toml`). Needs Cloth Config. Modrinth slug `moreculling` |
+| Better Leaves | Client | Resource pack, not a mod (MIT): bushier leaves. Bundled and enabled for new profiles through Default Options; existing profiles turn it on in Resource Packs. Modrinth slug `better-leaves` |
 | Chunky | Server | Pre-generate the world to the border before launch; moves worldgen CPU cost off clients entirely. |
 | ServerCore | Server | Server-side tick and chunk optimizations |
 | FerriteCore | Both | Memory usage reduction |

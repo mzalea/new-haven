@@ -18,7 +18,7 @@ class ClientPinTests(unittest.TestCase):
         self.assertGreater(len(beta), 100)
 
     def test_server_only_slugs_come_from_the_generator(self):
-        generator = 'CLIENT_ONLY=()\nSHADERPACKS=()\nEXCLUDE_SERVER_ONLY="spark cobblegen"\n'
+        generator = 'CLIENT_ONLY=()\nSHADERPACKS=()\nRESOURCEPACKS=()\nEXCLUDE_SERVER_ONLY="spark cobblegen"\n'
         compose = ("      MODRINTH_PROJECTS: |\n"
                    "        create:abcdefgh\n"
                    "        spark:v5qtqRQi\n"
@@ -43,6 +43,15 @@ class ClientPinTests(unittest.TestCase):
             for expected in ({}, {"example": "different"}, {"example": "abcdefgh", "missing": "12345678"}):
                 with self.subTest(expected=expected), self.assertRaises(ValueError):
                     pins.verify(root, expected)
+
+    def test_resource_pack_metafiles_are_pinned_too(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "resourcepacks").mkdir()
+            (root / "resourcepacks/better-leaves.pw.toml").write_text('[update.modrinth]\nversion="w4ReEpuG"\n')
+            self.assertEqual(pins.verify(root, {"better-leaves": "w4ReEpuG"}), 1)
+            with self.assertRaisesRegex(ValueError, "extra=\\['better-leaves'\\]"):
+                pins.verify(root, {})
 
     def test_seed_game_version_must_match_compose(self):
         with tempfile.TemporaryDirectory() as directory:

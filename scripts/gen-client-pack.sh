@@ -128,13 +128,21 @@ CLIENT_ONLY=(
   # client settings/keybind profile (Default Options) + its config-screen lib; pinned to
   # the 21.1.235-compatible versions already shipped in the packs (latter overshoots 235).
   default-options=1zt17WsC yacl=7TVdVtxF
+  # Culls hidden leaf faces inside canopies (tree overhaul). Its config ships below.
+  moreculling=5M4T2FfG
 )
 
 # --- shaderpack: bundled and ON by default (config/iris.properties). GTX 1080 floor. ---
 SHADERPACKS=( sildurs-enhanced-default-shaders=va1R00mK )
 
+# --- resource packs from Modrinth; enabled for new profiles by config/defaultoptions-common.toml ---
+#     Better Leaves 9.6 (MIT): bushy leaves. Its zip name is the pack id Default Options enables.
+RESOURCEPACKS=(
+  better-leaves=w4ReEpuG
+)
+
 echo "== clean previous mod set =="
-rm -f mods/*.pw.toml mods/*.jar shaderpacks/*.pw.toml
+rm -f mods/*.pw.toml mods/*.jar shaderpacks/*.pw.toml resourcepacks/*.pw.toml
 "$PACKWIZ" refresh >/dev/null
 
 echo "== both-sided set from $COMPOSE (exact version pins) =="
@@ -206,6 +214,18 @@ for entry in "${SHADERPACKS[@]}"; do
   slug="${entry%%=*}"; vid="${entry#*=}"
   if ! packwiz_add --project-id "$slug" --version-id "$vid"; then
     echo "ERROR: failed to add shaderpack $slug" >&2
+    exit 1
+  fi
+  echo "  add  $slug"
+done
+
+echo "== resource packs (bundled) =="
+for entry in "${RESOURCEPACKS[@]}"; do
+  [[ "$entry" =~ ^[a-z0-9-]+=[A-Za-z0-9]{8}$ ]] \
+    || { echo "ERROR: resource pack needs an exact version ID: $entry" >&2; exit 1; }
+  slug="${entry%%=*}"; vid="${entry#*=}"
+  if ! packwiz_add --project-id "$slug" --version-id "$vid"; then
+    echo "ERROR: failed to add resource pack $slug" >&2
     exit 1
   fi
   echo "  add  $slug"
@@ -306,6 +326,14 @@ grep -q '"Enable Dimension Titles" = false' "$TRAVELERS_TITLES_SOURCE" \
   || { echo "ERROR: $TRAVELERS_TITLES_SOURCE must keep dimension titles OFF" >&2; exit 1; }
 cp "$TRAVELERS_TITLES_SOURCE" config/travelerstitles-neoforge-1_21.toml
 echo "  install config/travelerstitles-neoforge-1_21.toml (biome-titles-only)"
+
+# More Culling: pack-owned base file, so leaf culling re-applies on update like Traveler's
+# Titles. Its default leaves mode does not cull the canopy interior; DEPTH 2 does.
+MORECULLING_SOURCE="$REPO/client/config/moreculling.toml"
+grep -q '^leavesCullingMode = "DEPTH"$' "$MORECULLING_SOURCE" \
+  || { echo "ERROR: $MORECULLING_SOURCE must keep leavesCullingMode = \"DEPTH\"" >&2; exit 1; }
+cp "$MORECULLING_SOURCE" config/moreculling.toml
+echo "  install config/moreculling.toml (leaves cull at depth 2)"
 
 # --- pack-owned resource overrides ---
 # Keep these outside the ignored generated trees, then install and enable them in

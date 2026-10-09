@@ -86,6 +86,8 @@ Iris,1.8.14-beta.1,Client,Performance,"Shader loader; **default off**. Bundles S
 Window Resize Fix (Iris & Distant Horizons),,Client,Performance,"1.3.1, stock vendored CurseForge file 8626217 (MIT). Repairs DH/Iris depth attachments after window resizing; shipped with the enabled DH baseline."
 ImmediatelyFast,1.6.14,Client,Performance,Immediate-mode rendering speedup
 Entity Culling,1.10.5,Client,Performance,Skip rendering off-screen entities
+More Culling,1.0.10,Client,Performance,"Culls hidden leaf faces inside tree canopies (leaves mode DEPTH 2, set in the pack's `config/moreculling.toml`). Needs Cloth Config. Modrinth slug `moreculling`"
+Better Leaves,9.6,Client,Performance,"Resource pack, not a mod (MIT): bushier leaves. Bundled and enabled for new profiles through Default Options; existing profiles turn it on in Resource Packs. Modrinth slug `better-leaves`"
 Chunky,1.4.23,Server,Performance,Pre-generate the world to the border before launch; moves worldgen CPU cost off clients entirely.
 ServerCore,1.5.19,Server,Performance,Server-side tick and chunk optimizations
 FerriteCore,7.0.3,Both,Performance,Memory usage reduction
