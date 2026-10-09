@@ -153,7 +153,7 @@ def grow(a, species):
     # planted again from their codes beside it. That row is what worldgen would place at each size.
     grown = [t for t in trees if t['code'] and not t.get('dead')]
     for t in grown: t['measure'] = jocode.measure(t['code'])
-    stage_rows, stage_volume, histories = {}, {}, {}
+    stage_rows, stage_volume, histories, copy_histories = {}, {}, {}, {}
     for si, sp in enumerate(species):
         mine = [t for t in grown if t['species'] == sp]
         if not mine: continue
@@ -175,6 +175,8 @@ def grow(a, species):
             if code not in picks: picks.append(code)
         if tall[-1][1] not in picks: picks.append(tall[-1][1])
         stage_rows[sp] = picks; histories[sp] = best['history']
+        # every copy's growth, the best first: the replant draws among them so one species is not one tree
+        copy_histories[sp] = [t['history'] for t in sorted(mine, key=lambda t: -t['measure']['blocks']) if t['history']]
         for k, code in enumerate(picks):
             x, z = ox + (a.copies + k) * a.spacing + half, oz + si * a.spacing + half
             reply = r.cmd('dt settree %d %d %d %s %s' % (x, a.y, z, sp, code))
@@ -184,7 +186,7 @@ def grow(a, species):
     # one shape per worldgen size 2..8, smallest stage to the full tree
     jo_lines = {sp: ['%d:%s' % (size, picks[min(len(picks) - 1, round((size - 2) * (len(picks) - 1) / 6))]) for size in range(2, 9)]
                 for sp, picks in stage_rows.items()}
-    json.dump(dict(species=species, rounds=rnd, pulses=a.pulses, trees=trees, stages=stage_rows, stages_volume=stage_volume, histories=histories, jo_lines=jo_lines), open(a.out, 'w'), indent=1)
+    json.dump(dict(species=species, rounds=rnd, pulses=a.pulses, trees=trees, stages=stage_rows, stages_volume=stage_volume, histories=histories, copy_histories=copy_histories, jo_lines=jo_lines), open(a.out, 'w'), indent=1)
     for t in trees:
         m = t.get('measure', {})
         print('%-28s at %3d,%3d  %s' % (t['species'], t['x'], t['z'], 'DESTROYED ITSELF' if t.get('dead') else
