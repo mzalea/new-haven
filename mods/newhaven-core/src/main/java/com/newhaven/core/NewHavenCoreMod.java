@@ -1,11 +1,13 @@
 package com.newhaven.core;
 
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -47,6 +49,7 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(CalendarEvents.class);
         NeoForge.EVENT_BUS.register(GrappleCooldownEvents.class);
         NeoForge.EVENT_BUS.register(ChatStyleEvents.class);
+        if (FMLEnvironment.dist == Dist.CLIENT) NeoForge.EVENT_BUS.register(ClientPackDefaultsEvents.class);   // client classes, client only
 
         // DietDeathReset references the AppleSeed API, so register it only when the mod is present —
         // keeps the AppleSeed-free GameTest server and any pack without it free of NoClassDefFoundError.
