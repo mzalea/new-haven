@@ -1,0 +1,8 @@
+{
+  "loader": "dynamictrees:thick_branch",
+  "family": "newhaven:nh_black_pine",
+  "textures": {
+    "bark": "minecraft:block/stripped_spruce_log",
+    "rings": "minecraft:block/stripped_spruce_log_top"
+  }
+}

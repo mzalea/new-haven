@@ -1,24 +1,21 @@
 {
-  "_target": "SL marula \u2014 savanna spreading crown; DT acacia family (was nh_blackpine/mangrove_log)",
-  "family": "dynamictrees:acacia",
-  "leaves_properties": "dynamictrees:acacia",
-  "tapering": 0.35,
-  "signal_energy": 10.0,
-  "up_probability": 1,
-  "lowest_branch_height": 3,
-  "growth_rate": 0.7,
-  "preferred_climate": "arid",
-  "climate_tolerance": 0.6,
   "acceptable_soils": [
-    "dirt_like",
-    "sand_like"
+    "dirt_like"
   ],
   "world_gen_acceptable_soils": [
-    "dirt_like",
-    "sand_like"
+    "dirt_like"
   ],
   "generate_seed": true,
-  "features": [
-    "bee_nest"
-  ]
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "family": "newhaven:nh_marula",
+  "leaves_properties": "newhaven:nh_marula",
+  "tapering": 0.6,
+  "signal_energy": 12.0,
+  "up_probability": 6,
+  "lowest_branch_height": 4,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "world_gen_leaf_map_height": 27,
+  "max_branch_radius": 8
 }

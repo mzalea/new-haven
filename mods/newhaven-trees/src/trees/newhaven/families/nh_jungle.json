@@ -1,0 +1,9 @@
+{
+  "_comment": "Jungle",
+  "common_leaves": "newhaven:nh_jungle",
+  "common_species": "newhaven:nh_jungle",
+  "primitive_log": "minecraft:jungle_log",
+  "primitive_stripped_log": "minecraft:stripped_jungle_log",
+  "max_branch_radius": 16,
+  "max_signal_depth": 96
+}

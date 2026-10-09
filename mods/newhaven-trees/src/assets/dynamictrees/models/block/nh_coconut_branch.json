@@ -1,0 +1,8 @@
+{
+  "loader": "dynamictrees:branch",
+  "family": "newhaven:nh_coconut",
+  "textures": {
+    "bark": "ecologics:block/coconut_log",
+    "rings": "ecologics:block/coconut_log_top"
+  }
+}

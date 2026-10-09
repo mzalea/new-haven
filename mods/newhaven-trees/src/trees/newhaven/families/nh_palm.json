@@ -1,0 +1,10 @@
+{
+  "type": "palm",
+  "_comment": "Beachparty palm wood.",
+  "common_leaves": "newhaven:nh_palm",
+  "common_species": "newhaven:palm",
+  "primitive_log": "beachparty:palm_log",
+  "primitive_stripped_log": "beachparty:stripped_palm_log",
+  "max_branch_radius": 8,
+  "max_signal_depth": 96
+}

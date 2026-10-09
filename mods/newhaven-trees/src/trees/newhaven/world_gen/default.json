@@ -1,766 +1,6 @@
 [
   {
-    "_comment": "still_life:alpine_heathlands full-fidelity mirror (int=2)",
-    "select": "still_life:alpine_heathlands",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "newhaven:larch": 1
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:alpine_plains full-fidelity mirror (int=2)",
-    "select": "still_life:alpine_plains",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "newhaven:larch": 1
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:arid_desert from groups ['desert_vegetation']",
-    "select": "still_life:arid_desert",
-    "apply": {
-      "species": "newhaven:beech",
-      "density": "noise() * 0.5",
-      "chance": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:arid_highlands from groups ['desert_vegetation']",
-    "select": "still_life:arid_highlands",
-    "apply": {
-      "species": "newhaven:beech",
-      "density": "noise() * 0.5",
-      "chance": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:birch_forest full-fidelity mirror (int=180)",
-    "select": "still_life:birch_forest",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "dynamictrees:birch": 6,
-          "dynamictrees:tall_birch": 6,
-          "newhaven:pine": 1,
-          "newhaven:beech": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:bog full-fidelity mirror (int=2)",
-    "select": "still_life:bog",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "dynamictrees:birch": 2
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:cold_taiga full-fidelity mirror (int=235)",
-    "select": "still_life:cold_taiga",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "dynamictrees:mega_spruce": 6,
-          "newhaven:larch": 2,
-          "dynamictrees:birch": 2,
-          "newhaven:pine": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:cold_taiga_clearings full-fidelity mirror (int=135)",
-    "select": "still_life:cold_taiga_clearings",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "dynamictrees:mega_spruce": 6,
-          "newhaven:larch": 2,
-          "dynamictrees:birch": 2,
-          "newhaven:pine": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:desert_wetlands full-fidelity mirror (int=95)",
-    "select": "still_life:desert_wetlands",
-    "apply": {
-      "species": {
-        "random": {
-          "newhaven:beech": 6
-        }
-      },
-      "density": "noise() * 0.55",
-      "chance": 0.9,
-      "forestness": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:dry_tropical_highlands from groups ['dry_tropical_highlands']",
-    "select": "still_life:dry_tropical_highlands",
-    "apply": {
-      "species": "dynamictrees:acacia",
-      "density": "noise() * 0.5",
-      "chance": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:evergreen_taiga full-fidelity mirror (int=150)",
-    "select": "still_life:evergreen_taiga",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:mega_spruce": 6,
-          "dynamictrees:spruce": 4,
-          "dynamictrees:birch": 4,
-          "newhaven:pine": 2
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:fen full-fidelity mirror (int=23)",
-    "select": "still_life:fen",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "dynamictrees:birch": 3,
-          "newhaven:pine": 2
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:flooded_savanna full-fidelity mirror (int=78)",
-    "select": "still_life:flooded_savanna",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:acacia": 6,
-          "newhaven:marula": 1,
-          "newhaven:baobab": 1
-        }
-      },
-      "density": "noise() * 0.55",
-      "chance": 0.9,
-      "forestness": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:grassland_savanna full-fidelity mirror (int=0)",
-    "select": "still_life:grassland_savanna",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:acacia": 6,
-          "newhaven:marula": 2,
-          "newhaven:baobab": 1
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:humid_savanna full-fidelity mirror (int=45)",
-    "select": "still_life:humid_savanna",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:acacia": 6,
-          "newhaven:marula": 1,
-          "dynamictrees:jungle": 1,
-          "newhaven:baobab": 1
-        }
-      },
-      "density": "noise() * 0.45",
-      "chance": 0.65,
-      "forestness": 0.35
-    }
-  },
-  {
-    "_comment": "still_life:larch_woodlands full-fidelity mirror (int=100)",
-    "select": "still_life:larch_woodlands",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "newhaven:pine": 1,
-          "newhaven:larch": 1,
-          "dynamictrees:birch": 1
-        }
-      },
-      "density": "noise() * 0.55",
-      "chance": 0.9,
-      "forestness": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:mangrove_marsh full-fidelity mirror (int=20)",
-    "select": "still_life:mangrove_marsh",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:mangrove": 6,
-          "newhaven:white_mangrove": 4
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:mediterranean_forest full-fidelity mirror (int=283)",
-    "select": "still_life:mediterranean_forest",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:oak": 6,
-          "newhaven:cypress": 4,
-          "newhaven:olive": 3,
-          "dynamictrees:spruce": 2,
-          "newhaven:black_pine": 2,
-          "newhaven:cedar": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:mediterranean_highlands full-fidelity mirror (int=7)",
-    "select": "still_life:mediterranean_highlands",
-    "apply": {
-      "species": {
-        "random": {
-          "newhaven:olive": 6,
-          "newhaven:cedar": 4
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:mediterranean_shrubland full-fidelity mirror (int=103)",
-    "select": "still_life:mediterranean_shrubland",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:oak": 6,
-          "newhaven:cypress": 4,
-          "newhaven:olive": 3,
-          "dynamictrees:spruce": 2,
-          "newhaven:black_pine": 2,
-          "newhaven:cedar": 1
-        }
-      },
-      "density": "noise() * 0.55",
-      "chance": 0.9,
-      "forestness": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:mediterranean_steppe full-fidelity mirror (int=3)",
-    "select": "still_life:mediterranean_steppe",
-    "apply": {
-      "species": {
-        "random": {
-          "newhaven:cypress": 6,
-          "newhaven:cedar": 1
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:mediterranean_swamp full-fidelity mirror (int=281)",
-    "select": "still_life:mediterranean_swamp",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:dark_oak": 6,
-          "dynamictrees:oak": 4,
-          "newhaven:cypress": 2,
-          "newhaven:olive": 2,
-          "dynamictrees:spruce": 1,
-          "newhaven:black_pine": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:mediterranean_wooded_highlands full-fidelity mirror (int=205)",
-    "select": "still_life:mediterranean_wooded_highlands",
-    "apply": {
-      "species": {
-        "random": {
-          "newhaven:black_pine": 6,
-          "newhaven:fir": 2,
-          "dynamictrees:spruce": 2,
-          "newhaven:cedar": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:mire full-fidelity mirror (int=47)",
-    "select": "still_life:mire",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:birch": 6,
-          "dynamictrees:tall_birch": 6,
-          "dynamictrees:spruce": 2,
-          "newhaven:beech": 2,
-          "dynamictrees:dark_oak": 1,
-          "newhaven:pine": 1
-        }
-      },
-      "density": "noise() * 0.45",
-      "chance": 0.65,
-      "forestness": 0.35
-    }
-  },
-  {
-    "_comment": "still_life:mixed_forest_steppe full-fidelity mirror (int=47)",
-    "select": "still_life:mixed_forest_steppe",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "dynamictrees:birch": 5,
-          "dynamictrees:oak": 5,
-          "newhaven:beech": 2,
-          "newhaven:pine": 2
-        }
-      },
-      "density": "noise() * 0.45",
-      "chance": 0.65,
-      "forestness": 0.35
-    }
-  },
-  {
-    "_comment": "still_life:monsoon_forest full-fidelity mirror (int=162)",
-    "select": "still_life:monsoon_forest",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:acacia": 6,
-          "dynamictrees:jungle": 2,
-          "newhaven:marula": 1,
-          "newhaven:baobab": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:old_growth_temperate_forest full-fidelity mirror (int=222)",
-    "select": "still_life:old_growth_temperate_forest",
-    "apply": {
-      "species": {
-        "random": {
-          "newhaven:beech": 6,
-          "dynamictrees:oak": 3,
-          "dynamictrees:spruce": 3,
-          "dynamictrees:birch": 2,
-          "newhaven:pine": 2
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:old_growth_tropical_rainforest full-fidelity mirror (int=160)",
-    "select": "still_life:old_growth_tropical_rainforest",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:jungle": 6,
-          "dynamictrees:mega_jungle": 6,
-          "dynamictrees:oak": 5,
-          "newhaven:marula": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:pine_woods full-fidelity mirror (int=340)",
-    "select": "still_life:pine_woods",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "newhaven:pine": 3,
-          "dynamictrees:birch": 2,
-          "newhaven:beech": 1,
-          "dynamictrees:oak": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:semiarid_desert from groups ['desert_vegetation']",
-    "select": "still_life:semiarid_desert",
-    "apply": {
-      "species": "newhaven:beech",
-      "density": "noise() * 0.5",
-      "chance": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:shrub_steppe full-fidelity mirror (int=7)",
-    "select": "still_life:shrub_steppe",
-    "apply": {
-      "species": {
-        "random": {
-          "newhaven:olive": 6,
-          "newhaven:cedar": 4
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:taiga_highlands from groups ['taiga_highlands']",
-    "select": "still_life:taiga_highlands",
-    "apply": {
-      "species": "dynamictrees:spruce",
-      "density": "noise()",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:temperate_forest full-fidelity mirror (int=142)",
-    "select": "still_life:temperate_forest",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:birch": 6,
-          "dynamictrees:oak": 6,
-          "newhaven:beech": 5,
-          "dynamictrees:spruce": 4,
-          "newhaven:pine": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:temperate_marsh full-fidelity mirror (int=2)",
-    "select": "still_life:temperate_marsh",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:birch": 6,
-          "dynamictrees:dark_oak": 2
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:temperate_mixed_forest full-fidelity mirror (int=212)",
-    "select": "still_life:temperate_mixed_forest",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "dynamictrees:birch": 1,
-          "newhaven:pine": 1,
-          "dynamictrees:oak": 1,
-          "newhaven:beech": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:temperate_swamp full-fidelity mirror (int=107)",
-    "select": "still_life:temperate_swamp",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:dark_oak": 6,
-          "dynamictrees:birch": 3,
-          "newhaven:beech": 2,
-          "newhaven:pine": 1,
-          "dynamictrees:oak": 1
-        }
-      },
-      "density": "noise() * 0.55",
-      "chance": 0.9,
-      "forestness": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:tropical_dry_forest full-fidelity mirror (int=60)",
-    "select": "still_life:tropical_dry_forest",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:acacia": 6,
-          "dynamictrees:jungle": 3,
-          "newhaven:marula": 2,
-          "newhaven:baobab": 1
-        }
-      },
-      "density": "noise() * 0.55",
-      "chance": 0.9,
-      "forestness": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:tropical_rainforest full-fidelity mirror (int=162)",
-    "select": "still_life:tropical_rainforest",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:jungle": 6,
-          "dynamictrees:mega_jungle": 6,
-          "dynamictrees:oak": 2,
-          "dynamictrees:acacia": 1,
-          "newhaven:marula": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:tropical_rainforest_river full-fidelity mirror (int=160)",
-    "select": "still_life:tropical_rainforest_river",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:jungle": 6,
-          "dynamictrees:mega_jungle": 6,
-          "dynamictrees:oak": 2,
-          "dynamictrees:acacia": 1,
-          "newhaven:marula": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:tropical_wetlands full-fidelity mirror (int=166)",
-    "select": "still_life:tropical_wetlands",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:acacia": 6,
-          "dynamictrees:jungle": 2,
-          "newhaven:marula": 1,
-          "newhaven:baobab": 1
-        }
-      },
-      "density": "noise() * 0.5",
-      "chance": 1.0,
-      "forestness": 1.0
-    }
-  },
-  {
-    "_comment": "still_life:warm_temperate_clearings full-fidelity mirror (int=96)",
-    "select": "still_life:warm_temperate_clearings",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "newhaven:cypress": 5,
-          "dynamictrees:oak": 5,
-          "newhaven:beech": 3,
-          "newhaven:black_pine": 2,
-          "newhaven:olive": 2,
-          "newhaven:pine": 1,
-          "newhaven:linden": 1
-        }
-      },
-      "density": "noise() * 0.55",
-      "chance": 0.9,
-      "forestness": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:warm_temperate_woodlands full-fidelity mirror (int=106)",
-    "select": "still_life:warm_temperate_woodlands",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "newhaven:cypress": 5,
-          "dynamictrees:oak": 5,
-          "newhaven:beech": 3,
-          "newhaven:black_pine": 2,
-          "newhaven:olive": 2,
-          "newhaven:pine": 1,
-          "newhaven:linden": 1
-        }
-      },
-      "density": "noise() * 0.55",
-      "chance": 0.9,
-      "forestness": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:wooded_highlands full-fidelity mirror (int=100)",
-    "select": "still_life:wooded_highlands",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:spruce": 6,
-          "newhaven:pine": 1,
-          "newhaven:larch": 1,
-          "dynamictrees:birch": 1
-        }
-      },
-      "density": "noise() * 0.55",
-      "chance": 0.9,
-      "forestness": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:wooded_mediterranean_steppe full-fidelity mirror (int=86)",
-    "select": "still_life:wooded_mediterranean_steppe",
-    "apply": {
-      "species": {
-        "random": {
-          "newhaven:cypress": 6,
-          "newhaven:olive": 5,
-          "newhaven:black_pine": 4,
-          "dynamictrees:spruce": 3,
-          "newhaven:fir": 1,
-          "newhaven:cedar": 1
-        }
-      },
-      "density": "noise() * 0.55",
-      "chance": 0.9,
-      "forestness": 0.6
-    }
-  },
-  {
-    "_comment": "still_life:wooded_savanna full-fidelity mirror (int=8)",
-    "select": "still_life:wooded_savanna",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:acacia": 6,
-          "newhaven:marula": 1,
-          "newhaven:baobab": 1
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:wooded_semiarid_desert full-fidelity mirror (int=23)",
-    "select": "still_life:wooded_semiarid_desert",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:acacia": 6,
-          "dynamictrees:oak": 6,
-          "newhaven:beech": 2
-        }
-      },
-      "density": "noise() * 0.35",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:wooded_tundra from groups ['wooded_tundra']",
-    "select": "still_life:wooded_tundra",
-    "apply": {
-      "species": {
-        "random": {
-          "dynamictrees:birch": 1,
-          "dynamictrees:spruce": 1,
-          "newhaven:larch": 6
-        }
-      },
-      "density": "noise() * 0.4",
-      "chance": 0.5
-    }
-  },
-  {
-    "_comment": "still_life:xeric_shrubland from groups ['desert_vegetation']",
-    "select": "still_life:xeric_shrubland",
-    "apply": {
-      "species": "newhaven:beech",
-      "density": "noise() * 0.5",
-      "chance": 0.6
-    }
-  },
-  {
-    "_comment": "SL rivers/oceans/treeless beaches \u2014 no DT trees.",
+    "_comment": "no Dynamic Trees tree on rivers, oceans and beaches unless a row below says otherwise",
     "select": {
       "name": "still_life:.*",
       "tags_or": [
@@ -770,21 +10,1272 @@
       ]
     },
     "apply": {
-      "species": "null",
-      "density": "noise()",
-      "chance": 1.0
+      "species": "null"
     }
   },
   {
-    "_comment": "All remaining SL overworld biomes \u2014 no DT trees (deserts, tundra, wetlands, pure shrub).",
+    "_comment": "overworld catch-all: biomes without a row below grow nothing",
     "select": {
       "name": "still_life:.*",
       "tag": "#minecraft:is_overworld"
     },
     "apply": {
-      "species": "null",
-      "density": "noise()",
-      "chance": 1.0
+      "species": "null"
     }
+  },
+  {
+    "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_regrow": 0.0,
+    "select": "still_life:alpine_heathlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:larch": 12,
+          "newhaven:nh_spruce": 4,
+          "newhaven:pine": 1
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_regrow": 0.0,
+    "select": "still_life:alpine_plains",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:larch": 12,
+          "newhaven:nh_spruce": 4,
+          "newhaven:pine": 1
+        }
+      },
+      "density": "noise() * 0.35",
+      "chance": 0.5
+    }
+  },
+  {
+    "_comment": "both agree on palm",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:arid_beach",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:palm": 12,
+          "newhaven:nh_acacia": 4,
+          "newhaven:olive": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.013
+    },
+    "_density_target": 0.01
+  },
+  {
+    "_comment": "cedar on dry mountains",
+    "_regrow": 0.25,
+    "select": "still_life:arid_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:cedar": 8,
+          "newhaven:cypress": 4,
+          "newhaven:olive": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.408",
+      "chance": 1.0
+    },
+    "_density_target": 2.85
+  },
+  {
+    "_comment": "both agree on tall_birch",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:birch_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_tall_birch": 12,
+          "newhaven:nh_birch": 6,
+          "newhaven:pine": 4,
+          "newhaven:nh_spruce": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.627,
+      "forestness": 1.0
+    },
+    "_density_target": 0.47
+  },
+  {
+    "_comment": "black-spruce bog; larch signs the tundra it borders",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:bog",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_spruce": 12,
+          "newhaven:larch": 6,
+          "newhaven:nh_birch": 6,
+          "newhaven:pale_oak": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.267
+    },
+    "_density_target": 0.2
+  },
+  {
+    "_comment": "near-treeless cold grass with a few birches (geographer)",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:cold_steppe",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_birch": 6,
+          "newhaven:nh_oak": 4
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.093
+    },
+    "_density_target": 0.07
+  },
+  {
+    "_comment": "both agree on spruce",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.5,
+    "select": "still_life:cold_taiga",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_spruce": 12,
+          "newhaven:larch": 8,
+          "newhaven:nh_birch": 4,
+          "newhaven:pine": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.202",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 1.35
+  },
+  {
+    "_comment": "Scots pine in the openings of the spruce taiga; birch signs the tree line it borders",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:cold_taiga_clearings",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:pine": 10,
+          "newhaven:nh_birch": 6,
+          "newhaven:larch": 4
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.307
+    },
+    "_density_target": 0.23
+  },
+  {
+    "_comment": "both agree on palm",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:desert_river",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:palm": 12,
+          "newhaven:nh_acacia": 4,
+          "newhaven:river": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.067
+    },
+    "_density_target": 0.05
+  },
+  {
+    "_comment": "oasis: willows on the water, palms behind; palm already signs the arid beach next door",
+    "_water_edge": [
+      "river",
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:desert_wetlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:river": 10,
+          "newhaven:palm": 8,
+          "newhaven:nh_acacia": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.212",
+      "chance": 1.0
+    },
+    "_density_target": 1.39
+  },
+  {
+    "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_regrow": 0.25,
+    "select": "still_life:dry_tropical_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_acacia": 12,
+          "newhaven:cypress": 4,
+          "newhaven:olive": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 0.6
+    }
+  },
+  {
+    "_comment": "wet coastal taiga (rain 0.9): the one home of the giant spruce, about a quarter of the stand; today 0.01 trees and 2.7 bare roots per chunk",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.5,
+    "select": "still_life:evergreen_taiga",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_spruce": 12,
+          "newhaven:nh_mega_spruce": 6,
+          "newhaven:fir": 6,
+          "newhaven:nh_tall_birch": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.14",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 1.13
+  },
+  {
+    "_comment": "alder carr (river stands in for alder) with birch and rare pale oak; birch signs the taiga clearings it borders. The climate numbers for fen are a Still Life quirk, the geography is boreal",
+    "_wishlist": [
+      {
+        "name": "alder",
+        "why": "the tree of fens and stream banks in the cold belt; river stands in",
+        "stand_in": "river"
+      }
+    ],
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:fen",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:river": 10,
+          "newhaven:nh_birch": 8,
+          "newhaven:nh_spruce": 4,
+          "newhaven:pale_oak": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.253
+    },
+    "_density_target": 0.19
+  },
+  {
+    "_comment": "palms on the flooded ground",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:flooded_savanna",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:palm": 12,
+          "newhaven:marula": 6,
+          "newhaven:nh_acacia": 6,
+          "newhaven:baobab": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.414",
+      "chance": 1.0
+    },
+    "_density_target": 2.92
+  },
+  {
+    "_comment": "open grass with lone baobabs you can see from far off; acacia fills between",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:grassland_savanna",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_acacia": 8,
+          "newhaven:baobab": 6,
+          "newhaven:marula": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.391",
+      "chance": 1.0
+    },
+    "_density_target": 2.64
+  },
+  {
+    "_comment": "the wet western parkland: round marula crowns with tall acacia and baobab emergents over them; acacia signs the dry eastern savannas",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:humid_savanna",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:marula": 10,
+          "newhaven:nh_acacia": 8,
+          "newhaven:baobab": 4,
+          "newhaven:palm": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.38",
+      "chance": 1.0
+    },
+    "_density_target": 2.53
+  },
+  {
+    "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:larch_woodlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:larch": 12,
+          "newhaven:nh_spruce": 6,
+          "newhaven:pine": 1
+        }
+      },
+      "density": "noise() * 0.55",
+      "chance": 0.9,
+      "forestness": 0.6
+    }
+  },
+  {
+    "_comment": "the tree line: scattered mountain birch with a larch here and there, kept sparse; larch signs the wooded tundra below it",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:lush_tundra",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_birch": 12,
+          "newhaven:larch": 4
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.013
+    },
+    "_density_target": 0.01
+  },
+  {
+    "_comment": "both agree on mangrove",
+    "_water_edge": [
+      "mangrove"
+    ],
+    "_regrow": 0.5,
+    "select": "still_life:mangrove_marsh",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_mangrove": 12,
+          "newhaven:white_mangrove": 8,
+          "newhaven:coconut": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.36",
+      "chance": 1.0
+    },
+    "_density_target": 2.33
+  },
+  {
+    "_comment": "both agree on palm",
+    "_wishlist": [
+      {
+        "name": "stone_pine",
+        "why": "the umbrella pine that makes a Mediterranean skyline; black_pine stands in",
+        "stand_in": "black_pine"
+      }
+    ],
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:mediterranean_beach",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:palm": 12,
+          "newhaven:black_pine": 4,
+          "newhaven:olive": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.013
+    },
+    "_density_target": 0.01
+  },
+  {
+    "_comment": "pine skyline over evergreen oak with cypress columns between: stone pine stands in as black pine, holm oak as oak_forest",
+    "_wishlist": [
+      {
+        "name": "stone_pine",
+        "why": "the umbrella pine that makes a Mediterranean skyline; black_pine stands in",
+        "stand_in": "black_pine"
+      }
+    ],
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:mediterranean_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:black_pine": 8,
+          "newhaven:holm_oak": 8,
+          "newhaven:cypress": 6,
+          "newhaven:olive": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.325",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 2.04
+  },
+  {
+    "_comment": "cedar of the mountains (not in the live census)",
+    "_regrow": 0.25,
+    "select": "still_life:mediterranean_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:cedar": 12,
+          "newhaven:cypress": 4,
+          "newhaven:olive": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.331",
+      "chance": 1.0
+    },
+    "_density_target": 2.08
+  },
+  {
+    "_comment": "both agree on river",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:mediterranean_river",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:river": 12,
+          "newhaven:cypress": 4,
+          "newhaven:nh_oak": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.067
+    },
+    "_density_target": 0.05
+  },
+  {
+    "_comment": "both agree on olive",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:mediterranean_shrubland",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:olive": 12,
+          "newhaven:holm_oak": 6,
+          "newhaven:cypress": 4,
+          "newhaven:black_pine": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.292",
+      "chance": 1.0
+    },
+    "_density_target": 1.81
+  },
+  {
+    "_comment": "cypress pencils on dry open ground",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:mediterranean_steppe",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:cypress": 12,
+          "newhaven:olive": 4,
+          "newhaven:nh_oak": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.547
+    },
+    "_density_target": 0.41
+  },
+  {
+    "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:mediterranean_swamp",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:river": 12,
+          "newhaven:oak_forest": 6,
+          "newhaven:dark_oak_forest": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "not in the live census",
+    "_regrow": 0.25,
+    "select": "still_life:mediterranean_wooded_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:black_pine": 12,
+          "newhaven:fir": 6,
+          "newhaven:cedar": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.01,
+      "forestness": 1.0
+    },
+    "_density_target": 0.0
+  },
+  {
+    "_comment": "both agree on pine",
+    "_wishlist": [
+      {
+        "name": "alder",
+        "why": "the tree of fens and stream banks in the cold belt; river stands in",
+        "stand_in": "river"
+      }
+    ],
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:mire",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:pine": 12,
+          "newhaven:nh_birch": 10,
+          "newhaven:river": 2,
+          "newhaven:pale_oak": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.28
+    },
+    "_density_target": 0.21
+  },
+  {
+    "_comment": "both agree on oak",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:mixed_forest_steppe",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_oak": 12,
+          "newhaven:nh_birch": 8,
+          "newhaven:linden": 4,
+          "newhaven:apple": 1,
+          "newhaven:pine": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.199",
+      "chance": 1.0
+    },
+    "_density_target": 1.34
+  },
+  {
+    "_comment": "teak forest (dark oak stands in): deciduous and heavier than the savanna, lighter than the rainforest it borders",
+    "_wishlist": [
+      {
+        "name": "teak",
+        "why": "the monsoon forest tree; dark_oak_forest stands in",
+        "stand_in": "dark_oak_forest"
+      }
+    ],
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:monsoon_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:dark_oak_forest": 10,
+          "newhaven:nh_jungle": 6,
+          "newhaven:marula": 4,
+          "newhaven:nh_acacia": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.374",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 2.46
+  },
+  {
+    "_comment": "the primeval wood: dark oak giants with linden and beech, pale oak rare on the wet ground; beech already signs temperate_forest",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:old_growth_temperate_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:dark_oak_forest": 12,
+          "newhaven:linden_forest": 6,
+          "newhaven:beech": 6,
+          "newhaven:pale_oak": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.362",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 2.35
+  },
+  {
+    "_comment": "kapok emergents over a jungle canopy: the kapok is the signature by sight, not by count (one in five); azalea is understory and must not outnumber it",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:old_growth_tropical_rainforest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_jungle": 12,
+          "newhaven:nh_mega_jungle": 4,
+          "newhaven:nh_azalea": 1,
+          "newhaven:palm": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.258",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 1.61
+  },
+  {
+    "_comment": "both agree on pine",
+    "_water_edge": [
+      "birch"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:pine_woods",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:pine": 12,
+          "newhaven:nh_spruce": 4,
+          "newhaven:oak_forest": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.113",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 1.05
+  },
+  {
+    "_comment": "baobabs on the savanna shore between the coconut beach and the palm beach, so all three coasts read apart; prod's fixed-shape palms already stand here, so no second palm silhouette (owner, 2026-10-07)",
+    "_water_edge": [
+      "coconut"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:savanna_beach",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:coconut": 6,
+          "newhaven:baobab": 4
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.04
+    },
+    "_density_target": 0.03
+  },
+  {
+    "_comment": "savanna riverbank",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:savanna_river",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_acacia": 8,
+          "newhaven:palm": 6,
+          "newhaven:river": 4
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.187
+    },
+    "_density_target": 0.14
+  },
+  {
+    "_comment": "acacia scrub, the dry band signature",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:semiarid_desert",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_acacia": 12,
+          "newhaven:olive": 2,
+          "newhaven:baobab": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.246",
+      "chance": 1.0
+    },
+    "_density_target": 1.55
+  },
+  {
+    "_comment": "cedar on the dry slopes, olive below; olive already signs the shrubland",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:shrub_steppe",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:cedar": 10,
+          "newhaven:olive": 6,
+          "newhaven:cypress": 4
+        }
+      },
+      "density": "noise() * 0.16 + 0.044",
+      "chance": 1.0
+    },
+    "_density_target": 0.88
+  },
+  {
+    "_comment": "a few pines behind the cold shore, kept sparse",
+    "_regrow": 0.0,
+    "select": "still_life:taiga_beach",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:pine": 12,
+          "newhaven:nh_birch": 6,
+          "newhaven:larch": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.01
+    },
+    "_density_target": 0.0
+  },
+  {
+    "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_regrow": 0.5,
+    "select": "still_life:taiga_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_spruce": 12,
+          "newhaven:fir": 6,
+          "newhaven:larch": 1
+        }
+      },
+      "density": "noise()",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "both agree on black_pine",
+    "_regrow": 0.0,
+    "select": "still_life:temperate_beach",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:black_pine": 12,
+          "newhaven:pine": 6,
+          "newhaven:nh_oak": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.013
+    },
+    "_density_target": 0.01
+  },
+  {
+    "_comment": "beech wood: cathedral trunks under a closed crown, the contrast to the oak heartland next door; apple is a clearing tree and read as a stand of saplings here (owner, 2026-10-07)",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:temperate_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:beech": 12,
+          "newhaven:oak_forest": 6,
+          "newhaven:dark_cherry": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.325",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 2.04
+  },
+  {
+    "_comment": "the spruce-over-broadleaf ring between the oak country and the taiga (geographer); pine signs mire and pine_woods beside it",
+    "_water_edge": [
+      "birch"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:temperate_mixed_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_spruce": 10,
+          "newhaven:oak_forest": 6,
+          "newhaven:pine": 4,
+          "newhaven:nh_tall_birch": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.167",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 1.22
+  },
+  {
+    "_comment": "both agree on river",
+    "_wishlist": [
+      {
+        "name": "alder",
+        "why": "the tree of fens and stream banks in the cold belt; river stands in",
+        "stand_in": "river"
+      }
+    ],
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:temperate_river",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:river": 12,
+          "newhaven:nh_oak": 4,
+          "newhaven:oak_forest": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.12
+    },
+    "_density_target": 0.09
+  },
+  {
+    "_comment": "willows on the water, dark oak behind, white birch trunks for contrast; pale oak about one in sixteen",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:temperate_swamp",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:river": 12,
+          "newhaven:dark_oak_forest": 10,
+          "newhaven:nh_birch": 4,
+          "newhaven:oak_forest": 2,
+          "newhaven:pale_oak": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.427
+    },
+    "_density_target": 0.32
+  },
+  {
+    "_comment": "coconut on the sand, white mangrove where it meets the marsh; prod's fixed-shape palms stay, so the Dynamic Trees palm is left off this beach (three palm shapes on one beach, owner 2026-10-07)",
+    "_water_edge": [
+      "coconut"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:tropical_beach",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:coconut": 12,
+          "newhaven:white_mangrove": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.027
+    },
+    "_density_target": 0.02
+  },
+  {
+    "_comment": "dry deciduous teak wood (dark oak stands in) with marula and baobab; marula signs the humid savanna it borders",
+    "_wishlist": [
+      {
+        "name": "teak",
+        "why": "the monsoon forest tree; dark_oak_forest stands in",
+        "stand_in": "dark_oak_forest"
+      }
+    ],
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:tropical_dry_forest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:dark_oak_forest": 10,
+          "newhaven:marula": 6,
+          "newhaven:baobab": 4
+        }
+      },
+      "density": "noise() * 0.16 + 0.339",
+      "chance": 1.0
+    },
+    "_density_target": 2.15
+  },
+  {
+    "_comment": "montane pine-oak with an azalea layer, at y 216",
+    "_regrow": 0.25,
+    "select": "still_life:tropical_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:pine": 12,
+          "newhaven:oak_forest": 6,
+          "newhaven:nh_azalea": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.133
+    },
+    "_density_target": 0.1
+  },
+  {
+    "_comment": "jungle with palms on the wet ground, a kapok now and then",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:tropical_rainforest",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_jungle": 12,
+          "newhaven:palm": 4,
+          "newhaven:nh_azalea": 2,
+          "newhaven:nh_mega_jungle": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.26",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 1.62
+  },
+  {
+    "_comment": "both agree on palm",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:tropical_rainforest_river",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:palm": 12,
+          "newhaven:nh_jungle": 8,
+          "newhaven:nh_azalea": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.2
+    },
+    "_density_target": 0.15
+  },
+  {
+    "_comment": "arborist row for a biome the live world does not have; kept so it is not empty",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:tropical_wetlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:palm": 12,
+          "newhaven:nh_jungle": 6,
+          "newhaven:nh_azalea": 1
+        }
+      },
+      "density": "noise() * 0.5",
+      "chance": 1.0,
+      "forestness": 1.0
+    }
+  },
+  {
+    "_comment": "wide walnuts in the openings (geographer); field beech before apple; field oak signs the forest steppe it borders",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:warm_temperate_clearings",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:walnut": 10,
+          "newhaven:nh_oak": 8,
+          "newhaven:beech_field": 4,
+          "newhaven:apple": 1,
+          "newhaven:linden": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.244",
+      "chance": 1.0
+    },
+    "_density_target": 1.54
+  },
+  {
+    "_comment": "both agree on river",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:warm_temperate_river",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:river": 12,
+          "newhaven:walnut": 4,
+          "newhaven:linden": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.107
+    },
+    "_density_target": 0.08
+  },
+  {
+    "_comment": "the spawn heartland is an oak-linden wood (arborist); linden stays the companion until sweet chestnut exists",
+    "_wishlist": [
+      {
+        "name": "sweet_chestnut",
+        "why": "the warm-temperate heartland tree between oak and linden; linden_forest stands in",
+        "stand_in": "linden_forest"
+      }
+    ],
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.25,
+    "select": "still_life:warm_temperate_woodlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:oak_forest": 12,
+          "newhaven:linden_forest": 8,
+          "newhaven:walnut": 4,
+          "newhaven:dark_cherry": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.307",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 1.91
+  },
+  {
+    "_comment": "fir on the high ground",
+    "_regrow": 0.25,
+    "select": "still_life:wooded_highlands",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:fir": 12,
+          "newhaven:nh_spruce": 6,
+          "newhaven:larch": 1,
+          "newhaven:beech": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.004",
+      "chance": 1.0,
+      "forestness": 1.0
+    },
+    "_density_target": 0.8
+  },
+  {
+    "_comment": "open dehesa: wide field oaks over grass with olive, a cypress column here and there",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:wooded_mediterranean_steppe",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:holm_oak": 12,
+          "newhaven:olive": 6,
+          "newhaven:cypress": 4,
+          "newhaven:black_pine": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.057",
+      "chance": 1.0
+    },
+    "_density_target": 0.91
+  },
+  {
+    "_comment": "both agree on acacia",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:wooded_savanna",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:nh_acacia": 12,
+          "newhaven:marula": 6,
+          "newhaven:baobab": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.315",
+      "chance": 1.0
+    },
+    "_density_target": 1.96
+  },
+  {
+    "_comment": "oak savanna on the desert edge (geographer): field oaks over scrub",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:wooded_semiarid_desert",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:holm_oak": 10,
+          "newhaven:nh_acacia": 6,
+          "newhaven:olive": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.165",
+      "chance": 1.0
+    },
+    "_density_target": 1.21
+  },
+  {
+    "_comment": "both agree on larch",
+    "_water_edge": [
+      "river"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:wooded_tundra",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:larch": 12,
+          "newhaven:nh_spruce": 6,
+          "newhaven:nh_birch": 2
+        }
+      },
+      "density": "noise() * 0.16 + 0.223",
+      "chance": 1.0
+    },
+    "_density_target": 1.44
+  },
+  {
+    "_comment": "oleaster scrub: olive signs it so it reads apart from the acacia semi-desert it borders",
+    "_water_edge": [
+      "palm"
+    ],
+    "_regrow": 0.0,
+    "select": "still_life:xeric_shrubland",
+    "apply": {
+      "species": {
+        "random": {
+          "newhaven:olive": 10,
+          "newhaven:nh_acacia": 6,
+          "newhaven:cypress": 1
+        }
+      },
+      "density": "noise() * 0.16 + 0.0",
+      "chance": 0.987
+    },
+    "_density_target": 0.74
   }
 ]

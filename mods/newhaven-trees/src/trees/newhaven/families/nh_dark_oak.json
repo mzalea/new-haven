@@ -1,0 +1,9 @@
+{
+  "_comment": "Real-size dark oak.",
+  "common_leaves": "newhaven:nh_dark_oak",
+  "common_species": "newhaven:nh_dark_oak",
+  "primitive_log": "minecraft:dark_oak_log",
+  "primitive_stripped_log": "minecraft:stripped_dark_oak_log",
+  "max_branch_radius": 24,
+  "max_signal_depth": 96
+}

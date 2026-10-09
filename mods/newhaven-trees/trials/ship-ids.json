@@ -1,0 +1,107 @@
+{
+ "acacia": {
+  "id": "newhaven:nh_acacia"
+ },
+ "apple": {
+  "id": "newhaven:apple"
+ },
+ "azalea": {
+  "id": "newhaven:nh_azalea"
+ },
+ "baobab": {
+  "id": "newhaven:baobab"
+ },
+ "beech": {
+  "id": "newhaven:beech"
+ },
+ "beech_field": {
+  "id": "newhaven:beech_field"
+ },
+ "birch": {
+  "id": "newhaven:nh_birch"
+ },
+ "black_pine": {
+  "id": "newhaven:black_pine"
+ },
+ "cedar": {
+  "id": "newhaven:cedar"
+ },
+ "coconut": {
+  "id": "newhaven:coconut"
+ },
+ "cypress": {
+  "id": "newhaven:cypress"
+ },
+ "dark_cherry": {
+  "id": "newhaven:dark_cherry"
+ },
+ "dark_oak": {
+  "id": "newhaven:nh_dark_oak"
+ },
+ "dark_oak_forest": {
+  "id": "newhaven:dark_oak_forest"
+ },
+ "fir": {
+  "id": "newhaven:fir"
+ },
+ "holm_oak": {
+  "id": "newhaven:holm_oak"
+ },
+ "jungle": {
+  "id": "newhaven:nh_jungle"
+ },
+ "larch": {
+  "id": "newhaven:larch"
+ },
+ "linden": {
+  "id": "newhaven:linden"
+ },
+ "linden_forest": {
+  "id": "newhaven:linden_forest"
+ },
+ "mangrove": {
+  "id": "newhaven:nh_mangrove"
+ },
+ "marula": {
+  "id": "newhaven:marula"
+ },
+ "mega_jungle": {
+  "id": "newhaven:nh_mega_jungle"
+ },
+ "mega_spruce": {
+  "id": "newhaven:nh_mega_spruce"
+ },
+ "oak": {
+  "id": "newhaven:nh_oak"
+ },
+ "oak_forest": {
+  "id": "newhaven:oak_forest"
+ },
+ "olive": {
+  "id": "newhaven:olive"
+ },
+ "pale_oak": {
+  "id": "newhaven:pale_oak"
+ },
+ "palm": {
+  "id": "newhaven:palm"
+ },
+ "pine": {
+  "id": "newhaven:pine"
+ },
+ "river": {
+  "id": "newhaven:river"
+ },
+ "spruce": {
+  "id": "newhaven:nh_spruce"
+ },
+ "tall_birch": {
+  "id": "newhaven:nh_tall_birch"
+ },
+ "walnut": {
+  "id": "newhaven:walnut"
+ },
+ "white_mangrove": {
+  "id": "newhaven:white_mangrove"
+ }
+}

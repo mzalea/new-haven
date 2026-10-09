@@ -1,0 +1,9 @@
+{
+  "_comment": "Ecologics walnut wood.",
+  "common_leaves": "newhaven:nh_walnut",
+  "common_species": "newhaven:walnut",
+  "primitive_log": "ecologics:walnut_log",
+  "primitive_stripped_log": "ecologics:stripped_walnut_log",
+  "max_branch_radius": 24,
+  "max_signal_depth": 96
+}

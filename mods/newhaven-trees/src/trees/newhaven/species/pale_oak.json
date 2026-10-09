@@ -1,0 +1,39 @@
+{
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "family": "newhaven:nh_pale_oak",
+  "leaves_properties": "newhaven:nh_pale_oak",
+  "tapering": 1.2,
+  "signal_energy": 13.0,
+  "up_probability": 1,
+  "lowest_branch_height": 4,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "max_branch_radius": 16,
+  "world_gen_leaf_map_height": 30,
+  "bole_taper": 2.5,
+  "growth_logic_kit": {
+    "name": "spreading",
+    "properties": {
+      "limb_reach": 5,
+      "arch": 1,
+      "lean": 2
+    }
+  },
+  "features": [
+    {
+      "name": "roots",
+      "properties": {
+        "min_trunk_radius": 9,
+        "scale_factor": 20
+      }
+    }
+  ]
+}

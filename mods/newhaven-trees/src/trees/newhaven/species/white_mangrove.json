@@ -1,19 +1,40 @@
 {
-  "_target": "SL white_mangrove \u2014 coastal; DT mangrove family (was cypress/stripped_spruce)",
-  "family": "dynamictrees:mangrove",
-  "leaves_properties": "dynamictrees:mangrove",
-  "tapering": 0.3,
-  "signal_energy": 10.0,
-  "up_probability": 2,
-  "lowest_branch_height": 1,
-  "growth_rate": 0.8,
-  "preferred_climate": "tropical",
-  "climate_tolerance": 0.6,
   "acceptable_soils": [
-    "dirt_like"
+    "dirt_like",
+    "mud_like",
+    "water_like"
   ],
   "world_gen_acceptable_soils": [
-    "dirt_like"
+    "dirt_like",
+    "mud_like",
+    "water_like"
   ],
-  "generate_seed": true
+  "generate_seed": true,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "type": "underground_roots",
+  "family": "newhaven:nh_mangrove",
+  "leaves_properties": "newhaven:nh_mangrove",
+  "tapering": 0.6,
+  "root_tapering": 0.2,
+  "signal_energy": 7.0,
+  "root_signal_energy": 8.0,
+  "up_probability": 2,
+  "lowest_branch_height": 1,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "world_gen_leaf_map_height": 21,
+  "max_branch_radius": 8,
+  "roots_growth_logic_kit": "mangrove_roots",
+  "plantable_on_fluid": true,
+  "allowed_water_height_for_world_gen": 3,
+  "features": [
+    {
+      "name": "vines",
+      "properties": {
+        "max_length": 7,
+        "quantity": 24
+      }
+    }
+  ]
 }

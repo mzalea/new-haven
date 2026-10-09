@@ -1,0 +1,9 @@
+{
+  "_comment": "Upgrade Aquatic river wood.",
+  "common_leaves": "newhaven:nh_river",
+  "common_species": "newhaven:river",
+  "primitive_log": "upgrade_aquatic:river_log",
+  "primitive_stripped_log": "upgrade_aquatic:stripped_river_log",
+  "max_branch_radius": 8,
+  "max_signal_depth": 96
+}

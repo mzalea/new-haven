@@ -1,17 +1,29 @@
 {
-  "_target": "still_life:cypress — straight trunk base4 +6/+6 (~4-16, avg 10), narrow spruce foliage r1-2; stripped_spruce_log + spruce_leaves",
-  "family": "newhaven:cypress",
-  "leaves_properties": "dynamictrees:spruce",
-  "growth_logic_kit": "dynamictrees:conifer",
-  "tapering": 0.2,
-  "signal_energy": 13.0,
-  "up_probability": 4,
-  "lowest_branch_height": 2,
-  "growth_rate": 0.9,
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true,
   "preferred_climate": "temperate",
   "climate_tolerance": 0.7,
-  "acceptable_soils": ["dirt_like"],
-  "world_gen_acceptable_soils": ["dirt_like"],
-  "features": ["dynamictrees:conifer_topper"],
-  "generate_seed": true
+  "family": "newhaven:nh_cypress2",
+  "leaves_properties": "newhaven:nh_cypress_column",
+  "tapering": 0.5,
+  "signal_energy": 20.0,
+  "up_probability": 30,
+  "lowest_branch_height": 1,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "world_gen_leaf_map_height": 31,
+  "max_branch_radius": 8,
+  "growth_logic_kit": {
+    "name": "conifer",
+    "properties": {
+      "energy_divisor": 20.0,
+      "horizontal_limiter": 1.0
+    }
+  },
+  "_comment": "cypress as a column (#351 signatures): the fork column leaf kit, leaves one block out"
 }
