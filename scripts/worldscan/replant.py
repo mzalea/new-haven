@@ -189,7 +189,7 @@ def plan(a, area, static, stages, built, ground, rng):
         pick = BAND_PICK[band]
         i = min(len(codes) - 1, rng.choice(pick) if len(codes) >= 6 else round(pick[0] * (len(codes) - 1) / 5))
         if capped: i = min(i, min(len(codes) - 1, pick[0]))
-        return dict(s, key=key, band=band, code=codes[i], fertility=0 if capped else FERTILITY[band], relaxed=relaxed)
+        return dict(s, key=key, band=band, code=codes[i], turns=rng.randrange(4), fertility=0 if capped else FERTILITY[band], relaxed=relaxed)
 
     cand = [d for d in (dress(s) for s in old + grid) if d]
     rng.shuffle(cand)
@@ -247,13 +247,16 @@ KEEP_STATIC = ('static:jungle', 'static:palm')
 CLAIM_KEEP_WORDS = ('apple', 'cherry', 'walnut', 'azalea', 'pale_oak', 'mangrove')
 
 
-def claim_keep(x, z, kind):
-    return ZONES.get((x >> 4, z >> 4)) == 'claim' and any(w in (kind or '') for w in CLAIM_KEEP_WORDS)
+def kept_as_is(x, z, kind):
+    """A tree the replant leaves exactly as prod has it: every mangrove, anywhere (owner, 2026-10-09: replanted marsh
+    mangroves stood 140 of 183 and read as plain leaf blocks; prod's own look right), and on claimed land the kinds above."""
+    k = kind or ''
+    return 'mangrove' in k or ZONES.get((x >> 4, z >> 4)) == 'claim' and any(w in k for w in CLAIM_KEEP_WORDS)
 
 KEEP_GAP = 3
 # species whose fork recipe does not stand yet (the mangroves collapse to one branch block seconds after placement,
 # 2026-10-07): the old Dynamic Trees tree of that kind is spared instead of replaced, and no young tree goes on a bare root
-UNPLANTABLE = set()      # keys with no recipe that stands; mangroves left it once they were planted on the floor
+UNPLANTABLE = {'mangrove', 'white_mangrove'}   # never planted new: prod's mangroves stay (kept_as_is), a draw of one is drawn again
 ZONES = {}               # (cx, cz) -> 'claim' | 'ring' | 'played' (zones.py); a chunk not listed is wild
 SPARE = set()            # (x, y, z) of old roots the clearing pass must leave alone
 SPARE_NAMES = set()      # block names those spared trees are made of; the by-name wipe skips them
@@ -270,7 +273,7 @@ def own_blocks(t):
 
 def cut(t):
     """A fixed-shape tree the replant removes: 4+ logs (fewer is a bush), not a kept kind, not a kept claim tree."""
-    return len(t['branches']) >= 4 and t['species'].split('_with_')[0] not in KEEP_STATIC and not claim_keep(t['x'], t['z'], t['species'])
+    return len(t['branches']) >= 4 and t['species'].split('_with_')[0] not in KEEP_STATIC and not kept_as_is(t['x'], t['z'], t['species'])
 # --wild: species from the treepack's worldgen table instead of the old tree's kind
 FOREST_WORDS = ('forest', 'woodlands', 'taiga', 'swamp', 'rainforest', 'marsh', 'woods', 'mire', 'bog', 'fen', 'tundra')
 FIELD = {'oak_forest': 'oak', 'beech': 'beech_field', 'linden_forest': 'linden', 'dark_oak_forest': 'dark_oak'}
@@ -322,6 +325,7 @@ def wild_key(table, s, rng):
     if s.get('species') == 'dynamictrees:azalea' and 'beach' not in s.get('biome', ''): return 'azalea'   # understory stays; not on sand
     # a beach with no row of its own, or a fixed-shape palm (carries no biome), takes the planner's beach mix
     mix = table.get(s.get('biome', '')) or (MIX['beach'] if 'beach' in s.get('biome', '') or s.get('kind') == 'static:palm' else None)
+    mix = [(k, w) for k, w in mix if k not in UNPLANTABLE] if mix else mix
     if not mix: return None
     return rng.choices([k for k, _ in mix], [w for _, w in mix])[0]
 
@@ -340,10 +344,10 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
     import sys
     sys.path.insert(0, os.path.expanduser('~/worktrees/new-haven/trees-realsize/mods/newhaven-trees'))
     import jocode
-    tall = {k: [(jocode.measure(c)['height'], c) for c in codes] for k, codes in histories.items()}
+    tall = {k: [[(jocode.measure(c)['height'], c) for c in h] for h in hs] for k, hs in histories.items()}
     chunks = {tuple(c) for c in area['area']}
     kept_dt = [q for q in heights if q['height'] > 0 and (q['x'] >> 4, q['z'] >> 4) in chunks
-               and claim_keep(q['x'], q['z'], '%s %s' % (q.get('species') or '', q['trunk']))]
+               and kept_as_is(q['x'], q['z'], '%s %s' % (q.get('species') or '', q['trunk']))]
     for q in kept_dt:                                    # a kept claim tree: the clearing pass leaves it and its blocks
         SPARE.add((q['x'], q['y'], q['z']))
         names = {q['trunk'], q['trunk'][:-len('_branch')] + '_leaves'} if q['trunk'].endswith('_branch') else {q['trunk']}
@@ -388,9 +392,10 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
             s = dict(s, x=spot[0], y=spot[1], z=spot[2]); drop['moved from water'] += 1
         elif w is not None:
             edge = WATER_EDGE.get(s.get('biome', ''))
+            edge = [k for k in edge or () if k not in UNPLANTABLE]
             key = rng.choice(edge) if edge else 'river'
         if key not in tall: drop['no shape'] += 1; continue
-        shapes = tall[key]; full = shapes[-1][0]
+        shapes = rng.choice(tall[key]); full = shapes[-1][0]       # one garden copy's growth, drawn per tree
         if s['kind'] == 'bare' and bare == 'half':
             target = rng.uniform(0.45, 0.65) * full; band = 'middle'          # regrowth: young trees fill the gaps
         elif protected:                                   # a player's tree comes back about the size it was, never a giant
@@ -410,13 +415,14 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
             # within two seconds; on the floor it stands (tested 2026-10-07, 3 of 3 each way)
             f = ground.floor(s['x'], s['z'])
             if f is not None: y = f
-        kept.append(dict(x=s['x'], y=y, z=s['z'], key=key, band=band, code=code, fertility=0 if capped else 4, target=round(target), zone=zone))
+        kept.append(dict(x=s['x'], y=y, z=s['z'], key=key, band=band, code=code, turns=rng.randrange(4), fertility=0 if capped else 4,
+                         target=round(target), zone=zone))
     # trees moved off a bank must not land on each other, nor on a kept giant or palm
     out, cells, giants = [], defaultdict(list), defaultdict(list)
     for t in static:
         if len(t['branches']) >= 4 and not cut(t):
             giants[(t['x'] >> 4, t['z'] >> 4)].append(t)
-            if claim_keep(t['x'], t['z'], t['species']): KEPT_OWN.update(own_blocks(t))
+            if kept_as_is(t['x'], t['z'], t['species']): KEPT_OWN.update(own_blocks(t))
             for v in t['branches'] + t['leaves']:
                 p = (t['x'] + v[0], t['y'] + v[1], t['z'] + v[2]); KEPT_BLOCKS[(p[0] >> 4, p[2] >> 4)].append(p)
     for q in kept_dt: giants[(q['x'] >> 4, q['z'] >> 4)].append(q)
@@ -487,8 +493,11 @@ def main():
     ground = Ground(terrain(chunks, a.area.replace('.json', '-terrain.npz'))); lap('terrain read')
     if a.biomes: load_chunk_biomes(a.biomes)
     if a.keep_layout:
-        hist = {}
-        for f in a.histories.split(','): hist.update(json.load(open(f)).get('histories', {}))
+        hist = {}                                       # trial id -> growth histories, one per garden copy
+        for f in a.histories.split(','):
+            g = json.load(open(f))
+            hist.update({sid: [h] for sid, h in g.get('histories', {}).items()})
+            hist.update(g.get('copy_histories', {}))
         by_key = {k: hist[v.get('trial', v['id'])] for k, v in stages.items() if v.get('trial', v['id']) in hist}   # shapes by the trial id they grew under
         kept, old, info = plan_keep(area, static, json.load(open(a.keep_layout)), by_key, ground, rng, wild_table(a.wild) if a.wild else None, a.bare)
         info.update(glade_chunks=0, grid=0, topped_up=0, short_blocks={})
@@ -590,7 +599,7 @@ def work_passes(r, blocks, roots, trees, cuts, stages, sent, loaded, lap, bare_x
                     y = surface(r, s['x'], s['z'], s['y']); sent['surface'] += 1
                     if y is None: failed += 1; continue
                     s['y'] = y
-                reply = r.cmd('dt settree %d %d %d %s %s' % (s['x'], s['y'], s['z'], stages[s['key']]['id'], s['code'])); sent['plant'] += 1
+                reply = r.cmd('dt settree %d %d %d %s %s %d' % (s['x'], s['y'], s['z'], stages[s['key']]['id'], s['code'], s.get('turns', 0))); sent['plant'] += 1   # turned like worldgen does
                 if 'Successfully' not in reply: failed += 1; continue
                 r.cmd('dt fertility %d %d %d %d' % (s['x'], s['y'], s['z'], s['fertility'])); sent['fertility'] += 1
                 if s['key'] not in SHORE: ground(r, s); sent['ground'] += 1      # no dirt towers in the water under shore trees

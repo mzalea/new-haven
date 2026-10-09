@@ -4,7 +4,7 @@ usage: verify_zones.py <area.json> <old-heights.json> <static.json> <planted.jso
 
 - every planted tree stands: its root block is rooty soil and the block above is a branch (read from the region files)
 - claim: each new tree is the same kind as the old tree on its spot (replant.KIND), never a cousin
-- claim: a kept tree (fruit, cherry blossom, azalea, pale oak; replant.claim_keep) is untouched: every block of a
+- claim: a kept tree (fruit, cherry blossom, azalea, pale oak, and mangroves in any zone; replant.kept_as_is) is untouched: every block of a
   fixed-shape one holds the same block as before, a Dynamic Trees one still has its root and a branch above it
 - played and claim: no tree is planted where none stood (bare roots stay bare)
 Counts per zone: old standing trees, old bare roots, new trees, and how many stand in the world.
@@ -45,14 +45,14 @@ def main():
             if was and was != s['key']: st['kind changed'] += 1; problems.append(dict(s, problem='kind changed', zone=zn, was=was))
             else: st['same kind'] += 1
     for t in json.load(open(a.static)):                    # kept fixed-shape claim trees: block for block as before
-        if len(t['branches']) < 4 or not replant.claim_keep(t['x'], t['z'], t['species']): continue
+        if len(t['branches']) < 4 or not replant.kept_as_is(t['x'], t['z'], t['species']): continue
         st = stats['claim']; st['kept'] += 1
         moved = [(x, y, z, name) for (x, y, z), name in replant.own_blocks(t) if w.block(x, y, z) != name]
         if moved: st['kept but changed'] += 1; problems.append(dict(x=t['x'], y=t['y'], z=t['z'], kind=t['species'], zone='claim',
                                                                     problem='kept tree changed', blocks=len(moved), first=moved[0]))
         else: st['kept unchanged'] += 1
     for q in old:                                          # kept Dynamic Trees claim trees: still rooted, still a tree
-        if q['height'] == 0 or not replant.claim_keep(q['x'], q['z'], '%s %s' % (q.get('species') or '', q['trunk'])): continue
+        if q['height'] == 0 or not replant.kept_as_is(q['x'], q['z'], '%s %s' % (q.get('species') or '', q['trunk'])): continue
         st = stats['claim']; st['kept'] += 1
         root, above = w.block(q['x'], q['y'], q['z']) or '', w.block(q['x'], q['y'] + 1, q['z']) or ''
         if 'rooty' in root and (above.endswith('_branch') or 'trunk' in above): st['kept unchanged'] += 1
