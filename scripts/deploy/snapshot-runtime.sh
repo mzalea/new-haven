@@ -22,6 +22,7 @@
 # Exactly what a prod deploy overwrites, and nothing else:
 #
 #   mods/*/build/libs      the custom jars the compose bind-mounts
+#   mods-vendored          the vendored and patched jars it bind-mounts
 #   server/config-overrides
 #   pack/datapacks
 #   server/compose.yml
@@ -30,9 +31,9 @@
 # snapshot it, not to restore it. Rolling a world back would discard real player
 # time, and the world is not what a failed handoff broke.
 #
-# NOT mods-vendored or pack/worldgen. They are bind-mounted but no deploy step
-# writes them, so they cannot change across a handoff and there is nothing to
-# restore. If that ever stops being true, they belong in INPUTS below.
+# NOT pack/worldgen. It is bind-mounted but no deploy step writes it, so it
+# cannot change across a handoff and there is nothing to restore. If that ever
+# stops being true, it belongs in INPUTS below.
 #
 # NOT server/discord-bot. It is built and adopted in its own step outside the
 # handoff lock, and carries its own .env and SQLite state.
@@ -71,6 +72,7 @@ MANIFEST="$SNAPSHOT_DIR/manifest.json"
 # The allowlist. Relative to ROOT, explicit, no globs except the per-mod jar dirs
 # which are enumerated below from what is actually present.
 INPUTS=(
+  "mods-vendored"
   "server/config-overrides"
   "pack/datapacks"
   "server/compose.yml"

@@ -87,7 +87,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/mod-manifest.py verify
-          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_beta)
+          # Prebuilt jars (newhaven-trees) are tracked, not built; beta-deploy.sh ships them.
+          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_beta '!prebuilt')
           if [ ${#mods[@]} -eq 0 ]; then
             echo "::error::mods/manifest.toml lists no deploy_beta mods — refusing to deploy nothing"
             exit 1
