@@ -26,7 +26,10 @@ cd src && jar cf ../build/libs/newhaven-trees-1.0.0.jar .
 
 After building, `verify.py` runs a
 structural gate: every JSON parses, each species resolves a family plus leaves, each JoCode
-decodes cleanly, and each custom family names a valid primitive-log block.
+decodes cleanly, and each custom family names a valid primitive-log block. It also checks what
+a player meets: every species, sapling, seed and custom-family trunk has an English name (Jade
+shows the raw key otherwise), every custom family has a loot table for its trunk and for its
+stripped trunk (a trunk with no table drops no logs), and the committed jar holds exactly `src/`.
 
 ```
 python3 verify.py

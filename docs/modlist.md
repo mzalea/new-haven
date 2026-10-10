@@ -56,7 +56,7 @@ Base terrain and biomes. Rugged, realistic, ocean-forward — variety comes from
 | Still Life | latest tested | Both | Active launch biome/worldgen path. Requires Lithosphere. |
 | Lithosphere | latest tested | Both | Active launch terrain path: cinematic continents, deep oceans, mountain ranges, lakes, large climate regions. |
 | `zz_new_haven_still_life_tuning` | repo overlay | Server | New Haven's active tuning layer for continent scale, islands, temperature, and vegetation. Freeze this before final world creation. |
-| Dynamic Trees | 1.7.2 | Both | Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** Validate against Still Life biomes before locking addons. |
+| Dynamic Trees | 1.7.2-nh3 | Both | Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** Validate against Still Life biomes before locking addons. Runs the New Haven fork from `mods-vendored/` on both sides. |
 | Dynamic Trees Plus | 1.3.2 | Both | Dynamic cacti + huge mushrooms; req. Dynamic Trees |
 | Distant Horizons | 3.2.0 | Both | LOD render — terrain to the true horizon; high-impact over open ocean. Run server-side too to serve LODs to clients (see Performance baseline). **Beta.** |
 
@@ -212,6 +212,8 @@ Settlement density is tuned down so towns read as landmarks, not clutter.
 | Window Resize Fix (Iris & Distant Horizons) | Client | 1.3.1, stock vendored CurseForge file 8626217 (MIT). Repairs DH/Iris depth attachments after window resizing; shipped with the enabled DH baseline. |
 | ImmediatelyFast | Client | Immediate-mode rendering speedup |
 | Entity Culling | Client | Skip rendering off-screen entities |
+| More Culling | Client | Culls hidden leaf faces inside tree canopies (leaves mode DEPTH 2, set in the pack's `config/moreculling.toml`). Needs Cloth Config. Modrinth slug `moreculling` |
+| Better Leaves | Client | Resource pack, not a mod (MIT): bushier leaves. Bundled and enabled for new profiles through Default Options; existing profiles turn it on in Resource Packs. Modrinth slug `better-leaves` |
 | Chunky | Server | Pre-generate the world to the border before launch; moves worldgen CPU cost off clients entirely. |
 | ServerCore | Server | Server-side tick and chunk optimizations |
 | FerriteCore | Both | Memory usage reduction |

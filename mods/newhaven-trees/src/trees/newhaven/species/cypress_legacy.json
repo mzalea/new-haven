@@ -1,0 +1,26 @@
+{
+  "_target": "still_life:cypress \u2014 straight trunk base4 +6/+6 (~4-16, avg 10), narrow spruce foliage r1-2; stripped_spruce_log + spruce_leaves",
+  "family": "newhaven:cypress",
+  "leaves_properties": "dynamictrees:spruce",
+  "growth_logic_kit": "dynamictrees:conifer",
+  "tapering": 0.2,
+  "signal_energy": 13.0,
+  "up_probability": 4,
+  "lowest_branch_height": 2,
+  "growth_rate": 0.9,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "features": [
+    "dynamictrees:conifer_topper"
+  ],
+  "generate_seed": false,
+  "generate_sapling": false,
+  "seed": "dynamictrees:cypress_seed",
+  "_comment": "the old recipe, kept so old trees with no stored species resolve; drops the new cypress seed"
+}

@@ -150,11 +150,38 @@ def validate_resource_pack(root: Path) -> None:
         raise ValueError("default font: bundled Open Sans ttf is missing or empty")
 
 
-def validate_activation_config(path: Path) -> None:
+def validate_activation_config(path: Path) -> list[str]:
+    # newhaven-client-fixes first; any further entries are bundled Modrinth packs.
     configured = load_default_resource_packs(path)
-    if configured != [ENABLED_ID]:
+    if not configured or configured[0] != ENABLED_ID:
+        raise ValueError(f"{path}: defaultResourcePacks must start with {ENABLED_ID}")
+    if len(set(configured)) != len(configured):
+        raise ValueError(f"{path}: defaultResourcePacks lists a pack twice")
+    for pack_id in configured:
+        if not pack_id.startswith("file/"):
+            raise ValueError(f"{path}: {pack_id!r} is not a file/ resource pack id")
+    return configured
+
+
+def validate_bundled_resource_packs(pack_dir: Path, configured: list[str]) -> None:
+    # Default Options enables packs by zip name; a version bump that renames the
+    # zip would silently leave every new profile without it. Bundled packs and
+    # enabled defaults must name the same files.
+    bundled: set[str] = set()
+    for metafile in sorted((pack_dir / "resourcepacks").glob("*.pw.toml")):
+        try:
+            filename = tomllib.loads(metafile.read_text(encoding="utf-8")).get("filename")
+        except (OSError, tomllib.TOMLDecodeError) as exc:
+            raise ValueError(f"{metafile}: invalid or missing TOML: {exc}") from exc
+        if not isinstance(filename, str) or not filename:
+            raise ValueError(f"{metafile}: missing filename")
+        bundled.add(f"file/{filename}")
+    enabled = set(configured) - {ENABLED_ID}
+    if bundled != enabled:
         raise ValueError(
-            f"{path}: expected only {ENABLED_ID} in defaultResourcePacks"
+            "bundled resource packs and defaultResourcePacks differ: "
+            f"bundled-not-enabled={sorted(bundled - enabled)}, "
+            f"enabled-not-bundled={sorted(enabled - bundled)}"
         )
 
 
@@ -187,14 +214,19 @@ def validate_shaderpack_selection(pack_dir: Path) -> None:
 def validate_generated_pack(pack_dir: Path) -> None:
     installed = pack_dir / "resourcepacks" / PACK_NAME
     validate_resource_pack(installed)
-    validate_activation_config(pack_dir / "config" / "defaultoptions-common.toml")
+    configured = validate_activation_config(
+        pack_dir / "config" / "defaultoptions-common.toml"
+    )
+    validate_bundled_resource_packs(pack_dir, configured)
     validate_shaderpack_selection(pack_dir)
 
     for options in (
         pack_dir / "options.txt",
         pack_dir / "config" / "defaultoptions" / "options.txt",
     ):
-        if options.exists() and ENABLED_ID in options.read_text(encoding="utf-8"):
+        if options.exists() and any(
+            pack_id in options.read_text(encoding="utf-8") for pack_id in configured
+        ):
             raise ValueError(f"{options}: resource pack must use journal migration")
 
 

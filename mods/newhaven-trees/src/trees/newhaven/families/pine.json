@@ -1,7 +1,7 @@
 {
   "_comment": "Custom family so pine's trunk/branch block is stripped_spruce_log (what Still Life pine uses), not vanilla DT spruce's bark spruce_log.",
   "common_leaves": "dynamictrees:spruce",
-  "common_species": "newhaven:pine",
+  "common_species": "newhaven:pine_legacy",
   "primitive_log": "minecraft:stripped_spruce_log",
   "primitive_stripped_log": "minecraft:stripped_spruce_log",
   "max_branch_radius": 8

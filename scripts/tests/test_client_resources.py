@@ -72,6 +72,68 @@ class ClientResourceTests(unittest.TestCase):
             self.assertEqual(options.read_text(encoding="utf-8"), original_options)
 
 
+class BundledResourcePackTests(unittest.TestCase):
+    def make_pack(self, root: Path, bundled: str, enabled: list[str]) -> list[str]:
+        (root / "resourcepacks").mkdir(parents=True)
+        (root / "config").mkdir()
+        (root / "resourcepacks" / "better-leaves.pw.toml").write_text(
+            f'name = "Better Leaves"\nfilename = "{bundled}"\nside = "client"\n',
+            encoding="utf-8",
+        )
+        config = root / "config" / "defaultoptions-common.toml"
+        config.write_text(
+            f"defaultResourcePacks = {json.dumps(enabled)}\n", encoding="utf-8"
+        )
+        return VALIDATOR.validate_activation_config(config)
+
+    def test_repo_defaults_enable_fixes_first(self):
+        configured = VALIDATOR.validate_activation_config(
+            ROOT / "client" / "config" / "defaultoptions-common.toml"
+        )
+        self.assertEqual(configured[0], VALIDATOR.ENABLED_ID)
+        self.assertIn("file/Better-Leaves-9.6.zip", configured)
+
+    def test_enabled_pack_must_be_bundled_under_that_name(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            configured = self.make_pack(
+                root,
+                "Better-Leaves-9.7.zip",
+                [VALIDATOR.ENABLED_ID, "file/Better-Leaves-9.6.zip"],
+            )
+            with self.assertRaisesRegex(ValueError, "differ"):
+                VALIDATOR.validate_bundled_resource_packs(root, configured)
+
+    def test_bundled_pack_must_be_enabled(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            configured = self.make_pack(
+                root, "Better-Leaves-9.6.zip", [VALIDATOR.ENABLED_ID]
+            )
+            with self.assertRaisesRegex(ValueError, "bundled-not-enabled"):
+                VALIDATOR.validate_bundled_resource_packs(root, configured)
+
+    def test_matching_bundled_pack_passes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            configured = self.make_pack(
+                root,
+                "Better-Leaves-9.6.zip",
+                [VALIDATOR.ENABLED_ID, "file/Better-Leaves-9.6.zip"],
+            )
+            VALIDATOR.validate_bundled_resource_packs(root, configured)
+
+    def test_fixes_must_come_first(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with self.assertRaisesRegex(ValueError, "must start with"):
+                self.make_pack(
+                    root,
+                    "Better-Leaves-9.6.zip",
+                    ["file/Better-Leaves-9.6.zip", VALIDATOR.ENABLED_ID],
+                )
+
+
 class ShaderpackSelectionTests(unittest.TestCase):
     def make_pack(self, root: Path, bundled: str, selected: str) -> None:
         (root / "shaderpacks").mkdir(parents=True)

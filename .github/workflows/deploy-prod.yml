@@ -161,7 +161,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/mod-manifest.py verify
-          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_beta)
+          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_beta '!prebuilt')
           if [ ${#mods[@]} -eq 0 ]; then
             echo "::error::mods/manifest.toml lists no deploy_beta mods — nothing to mount"
             exit 1
@@ -219,7 +219,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/mod-manifest.py verify
-          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_prod)
+          # Prebuilt jars (newhaven-trees) are tracked, not built; the rsync below ships them.
+          mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_prod '!prebuilt')
           if [ ${#mods[@]} -eq 0 ]; then
             echo "::error::mods/manifest.toml lists no deploy_prod mods — refusing to deploy nothing"
             exit 1

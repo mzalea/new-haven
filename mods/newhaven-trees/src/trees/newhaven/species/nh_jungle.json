@@ -1,0 +1,29 @@
+{
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true,
+  "preferred_climate": "tropical",
+  "climate_tolerance": 0.3,
+  "family": "newhaven:nh_jungle",
+  "leaves_properties": "newhaven:nh_jungle",
+  "_comment": "the stock Dynamic Trees jungle recipe, which copies the vanilla jungle tree (owner, 2026-10-07: the pole form of b read as lollipops); stock worldgen JoCodes",
+  "tapering": 0.2,
+  "signal_energy": 24.0,
+  "up_probability": 3,
+  "lowest_branch_height": 2,
+  "growth_rate": 1.0,
+  "growth_logic_kit": "jungle",
+  "features": [
+    {
+      "name": "vines",
+      "properties": {
+        "quantity": 16,
+        "max_length": 16
+      }
+    }
+  ]
+}

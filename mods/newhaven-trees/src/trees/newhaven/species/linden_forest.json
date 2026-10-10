@@ -1,0 +1,39 @@
+{
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "family": "newhaven:nh_linden2",
+  "leaves_properties": "newhaven:nh_linden2",
+  "tapering": 0.6,
+  "signal_energy": 24.0,
+  "up_probability": 24,
+  "lowest_branch_height": 7,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "world_gen_leaf_map_height": 38,
+  "max_branch_radius": 16,
+  "features": [
+    {
+      "name": "roots",
+      "properties": {
+        "min_trunk_radius": 9,
+        "scale_factor": 20
+      }
+    }
+  ],
+  "bole_taper": 0.35,
+  "growth_logic_kit": {
+    "name": "spreading",
+    "properties": {
+      "limb_reach": 2,
+      "arch": 2,
+      "lean": 1
+    }
+  }
+}

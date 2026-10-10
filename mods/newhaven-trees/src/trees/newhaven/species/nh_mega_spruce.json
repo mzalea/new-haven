@@ -1,0 +1,31 @@
+{
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "family": "newhaven:nh_spruce",
+  "leaves_properties": "newhaven:nh_spruce",
+  "tapering": 0.5,
+  "signal_energy": 46.0,
+  "up_probability": 9,
+  "lowest_branch_height": 26,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "max_branch_radius": 24,
+  "world_gen_leaf_map_height": 60,
+  "growth_logic_kit": {
+    "name": "conifer",
+    "properties": {
+      "energy_divisor": 5.0,
+      "horizontal_limiter": 4.5
+    }
+  },
+  "features": [
+    "conifer_topper"
+  ]
+}

@@ -1,23 +1,31 @@
 {
-  "_target": "still_life:larch \u2014 upward-branching trunk base6 +7/+4 (~6-17, avg 12), tall narrow conifer, mega-pine crown r1-2; dark_oak_log + acacia_leaves (autumn)",
-  "family": "dynamictrees:spruce",
-  "leaves_properties": "dynamictrees:birch",
-  "growth_logic_kit": "dynamictrees:conifer",
-  "tapering": 0.22,
-  "signal_energy": 15.0,
-  "up_probability": 4,
-  "lowest_branch_height": 3,
-  "growth_rate": 0.85,
-  "preferred_climate": "cold",
-  "climate_tolerance": 0.6,
   "acceptable_soils": [
     "dirt_like"
   ],
   "world_gen_acceptable_soils": [
     "dirt_like"
   ],
+  "generate_seed": true,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "family": "newhaven:nh_larch",
+  "leaves_properties": "newhaven:nh_larch",
+  "tapering": 0.5,
+  "signal_energy": 24.0,
+  "up_probability": 14,
+  "lowest_branch_height": 3,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "world_gen_leaf_map_height": 42,
+  "max_branch_radius": 8,
+  "growth_logic_kit": {
+    "name": "conifer",
+    "properties": {
+      "energy_divisor": 10.0,
+      "horizontal_limiter": 2.0
+    }
+  },
   "features": [
-    "dynamictrees:conifer_topper"
-  ],
-  "generate_seed": true
+    "conifer_topper"
+  ]
 }

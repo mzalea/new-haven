@@ -1,17 +1,28 @@
 {
-  "_target": "still_life:pine — forking trunk base15 +4/+4 (~15-23), very tall, bare lower trunk, small mega-pine crown r1; stripped_spruce_log + spruce_leaves",
-  "family": "newhaven:pine",
-  "leaves_properties": "dynamictrees:spruce",
-  "growth_logic_kit": "dynamictrees:conifer",
-  "tapering": 0.25,
-  "signal_energy": 22.0,
-  "up_probability": 5,
-  "lowest_branch_height": 8,
-  "growth_rate": 0.9,
-  "preferred_climate": "cold",
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true,
+  "preferred_climate": "temperate",
   "climate_tolerance": 0.7,
-  "acceptable_soils": ["dirt_like"],
-  "world_gen_acceptable_soils": ["dirt_like"],
-  "features": ["dynamictrees:conifer_topper"],
-  "generate_seed": true
+  "family": "newhaven:nh_pine",
+  "leaves_properties": "newhaven:nh_pine",
+  "tapering": 0.5,
+  "signal_energy": 30.0,
+  "up_probability": 3,
+  "lowest_branch_height": 16,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "max_branch_radius": 16,
+  "world_gen_leaf_map_height": 44,
+  "growth_logic_kit": {
+    "name": "jungle",
+    "properties": {
+      "canopy_height": 17,
+      "branch_out_chance": 3
+    }
+  }
 }
