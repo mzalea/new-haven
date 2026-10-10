@@ -1,24 +1,55 @@
 # worldscan
 
-Read-only tools for asking a copied world "which trees are where, what do they
-drop, and would a treepack change fix that", with a scratch server for proving
-the answer in game. Nothing here talks to beta or prod; every input is a local
-copy of region files.
+Tools for asking a copied world "which trees are where, what do they drop, and
+what should stand there instead", for replanting a copy on scratch servers, and
+for converting a world (purge, replant, merge). Nothing here talks to beta or
+prod; every input is a local copy of region files. How prod was converted, and
+how to rerun it: `docs/operations/tree-overhaul-runbook.md`. Each script's
+docstring has its usage.
 
 ```
-paths.py         where the world copy, repo checkout and mod cache live (env overrides)
+world copy (read-only):
+paths.py         where the world copy, repo checkout, treepack and mod cache live (env overrides)
 region.py        .mca reader (NBT, packed palettes)
 treemap.py       one row per Dynamic Trees tree + per-chunk visit time + tree blocks per chunk -> trees.npz
+biomemap.py      surface biome of every full chunk, census, map, Still Life climate    -> biomes.npz, report
+zones.py         claim / ring / played label per chunk, from claims and InhabitedTime  -> zones.json
+statictrees.py   fixed-shape (non Dynamic Trees) trees out of a world                 -> shapes.json
+area_inputs.py   the replant planner's inputs for any chunk list                       -> <prefix>.json, -old-heights, -static
+purge_plan.py    which chunks to delete and which to keep (played, claimed, player blocks, left entities)
 density.py       leaf and wood blocks per chunk for each kind of forest (the density budget)
 logs.py          every block in #minecraft:logs, read from the mod jars              -> logs.json
 coverage.py      what each tree drops under treepack A vs B, played-world pass/fail  -> compare.md, resolved.npz
 render.py        before/after maps (whole world + per hub) and per-species density   -> PNGs
 preview.py       one interactive HTML map: visits, species, drops, bare roots        -> tree-map.html
-ingame_plan.py   picks regions and sample trees for the scratch server
+compare_gen.py   fresh generation against prod, root by root
+
+biome table:
+mix_merge.py     merges the arborist's and geographer's per-biome proposals          -> matrix.json, matrix.html
+biomemix.py      the Dynamic Trees worldgen table from the matrix                    -> world_gen/default.json
+brief_mix.py     adds the biome-mix column to the tree brief
+
+scratch server (never beta or prod):
 ingame-test.sh   boots a throwaway full-pack server with a candidate jar, on copied regions or an empty world
+ingame_plan.py   picks regions and sample trees for the scratch server
 ingame_check.py  dt gettree + end-crystal felling on each sample, over RCON            -> result.md
 droptest.py      plants and fells one tree of every species, plain and stripped: name and drops     -> out.json
-compare_gen.py   fresh generation against prod, root by root
+garden.py        grows every species from sapling and records its growth histories (--copies)
+growth_test.py   how fast trees grow on the live settings, with /tick sprint
+replant.py       clears an area's trees and plants the new stand over RCON (--zones for the owner rules)
+replace_trees.py re-places planted trees with a species' current settings
+replant_batch.py the replant region by region, resumable, one lane per server         -> progress.json
+verify_zones.py  checks a zoned replant against the rules from the saved world        -> report.json
+mix_measure.py   re-scans replanted wild patches: trees, heights, species, density
+fresh-wild.sh    swaps fresh prod copies of the wild-patch regions in and out
+
+screenshots:
+shot.py          screenshots through a resident headless client (starts it when needed)
+ingame-shot.py   the headless client itself (GPU, private weston; --serve for shot.py)
+camfix.py        moves cameras that sit in or look into a block, in every world shot
+hab_cameras.py   clearer cameras for habitat patches shot inside the leaves
+prod-today.sh    shoots "prod today" frames on prod's jars, then restores the scratch world
+spotview.py      one spot from above and from eye height, through the tree viewer
 
 tree book (what the trees actually look like, from the blocks in a world):
 update-tree-book.sh   one command; only redoes what changed
@@ -26,7 +57,17 @@ treeshapes.py    real trees per species, smallest to largest, plus their terrain
 textures.py      block models and textures out of the mod jars and a treepack
 treeviewer.py    3D viewer page (row, side view, in terrain, eye level)           -> tree-viewer.html
 treebook.py      one page per species, PDF, book.md, book.json                    -> tree-book[-name]/
+afterbook.py     the book of what the server holds, from the version store         -> tree-book-after/
+scalescenes.py   real places to judge tree sizes against                           -> scale-scenes/
+tree_versions.py every version of every tree: looks, numbers, why it changed      -> tree-versions/
+versionviewer.py the viewer page for the version store
+treetargets.py   targets and real-tree reference figures shared by the books
 tree-targets.json     what each species should measure; the book marks every row
+
+partb/ (world conversion; run against a work dir, see the runbook):
+purge_audit.py   player work (slabs, stairs, walls, rails) in chunks a purge plan deletes -> restore.csv, audit.json
+verify_all.py    verify_zones.py over every region of every replant lane, in parallel  -> verify-summary.json
+merge_plan.py    which replanted chunks to import, per server; holds back any a player came near since the copy
 ```
 
 ## Tree book
