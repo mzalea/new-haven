@@ -202,6 +202,9 @@ def clean_version(raw, mc_version):
     if mc_version:
         s = s.replace(mc_version, " ")
         mc_short = ".".join(mc_version.split(".")[:2])
+        # Some cross-patch builds prefix their mod version with the base MC
+        # release: Horse Combat Controls uses "1.21.0-1.0.5" on MC 1.21.1.
+        s = re.sub(r"^" + re.escape(mc_short) + r"\.0-(?=\d+\.)", "", s)
         s = re.sub(r"(?<![\d.])" + re.escape(mc_short) + r"(?![\d.])", " ", s)
     m = _VERSION_TOKEN.search(s)
     return m.group(1) if m else None

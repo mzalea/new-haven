@@ -33,6 +33,11 @@ Loader locked: **NeoForge 1.21.1** throughout. Confirm exact versions + download
 
 Ocean threats should be opt-in or situational: storms, depth, monuments, caves, and expeditions. Normal dock fishing and early sailing should remain safe enough for social downtime.
 
+### Riding
+| Mod | Version | Side | Notes |
+|-----|---------|------|-------|
+| Horse Combat Controls | 1.0.5 | Both | Mount & Blade-style horse steering. Server-enforced combat mode (`lock_combat_mode = true`); vanilla toggle disabled. Modrinth slug `horse-combat-controls`, pin `nRj8AIPK`. |
+
 ### Cooking
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
