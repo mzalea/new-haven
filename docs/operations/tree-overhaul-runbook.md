@@ -30,10 +30,10 @@ Small Ships boat). Played and claimed chunks also keep every chunk within 2. Eve
 entities and poi). On prod: 74,956 played, 34,177 player block, 1 claimed only, the rest buffer; 1,127 regions hold
 kept chunks.
 
-Slabs, stairs, walls and cobble in a visited chunk are player work too: a road or a path is mostly those, and
-`purge_plan.py` does not count them (#369). `partb/purge_audit.py` finds them (and rails and tracks) in the chunks
-the plan would delete. Run it **before** the delete, review its list (`audit.json` names the blocks per chunk; on prod
-1,248 candidates held 132 chunks of real builds), and keep those chunks.
+Slabs, stairs, walls, cobble and bricks above y=48 in a visited chunk are player work too: a road or a path is mostly
+those. `purge_plan.py` counts them (#369; on the pre-purge prod copy that keeps 142,168 chunks, 131 of the 132
+restored ones). `partb/purge_audit.py` is the second check: run it **before** the delete, review its list
+(`audit.json` names the blocks per chunk), and keep anything real it finds.
 
 **Replant** (`replant.py --zones`, zones from `zones.py --ring 0`):
 
@@ -83,6 +83,8 @@ and only to delete or swap files. MCA Selector 2.9 runs headless (`java -jar mca
    audit CSV.
 
 ## Decisions
+- `TreeLogMigration` stays on: it moves any tree whose wood no longer matches its species, costs one soil scan per
+  chunk load, skips trees already right, and is what a future family change relies on.
 - Worldgen density stays as calibrated. Trees per chunk in fresh chunks against prod's count: savanna 2.58 vs 2.53,
   temperate forest 1.64 vs 2.04, cold taiga 1.65 vs 1.35. The misses go both ways, so it was not changed during the
   refill.
@@ -90,10 +92,6 @@ and only to delete or swap files. MCA Selector 2.9 runs headless (`java -jar mca
   poles); wooded tundra keeps a median of 24 blocks; holm oak is the one wishlist tree.
 - Tempo's `[trees]` multiplier does not reach Dynamic Trees (it grows through its own soil ticks); tree growth is set
   by `treeGrowthMultiplier` only.
-
-## Not done
-- `purge_plan.py` does not count slabs, stairs and walls (#369); the audit is the guard.
-- `TreeLogMigration` retires once a scan finds no old families left.
 
 ## Where things are
 - `~/backups/new-haven-prod/`: pre-purge copy `live-2026-10-09/`, after purge `after-purge-2026-10-10/`, replant

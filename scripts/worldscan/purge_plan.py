@@ -6,7 +6,8 @@ A chunk is KEPT when any of these holds; the first two also keep every chunk wit
 - players spent --minutes or more near it (its own InhabitedTime)
 - it is claimed (Open Parties and Claims; default <world>/data/openpartiesandclaims/player-claims)
 - it was visited at all and holds a block players make (PLAYER_BLOCKS, any create: block): a rail line or a
-  shelter put up in passing. Village and mineshaft pieces match too; that only keeps more.
+  shelter put up in passing; or, above y=48, slabs, stairs, walls, cobblestone or bricks (a road, a lined canal).
+  Village and mineshaft pieces match too; that only keeps more.
 - it was visited at all and holds an entity players leave behind: anything with an owner, a vehicle, a frame,
   a stand, a painting or a leash knot
 Everything else is deleted (region, entities and poi alike, by MCA Selector) and generates again from the seed.
@@ -46,6 +47,17 @@ PLAYER_NAMESPACES = ('create:', 'createdeco:', 'create_connected:', 'railways:',
 LEFT_ENTITIES = ('boat', 'chest_boat', 'raft', 'minecart', 'armor_stand', 'item_frame', 'glow_item_frame', 'painting', 'leash_knot')
 
 
+# Above ground (y >= 48) these mean someone built: a slab road, stairs, a wall, a lined canal (#369: a 1 km cobbled deepslate slab
+# road with 4 minutes of play per chunk was purged on 2026-10-10 and restored). Villages and ruins match too; that only keeps more.
+BUILT_SUFFIX = ('_slab', '_stairs', '_wall')
+BUILT = {'cobblestone', 'cobbled_deepslate', 'stone_bricks', 'bricks', 'smooth_stone', 'iron_bars', 'chain'}
+
+
+def built_above_ground(name, section_y):
+    ns, _, path = name.partition(':')
+    return section_y * 16 >= 48 and ns == 'minecraft' and (path.endswith(BUILT_SUFFIX) or path in BUILT)
+
+
 def player_block(name):
     ns, _, path = name.partition(':')
     if name.startswith(PLAYER_NAMESPACES): return not (ns == 'create' and path in CREATE_NATURAL)
@@ -62,8 +74,9 @@ def scan_region(args):
         hit = ''
         if 0 < inh < ticks:                                     # only a chunk someone came near can hold their work
             for sec in nbt.get('sections', []):
+                y = int(sec.get('Y', 0)); y = y - 256 if y > 127 else y          # section Y is a signed byte
                 for e in (sec.get('block_states') or {}).get('palette', []):
-                    if player_block(e['Name']): hit = e['Name']; break
+                    if player_block(e['Name']) or built_above_ground(e['Name'], y): hit = e['Name']; break
                 if hit: break
         out[(cx, cz)] = [inh, hit, '']
     ent = os.path.join(entities_dir, os.path.basename(path))
