@@ -56,8 +56,8 @@ def placement(sid):
     """Where the worldgen table in the treepack puts a species, by biome name, so placement changes show on the page."""
     global _rules
     if _rules is None:
-        # the table being edited for the overhaul comes first, then whatever treepack paths.py points at
-        for cand in (os.path.expanduser('~/worktrees/new-haven/trees-realsize/mods/newhaven-trees/src/trees/newhaven/world_gen/default.json'),
+        # this checkout's table first, then whatever treepack paths.py points at
+        for cand in (os.path.join(paths.TREEPACK_DIR, 'src', 'trees', 'newhaven', 'world_gen', 'default.json'),
                      os.path.join(paths.PACK_SRC, 'trees', 'newhaven', 'world_gen', 'default.json')):
             if os.path.isfile(cand): _rules = json.load(open(cand)); break
         else: _rules = []

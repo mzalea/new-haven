@@ -1,4 +1,4 @@
-"""Replant a SCRATCH copy of the world region by region, resumable: the prod replant method (#351 Stage 4/6).
+"""Replant a SCRATCH copy of the world region by region, resumable: the prod replant method (#351; see docs/operations/tree-overhaul-runbook.md).
 
 usage: replant_batch.py <work dir> [--regions r.X.Z,... | --regions-file FILE] [--settings settings.json]
                         [--live-region DIR] [--container nh-dev-trees-b]

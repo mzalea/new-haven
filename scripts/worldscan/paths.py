@@ -11,10 +11,14 @@ WORLD = os.environ.get('NH_WORLD_COPY', HOME + '/backups/new-haven-prod/full-reg
 MOD_CACHE = os.environ.get('NH_MOD_CACHE', HOME + '/.cache/nh-cljoin/server-data')
 PACK_SRC = os.environ.get('NH_TREEPACK', REPO + '/mods/newhaven-trees/src')
 CLIENT_JAR = os.environ.get('NH_CLIENT_JAR', HOME + '/.gradle/caches/neoformruntime/artifacts/minecraft_1.21.1_client.jar')
+# the treepack folder of the checkout these scripts sit in (jocode.py, src/, trials/)
+TREEPACK_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mods', 'newhaven-trees'))
 
 
 def dt_jar():
-    for pattern in (REPO + '/server/data/mods/dynamictrees-neoforge-*.jar', MOD_CACHE + '/mods/dynamictrees-neoforge-*.jar'):
+    # the vendored fork jar prod and beta run, then a downloaded stock jar
+    for pattern in (REPO + '/mods-vendored/dynamictrees-neoforge-*.jar', REPO + '/server/data/mods/dynamictrees-neoforge-*.jar',
+                    MOD_CACHE + '/mods/dynamictrees-neoforge-*.jar'):
         hits = sorted(glob.glob(pattern))
         if hits: return hits[-1]
     raise FileNotFoundError('no Dynamic Trees jar under %s or %s' % (REPO, MOD_CACHE))

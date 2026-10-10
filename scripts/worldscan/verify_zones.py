@@ -1,4 +1,4 @@
-"""Check a zoned replant against the Stage 0 rules, from the plan and the saved world.
+"""Check a zoned replant against the owner rules (runbook, "The rules"), from the plan and the saved world.
 
 usage: verify_zones.py <area.json> <old-heights.json> <static.json> <planted.json> <zones.json> --region DIR [--out report.json]
 

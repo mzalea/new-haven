@@ -1,4 +1,4 @@
-"""Which replant rule each chunk falls under (#351 Stage 0 decisions), from the claims and the chunks' play time.
+"""Which replant rule each chunk falls under (#351 owner rules; runbook, "The rules"), from the claims and the chunks' play time.
 
 usage: zones.py <claims dir> <trees.npz> <out.json> [--ring 2] [--hour-ticks 72000]
 

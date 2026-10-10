@@ -341,9 +341,7 @@ def load_chunk_biomes(path):
 def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='half'):
     """One new tree per old tree, at its spot, of its kind (or a cousin), at about its old height.
     With a wild table, of the species the treepack's worldgen would put in that biome instead."""
-    import sys
-    sys.path.insert(0, os.path.expanduser('~/worktrees/new-haven/trees-realsize/mods/newhaven-trees'))
-    import jocode
+    import jocode                                       # on sys.path through garden (paths.TREEPACK_DIR)
     tall = {k: [[(jocode.measure(c)['height'], c) for c in h] for h in hs] for k, hs in histories.items()}
     chunks = {tuple(c) for c in area['area']}
     kept_dt = [q for q in heights if q['height'] > 0 and (q['x'] >> 4, q['z'] >> 4) in chunks
@@ -366,7 +364,7 @@ def plan_keep(area, static, heights, histories, ground, rng, wild=None, bare='ha
                 if q['height'] == 0 and (q['x'] >> 4, q['z'] >> 4) in chunks and (bare == 'all' or rng.random() < REGROW.get(q.get('biome', ''), 0.5))]
     kept, drop = [], Counter()
     for s in old:
-        # Stage 0 rules (owner, 2026-10-08): in a claim every tree comes back as the same kind on the same spot (fruit,
+        # owner rules (2026-10-08): in a claim every tree comes back as the same kind on the same spot (fruit,
         # cherry blossom, azalea and pale oak are not touched at all); outside claims the biome table decides, and where
         # someone has played an hour or more the spots they cleared (bare roots) stay clear
         zone = ZONES.get((s['x'] >> 4, s['z'] >> 4), 'wild')

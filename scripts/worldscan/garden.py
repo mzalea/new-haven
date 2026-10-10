@@ -26,7 +26,7 @@ import time
 
 import paths
 
-for cand in (os.path.dirname(paths.PACK_SRC), os.path.expanduser('~/worktrees/new-haven/trees-realsize/mods/newhaven-trees')):
+for cand in (paths.TREEPACK_DIR, os.path.dirname(paths.PACK_SRC)):
     if os.path.isfile(os.path.join(cand, 'jocode.py')):
         sys.path.insert(0, cand); break
 import jocode  # noqa: E402  (lives with the treepack)

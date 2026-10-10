@@ -5,9 +5,8 @@ usage: biomemix.py <matrix.json> --out world_gen/default.json [--ids after-stage
 matrix.json  biome -> {decision: {canopy: [[key, w]], edge: [[key, w]], water_edge: [key], signature, density,
              chance, forestness, wishlist: [{name, stand_in}]}, why: str, contested: bool}
              (the merged file mix_merge.py writes; a plain proposal with those fields at the top level also works).
---ids        map planner keys to today's trial species ids (after-stages-h.json: key -> {id}) so the table can run
-             on the scratch server before the Stage 1 rename. Without it the ids are newhaven:<key>, the names the
-             renamed pack will carry.
+--ids        map planner keys to other species ids (a stages file: key -> {id}), e.g. trial ids for a scratch server
+             running a trial pack. Without it the ids are newhaven:<key>, the shipped names.
 --check      only validate: every key one of the 34, weights > 0, no empty rows.
 
 The two pattern entries come first (rivers, oceans and beaches get no tree; then the overworld catch-all), so an
