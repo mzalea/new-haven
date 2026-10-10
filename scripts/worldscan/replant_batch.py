@@ -31,6 +31,7 @@ import zlib
 
 import numpy as np
 
+import replant
 from garden import Rcon
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -59,6 +60,8 @@ def main():
     ap.add_argument('--container', default='nh-dev-trees-b')
     ap.add_argument('--port', type=int, default=25696); ap.add_argument('--password', default='treestest')
     ap.add_argument('--ahead', type=int, default=2, help='regions whose inputs are built ahead, three workers each')
+    ap.add_argument('--no-verify', action='store_true', help='skip verify_zones.py here (run it afterwards, in parallel, '
+                    'over the saved world); the region counts as done once planted and saved')
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
     saved = os.path.join(a.work, 'settings.json')
@@ -107,12 +110,25 @@ def main():
             if not inputs['roots'] and not inputs.get('tree_chunks') and not json.load(open(prefix + '-static.json')):
                 rec.update(ok=True, planted=0, standing=0, problems=0, skipped='no tree block in the region')
                 progress[name] = rec; json.dump(progress, open(prog_path, 'w'), indent=1); continue
+            # no Dynamic Trees root and no fixed-shape tree the replant would cut (4+ logs, not a kept kind): nothing to do
+            if not inputs['roots'] and not any(len(t['branches']) >= 4 and t['species'].split('_with_')[0] not in replant.KEEP_STATIC
+                                               and 'mangrove' not in t['species'] for t in json.load(open(prefix + '-static.json'))):
+                rec.update(ok=True, planted=0, standing=0, problems=0, skipped='nothing the replant changes')
+                progress[name] = rec; json.dump(progress, open(prog_path, 'w'), indent=1); continue
             seed = s['seed'] + zlib.crc32(name.encode()) % 100000      # its own seed, the same on every resume
             run(['replant.py', prefix + '.json', prefix + '-static.json', s['stages'], '--region', s['pristine'],
                  '--keep-layout', prefix + '-old-heights.json', '--histories', s['histories'], '--seed', str(seed),
                  '--wild', s['wild'], '--biomes', s['biomes'], '--bare', s['bare'], '--zones', s['zones'],
                  '--port', str(a.port), '--password', a.password], log)
             rec['seconds']['replant'] = round(time.time() - t, 1); t = time.time()
+            if a.no_verify:
+                # no flush per region: a forced flush writes every chunk generated around the region at once and stalls
+                # the server for seconds; autosave keeps going, and one save-all flush before the merge covers the rest
+                rec.update(memory=memory(a.container), ok=True, verify='deferred')
+                progress[name] = rec; json.dump(progress, open(prog_path, 'w'), indent=1)
+                print('%-14s chunks %4d roots %5d planted (verify deferred)  %s  mem %s' % (name, rec['chunks'], rec['roots'],
+                      ' '.join('%s %.0fs' % kv for kv in rec['seconds'].items()), rec['memory']), flush=True)
+                continue
             if 'Saved the game' not in r.cmd('save-all flush'): raise RuntimeError('save-all flush did not answer')
             time.sleep(1)
             run(['verify_zones.py', prefix + '.json', prefix + '-old-heights.json', prefix + '-static.json', prefix + '-planted.json',
