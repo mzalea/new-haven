@@ -47,6 +47,7 @@ write_prod_marker() {
 
 [ -f "$NH_COMPOSE_FILE" ] || die "prod compose not found under $NH_PROD_ROOT (set NH_PROD_ROOT)"
 FAILURE_MARKER="$NH_PROD_ROOT/server/data/.newhaven-handoff-failure.json"
+export NH_CHUNKY_RESUME_MARKER="$NH_PROD_ROOT/server/data/.newhaven-chunky-resume"
 
 log "=== New Haven PROD deploy ($MODE, live world) ==="
 log "compose: $NH_COMPOSE_FILE  container: $NH_CONTAINER"
