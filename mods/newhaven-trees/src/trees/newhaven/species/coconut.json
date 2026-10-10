@@ -1,0 +1,39 @@
+{
+  "acceptable_soils": [
+    "dirt_like",
+    "sand_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like",
+    "sand_like"
+  ],
+  "generate_seed": true,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "type": "palm",
+  "family": "newhaven:nh_coconut",
+  "leaves_properties": "newhaven:nh_coconut",
+  "tapering": 0.8,
+  "signal_energy": 14.0,
+  "up_probability": 6,
+  "lowest_branch_height": 5,
+  "growth_rate": 1.0,
+  "soil_longevity": 30,
+  "world_gen_leaf_map_height": 36,
+  "growth_logic_kit": "palm",
+  "features": [
+    {
+      "name": "pod",
+      "properties": {
+        "pod": "newhaven:coconut_pod",
+        "fruiting_radius": 3,
+        "blocks_per_pod": 4,
+        "lowest_trunk_height": 4
+      }
+    }
+  ],
+  "pods": [
+    "newhaven:coconut_pod"
+  ],
+  "max_branch_radius": 8
+}

@@ -1,0 +1,25 @@
+{
+  "_target": "SL beech \u2014 big broadleaf on stripped_dark_oak_log",
+  "family": "newhaven:nh_beech",
+  "leaves_properties": "dynamictrees:dark_oak",
+  "tapering": 0.3,
+  "signal_energy": 13.0,
+  "up_probability": 1,
+  "lowest_branch_height": 3,
+  "growth_rate": 0.8,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.6,
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": false,
+  "features": [
+    "bee_nest"
+  ],
+  "generate_sapling": false,
+  "seed": "dynamictrees:beech_seed",
+  "_comment": "the old recipe, kept so old trees with no stored species resolve; drops the new beech seed"
+}

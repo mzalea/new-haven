@@ -440,11 +440,13 @@ def emit_branch_loot():
         if not fn.endswith(".json"):
             continue
         fam = fn[:-5]
-        log = json.load(open(os.path.join(fam_dir, fn)))["primitive_log"]
-        for ns in ("newhaven", "dynamictrees"):
-            LOOT = os.path.join(HERE, "src", "data", ns, "loot_table", "trees", "branches")
-            w(os.path.join(LOOT, f"{fam}.json"), table(log, ns, fam))
-            n += 1
+        family = json.load(open(os.path.join(fam_dir, fn)))
+        # a trunk section stripped with an axe is a second block, stripped_<fam>_branch, with its own table
+        for name, log in ((fam, family["primitive_log"]), (f"stripped_{fam}", family["primitive_stripped_log"])):
+            for ns in ("newhaven", "dynamictrees"):
+                LOOT = os.path.join(HERE, "src", "data", ns, "loot_table", "trees", "branches")
+                w(os.path.join(LOOT, f"{name}.json"), table(log, ns, name))
+                n += 1
     return n
 
 def emit_client_assets():

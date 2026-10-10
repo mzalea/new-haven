@@ -1,0 +1,8 @@
+{
+  "loader": "dynamictrees:branch",
+  "family": "newhaven:nh_birch",
+  "textures": {
+    "bark": "minecraft:block/birch_log",
+    "rings": "minecraft:block/birch_log_top"
+  }
+}

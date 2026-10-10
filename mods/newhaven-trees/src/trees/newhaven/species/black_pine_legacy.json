@@ -1,0 +1,26 @@
+{
+  "_target": "SL black_pine \u2014 2x2 conifer; nh_blackpine now spruce_log (was mangrove_log)",
+  "family": "newhaven:nh_blackpine",
+  "leaves_properties": "dynamictrees:spruce",
+  "growth_logic_kit": "dynamictrees:conifer",
+  "tapering": 0.25,
+  "signal_energy": 20.0,
+  "up_probability": 5,
+  "lowest_branch_height": 6,
+  "growth_rate": 0.85,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": false,
+  "features": [
+    "dynamictrees:conifer_topper"
+  ],
+  "generate_sapling": false,
+  "seed": "dynamictrees:black_pine_seed",
+  "_comment": "the old recipe, kept so old trees with no stored species resolve; drops the new black_pine seed"
+}

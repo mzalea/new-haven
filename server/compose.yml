@@ -46,7 +46,7 @@ services:
       # REMOVE_OLD_MODS back to "false".
       REMOVE_OLD_MODS: "false"
       # REMOVE_OLD_MODS: "true"   # one-time orphan sweep only; revert to "false" after
-      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,create.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar"
+      # REMOVE_OLD_MODS_EXCLUDE: "newhaven-core.jar,tempo.jar,newhaven-trees.jar,vinery.jar,create.jar,framework.jar,backpacked.jar,newhaven-backpack.jar,newhaven-inventory.jar,enhancedmobcap.jar,gooddog.jar,newhaven-villagers.jar,dynamictrees.jar"
 
       # Memory — 10 GB heap. The 16 GiB VPS runs one Minecraft container (plus a
       # ~50 MiB discord-bot); at 8 GB the container already sat ~10.3 GiB resident
@@ -223,7 +223,8 @@ services:
         villages-and-pillages:3BGfKjMb
         ribbits:XrUKaWrw
         # --- dynamic trees (DT worldgen; pairs with newhaven-trees jar + DT datapack) ---
-        dynamictrees:G4uJ0UA0
+        # dynamictrees:G4uJ0UA0 -> replaced by the vendored fork jar (bind-mounted below; both sides run it)
+        # (pad crowns and chamfered trunks). See mods-vendored/PATCHES.md.
         dynamictreesplus:LX5fWOvU
         # --- launch-ops infra: re-added for pregen + map (read the existing world) ---
         bluemap:8iJcPOHJ
@@ -356,6 +357,10 @@ services:
       # Create 6.0.10 patched so rope pulleys and contraptions place through light blocks (Still Life
       # vine caps). Delisted from MODRINTH_PROJECTS above so only this loads. See mods-vendored/PATCHES.md.
       - ../mods-vendored/create-1.21.1-6.0.10-nh1.jar:/data/mods/create.jar:ro
+      # Dynamic Trees 1.7.2, New Haven fork (pad crowns, chamfered trunks, buttresses, moss, leaf fringe).
+      # Both sides run it: the client pack ships the same jar. Delisted from MODRINTH_PROJECTS above so
+      # only this loads. See mods-vendored/PATCHES.md.
+      - ../mods-vendored/dynamictrees-neoforge-1.21.1-1.7.2-nh3.jar:/data/mods/dynamictrees.jar:ro
       # Version-locked worldgen datapacks. Bind-mounted into a read-only STAGING dir
       # (/datapacks-src, NOT under /data/world) — itzg's start-setupDatapack copies each
       # listed source into <world>/datapacks at boot via the DATAPACKS env above.

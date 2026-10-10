@@ -1,0 +1,9 @@
+{
+  "_comment": "Vinery dark cherry wood.",
+  "common_leaves": "newhaven:nh_dark_cherry",
+  "common_species": "newhaven:dark_cherry",
+  "primitive_log": "vinery:dark_cherry_log",
+  "primitive_stripped_log": "vinery:stripped_dark_cherry_log",
+  "max_branch_radius": 24,
+  "max_signal_depth": 96
+}

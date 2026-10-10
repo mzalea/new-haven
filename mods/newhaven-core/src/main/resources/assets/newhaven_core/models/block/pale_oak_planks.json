@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "newhaven_core:block/pale_oak_planks"
+  }
+}

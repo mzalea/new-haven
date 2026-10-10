@@ -46,7 +46,7 @@ MODRINTH_VERSIONS_API = "https://api.modrinth.com/v2/versions"
 # Required client mods (names as they appear in modlist.md). Used to split
 # client-only.md into required vs optional.
 CLIENT_REQUIRED = {
-    "Sodium", "Iris", "ImmediatelyFast", "Entity Culling", "ModelFix",
+    "Sodium", "Iris", "ImmediatelyFast", "Entity Culling", "More Culling", "ModelFix",
     "JEI", "AppleSkin", "Jade", "Xaero's Minimap", "Xaero's World Map",
     "Window Resize Fix (Iris & Distant Horizons)",
 }
@@ -141,7 +141,7 @@ def parse_compose():
 def pinned_version_ids():
     """{Modrinth slug: exact version id} for every pin gen-client-pack.sh would
     resolve: server/compose.yml's MODRINTH_PROJECTS plus its own
-    CLIENT_ONLY/SHADERPACKS lists (client-only mods never appear in compose)."""
+    CLIENT_ONLY/SHADERPACKS/RESOURCEPACKS lists (client-only entries never appear in compose)."""
     pins = {}
     text = COMPOSE.read_text()
     block = re.search(r"MODRINTH_PROJECTS: \|\n((?:        .*\n)+)", text)
@@ -154,7 +154,7 @@ def pinned_version_ids():
             if re.fullmatch(r"[A-Za-z0-9]{8}", token):
                 pins[slug] = token
     generator = CLIENT_PACK_GEN.read_text()
-    for array in ("CLIENT_ONLY", "SHADERPACKS"):
+    for array in ("CLIENT_ONLY", "SHADERPACKS", "RESOURCEPACKS"):
         m = re.search(rf"(?ms)^{array}=\(\n(.*?)^\)", generator)
         if not m:
             continue

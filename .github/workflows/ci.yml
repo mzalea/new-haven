@@ -105,7 +105,9 @@ jobs:
             shared=true
           fi
           echo "changed files:"; printf '%s\n' "$changed"
-          match() { printf '%s\n' "$changed" | grep -qE "$1"; }
+          # a here-string, not a pipe: grep -q stops at its first hit, and with a long file list printf then dies of
+          # SIGPIPE, which pipefail turns into "no match" (a 651-file PR skipped every mod check, 2026-10-09)
+          match() { grep -qE "$1" <<<"$changed"; }
 
           match '^(\.github/workflows/ci\.yml$|scripts/ci/|mods/manifest\.toml$)' && shared=true
           match '^pack/datapacks/' && datapacks=true

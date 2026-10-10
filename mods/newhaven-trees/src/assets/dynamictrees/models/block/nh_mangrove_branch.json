@@ -1,0 +1,8 @@
+{
+  "loader": "dynamictrees:branch",
+  "family": "newhaven:nh_mangrove",
+  "textures": {
+    "bark": "minecraft:block/mangrove_log",
+    "rings": "minecraft:block/mangrove_log_top"
+  }
+}

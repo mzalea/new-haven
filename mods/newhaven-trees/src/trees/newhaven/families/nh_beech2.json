@@ -1,0 +1,9 @@
+{
+  "_comment": "Beech",
+  "common_leaves": "newhaven:nh_beech2",
+  "common_species": "newhaven:beech",
+  "primitive_log": "minecraft:stripped_dark_oak_log",
+  "primitive_stripped_log": "minecraft:stripped_dark_oak_log",
+  "max_branch_radius": 16,
+  "max_signal_depth": 96
+}

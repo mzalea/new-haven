@@ -19,7 +19,7 @@
 | Diet - AppleSeed Edition | 2.2.0 | Cooking | Food-variety layer: eating across groups grants upside-only bonuses, tuned in `server/config-overrides/appleseed-common.toml` with the 299-food group map in `pack/datapacks/zz_newhaven_diet`. New Haven Core renders the well-fed markers. Modrinth slug `diet-appleseed-edition` |
 | Still Life | latest tested | World Generation | Active launch biome/worldgen path. Requires Lithosphere. |
 | Lithosphere | latest tested | World Generation | Active launch terrain path: cinematic continents, deep oceans, mountain ranges, lakes, large climate regions. |
-| Dynamic Trees | 1.7.2 | World Generation | Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** Validate against Still Life biomes before locking addons. |
+| Dynamic Trees | 1.7.2-nh3 | World Generation | Trees grow from saplings, forests spread, whole-tree felling. **Replaces Falling Trees.** Validate against Still Life biomes before locking addons. Runs the New Haven fork from `mods-vendored/` on both sides. |
 | Dynamic Trees Plus | 1.3.2 | World Generation | Dynamic cacti + huge mushrooms; req. Dynamic Trees |
 | Distant Horizons | 3.2.0 | World Generation | LOD render — terrain to the true horizon; high-impact over open ocean. Run server-side too to serve LODs to clients (see Performance baseline). **Beta.** |
 | Serene Seasons | 10.1.0.3 | World & Time | Four seasons; farming pauses in winter. Still Life biomes need a season-mapping pass once the final seed/biome set is locked. |
