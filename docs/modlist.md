@@ -157,6 +157,7 @@ Settlement density is tuned down so towns read as landmarks, not clutter.
 |-----|---------|------|-------|
 | Macaw's Paintings | 1.1.0 | Both | 46 vanilla-style paintings (okE6QVAY) |
 | Macaw's Lights & Lamps | 1.1.5 | Both | Street lamps, wall lamps, paper lamps, slab lamps (w4an97C2) |
+| Macaw's Roofs | 2.3.2 | Both | Roof blocks, awnings, and rain gutters. Modrinth slug `macaws-roofs`, pin `jiXRXiSt` (NeoForge 1.21.1). |
 | Storage Labels | 2.1.1 | Both | Block face shows an item icon; pairs with Storage Drawers; Modrinth slug `labels` (x6r7yhfi — not `storage-labels`) |
 | Spud's Shops | 1.10.3 | Both | Shopfront furniture — shop windows, awnings, cushions, display fittings; dresses market stalls and village shops. Modrinth slug `spuds-shops` (sHFbDnFN). Upstream ships two broken texture paths (light-grey cushion, calcite shop window) — corrected in `client/resourcepacks/newhaven-client-fixes`, spelling guarded by `scripts/ci/validate-client-resources.py` |
 | Trash Cans | 1.1.0 | Both | Block for voiding items; req. SuperMartijn642's Config Lib + Core Lib |
