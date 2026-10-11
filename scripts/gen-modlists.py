@@ -46,7 +46,7 @@ MODRINTH_VERSIONS_API = "https://api.modrinth.com/v2/versions"
 # Required client mods (names as they appear in modlist.md). Used to split
 # client-only.md into required vs optional.
 CLIENT_REQUIRED = {
-    "Sodium", "Iris", "ImmediatelyFast", "Entity Culling", "ModelFix",
+    "Sodium", "Iris", "ImmediatelyFast", "Entity Culling", "More Culling", "ModelFix",
     "JEI", "AppleSkin", "Jade", "Xaero's Minimap", "Xaero's World Map",
     "Window Resize Fix (Iris & Distant Horizons)",
 }
@@ -141,7 +141,7 @@ def parse_compose():
 def pinned_version_ids():
     """{Modrinth slug: exact version id} for every pin gen-client-pack.sh would
     resolve: server/compose.yml's MODRINTH_PROJECTS plus its own
-    CLIENT_ONLY/SHADERPACKS lists (client-only mods never appear in compose)."""
+    CLIENT_ONLY/SHADERPACKS/RESOURCEPACKS lists (client-only entries never appear in compose)."""
     pins = {}
     text = COMPOSE.read_text()
     block = re.search(r"MODRINTH_PROJECTS: \|\n((?:        .*\n)+)", text)
@@ -154,7 +154,7 @@ def pinned_version_ids():
             if re.fullmatch(r"[A-Za-z0-9]{8}", token):
                 pins[slug] = token
     generator = CLIENT_PACK_GEN.read_text()
-    for array in ("CLIENT_ONLY", "SHADERPACKS"):
+    for array in ("CLIENT_ONLY", "SHADERPACKS", "RESOURCEPACKS"):
         m = re.search(rf"(?ms)^{array}=\(\n(.*?)^\)", generator)
         if not m:
             continue
@@ -202,6 +202,9 @@ def clean_version(raw, mc_version):
     if mc_version:
         s = s.replace(mc_version, " ")
         mc_short = ".".join(mc_version.split(".")[:2])
+        # Some cross-patch builds prefix their mod version with the base MC
+        # release: Horse Combat Controls uses "1.21.0-1.0.5" on MC 1.21.1.
+        s = re.sub(r"^" + re.escape(mc_short) + r"\.0-(?=\d+\.)", "", s)
         s = re.sub(r"(?<![\d.])" + re.escape(mc_short) + r"(?![\d.])", " ", s)
     m = _VERSION_TOKEN.search(s)
     return m.group(1) if m else None

@@ -1,0 +1,21 @@
+{
+  "acceptable_soils": [
+    "dirt_like"
+  ],
+  "world_gen_acceptable_soils": [
+    "dirt_like"
+  ],
+  "generate_seed": true,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "family": "newhaven:nh_acacia",
+  "leaves_properties": "newhaven:nh_acacia",
+  "tapering": 0.6,
+  "signal_energy": 11.0,
+  "up_probability": 1,
+  "lowest_branch_height": 5,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "world_gen_leaf_map_height": 25,
+  "max_branch_radius": 8
+}

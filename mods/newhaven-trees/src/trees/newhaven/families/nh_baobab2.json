@@ -1,0 +1,9 @@
+{
+  "_comment": "Baobab",
+  "common_leaves": "newhaven:nh_baobab2",
+  "common_species": "newhaven:baobab",
+  "primitive_log": "minecraft:stripped_jungle_log",
+  "primitive_stripped_log": "minecraft:stripped_jungle_log",
+  "max_branch_radius": 24,
+  "max_signal_depth": 96
+}

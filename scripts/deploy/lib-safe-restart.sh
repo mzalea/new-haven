@@ -37,6 +37,15 @@ NH_RELOAD_CONFIRM_TIMEOUT="${NH_RELOAD_CONFIRM_TIMEOUT:-120}"
 # pre-stop `save-all flush` — and kept in line with NH_STOP_GRACE so it only
 # trips on a genuinely stuck container. 0 disables it (hermetic tests only).
 NH_CONSOLE_TIMEOUT="${NH_CONSOLE_TIMEOUT:-120}"
+# Chunky pregeneration can outrun the disk and leave a region-write backlog big
+# enough that `save-all flush` blocks past the 60 s ServerHangWatchdog (#368).
+# Pre-stop pauses Chunky, then waits for host IO pressure (PSI) to settle before
+# the flush. NH_PSI_IO is overridable so tests can feed a fake pressure file.
+NH_CHUNKY_CONFIRM_TIMEOUT="${NH_CHUNKY_CONFIRM_TIMEOUT:-15}"
+NH_IO_SETTLE_TIMEOUT="${NH_IO_SETTLE_TIMEOUT:-300}"
+NH_IO_SETTLE_AVG10="${NH_IO_SETTLE_AVG10:-2}"
+NH_IO_SETTLE_POLL="${NH_IO_SETTLE_POLL:-5}"
+NH_PSI_IO="${NH_PSI_IO:-/proc/pressure/io}"
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 die() { echo "[$(date -u +%H:%M:%S)] FATAL: $*" >&2; exit 1; }
@@ -74,6 +83,106 @@ nh_is_running() {
   [ "$(docker inspect -f '{{.State.Running}}' "$NH_CONTAINER" 2>/dev/null || echo false)" = "true" ]
 }
 
+# Marker that survives from the pre-stop (prepare) to the healthy start
+# (activate): it exists only while a Chunky task we paused for a restart is
+# waiting to be continued. Chunky's continueOnRestart is off and newhaven-core's
+# ChunkyAutoPause leaves a manual pause alone, so nothing else resumes it.
+nh_chunky_marker_path() {
+  printf '%s' "${NH_CHUNKY_RESUME_MARKER:-$(dirname -- "$NH_COMPOSE_FILE")/data/.newhaven-chunky-resume}"
+}
+
+# Pause Chunky before a stop. RCON returns Chunky's reply directly; the pipe
+# console returns nothing, so the reply is read back from the server log.
+# Sets NH_CHUNKY_STATE to paused | idle | absent | unknown.
+nh_pause_chunky() {
+  local cursor out text marker deadline
+  NH_CHUNKY_STATE=unknown
+  cursor="$(nh_log_cursor)"
+  if ! out="$(nh_console "chunky pause" 2>&1)"; then
+    log "WARN: chunky pause command failed: ${out:-no output}"
+    return 0
+  fi
+  deadline=$((SECONDS + NH_CHUNKY_CONFIRM_TIMEOUT))
+  while :; do
+    text="$out"$'\n'"$(nh_container_log_since "$cursor" 2>/dev/null || true)"
+    if grep -q 'Task paused for' <<<"$text"; then
+      NH_CHUNKY_STATE=paused
+      break
+    elif grep -q 'No tasks to pause' <<<"$text"; then
+      NH_CHUNKY_STATE=idle
+      break
+    elif grep -Eq 'Unknown or incomplete command|Unknown command' <<<"$text"; then
+      NH_CHUNKY_STATE=absent
+      break
+    fi
+    [ "$SECONDS" -lt "$deadline" ] || break
+    sleep 1
+  done
+
+  case "$NH_CHUNKY_STATE" in
+    paused)
+      marker="$(nh_chunky_marker_path)"
+      if ! : >"$marker"; then
+        nh_console "chunky continue" || log "ERROR: could not continue Chunky; run 'chunky continue' on the console"
+        die "could not record the Chunky pause at $marker"
+      fi
+      log "paused Chunky pregeneration for the restart; it continues after the healthy start"
+      ;;
+    idle) log "Chunky has no running task; nothing to pause" ;;
+    absent) log "Chunky is not installed; nothing to pause" ;;
+    *) log "WARN: no reply to chunky pause within ${NH_CHUNKY_CONFIRM_TIMEOUT}s; treating it as possibly running" ;;
+  esac
+}
+
+# Print PSI `some avg10` for IO, or nothing if the file has no such field.
+nh_io_some_avg10() {
+  awk '$1 == "some" { for (i = 2; i <= NF; i++) if ($i ~ /^avg10=/) { sub(/^avg10=/, "", $i); print $i; exit } }' "$NH_PSI_IO"
+}
+
+# Wait, bounded, for host IO pressure to drop so the region writes Chunky left
+# behind drain before `save-all flush`. Never fails: when pressure stays high
+# the flush runs anyway, exactly as it did before this wait existed.
+nh_wait_io_settled() {
+  if [ ! -r "$NH_PSI_IO" ]; then
+    log "no IO pressure data at $NH_PSI_IO; skipping the IO settle wait"
+    return 0
+  fi
+  local avg deadline=$((SECONDS + NH_IO_SETTLE_TIMEOUT))
+  log "waiting up to ${NH_IO_SETTLE_TIMEOUT}s for IO pressure (some avg10) below ${NH_IO_SETTLE_AVG10}"
+  while :; do
+    avg="$(nh_io_some_avg10)" || avg=""
+    if [ -z "$avg" ]; then
+      log "WARN: could not read some avg10 from $NH_PSI_IO; skipping the IO settle wait"
+      return 0
+    fi
+    if awk -v a="$avg" -v t="$NH_IO_SETTLE_AVG10" 'BEGIN { exit !(a + 0 < t + 0) }'; then
+      log "IO pressure settled (some avg10=$avg)"
+      return 0
+    fi
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      log "WARN: IO pressure still some avg10=$avg after ${NH_IO_SETTLE_TIMEOUT}s; saving anyway"
+      return 0
+    fi
+    log "IO pressure some avg10=$avg; waiting"
+    sleep "$NH_IO_SETTLE_POLL"
+  done
+}
+
+# Continue the Chunky task paused for this restart. Best-effort: a failure keeps
+# the marker so the next healthy start tries again, and never fails a deploy.
+nh_resume_chunky_if_paused() {
+  local marker
+  marker="$(nh_chunky_marker_path)"
+  [ -f "$marker" ] || return 0
+  log "continuing the Chunky pregeneration paused for the restart"
+  if nh_console "chunky continue"; then
+    rm -f -- "$marker"
+  else
+    log "WARN: chunky continue failed; run 'chunky continue' on the console (marker kept at $marker)"
+  fi
+  return 0
+}
+
 # Warn players, THEN flush + freeze saves, THEN kick everyone off cleanly, right
 # before the caller takes the server down. Order matters: the countdown runs
 # while the world is still live and writable, and the save-all happens after it,
@@ -85,11 +194,19 @@ nh_is_running() {
 #                     their launcher to re-sync); anything else = server-only, so
 #                     they just reconnect. Default "0".
 #   NH_COUNTDOWN      space-separated countdown seconds. Default "10 5 3 2 1".
+#   NH_CHUNKY_RESUME_MARKER  where the paused-Chunky marker lives (default:
+#                     <compose dir>/data/.newhaven-chunky-resume).
+#   NH_IO_SETTLE_TIMEOUT / NH_IO_SETTLE_AVG10  bound (default 300 s) and target
+#                     (default 2) of the IO-pressure wait before the flush.
 nh_pre_stop_save() {
   if ! nh_is_running; then
     log "container $NH_CONTAINER not running; skipping pre-stop save"
     return 0
   fi
+
+  # 0. Stop Chunky adding to the region-write backlog. Done before the countdown
+  #    so the backlog drains while players get their warning.
+  nh_pause_chunky
 
   # 1. Simple heads-up + countdown FIRST — world still live, players can wrap up.
   #    Announces at each mark and sleeps the real gap between them, so the total
@@ -109,7 +226,11 @@ nh_pre_stop_save() {
   done
   sleep "$prev" # ride out the final mark (e.g. 1s after "Restart in 1s")
 
-  # 2. Save AFTER the countdown, then freeze writes.
+  # 2. Save AFTER the countdown, then freeze writes. A flush that waits behind a
+  #    big pregen backlog trips the 60 s hang watchdog, so let IO settle first.
+  case "$NH_CHUNKY_STATE" in
+    paused|unknown) nh_wait_io_settled ;;
+  esac
   log "save-all flush"
   nh_console "save-all flush" || die "save-all flush failed — refusing to stop"
   log "save-off (freeze writes)"
@@ -166,6 +287,7 @@ nh_wait_healthy() {
 nh_post_start_save_on() {
   log "save-on (re-enable autosave)"
   nh_console "save-on" || log "WARN: save-on failed; autosave may be off — check the server"
+  nh_resume_chunky_if_paused
 }
 
 # --- Silent reload (datapack-only, no kick) --------------------------------
@@ -619,8 +741,9 @@ nh_write_failure_state() {
 
 # Before a clean save has completed, any failure leaves the live server running.
 # save-on is harmless before save-off and repairs cancellation immediately after it.
+# A Chunky task paused for the stop is continued too, since no restart follows.
 nh_arm_live_preservation() {
-  trap 'rc=$?; if [ "$rc" -ne 0 ] && nh_is_running; then nh_console "save-on" || log "ERROR: could not restore autosave after pre-stop failure"; fi' EXIT
+  trap 'rc=$?; if [ "$rc" -ne 0 ] && nh_is_running; then nh_console "save-on" || log "ERROR: could not restore autosave after pre-stop failure"; nh_resume_chunky_if_paused; fi' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
 }

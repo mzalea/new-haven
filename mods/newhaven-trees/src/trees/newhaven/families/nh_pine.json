@@ -1,0 +1,9 @@
+{
+  "_comment": "Meadow pine wood.",
+  "common_leaves": "newhaven:nh_pine",
+  "common_species": "newhaven:pine",
+  "primitive_log": "meadow:pine_log",
+  "primitive_stripped_log": "meadow:stripped_pine_log",
+  "max_branch_radius": 24,
+  "max_signal_depth": 96
+}

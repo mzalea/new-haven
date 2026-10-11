@@ -1,7 +1,7 @@
 {
   "_comment": "Custom family so olive's trunk/branch block is acacia_wood (all-bark, what Still Life olive uses), not vanilla DT acacia's acacia_log.",
   "common_leaves": "dynamictrees:birch",
-  "common_species": "newhaven:olive",
+  "common_species": "newhaven:olive_legacy",
   "primitive_log": "minecraft:acacia_wood",
   "primitive_stripped_log": "minecraft:stripped_acacia_wood",
   "max_branch_radius": 8

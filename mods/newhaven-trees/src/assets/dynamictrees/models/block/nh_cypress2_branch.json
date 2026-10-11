@@ -1,0 +1,8 @@
+{
+  "loader": "dynamictrees:branch",
+  "family": "newhaven:nh_cypress2",
+  "textures": {
+    "bark": "minecraft:block/stripped_spruce_log",
+    "rings": "minecraft:block/stripped_spruce_log_top"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "newhaven_core:block/pale_oak_pressure_plate"
+    },
+    "powered=true": {
+      "model": "newhaven_core:block/pale_oak_pressure_plate_down"
+    }
+  }
+}

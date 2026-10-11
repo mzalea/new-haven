@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "newhaven_core:block/stripped_pale_oak_log_top",
+    "side": "newhaven_core:block/stripped_pale_oak_log"
+  }
+}

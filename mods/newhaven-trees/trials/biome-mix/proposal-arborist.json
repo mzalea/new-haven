@@ -1,0 +1,1767 @@
+{
+ "still_life:old_growth_tropical_rainforest": {
+  "canopy": [
+   [
+    "mega_jungle",
+    6
+   ],
+   [
+    "jungle",
+    5
+   ]
+  ],
+  "edge": [
+   [
+    "azalea",
+    2
+   ],
+   [
+    "palm",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "mega_jungle",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Lowland old-growth rainforest: a closed jungle canopy broken by kapok emergents, shrubs underneath, palms on wet ground. The only biome where kapok is common.",
+  "wishlist": []
+ },
+ "still_life:tropical_rainforest": {
+  "canopy": [
+   [
+    "jungle",
+    6
+   ],
+   [
+    "palm",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "azalea",
+    3
+   ],
+   [
+    "mega_jungle",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "jungle",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Younger and hillier rainforest (median y90): one jungle canopy with understory palms and shrubs. Kapok is a rare survivor, not a feature.",
+  "wishlist": []
+ },
+ "still_life:monsoon_forest": {
+  "canopy": [
+   [
+    "jungle",
+    6
+   ],
+   [
+    "marula",
+    3
+   ],
+   [
+    "acacia",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "palm",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "jungle",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Moist deciduous monsoon wood (teak/sal country): tall straight-trunked canopy, rounded deciduous trees, catechu acacia in the gaps. Palmyra palms at the edges.",
+  "wishlist": []
+ },
+ "still_life:tropical_dry_forest": {
+  "canopy": [
+   [
+    "marula",
+    6
+   ],
+   [
+    "acacia",
+    4
+   ]
+  ],
+  "edge": [
+   [
+    "baobab",
+    2
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "marula",
+  "density": "noise() * 0.55",
+  "chance": 0.9,
+  "forestness": 0.6,
+  "notes": "Dry deciduous forest of the Miombo/Madagascar kind: low rounded deciduous canopy with acacia, baobabs standing out. No jungle trees; the dry season excludes them.",
+  "wishlist": []
+ },
+ "still_life:humid_savanna": {
+  "canopy": [
+   [
+    "acacia",
+    6
+   ],
+   [
+    "marula",
+    4
+   ],
+   [
+    "baobab",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "palm",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "acacia",
+  "density": "noise() * 0.45",
+  "chance": 0.65,
+  "forestness": 0.35,
+  "notes": "Guinea-type humid savanna parkland: acacia and marula over grass, scattered baobabs, borassus palms near water. Jungle dropped: it belongs to the forest next door.",
+  "wishlist": []
+ },
+ "still_life:wooded_savanna": {
+  "canopy": [
+   [
+    "acacia",
+    6
+   ],
+   [
+    "marula",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "baobab",
+    2
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "acacia",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Dry acacia-marula woodland (East African bushland) with baobabs as the landmark trees.",
+  "wishlist": []
+ },
+ "still_life:grassland_savanna": {
+  "canopy": [
+   [
+    "acacia",
+    6
+   ],
+   [
+    "baobab",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "marula",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "acacia",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Open Serengeti-type grass with lone umbrella acacias and the odd baobab; marula only where it is slightly wetter.",
+  "wishlist": []
+ },
+ "still_life:flooded_savanna": {
+  "canopy": [
+   [
+    "palm",
+    6
+   ],
+   [
+    "marula",
+    3
+   ],
+   [
+    "acacia",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "baobab",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "palm",
+  "density": "noise() * 0.55",
+  "chance": 0.9,
+  "forestness": 0.6,
+  "notes": "Okavango/Llanos floodplain: palm islands with marula and acacia on the raised ground. The fan palms are what makes it a flooded savanna, not a dry one.",
+  "wishlist": []
+ },
+ "still_life:mangrove_marsh": {
+  "canopy": [
+   [
+    "mangrove",
+    6
+   ],
+   [
+    "white_mangrove",
+    4
+   ]
+  ],
+  "edge": [
+   [
+    "coconut",
+    1
+   ]
+  ],
+  "water_edge": [
+   "mangrove"
+  ],
+  "signature": "mangrove",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Red mangrove on the water side, bushy white mangrove behind it, a coconut on the sand ridge.",
+  "wishlist": []
+ },
+ "still_life:tropical_highlands": {
+  "canopy": [
+   [
+    "pine",
+    6
+   ],
+   [
+    "oak_forest",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "azalea",
+    2
+   ]
+  ],
+  "water_edge": [],
+  "signature": "pine",
+  "density": "noise() * 0.5",
+  "chance": 0.6,
+  "forestness": null,
+  "notes": "Montane pine-oak forest of the tropical highlands (y216), with ericaceous shrubs underneath as in a cloud forest.",
+  "wishlist": []
+ },
+ "still_life:warm_temperate_woodlands": {
+  "canopy": [
+   [
+    "oak_forest",
+    6
+   ],
+   [
+    "linden_forest",
+    4
+   ],
+   [
+    "walnut",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "dark_cherry",
+    2
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "oak_forest",
+  "density": "noise() * 0.55",
+  "chance": 0.9,
+  "forestness": 0.6,
+  "notes": "Oak-hickory / oak-linden woodland: forest oak dominant, linden and walnut (the hickory stand-in), black cherry in the gaps. Spruce, cypress and olive removed: they are boreal and Mediterranean trees.",
+  "wishlist": []
+ },
+ "still_life:warm_temperate_clearings": {
+  "canopy": [
+   [
+    "oak",
+    6
+   ],
+   [
+    "walnut",
+    3
+   ],
+   [
+    "linden",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "apple",
+    1
+   ],
+   [
+    "beech_field",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "oak",
+  "density": "noise() * 0.55",
+  "chance": 0.9,
+  "forestness": 0.6,
+  "notes": "Wood-pasture clearings: open-grown field oaks with broad walnut and linden, wild apple at the edges. Field forms only, the same belt as the woodlands.",
+  "wishlist": []
+ },
+ "still_life:temperate_forest": {
+  "canopy": [
+   [
+    "beech",
+    6
+   ],
+   [
+    "oak_forest",
+    4
+   ],
+   [
+    "dark_cherry",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "apple",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "beech",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Central European beech-oak forest: grey beech columns with oak, wild cherry in gaps, small trees (hazel/apple) at the edge. Birch and spruce removed: they are pioneers and boreal, not the climax here.",
+  "wishlist": [
+   {
+    "name": "hazel",
+    "why": "Multi-stem hazel is the missing shrub layer under temperate oak and beech; azalea belongs to rainforest, not here.",
+    "stand_in": "apple"
+   }
+  ]
+ },
+ "still_life:old_growth_temperate_forest": {
+  "canopy": [
+   [
+    "dark_oak_forest",
+    6
+   ],
+   [
+    "linden_forest",
+    4
+   ],
+   [
+    "beech",
+    4
+   ]
+  ],
+  "edge": [
+   [
+    "pale_oak",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "dark_oak_forest",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Bialowieza-type primeval broadleaf wood: huge dense-domed oaks with linden and beech, pale oak in the wet hollows (1 in 15).",
+  "wishlist": []
+ },
+ "still_life:wooded_highlands": {
+  "canopy": [
+   [
+    "fir",
+    6
+   ],
+   [
+    "spruce",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "beech",
+    1
+   ],
+   [
+    "larch",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "fir",
+  "density": "noise() * 0.55",
+  "chance": 0.9,
+  "forestness": 0.6,
+  "notes": "Montane beech-fir-spruce forest above the warm temperate woods (y164): fir leads, spruce follows, beech hangs on lower down.",
+  "wishlist": []
+ },
+ "still_life:temperate_mixed_forest": {
+  "canopy": [
+   [
+    "pine",
+    6
+   ],
+   [
+    "spruce",
+    4
+   ],
+   [
+    "oak_forest",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "birch",
+    2
+   ],
+   [
+    "linden_forest",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "pine",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Hemiboreal mixed forest of the Baltic kind: Scots pine and spruce with oak, birch and linden as the broadleaf share.",
+  "wishlist": []
+ },
+ "still_life:birch_forest": {
+  "canopy": [
+   [
+    "tall_birch",
+    6
+   ],
+   [
+    "birch",
+    3
+   ],
+   [
+    "pine",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "spruce",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "tall_birch",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Birch-aspen forest after fire or felling: tall white birch, some pine, young spruce coming up underneath. Beech, apple, cherry and walnut removed.",
+  "wishlist": [
+   {
+    "name": "aspen",
+    "why": "Aspen is the other half of every birch grove, burn and forest-steppe island; birch stands in and looks close enough for now.",
+    "stand_in": "birch"
+   }
+  ]
+ },
+ "still_life:evergreen_taiga": {
+  "canopy": [
+   [
+    "mega_spruce",
+    6
+   ],
+   [
+    "spruce",
+    5
+   ],
+   [
+    "fir",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "larch",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "mega_spruce",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Wet dark-conifer forest (rain 0.9, coastal): giant spruce over spruce and fir, larch on the edges. Pine removed: it is a dry-ground tree.",
+  "wishlist": []
+ },
+ "still_life:cold_taiga": {
+  "canopy": [
+   [
+    "spruce",
+    6
+   ],
+   [
+    "larch",
+    4
+   ],
+   [
+    "birch",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "pine",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "spruce",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Light taiga: spruce-larch-birch with pine on dry ridges. Giant spruce removed: it belongs to the wet coastal taiga.",
+  "wishlist": [
+   {
+    "name": "aspen",
+    "why": "Aspen is the other half of every birch grove, burn and forest-steppe island; birch stands in and looks close enough for now.",
+    "stand_in": "birch"
+   }
+  ]
+ },
+ "still_life:cold_taiga_clearings": {
+  "canopy": [
+   [
+    "birch",
+    6
+   ],
+   [
+    "larch",
+    4
+   ],
+   [
+    "spruce",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "pine",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "birch",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Burned and regrowing taiga: birch and aspen first, larch next, spruce returning last.",
+  "wishlist": [
+   {
+    "name": "aspen",
+    "why": "Aspen is the other half of every birch grove, burn and forest-steppe island; birch stands in and looks close enough for now.",
+    "stand_in": "birch"
+   }
+  ]
+ },
+ "still_life:wooded_tundra": {
+  "canopy": [
+   [
+    "larch",
+    6
+   ],
+   [
+    "spruce",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "birch",
+    2
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "larch",
+  "density": "noise() * 0.4",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Forest-tundra: open larch with stunted spruce and birch, the last trees before the treeline.",
+  "wishlist": []
+ },
+ "still_life:lush_tundra": {
+  "canopy": [
+   [
+    "larch",
+    6
+   ],
+   [
+    "birch",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "river",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "larch",
+  "density": "noise() * 0.2",
+  "chance": 0.25,
+  "forestness": null,
+  "notes": "Shrub tundra with lone larches and birch spilling out of the forest-tundra next door, willow scrub by water. Kept very sparse.",
+  "wishlist": []
+ },
+ "still_life:bog": {
+  "canopy": [
+   [
+    "larch",
+    6
+   ],
+   [
+    "spruce",
+    4
+   ]
+  ],
+  "edge": [
+   [
+    "birch",
+    3
+   ],
+   [
+    "pale_oak",
+    1
+   ]
+  ],
+  "water_edge": [
+   "larch"
+  ],
+  "signature": "larch",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Muskeg: tamarack (larch) and black spruce on peat, bog birch, pale oak rare. Next to tundra, so the cold-bog community.",
+  "wishlist": []
+ },
+ "still_life:fen": {
+  "canopy": [
+   [
+    "birch",
+    6
+   ],
+   [
+    "river",
+    4
+   ],
+   [
+    "spruce",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "pale_oak",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "birch",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Boreal fen carr: downy birch, alder/willow carr and spruce on the drier margins, pale oak rare. Census climate (T2.0, rain 0) is a desert value; the neighbours say boreal.",
+  "wishlist": [
+   {
+    "name": "alder",
+    "why": "Alder carr is the tree of temperate and boreal fen, mire and swamp; crack willow stands in but is too low and too open.",
+    "stand_in": "river"
+   }
+  ]
+ },
+ "still_life:mire": {
+  "canopy": [
+   [
+    "pine",
+    6
+   ],
+   [
+    "birch",
+    5
+   ]
+  ],
+  "edge": [
+   [
+    "river",
+    2
+   ],
+   [
+    "pale_oak",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "pine",
+  "density": "noise() * 0.45",
+  "chance": 0.65,
+  "forestness": 0.35,
+  "notes": "Pine mire of the Baltic kind: stunted Scots pine and birch on peat, alder carr at the wet edge, pale oak rare. Beech and dark oak removed: neither stands in wet peat.",
+  "wishlist": [
+   {
+    "name": "alder",
+    "why": "Alder carr is the tree of temperate and boreal fen, mire and swamp; crack willow stands in but is too low and too open.",
+    "stand_in": "river"
+   }
+  ]
+ },
+ "still_life:temperate_swamp": {
+  "canopy": [
+   [
+    "river",
+    6
+   ],
+   [
+    "dark_oak_forest",
+    5
+   ]
+  ],
+  "edge": [
+   [
+    "oak_forest",
+    2
+   ],
+   [
+    "pale_oak",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "river",
+  "density": "noise() * 0.55",
+  "chance": 0.9,
+  "forestness": 0.6,
+  "notes": "Swamp forest: willow/alder carr and big wet-ground oaks, forest oak on the hummocks, pale oak rare. Apple, cherry, walnut and pine removed.",
+  "wishlist": [
+   {
+    "name": "alder",
+    "why": "Alder carr is the tree of temperate and boreal fen, mire and swamp; crack willow stands in but is too low and too open.",
+    "stand_in": "river"
+   }
+  ]
+ },
+ "still_life:desert_wetlands": {
+  "canopy": [
+   [
+    "palm",
+    6
+   ],
+   [
+    "acacia",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "river",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "palm",
+  "density": "noise() * 0.55",
+  "chance": 0.9,
+  "forestness": 0.6,
+  "notes": "Oasis wetland: date palms with acacia, tamarisk-type scrub (willow stand-in) at the water.",
+  "wishlist": []
+ },
+ "still_life:mediterranean_forest": {
+  "canopy": [
+   [
+    "oak_forest",
+    6
+   ],
+   [
+    "black_pine",
+    4
+   ],
+   [
+    "cypress",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "olive",
+    2
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "oak_forest",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Holm-oak forest with black/Aleppo pine and cypress, wild olive in the gaps. Spruce removed; cedar moved up to the highlands.",
+  "wishlist": [
+   {
+    "name": "holm_oak",
+    "why": "Evergreen holm oak is the tree of Mediterranean forest and maquis; a deciduous oak reads wrong in a dry-summer belt.",
+    "stand_in": "oak_forest"
+   }
+  ]
+ },
+ "still_life:mediterranean_shrubland": {
+  "canopy": [
+   [
+    "olive",
+    6
+   ],
+   [
+    "oak",
+    3
+   ],
+   [
+    "cypress",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "black_pine",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "olive",
+  "density": "noise() * 0.55",
+  "chance": 0.9,
+  "forestness": 0.6,
+  "notes": "Maquis: wild olive and low evergreen oak scrub with cypress, the odd pine. Spruce and cedar removed.",
+  "wishlist": [
+   {
+    "name": "holm_oak",
+    "why": "Evergreen holm oak is the tree of Mediterranean forest and maquis; a deciduous oak reads wrong in a dry-summer belt.",
+    "stand_in": "oak"
+   }
+  ]
+ },
+ "still_life:wooded_mediterranean_steppe": {
+  "canopy": [
+   [
+    "oak",
+    6
+   ],
+   [
+    "olive",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "black_pine",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "oak",
+  "density": "noise() * 0.55",
+  "chance": 0.9,
+  "forestness": 0.6,
+  "notes": "Dehesa/montado: open-grown evergreen oaks over grass, olives, an umbrella pine now and then. Spruce, fir and cedar removed.",
+  "wishlist": [
+   {
+    "name": "holm_oak",
+    "why": "Evergreen holm oak is the tree of Mediterranean forest and maquis; a deciduous oak reads wrong in a dry-summer belt.",
+    "stand_in": "oak"
+   },
+   {
+    "name": "stone_pine",
+    "why": "Umbrella pine is what a Mediterranean coast and dehesa look like from the water; black pine only half carries it.",
+    "stand_in": "black_pine"
+   }
+  ]
+ },
+ "still_life:mediterranean_steppe": {
+  "canopy": [
+   [
+    "cypress",
+    6
+   ],
+   [
+    "olive",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "oak",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "cypress",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Juniper steppe (Spanish juniper/sabina): columnar Cupressaceae scattered over grass, olive and a lone oak. Cypress stands for juniper.",
+  "wishlist": []
+ },
+ "still_life:shrub_steppe": {
+  "canopy": [
+   [
+    "olive",
+    6
+   ],
+   [
+    "cypress",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "cedar",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "olive",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Dry pistachio-juniper shrub steppe: wild olive (pistachio stand-in) and juniper, an old broad cedar-like juniper now and then.",
+  "wishlist": []
+ },
+ "still_life:xeric_shrubland": {
+  "canopy": [
+   [
+    "acacia",
+    6
+   ],
+   [
+    "olive",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "cypress",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "acacia",
+  "density": "noise() * 0.5",
+  "chance": 0.3,
+  "forestness": null,
+  "notes": "Saharan-margin thorn scrub: acacia in the wadis, Saharan wild olive, a relict cypress. Palms only by water.",
+  "wishlist": []
+ },
+ "still_life:semiarid_desert": {
+  "canopy": [
+   [
+    "acacia",
+    6
+   ],
+   [
+    "olive",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "baobab",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "acacia",
+  "density": "noise() * 0.5",
+  "chance": 0.3,
+  "forestness": null,
+  "notes": "Semi-desert thornveld: acacia and African wild olive, a baobab where it borders savanna. Never beech.",
+  "wishlist": []
+ },
+ "still_life:wooded_semiarid_desert": {
+  "canopy": [
+   [
+    "acacia",
+    6
+   ],
+   [
+    "olive",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "baobab",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "acacia",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Acacia woodland of the semi-arid kind with African wild olive; the field oak is removed (it is a temperate tree).",
+  "wishlist": []
+ },
+ "still_life:arid_highlands": {
+  "canopy": [
+   [
+    "cypress",
+    6
+   ],
+   [
+    "olive",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "acacia",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "cypress",
+  "density": "noise() * 0.5",
+  "chance": 0.3,
+  "forestness": null,
+  "notes": "Desert mountains (Hoggar/Tassili): relict cypress and juniper with Saharan olive, acacia down the slopes.",
+  "wishlist": []
+ },
+ "still_life:mixed_forest_steppe": {
+  "canopy": [
+   [
+    "oak",
+    6
+   ],
+   [
+    "birch",
+    4
+   ],
+   [
+    "linden",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "apple",
+    1
+   ],
+   [
+    "pine",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "oak",
+  "density": "noise() * 0.45",
+  "chance": 0.65,
+  "forestness": 0.35,
+  "notes": "East European forest-steppe: oak groves and birch-aspen islands in grass, linden, wild apple and pear at the edges, pine on sand. Beech and spruce removed: too dry.",
+  "wishlist": [
+   {
+    "name": "aspen",
+    "why": "Aspen is the other half of every birch grove, burn and forest-steppe island; birch stands in and looks close enough for now.",
+    "stand_in": "birch"
+   }
+  ]
+ },
+ "still_life:tropical_beach": {
+  "canopy": [
+   [
+    "coconut",
+    6
+   ],
+   [
+    "palm",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "white_mangrove",
+    1
+   ]
+  ],
+  "water_edge": [
+   "coconut"
+  ],
+  "signature": "coconut",
+  "density": "noise() * 0.2",
+  "chance": 0.3,
+  "forestness": null,
+  "notes": "Tropical strand: coconut palms, a few other palms, buttonwood (white mangrove) on the upper beach.",
+  "wishlist": []
+ },
+ "still_life:savanna_beach": {
+  "canopy": [
+   [
+    "coconut",
+    6
+   ],
+   [
+    "palm",
+    4
+   ]
+  ],
+  "edge": [
+   [
+    "baobab",
+    1
+   ]
+  ],
+  "water_edge": [
+   "coconut"
+  ],
+  "signature": "coconut",
+  "density": "noise() * 0.2",
+  "chance": 0.3,
+  "forestness": null,
+  "notes": "East African coast: coconut and doum palms with the odd baobab on the coral rag behind.",
+  "wishlist": []
+ },
+ "still_life:mediterranean_beach": {
+  "canopy": [
+   [
+    "palm",
+    6
+   ],
+   [
+    "black_pine",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "olive",
+    2
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "palm",
+  "density": "noise() * 0.15",
+  "chance": 0.2,
+  "forestness": null,
+  "notes": "Mediterranean shore: palms on the sand, umbrella pine on the dunes, olive just behind.",
+  "wishlist": [
+   {
+    "name": "stone_pine",
+    "why": "Umbrella pine is what a Mediterranean coast and dehesa look like from the water; black pine only half carries it.",
+    "stand_in": "black_pine"
+   }
+  ]
+ },
+ "still_life:arid_beach": {
+  "canopy": [
+   [
+    "palm",
+    6
+   ],
+   [
+    "acacia",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "olive",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "palm",
+  "density": "noise() * 0.15",
+  "chance": 0.2,
+  "forestness": null,
+  "notes": "Red Sea / Arabian coast: date and doum palms with acacia, olive just behind.",
+  "wishlist": []
+ },
+ "still_life:temperate_beach": {
+  "canopy": [
+   [
+    "black_pine",
+    6
+   ],
+   [
+    "pine",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "oak",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "black_pine",
+  "density": "noise() * 0.1",
+  "chance": 0.15,
+  "forestness": null,
+  "notes": "Pine dunes (Landes/Baltic): maritime and Scots pine on the dune crest, a wind-shaped oak behind. Sparse.",
+  "wishlist": []
+ },
+ "still_life:taiga_beach": {
+  "canopy": [
+   [
+    "pine",
+    6
+   ],
+   [
+    "birch",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "larch",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "pine",
+  "density": "noise() * 0.1",
+  "chance": 0.15,
+  "forestness": null,
+  "notes": "Boreal shore: Scots pine and birch on sand, a larch now and then. Very sparse.",
+  "wishlist": []
+ },
+ "still_life:pine_woods": {
+  "canopy": [
+   [
+    "pine",
+    6
+   ],
+   [
+    "spruce",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "oak_forest",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "pine",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Scots pine forest on dry sand with spruce underneath and an oak.",
+  "wishlist": []
+ },
+ "still_life:mediterranean_highlands": {
+  "canopy": [
+   [
+    "cedar",
+    6
+   ],
+   [
+    "cypress",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "olive",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "cedar",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Atlas/Lebanon cedar on dry mountains with juniper, olive below.",
+  "wishlist": []
+ },
+ "still_life:mediterranean_wooded_highlands": {
+  "canopy": [
+   [
+    "black_pine",
+    6
+   ],
+   [
+    "fir",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "cedar",
+    2
+   ]
+  ],
+  "water_edge": [],
+  "signature": "black_pine",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Montane black pine with Mediterranean fir (pinsapo/Greek fir) and cedar.",
+  "wishlist": []
+ },
+ "still_life:larch_woodlands": {
+  "canopy": [
+   [
+    "larch",
+    6
+   ],
+   [
+    "spruce",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "pine",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "larch",
+  "density": "noise() * 0.55",
+  "chance": 0.9,
+  "forestness": 0.6,
+  "notes": "Not in the live census. Larch woodland with spruce and pine.",
+  "wishlist": []
+ },
+ "still_life:taiga_highlands": {
+  "canopy": [
+   [
+    "spruce",
+    6
+   ],
+   [
+    "fir",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "larch",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "spruce",
+  "density": "noise()",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Not in the live census. Subalpine spruce-fir.",
+  "wishlist": []
+ },
+ "still_life:alpine_heathlands": {
+  "canopy": [
+   [
+    "larch",
+    6
+   ],
+   [
+    "spruce",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "pine",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "larch",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Not in the live census. Alpine larch-pine treeline.",
+  "wishlist": []
+ },
+ "still_life:alpine_plains": {
+  "canopy": [
+   [
+    "larch",
+    6
+   ],
+   [
+    "spruce",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "pine",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "larch",
+  "density": "noise() * 0.35",
+  "chance": 0.5,
+  "forestness": null,
+  "notes": "Not in the live census. Alpine larch-pine treeline.",
+  "wishlist": []
+ },
+ "still_life:dry_tropical_highlands": {
+  "canopy": [
+   [
+    "acacia",
+    6
+   ],
+   [
+    "cypress",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "olive",
+    1
+   ]
+  ],
+  "water_edge": [],
+  "signature": "acacia",
+  "density": "noise() * 0.5",
+  "chance": 0.6,
+  "forestness": null,
+  "notes": "Not in the live census. Ethiopian highland acacia with African juniper and wild olive.",
+  "wishlist": []
+ },
+ "still_life:mediterranean_swamp": {
+  "canopy": [
+   [
+    "river",
+    6
+   ],
+   [
+    "oak_forest",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "dark_oak_forest",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "river",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Not in the live census. Mediterranean riparian swamp: willow/poplar/ash with floodplain oak.",
+  "wishlist": []
+ },
+ "still_life:tropical_wetlands": {
+  "canopy": [
+   [
+    "palm",
+    6
+   ],
+   [
+    "jungle",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "azalea",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "palm",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Not in the live census. Palm swamp (moriche) with jungle trees on raised ground.",
+  "wishlist": []
+ },
+ "still_life:tropical_rainforest_river": {
+  "canopy": [
+   [
+    "palm",
+    6
+   ],
+   [
+    "jungle",
+    4
+   ]
+  ],
+  "edge": [
+   [
+    "azalea",
+    2
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "palm",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": 1.0,
+  "notes": "Rainforest riverbanks: palms and jungle trees, shrubs to the water. Kapok removed (owner rule).",
+  "wishlist": []
+ },
+ "still_life:temperate_river": {
+  "canopy": [
+   [
+    "river",
+    6
+   ],
+   [
+    "oak",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "oak_forest",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "river",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": null,
+  "notes": "Willow-lined lowland river with oaks on the banks.",
+  "wishlist": [
+   {
+    "name": "alder",
+    "why": "Alder carr is the tree of temperate and boreal fen, mire and swamp; crack willow stands in but is too low and too open.",
+    "stand_in": "river"
+   }
+  ]
+ },
+ "still_life:warm_temperate_river": {
+  "canopy": [
+   [
+    "river",
+    6
+   ],
+   [
+    "walnut",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "linden",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "river",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": null,
+  "notes": "Bottomland willow and walnut, linden on the terrace.",
+  "wishlist": []
+ },
+ "still_life:mediterranean_river": {
+  "canopy": [
+   [
+    "river",
+    6
+   ],
+   [
+    "cypress",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "oak",
+    1
+   ]
+  ],
+  "water_edge": [
+   "river"
+  ],
+  "signature": "river",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": null,
+  "notes": "Mediterranean riverbanks: willow/poplar with cypress rows and an evergreen oak.",
+  "wishlist": []
+ },
+ "still_life:desert_river": {
+  "canopy": [
+   [
+    "palm",
+    6
+   ],
+   [
+    "acacia",
+    2
+   ]
+  ],
+  "edge": [
+   [
+    "river",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "palm",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": null,
+  "notes": "Desert river (Nile-type): date palms, acacia, tamarisk scrub.",
+  "wishlist": []
+ },
+ "still_life:savanna_river": {
+  "canopy": [
+   [
+    "acacia",
+    6
+   ],
+   [
+    "palm",
+    3
+   ]
+  ],
+  "edge": [
+   [
+    "baobab",
+    1
+   ]
+  ],
+  "water_edge": [
+   "palm"
+  ],
+  "signature": "acacia",
+  "density": "noise() * 0.5",
+  "chance": 1.0,
+  "forestness": null,
+  "notes": "Riverine fever-tree acacia and doum palm, a baobab on the bank.",
+  "wishlist": []
+ },
+ "treeless": {
+  "still_life:arid_desert": "True sand-sea interior; trees only where there is water (desert_river, desert_wetlands, oases).",
+  "still_life:barren_tundra": "Barren tundra beyond the treeline: lichen and rock, no trees.",
+  "still_life:arctic_desert": "Polar desert, nothing woody survives.",
+  "still_life:barren_arctic_desert": "Polar desert, nothing woody survives.",
+  "still_life:arctic_desert_basin": "Polar desert basin, no trees.",
+  "still_life:snowy_tundra": "Snow tundra, beyond the treeline.",
+  "still_life:arctic_wetlands": "Arctic sedge wetland next to polar desert; too cold for trees.",
+  "still_life:snowy_boreal_alpine_tundra": "Above the alpine treeline (y163) under snow.",
+  "still_life:mediterranean_marsh": "Coastal salt marsh and reedbed (54% water); trees stand on the dunes and shrubland around it.",
+  "still_life:temperate_marsh": "Open reed marsh (66% water, 0.02 trees/chunk today); willow and alder belong to the swamp and mire next door.",
+  "still_life:flooded_grasslands": "Seasonally flooded meadow; grass by definition, trees come from the edges.",
+  "still_life:dry_cold_steppe": "Dry cold grass steppe, too dry for trees.",
+  "still_life:cold_steppe": "Grass steppe; the groves belong to the forest-steppe next door.",
+  "still_life:cold_semi_desert": "Cold semi-desert (Gobi kind), too dry for trees.",
+  "still_life:tundra_beach": "Cold shore beyond the treeline."
+ }
+}

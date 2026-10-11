@@ -13,8 +13,8 @@
 # Flags:
 #   ci          built + unit-tested in the CI matrix
 #   gametest    CI also runs runGameTestServer
-#   deploy_beta jar built and shipped by the beta deploy
-#   deploy_prod jar built and rsynced to prod
+#   deploy_beta jar shipped by the beta deploy (gradle-built unless prebuilt)
+#   deploy_prod jar rsynced to prod (gradle-built unless prebuilt)
 #   client      both-sided — shipped in the client pack (jar names the artifact)
 #   prebuilt    no gradle build; the tracked jar is the artifact
 #
@@ -92,8 +92,8 @@ name = "New Haven Trees"
 jar = "newhaven-trees-1.0.0.jar"
 ci = false
 gametest = false
-deploy_beta = false
-deploy_prod = false
+deploy_beta = true
+deploy_prod = true
 client = true
 prebuilt = true
-status = "active — prebuilt data-only jar, verified by verify.py (datapack-verify); already lives on the VPS"
+status = "active — prebuilt data-only jar, verified by verify.py (datapack-verify); the tracked jar ships to beta and prod"

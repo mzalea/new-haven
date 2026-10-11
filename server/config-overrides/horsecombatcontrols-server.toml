@@ -1,0 +1,6 @@
+[general]
+    # Combat controls are mandatory; players cannot toggle back to vanilla.
+    lock_combat_mode = true
+    # Upstream defaults: suppress random/hurt rearing and keep normal turn speed.
+    cancel_rand_rearing = true
+    rot_mutli = 1.0

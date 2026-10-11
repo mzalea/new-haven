@@ -77,6 +77,7 @@ write_beta_marker() {
 
 [ -f "$NH_COMPOSE_FILE" ] || die "beta compose not found at $NH_COMPOSE_FILE (set NH_BETA_ROOT)"
 FAILURE_MARKER="$NH_BETA_ROOT/server/beta/data/.newhaven-handoff-failure.json"
+export NH_CHUNKY_RESUME_MARKER="$NH_BETA_ROOT/server/beta/data/.newhaven-chunky-resume"
 
 log "=== New Haven BETA deploy ($MODE) ==="
 log "compose: $NH_COMPOSE_FILE  container: $NH_CONTAINER"

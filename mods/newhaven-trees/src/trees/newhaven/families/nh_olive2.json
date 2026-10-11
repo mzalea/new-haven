@@ -1,0 +1,9 @@
+{
+  "_comment": "Olive",
+  "common_leaves": "newhaven:nh_olive2",
+  "common_species": "newhaven:olive",
+  "primitive_log": "minecraft:acacia_wood",
+  "primitive_stripped_log": "minecraft:stripped_acacia_wood",
+  "max_branch_radius": 8,
+  "max_signal_depth": 96
+}

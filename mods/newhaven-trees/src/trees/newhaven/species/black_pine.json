@@ -1,15 +1,4 @@
 {
-  "_target": "SL black_pine \u2014 2x2 conifer; nh_blackpine now spruce_log (was mangrove_log)",
-  "family": "newhaven:nh_blackpine",
-  "leaves_properties": "dynamictrees:spruce",
-  "growth_logic_kit": "dynamictrees:conifer",
-  "tapering": 0.25,
-  "signal_energy": 20.0,
-  "up_probability": 5,
-  "lowest_branch_height": 6,
-  "growth_rate": 0.85,
-  "preferred_climate": "temperate",
-  "climate_tolerance": 0.7,
   "acceptable_soils": [
     "dirt_like"
   ],
@@ -17,7 +6,24 @@
     "dirt_like"
   ],
   "generate_seed": true,
-  "features": [
-    "dynamictrees:conifer_topper"
-  ]
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.7,
+  "family": "newhaven:nh_black_pine",
+  "leaves_properties": "newhaven:nh_black_pine",
+  "tapering": 0.5,
+  "signal_energy": 30.0,
+  "up_probability": 3,
+  "lowest_branch_height": 14,
+  "growth_rate": 1.0,
+  "soil_longevity": 40,
+  "world_gen_leaf_map_height": 40,
+  "max_branch_radius": 16,
+  "growth_logic_kit": {
+    "name": "jungle",
+    "properties": {
+      "canopy_height": 16,
+      "branch_out_chance": 3
+    }
+  },
+  "bole_taper": 0.5
 }

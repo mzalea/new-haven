@@ -9,7 +9,7 @@ import tomllib
 
 def expected_pins(generator, compose):
     pins = {}
-    for array in ("CLIENT_ONLY", "SHADERPACKS"):
+    for array in ("CLIENT_ONLY", "SHADERPACKS", "RESOURCEPACKS"):
         match = (re.search(rf"(?ms)^{array}=\(\n(.*?)^\)", generator)
                  or re.search(rf"(?m)^{array}=\(([^\n]*)\)\s*$", generator))
         if not match:
@@ -43,7 +43,8 @@ def expected_pins(generator, compose):
 
 def verify(pack, expected):
     actual = {}
-    for path in sorted(list((pack / "mods").glob("*.pw.toml")) + list((pack / "shaderpacks").glob("*.pw.toml"))):
+    metafiles = [path for folder in ("mods", "shaderpacks", "resourcepacks") for path in (pack / folder).glob("*.pw.toml")]
+    for path in sorted(metafiles):
         name = path.name.removesuffix(".pw.toml")
         data = tomllib.loads(path.read_text())
         actual[name] = data["update"]["modrinth"]["version"]

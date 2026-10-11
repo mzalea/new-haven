@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "newhaven_core:pale_oak_planks"
+    }
+  ],
+  "result": {
+    "id": "newhaven_core:pale_oak_button",
+    "count": 1
+  }
+}
