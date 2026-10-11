@@ -1,4 +1,4 @@
-"""Chunky pause + IO settle around the save-safe stop (#368).
+"""Chunky pause, queued save-all and IO settle around the save-safe stop (#368, #372).
 
 Sources scripts/deploy/lib-safe-restart.sh with the container-touching hooks
 stubbed: the console records every command and answers like Chunky does, the
@@ -29,6 +29,7 @@ nh_console() {
   case "$1" in
     "chunky pause") printf '%s\n' "${STUB_PAUSE_REPLY:-}" ;;
     "chunky continue") [ "${STUB_CONTINUE_OK:-1}" = 1 ] ;;
+    "save-all") [ "${STUB_SAVE_OK:-1}" = 1 ] ;;
     "save-all flush") [ "${STUB_FLUSH_OK:-1}" = 1 ] ;;
     *) return 0 ;;
   esac
@@ -92,7 +93,7 @@ class ChunkyRestartTests(unittest.TestCase):
         self.psi_file.write_text(psi(readings[0]), encoding="utf-8")
         self.psi_seq.write_text("".join(psi(r).splitlines(keepends=True)[0] for r in readings[1:]), encoding="utf-8")
 
-    def test_running_task_is_paused_flushed_after_io_settles_and_continued_after_start(self) -> None:
+    def test_running_task_is_paused_saved_flushed_after_io_settles_and_continued_after_start(self) -> None:
         self.set_psi(19.0, 8.5, 1.4)
         stop = self.run_lib(
             "nh_pre_stop_save",
@@ -102,9 +103,12 @@ class ChunkyRestartTests(unittest.TestCase):
         events = self.event_lines()
         self.assertEqual(events[0], "console chunky pause")
         flush = events.index("console save-all flush")
-        # Two IO polls (19.0 -> 8.5 -> 1.4) happen after the countdown and before the flush.
-        self.assertEqual(events[flush - 2 : flush], ["sleep 5", "sleep 5"])
+        # The plain save-all queues the writes first; the first PSI reading waits one
+        # poll (19.0 is the idle disk from before the save, never read), 8.5 is still
+        # busy, 1.4 is settled; only then the flush.
+        self.assertEqual(events[flush - 3 : flush], ["console save-all", "sleep 5", "sleep 5"])
         self.assertIn("IO pressure settled (some avg10=1.40)", stop.stdout)
+        self.assertNotIn("avg10=19.00", stop.stdout)
         self.assertTrue(self.marker.exists())
 
         # activate is a separate process: the marker is the only state it gets.
@@ -125,13 +129,16 @@ class ChunkyRestartTests(unittest.TestCase):
         self.assertTrue(self.marker.exists())
         self.assertIn("console save-all flush", self.event_lines())
 
-    def test_idle_chunky_skips_io_wait_and_is_not_continued(self) -> None:
-        self.set_psi(40.0)  # High pressure must not delay a stop when Chunky was not running.
+    def test_idle_chunky_still_queues_save_and_waits_but_is_not_continued(self) -> None:
+        # Players alone can leave a dirty set worth waiting for, so the queued save
+        # and the IO wait do not depend on Chunky having run.
+        self.set_psi(40.0, 1.0)
         stop = self.run_lib("nh_pre_stop_save", STUB_PAUSE_REPLY="[Chunky] No tasks to pause.")
         self.assertEqual(stop.returncode, 0, stop.stderr)
         events = self.event_lines()
         flush = events.index("console save-all flush")
-        self.assertNotIn("sleep 5", events[:flush])
+        self.assertEqual(events[flush - 2 : flush], ["console save-all", "sleep 5"])
+        self.assertIn("IO pressure settled (some avg10=1.00)", stop.stdout)
         self.assertFalse(self.marker.exists())
 
         start = self.run_lib("nh_post_start_save_on")
@@ -139,7 +146,7 @@ class ChunkyRestartTests(unittest.TestCase):
         self.assertEqual(start.returncode, 0, start.stderr)
 
     def test_server_without_chunky_stops_normally(self) -> None:
-        self.set_psi(40.0)
+        self.set_psi(40.0, 1.0)
         result = self.run_lib(
             "nh_pre_stop_save",
             STUB_PAUSE_REPLY="Unknown or incomplete command, see below for error",
@@ -191,6 +198,21 @@ class ChunkyRestartTests(unittest.TestCase):
         events = self.event_lines()
         self.assertEqual(events[-2:], ["console save-on", "console chunky continue"])
         self.assertNotIn("console save-off", events)
+        self.assertFalse(self.marker.exists())
+
+    def test_failed_queued_save_aborts_before_flush_and_restores_the_live_server(self) -> None:
+        self.set_psi(0.5)
+        result = self.run_lib(
+            "nh_arm_live_preservation; nh_pre_stop_save",
+            STUB_PAUSE_REPLY="[Chunky] Task paused for minecraft:overworld.",
+            STUB_SAVE_OK="0",
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("save-all failed", result.stderr)
+        events = self.event_lines()
+        self.assertNotIn("console save-all flush", events)
+        self.assertNotIn("console save-off", events)
+        self.assertEqual(events[-2:], ["console save-on", "console chunky continue"])
         self.assertFalse(self.marker.exists())
 
     def test_failed_continue_keeps_marker_for_next_start(self) -> None:
