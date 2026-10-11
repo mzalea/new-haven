@@ -58,7 +58,7 @@ python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
 rsync -a --delete \
   --exclude='.git/' --exclude='CNAME' --exclude='.gitignore' \
   --exclude='beta/' --exclude='handoff/' --exclude='New-Haven.zip' \
-  --exclude='migrate-map.*' \
+  --exclude='migrate-map.*' --exclude='news/' \
   "$STAGE/" "$DEST/"
 rm -rf "$STAGE"
 git -C "$PACK_REPO" add -A
