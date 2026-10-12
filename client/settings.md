@@ -113,17 +113,6 @@ live testing, it moves to the **optional client extras** profile instead.
   into an optional extras profile after a modest-client pass. If that happens, the
   base floor is unaffected: the pack is designed to play normally with these off.
 
-## 5a. Voice chat (optional)
-
-The server runs **Plasmo Voice** (proximity voice) but does **not** require the
-client mod — join without it and you simply won't hear or send voice. If you do
-install the Plasmo Voice client:
-
-- Set **activation to Push-to-Talk** (Voice settings → Activation). This is the
-  recommended default; the server does not force it.
-- The server shows an icon above players who don't have the mod or have voice
-  turned off, so it's visible when someone can't hear you.
-
 ## 6. First-join checklist
 
 Steps a new player takes to confirm the client is configured correctly:

@@ -287,13 +287,12 @@ python3 "$REPO/scripts/sync-smallships-client-config.py" --compose "$COMPOSE" --
 # Some mods print "new version available" to the player (chat/toast/screen) from a
 # CLIENT-side check the server can't disable. We silence them per-mod:
 #   * apply-once (DefaultOptions extra/, never overwrites a player's config) for
-#     Plasmo Voice + both Xaero maps;
+#     both Xaero maps;
 #   * the packwiz-managed base file (packwiz wins the sync race) for DH + Iris.
 # These live under the pack's config/ (untouched by the mods-only clean above), so a
 # stray delete/reset would silently bring the nags back — fail closed if any go missing.
 echo "== verify update-nag suppression defaults present =="
 NAG_EXTRA=(
-  "config/defaultoptions/extra/config/plasmovoice/client/config.toml"
   "config/defaultoptions/extra/config/xaero/minimap/client.cfg"
   "config/defaultoptions/extra/config/xaero/world-map/client.cfg"
 )
@@ -306,17 +305,6 @@ grep -q 'enableAutoUpdater = false' config/DistantHorizons.toml \
   || { echo "ERROR: config/DistantHorizons.toml missing enableAutoUpdater = false" >&2; exit 1; }
 
 echo "== client config seeds =="
-# PlasmoVoice: the client runs its OWN Modrinth update check (su.plo.voice.client.BaseVoiceClient),
-# gated solely by this client-side flag (default true) — the server config check_for_updates=false
-# does NOT reach it. Seed it false so the version-locked pack stops nagging every player, op or not.
-# Only this one key is seeded; PlasmoVoice fills the rest (audio/keybinds) with its defaults.
-mkdir -p config/plasmovoice
-cat > config/plasmovoice/client.toml <<'TOML'
-# Managed by scripts/gen-client-pack.sh — do not hand-edit; regenerate to change.
-check_for_updates = false
-TOML
-echo "  seed config/plasmovoice/client.toml (check_for_updates=false)"
-
 # Traveler's Titles: pack-owned biome-titles-only config (git-tracked seed at
 # client/config/). The dimension title ("Overworld" on every join) is off; biome names
 # show as you explore, caves included. A pack-managed base file so it re-applies on

@@ -24,6 +24,7 @@ class ParkReferenceContentTests(unittest.TestCase):
             "mods/ftb-library-neoforge-2101.1.32.jar": b"library jar",
             "mods/ftb-teams-neoforge-2101.1.10.jar": b"teams jar",
             "mods/Patchouli-1.21.1-93-NEOFORGE.jar": b"guide jar",
+            "mods/plasmovoice-neoforge-1.21.1-2.1.13.jar": b"voice jar",
         }
         preserved = {
             "world/ftbquests/team.snbt": b"claimed rewards and progress",

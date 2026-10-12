@@ -14,7 +14,8 @@ import tempfile
 
 RETIRED_JAR = re.compile(
     r"(?:ftb[-_]?quests|ftb[-_]?library|ftb[-_]?teams)(?:-(?:neoforge-|forge-)?[0-9][^/]*)?\.jar"
-    r"|patchouli(?:-[0-9][^/]*)?\.jar",
+    r"|patchouli(?:-[0-9][^/]*)?\.jar"
+    r"|plasmovoice(?:-[a-z]+)?(?:-[0-9][^/]*)?\.jar",
     re.IGNORECASE,
 )
 

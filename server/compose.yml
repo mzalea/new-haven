@@ -10,9 +10,6 @@ services:
     tty: true
     ports:
       - "25565:25565"
-      # Plasmo Voice UDP — shares the game port (Plasmo server config port=0 binds
-      # the MC port for voice); publishing it exposes voice through the firewall.
-      - "25565:25565/udp"
       # RCON — loopback-only. Public exposure invites brute-force + log spam; nothing
       # off-box needs it (the dashboard runs `docker exec … rcon-cli` inside the
       # container). Reach it from another machine over SSH: `ssh -L 25575:127.0.0.1:25575 <host>`.
@@ -304,7 +301,6 @@ services:
         lootr:rxFmYTxd
         # GraveStone (henkelmax) — death-recovery graves (Lane 11) — anyone-can-break no-expiry — Both-side so clients need it too
         gravestone-mod:3a6KIbgL
-        plasmo-voice:SCojmeXV
         sooty-chimneys:prx2oU0O
         diagonal-walls:2k3GCxEt
         diagonal-windows:IwUmOLxe
@@ -483,9 +479,6 @@ services:
       - "./config-overrides/vinery.toml:/config/vinery.toml:ro"
       # Camerapture: external image upload op-only (permission 4); in-game camera photos stay open (take_picture 0).
       - "./config-overrides/camerapture.server.json:/config/camerapture.server.json:ro"
-      # Plasmo Voice: silence the on-join "New version ... available: Download" chat nag (server-side
-      # ServerVersionUtil check). check_for_updates=false; server_id stripped so prod keeps its own.
-      - "./config-overrides/plasmovoice/server/config.toml:/config/plasmovoice/server/config.toml:ro"
       # ServerCore: activation range on. Mobs beyond 32 blocks of every player tick once a second
       # instead of twenty times; aging and egg timers still advance each tick.
       - "./config-overrides/servercore/config.yml:/config/servercore/config.yml:ro"
