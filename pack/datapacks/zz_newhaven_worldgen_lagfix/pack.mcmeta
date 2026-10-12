@@ -1,6 +1,6 @@
 {
   "pack": {
     "pack_format": 48,
-    "description": "New Haven — neutralize Still Life 0.1.1 terrain patches (red_sand_patch, mycelium_patch) whose count-125, full-column, wide-spread placement writes blocks into far chunks during worldgen, stalling the main thread when players explore."
+    "description": "New Haven: keep Still Life 0.1.1 worldgen inside the chunk. Terrain patches (red_sand_patch, mycelium_patch, mud_patch) off: count-125 full-column wide-spread placements wrote far chunks. Palm group places trunks only: its nested crown pass reached 22 blocks out; the biomes' direct crown passes stay."
   }
 }
