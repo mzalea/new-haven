@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "newhaven_core:pale_oak_leaves"
+    "newhaven_core:pale_oak_leaves",
+    "newhaven_core:moss_slab"
   ]
 }

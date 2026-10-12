@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "***"
+  ],
+  "key": {
+    "*": {
+      "item": "minecraft:moss_block"
+    }
+  },
+  "result": {
+    "id": "newhaven_core:moss_slab",
+    "count": 6
+  }
+}
