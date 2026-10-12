@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "corrugatedmetal",
+  "category": "building",
+  "pattern": [
+    " a ",
+    "bcb",
+    "cbc"
+  ],
+  "key": {
+    "a": [
+      {
+        "item": "minecraft:water_bucket"
+      },
+      {
+        "item": "meadow:wooden_water_bucket"
+      }
+    ],
+    "b": {
+      "item": "minecraft:iron_ingot"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "dustydecorations:rusty_corrugated_metal_block",
+    "count": 6
+  }
+}
