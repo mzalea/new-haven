@@ -208,7 +208,6 @@ Settlement density is tuned down so towns read as landmarks, not clutter.
 | Lootr | 1.11.38.123 | Both | Per-player loot in shared chests |
 | Cosmetic Armor Reworked (forked) | 0.0.4 | Both | Display-only second armor set — real armor keeps working underneath. Renders through the vanilla armour layer so armour-shaped cosmetics sit correctly. Separate from Curios: this skins the four armor slots, Curios adds accessory slots. Modrinth slug `cosmetic-armor-reworked-forked` |
 | ModelFix | 1.10 | Client | Fixes entity model rendering artifacts; Modrinth slug `modelfix` (server also carries the jar from MODRINTH_PROJECTS) |
-| Plasmo Voice | 2.1.13 | Both | Proximity voice chat (multiplayer only) |
 
 ### Performance
 | Mod | Side | Notes |
