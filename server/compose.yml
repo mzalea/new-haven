@@ -98,6 +98,7 @@ services:
         /datapacks-src/zz_newhaven_supp_tuning
         /datapacks-src/zz_newhaven_cdp_tweaks
         /datapacks-src/zz_newhaven_create_tweaks
+        /datapacks-src/zz_newhaven_dye_sources
         /datapacks-src/newhaven-declutter-v1
         /datapacks-src/zz_newhaven_diet
         /datapacks-src/zz_newhaven_recipe_fixes
@@ -533,6 +534,7 @@ services:
       - "../pack/datapacks/zz_newhaven_supp_tuning:/datapacks-src/zz_newhaven_supp_tuning:ro"
       - "../pack/datapacks/zz_newhaven_cdp_tweaks:/datapacks-src/zz_newhaven_cdp_tweaks:ro"
       - "../pack/datapacks/zz_newhaven_create_tweaks:/datapacks-src/zz_newhaven_create_tweaks:ro"
+      - "../pack/datapacks/zz_newhaven_dye_sources:/datapacks-src/zz_newhaven_dye_sources:ro"
       # Disables the Schematicannon auto-build toolchain recipes; the matching items are
       # hidden from JEI via client/config/jei/blacklist.json.
       - "../pack/datapacks/newhaven-declutter-v1:/datapacks-src/newhaven-declutter-v1:ro"
