@@ -1,5 +1,6 @@
 package com.newhaven.core;
 
+import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
@@ -18,6 +19,11 @@ public final class Hibernation {
             return false;
         }
         MinecraftServer server = level.getServer();
+        // The GameTest server never has players; frozen game time would stall every delayed test
+        // and its timeout, so the run spins forever. Tests always tick.
+        if (server instanceof GameTestServer) {
+            return false;
+        }
         // getPlayerCount() is server-wide (all dimensions), so we only hibernate when the entire
         // server is empty — a player in the Nether still keeps the Overworld ticking.
         return server.getPlayerCount() == 0;

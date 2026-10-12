@@ -16,6 +16,7 @@
     "ServerLevelThrasherGhostMixin",
     "ServerPlayerDeathMessageMixin",
     "SheepGrazeMixin",
+    "SlabStairLightMixin",
     "ZombieReinforcementMixin"
   ],
   "server": [

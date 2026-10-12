@@ -19,6 +19,9 @@ public final class NewHavenCoreConfig {
     // hibernation
     public static final ModConfigSpec.BooleanValue HIBERNATION_ENABLED;
 
+    // light through slabs and stairs
+    public static final ModConfigSpec.BooleanValue SLAB_LIGHT_ENABLED;
+
     // rest
     public static final ModConfigSpec.BooleanValue REST_ENABLED;
     public static final ModConfigSpec.IntValue REST_BUFF_SECONDS;
@@ -193,6 +196,15 @@ public final class NewHavenCoreConfig {
         b.push("hibernation");
         HIBERNATION_ENABLED = b
                 .comment("Master switch for empty-server hibernation.")
+                .define("enabled", true);
+        b.pop();
+
+        b.comment("Slab light: single slabs and stairs stop blocking light on their solid faces, so light",
+                "passes through them in every direction like Bedrock Edition. Double slabs are unchanged.",
+                "Light is baked into chunks; existing builds relight as blocks near them change.");
+        b.push("slab_light");
+        SLAB_LIGHT_ENABLED = b
+                .comment("Master switch. Off = vanilla directional occlusion for slabs and stairs.")
                 .define("enabled", true);
         b.pop();
 
