@@ -7,6 +7,9 @@
 [hibernation]
 	enabled = true
 
+[slab_light]
+	enabled = true
+
 [rest]
 	enabled = true
 	well_rested_seconds = 30
