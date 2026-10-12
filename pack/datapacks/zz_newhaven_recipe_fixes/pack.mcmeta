@@ -1,6 +1,6 @@
 {
   "pack": {
     "pack_format": 48,
-    "description": "New Haven — disables 4 broken upstream recipes (malformed ingredient/result formats, or referencing an unregistered item) that spam RecipeManager parse errors at boot. Non-functional loss: all 4 are already unloadable; pink dye + placards remain craftable via their valid recipes."
+    "description": "New Haven recipe fixes: disables 4 broken upstream recipes (malformed ingredient/result formats, or referencing an unregistered item) that spam RecipeManager parse errors at boot; and widens the bucket slot of 12 mod recipes so Let's Do Meadow's wooden milk (#c:milk) and water buckets count alongside the iron ones (cake, milk bottles, milk jar, sink, cocktails, powder snow, soap, turtle soup, corrugated metal, fan catalyst) (#311)."
   }
 }
