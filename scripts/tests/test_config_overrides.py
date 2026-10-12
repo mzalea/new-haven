@@ -39,6 +39,7 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
                 "pack_min", "pack_max",
             },
             "chunky_autopause": {"enabled", "resume_delay_seconds"},
+            "slab_light": {"enabled"},
             "buff_suppression": {"enabled", "suppress_beachparty", "suppress_crittersandcompanions"},
             "zombie_reinforcement": {"enabled", "chance_multiplier"},
             "bonemeal": {"partial_growth_enabled", "crop_stages_per_use"},
