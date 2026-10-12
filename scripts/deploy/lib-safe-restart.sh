@@ -2,9 +2,11 @@
 # Shared save-safe deploy primitives for New Haven (spike §4b "Data safety").
 #
 # Sourced by beta-deploy.sh and prod-deploy.sh. Never SIGKILLs a live world:
-# the sequence is save-all flush -> save-off -> announce+countdown -> GRACEFUL
+# the sequence is chunky pause -> announce+countdown -> save-all (queue writes)
+# -> wait for IO to settle -> save-all flush -> save-off -> kick -> GRACEFUL
 # stop (itzg mc-server-runner traps SIGTERM; `docker compose stop -t <grace>`)
-# -> swap jars/config (caller does this) -> up -d -> wait healthy -> save-on.
+# -> swap jars/config (caller does this) -> up -d -> wait healthy -> save-on
+# -> chunky continue.
 #
 # NEVER `docker kill`, `docker compose down -t 0`, or SIGKILL — region writes
 # must finish or the world corrupts.
@@ -37,10 +39,13 @@ NH_RELOAD_CONFIRM_TIMEOUT="${NH_RELOAD_CONFIRM_TIMEOUT:-120}"
 # pre-stop `save-all flush` — and kept in line with NH_STOP_GRACE so it only
 # trips on a genuinely stuck container. 0 disables it (hermetic tests only).
 NH_CONSOLE_TIMEOUT="${NH_CONSOLE_TIMEOUT:-120}"
-# Chunky pregeneration can outrun the disk and leave a region-write backlog big
-# enough that `save-all flush` blocks past the 60 s ServerHangWatchdog (#368).
-# Pre-stop pauses Chunky, then waits for host IO pressure (PSI) to settle before
-# the flush. NH_PSI_IO is overridable so tests can feed a fake pressure file.
+# `save-all flush` blocks the server thread until every dirty chunk is on disk.
+# After a Chunky pass that is hundreds of thousands of fsynced region writes,
+# longer than the 60 s ServerHangWatchdog allows (#368, #372). The dirty set
+# lives in memory, so it is invisible to IO pressure until something writes it:
+# pre-stop pauses Chunky, queues the writes with a plain `save-all`, waits for
+# host IO pressure (PSI) to settle, and only then flushes what little is left.
+# NH_PSI_IO is overridable so tests can feed a fake pressure file.
 NH_CHUNKY_CONFIRM_TIMEOUT="${NH_CHUNKY_CONFIRM_TIMEOUT:-15}"
 NH_IO_SETTLE_TIMEOUT="${NH_IO_SETTLE_TIMEOUT:-300}"
 NH_IO_SETTLE_AVG10="${NH_IO_SETTLE_AVG10:-2}"
@@ -139,9 +144,11 @@ nh_io_some_avg10() {
   awk '$1 == "some" { for (i = 2; i <= NF; i++) if ($i ~ /^avg10=/) { sub(/^avg10=/, "", $i); print $i; exit } }' "$NH_PSI_IO"
 }
 
-# Wait, bounded, for host IO pressure to drop so the region writes Chunky left
-# behind drain before `save-all flush`. Never fails: when pressure stays high
-# the flush runs anyway, exactly as it did before this wait existed.
+# Wait, bounded, for host IO pressure to drop so the region writes queued by
+# `save-all` drain before `save-all flush`. PSI avg10 is a trailing average, so
+# the first reading is taken one poll after the save, not at once: an immediate
+# read still shows the idle disk from before the writes started. Never fails:
+# when pressure stays high the flush runs anyway, as it did before this wait.
 nh_wait_io_settled() {
   if [ ! -r "$NH_PSI_IO" ]; then
     log "no IO pressure data at $NH_PSI_IO; skipping the IO settle wait"
@@ -149,6 +156,7 @@ nh_wait_io_settled() {
   fi
   local avg deadline=$((SECONDS + NH_IO_SETTLE_TIMEOUT))
   log "waiting up to ${NH_IO_SETTLE_TIMEOUT}s for IO pressure (some avg10) below ${NH_IO_SETTLE_AVG10}"
+  sleep "$NH_IO_SETTLE_POLL"
   while :; do
     avg="$(nh_io_some_avg10)" || avg=""
     if [ -z "$avg" ]; then
@@ -197,7 +205,8 @@ nh_resume_chunky_if_paused() {
 #   NH_CHUNKY_RESUME_MARKER  where the paused-Chunky marker lives (default:
 #                     <compose dir>/data/.newhaven-chunky-resume).
 #   NH_IO_SETTLE_TIMEOUT / NH_IO_SETTLE_AVG10  bound (default 300 s) and target
-#                     (default 2) of the IO-pressure wait before the flush.
+#                     (default 2) of the IO-pressure wait between the queued
+#                     save-all and the flush.
 nh_pre_stop_save() {
   if ! nh_is_running; then
     log "container $NH_CONTAINER not running; skipping pre-stop save"
@@ -226,11 +235,13 @@ nh_pre_stop_save() {
   done
   sleep "$prev" # ride out the final mark (e.g. 1s after "Restart in 1s")
 
-  # 2. Save AFTER the countdown, then freeze writes. A flush that waits behind a
-  #    big pregen backlog trips the 60 s hang watchdog, so let IO settle first.
-  case "$NH_CHUNKY_STATE" in
-    paused|unknown) nh_wait_io_settled ;;
-  esac
+  # 2. Save AFTER the countdown, then freeze writes. A plain `save-all` hands the
+  #    dirty chunks to the IO workers and returns; the disk drains them while IO
+  #    pressure is readable. The flush then only waits on what changed since,
+  #    instead of blocking the tick past the hang watchdog (#372).
+  log "save-all (queue region writes)"
+  nh_console "save-all" || die "save-all failed — refusing to stop"
+  nh_wait_io_settled
   log "save-all flush"
   nh_console "save-all flush" || die "save-all flush failed — refusing to stop"
   log "save-off (freeze writes)"

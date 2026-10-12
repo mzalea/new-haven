@@ -130,6 +130,10 @@ services:
       # of truth for the server runtime.
       VIEW_DISTANCE: "10"
       MAX_TICK_TIME: "60000"
+      # Buffered region writes instead of an fsync per chunk. The save-safe stop
+      # flushes the whole dirty set before every restart; fsync per chunk made that
+      # take minutes after a Chunky pass and tripped the hang watchdog (#372).
+      SYNC_CHUNK_WRITES: "false"
 
       # RCON — set RCON_PASSWORD in .env
       ENABLE_RCON: "true"

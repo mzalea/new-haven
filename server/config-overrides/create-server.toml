@@ -377,7 +377,10 @@
 	hosePulleyBlockThreshold = 100
 	#.
 	#Whether hose pulleys should continue filling up above-threshold sources.
-	fillInfinite = false
+	#On: our hosePulleyBlockThreshold is 100 (Create default 10000), so with this off a pulley
+	#filling a basin stops dead at 100 blocks (#353). Draining is unaffected; lava stays finite
+	#through the bottomless tag override in zz_newhaven_create_tweaks.
+	fillInfinite = true
 	#.
 	#Configure which fluids can be drained infinitely.
 	#Allowed Values: ALLOW_ALL, DENY_ALL, ALLOW_BY_TAG, DENY_BY_TAG
