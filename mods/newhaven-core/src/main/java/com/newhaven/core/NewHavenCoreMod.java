@@ -29,6 +29,7 @@ public final class NewHavenCoreMod {
         container.registerConfig(ModConfig.Type.COMMON, NewHavenCoreConfig.SPEC);
         NewHavenCoreAttachments.ATTACHMENTS.register(modBus);
         PaleOakBlocks.register(modBus);
+        MossBlocks.register(modBus);
 
         NeoForge.EVENT_BUS.register(CatchupEvents.class);
         NeoForge.EVENT_BUS.register(RestEvents.class);

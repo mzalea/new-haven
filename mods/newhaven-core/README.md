@@ -10,6 +10,7 @@ not warrant its own mod:
 - World feel: snow that only sticks in real snow biomes, empty-server
   hibernation, lie-down rest, zombie-reinforcement nerf, night wolf packs,
   light through slabs and stairs (Bedrock style).
+- Blocks: pale oak set, moss slab.
 - Integrations: Open Parties and Claims rules (pacified claimed outposts,
   structure-claim blocklist), diet death reset, Dynamic Trees artifact cleanup,
   thrasher spawn guards, Chunky auto-pause, `/feedback` → GitHub issue outbox.

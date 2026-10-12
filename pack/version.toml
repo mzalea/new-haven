@@ -1,7 +1,7 @@
 # New Haven client-facing pack version.
 # 0.x because the pack is playable but still in first-year kink-ironing.
 # midsummer.1 marks the first tracked version during the Year 1 midsummer pass.
-version = "0.4.0-midsummer.19"
+version = "0.4.0-midsummer.20"
 phase = "midsummer-kink-ironing"
 minecraft_year = 1
 season = "midsummer"
