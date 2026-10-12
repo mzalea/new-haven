@@ -8,10 +8,9 @@ not warrant its own mod:
 - Wildlife: data-driven spawn authority and rulesets, chunk-load repopulation,
   crowd caps, predator/prey tuning, `/repopcal` calibration commands.
 - World feel: snow that only sticks in real snow biomes, empty-server
-  hibernation, lie-down rest, zombie-reinforcement nerf, night wolf packs.
-- Blocks: pale oak set, moss slab.
   hibernation, lie-down rest, zombie-reinforcement nerf, night wolf packs,
   light through slabs and stairs (Bedrock style).
+- Blocks: pale oak set, moss slab.
 - Integrations: Open Parties and Claims rules (pacified claimed outposts,
   structure-claim blocklist), diet death reset, Dynamic Trees artifact cleanup,
   thrasher spawn guards, Chunky auto-pause, `/feedback` → GitHub issue outbox.
