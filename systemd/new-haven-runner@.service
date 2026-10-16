@@ -1,0 +1,20 @@
+[Unit]
+Description=New Haven GitHub Actions runner (%i)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=newhaven
+Group=newhaven
+SupplementaryGroups=docker
+Environment=HOME=/var/lib/new-haven
+Environment=PATH=/var/lib/new-haven/.local/share/mise/shims:/usr/local/bin:/usr/bin
+WorkingDirectory=/var/lib/new-haven/runners/%i
+ExecStart=/var/lib/new-haven/runners/%i/runsvc.sh
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=300
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

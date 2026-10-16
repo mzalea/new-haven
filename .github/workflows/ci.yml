@@ -109,7 +109,7 @@ jobs:
           # SIGPIPE, which pipefail turns into "no match" (a 651-file PR skipped every mod check, 2026-10-09)
           match() { grep -qE "$1" <<<"$changed"; }
 
-          match '^(\.github/workflows/ci\.yml$|scripts/ci/|mods/manifest\.toml$)' && shared=true
+          match '^(\.github/workflows/ci\.yml$|scripts/(ci|dev)/|mise\.toml$|mods/manifest\.toml$)' && shared=true
           match '^pack/datapacks/' && datapacks=true
           match '^mods/newhaven-trees/' && trees=true
           match '^server/(beta/)?compose\.yml$' && compose=true
@@ -171,22 +171,8 @@ jobs:
       # This persistent self-hosted runner already retains ~/.gradle. Transferring
       # the whole cache for every matrix job costs more than the builds themselves.
 
-      - name: Pre-build gooddog (newhaven-core compileOnly dependency)
-        if: matrix.mod == 'newhaven-core'
-        working-directory: mods/gooddog
-        run: ./gradlew --no-daemon build
-
-      - name: Build jar (+ GameTests for mods that define them)
-        working-directory: mods/${{ matrix.mod }}
-        run: |
-          set -euo pipefail
-          ./gradlew --no-daemon build
-          gametest="$(python3 "$GITHUB_WORKSPACE/scripts/ci/mod-manifest.py" get gametest "${{ matrix.mod }}")"
-          if [ "$gametest" = "true" ]; then
-            ./gradlew --no-daemon runGameTestServer
-          else
-            echo "no GameTests for ${{ matrix.mod }} — build only"
-          fi
+      - name: Build and test the selected mod
+        run: python3 scripts/dev/workflow.py mod-check "${{ matrix.mod }}"
 
   # --- Datapack validation (only when datapacks / trees / CI change) ----------
   datapack-verify:
@@ -218,7 +204,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check beta mirrors prod and mounts match the manifest
-        run: python3 scripts/ci/check-compose-mirror.py
+        run: |
+          python3 scripts/ci/check-compose-mirror.py
+          python3 scripts/dev/verify-compose.py
 
   # --- Dashboard + marker unit tests -----------------------------------------
   dashboard-tests:
@@ -229,23 +217,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install dashboard dependencies
-        working-directory: apps/pipeline-dashboard
-        run: npm ci
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.3"
 
-      - name: Typecheck the dashboard
-        working-directory: apps/pipeline-dashboard
-        run: npm run typecheck
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.15"
 
-      - name: Run dashboard unit tests
-        working-directory: apps/pipeline-dashboard
-        run: npm test
+      - name: Install locked application and Python test dependencies
+        run: python3 scripts/dev/workflow.py setup
 
-      # Marker / handoff / pack-baseline unit tests (stdlib-only python).
-      - name: Run marker + handoff unit tests
-        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+      - name: Check dashboard and Discord bot
+        run: |
+          for app in apps/pipeline-dashboard server/discord-bot; do
+            (cd "$app" && npm run typecheck && npm test && npm run build)
+          done
 
-      # Generated modlist views must match their source (docs/modlist.md).
+      - name: Run Python tests
+        run: .dev/venv/bin/python -m unittest discover -s scripts/tests -p 'test_*.py'
+
       - name: Check generated modlists are in sync
         run: python3 scripts/gen-modlists.py --check
 

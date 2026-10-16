@@ -5,11 +5,14 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/projects/new-haven/apps/pipeline-dashboard
-ExecStartPre=/usr/bin/env npm run build
-ExecStart=/usr/bin/env node %h/projects/new-haven/apps/pipeline-dashboard/dist/main.js --port 8765
+User=newhaven
+Group=newhaven
+Environment=HOME=/var/lib/new-haven
+EnvironmentFile=/etc/new-haven/dashboard.env
+WorkingDirectory=/var/lib/new-haven
+ExecStart=/usr/bin/mise exec --cd ${NH_CHECKOUT}/apps/pipeline-dashboard -- node dist/main.js --repo-root ${NH_CHECKOUT} --port 8765
 Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target

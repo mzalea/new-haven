@@ -106,3 +106,5 @@ systemctl --user link ~/projects/new-haven/systemd/new-haven-dashboard.service
 systemctl --user daemon-reload
 systemctl --user enable --now new-haven-dashboard.service
 ```
+
+Local setup and LAN testing: [development guide](docs/development.md).

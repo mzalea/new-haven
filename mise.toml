@@ -1,0 +1,21 @@
+[tools]
+java = "temurin-21.0.12+101.0.LTS"
+node = "22.23.3"
+python = "3.12.15"
+
+[tasks.setup]
+run = "python scripts/dev/workflow.py setup"
+[tasks.doctor]
+run = "python scripts/dev/workflow.py doctor"
+[tasks.check]
+run = "python scripts/dev/workflow.py check"
+[tasks."mod:check"]
+run = 'python scripts/dev/workflow.py mod-check "$@"'
+[tasks."server:up"]
+run = "python scripts/dev/workflow.py server up"
+[tasks."server:down"]
+run = "python scripts/dev/workflow.py server down"
+[tasks."server:logs"]
+run = "python scripts/dev/workflow.py server logs"
+[tasks."server:status"]
+run = "python scripts/dev/workflow.py server status"
