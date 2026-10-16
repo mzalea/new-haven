@@ -177,6 +177,12 @@ rm -f "$NH_BETA_ROOT/server/beta/data/mods/hearthfolk.jar"
 # place; purge it while stopped or NeoForge keeps loading it.
 rm -f "$NH_BETA_ROOT"/server/beta/data/mods/citadel-*.jar
 
+# Prepare nested bind targets while stopped. Docker otherwise creates /data/mods
+# as root on a fresh world; itzg skips recursive chown when /data itself already
+# belongs to the requested UID, so dependency downloads then fail with EACCES.
+python3 "$REPO_ROOT_DEFAULT/scripts/ci/cljoin-compose.py" --prepare-data \
+  "$NH_COMPOSE_FILE" "$NH_BETA_ROOT/server/beta/data" "$(dirname "$NH_COMPOSE_FILE")"
+
 # 4. Bring it back up.
 nh_handoff_phase "target-startup"
 nh_start

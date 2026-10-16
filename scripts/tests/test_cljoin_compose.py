@@ -257,3 +257,20 @@ class LauncherIsolationTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PrepareRuntimeDataTest(unittest.TestCase):
+    def test_fresh_runtime_mount_parents_are_owned_by_the_invoking_user(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            source=root/'mod.jar';source.write_bytes(b'jar')
+            compose=root/'compose.yml'
+            compose.write_text('services:\n  minecraft:\n    volumes:\n      - ./mod.jar:/data/mods/custom.jar:ro\n')
+            data=root/'data';(data/'world').mkdir(parents=True)
+            sentinel=data/'world/level.dat';sentinel.write_bytes(b'preserved world')
+            cc.main(['cljoin-compose.py','--prepare-data',str(compose),str(data),str(root)])
+            self.assertEqual((data/'mods').stat().st_uid,os.getuid())
+            self.assertTrue(os.access(data/'mods',os.W_OK))
+            self.assertEqual((data/'mods/custom.jar').read_bytes(),b'')
+            self.assertEqual(sentinel.read_bytes(),b'preserved world')
+            self.assertEqual(source.read_bytes(),b'jar')

@@ -56,6 +56,11 @@ jobs:
           retention-days: 30
           if-no-files-found: error
           overwrite: true
+      - name: Beta failure diagnostics
+        if: failure() && github.event_name == 'push'
+        run: |
+          docker inspect -f '{{.State.Status}} restarts={{.RestartCount}}' new-haven-beta || true
+          docker logs --tail 100 new-haven-beta 2>&1 | grep -viE 'password|token|secret' || true
       - name: Configure production SSH only for opted-in data reloads
         if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true' && vars.NH_AUTO_RELOAD == 'enabled'
         env:

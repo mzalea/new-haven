@@ -169,6 +169,9 @@ def main():
             (env.parent / "data").mkdir(exist_ok=True)
             config = json.loads(compose("config", "--format", "json", capture=True))
             mounts(config)
+            run(sys.executable, "scripts/ci/cljoin-compose.py", "--prepare-data",
+                str(ROOT / "server/beta/compose.yml"), str(ROOT / ".dev/server/data"),
+                str(ROOT / "server/beta"))
             compose("up", "-d")
         else:
             if not env.exists():
