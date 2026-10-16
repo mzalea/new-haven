@@ -37,7 +37,9 @@ production classification uses production's full observed baseline.
 
 ## Build and client reuse
 
-The sole reusable baseline is the most recent successful trusted main workflow.
+The reusable baseline is the most recent successful trusted main workflow with
+an unexpired release artifact among the latest 100 successes. Docs-only runs are
+skipped; no available artifact falls back to a fresh build.
 Its immutable archive is verified before extraction. Each mod records input,
 jar, build and GameTest evidence. Inputs include tracked build/test files,
 wrapper, exact mise tools, manifest entry, shared build scripts/workflows and
