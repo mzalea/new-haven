@@ -67,6 +67,18 @@ def public_client(source, manifest, environment, output, channel="beta"):
     return output.read_text().strip()
 
 
+def wait_beta_health(timeout=90):
+    # Minecraft's console can respond before Docker's periodic health probe runs.
+    deadline = time.monotonic() + timeout
+    while True:
+        status = run('docker', 'inspect', '-f', '{{.State.Health.Status}}', 'new-haven-beta', capture=True).strip()
+        if status == 'healthy':
+            return
+        if status != 'starting' or time.monotonic() >= deadline:
+            raise ValueError(f'Beta is not healthy: {status}')
+        time.sleep(2)
+
+
 def beta_health(manifest, environment):
     beta = Path(environment['NH_BETA_ROOT'])
     data = beta/'server/beta/data'
@@ -80,8 +92,7 @@ def beta_health(manifest, environment):
         marker = json.loads((data/'.newhaven-deploy.json').read_text())
         if marker['source']['sha'] != manifest['source_sha']:
             raise ValueError('Beta is not running this release; deploy it to beta first')
-    if run('docker', 'inspect', '-f', '{{.State.Health.Status}}', 'new-haven-beta', capture=True).strip() != 'healthy':
-        raise ValueError('Beta is not healthy')
+    wait_beta_health()
 
 
 from contextlib import contextmanager
