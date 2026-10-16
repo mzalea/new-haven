@@ -17,6 +17,9 @@ services:
       - "8100:8100"
     environment:
       EULA: "TRUE"
+      # Beta's service account owns its data; production/local defaults stay 1000.
+      UID: "${NH_SERVER_UID:-1000}"
+      GID: "${NH_SERVER_GID:-1000}"
       TYPE: NEOFORGE
       VERSION: "1.21.1"
       NEOFORGE_VERSION: "21.1.235"

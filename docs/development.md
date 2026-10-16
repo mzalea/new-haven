@@ -63,17 +63,18 @@ Do not publish this instance or change pack/version.toml for local testing.
 
 ## Herdr
 
-Builds and tests work in any terminal. From a terminal in the checkout, launch
-`herdr`, then create one New Haven workspace rooted at this checkout using its
-workspace UI. Keep one agent pane and split a shell/log pane rooted at the same
-path. In the shell pane run `mise run server:logs` or the checks above. Create and
-control workspaces from inside Herdr; an agent outside Herdr must not manipulate
-the user's focused session. Use worktrees only when tasks need independent edits.
+Open Omarchy's default Herdr with **Super+Ctrl+Enter**. From inside its shell run
+`cd /home/michael/Work/new-haven && mise run workspace`. This creates one project
+workspace with Agent and Shell / logs panes, both rooted at the checkout.
+The task refuses to control Herdr from outside a managed pane. Start your coding
+agent in Agent and use mise tasks in Shell / logs. All commands also work without
+Herdr. See [the release guide](release-skeleton.md) for the streamlined delivery
+path and host setup.
 
 ## Delivery boundary
 
-The current PR → main → beta path remains usable while delivery is simplified.
-The release flow may change when its replacement is verified. Production promotion is currently guarded through
-release/prod with the production client-join smoke gate enabled. See
-delivery-operations.md for operational gates and setup-status.md for host recovery
-status. A passing GameTest does not substitute for a matching client's join.
+The accepted target is one runner: PR checks → main build → beta → explicit
+promotion of the same artifacts. Production deploys do not rebuild jars and must
+pass the client-join and recovery gates. The old release branch/dashboard flow
+is retired by the replacement cutover; see [release-skeleton.md](release-skeleton.md).
+Never deploy production as part of local setup.

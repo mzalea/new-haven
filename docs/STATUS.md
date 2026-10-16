@@ -1,5 +1,10 @@
 # Delivery status
 
+**October 16 update:** the replacement single-runner artifact pipeline is prepared
+in PR #390; see [setup-status.md](setup-status.md) and
+[release-skeleton.md](release-skeleton.md). The record below describes the
+previous system and is historical. It does not report current runner readiness.
+
 **Reviewed September 19, 2026.** This is a recorded handoff, not a live monitor.
 Use the [runtime checks](delivery-operations.md#1-what-is-deployed) before acting.
 

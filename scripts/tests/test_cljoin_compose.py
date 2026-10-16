@@ -32,9 +32,6 @@ BETA_TEXT = (ROOT / "server" / "beta" / "compose.yml").read_text(encoding="utf-8
 SMOKE_SCRIPT = (ROOT / "scripts" / "ci" / "client-join-smoke.sh").read_text(
     encoding="utf-8"
 )
-PROD_WORKFLOW = (ROOT / ".github" / "workflows" / "deploy-prod.yml").read_text(
-    encoding="utf-8"
-)
 DATA_DIR = "/cache/nh-cljoin/server-data"
 
 
@@ -256,44 +253,6 @@ class LauncherIsolationTest(unittest.TestCase):
         self.assertIn('"$PRISM_INSTANCE" "$GAME_PORT" "$NH_EXPECTED_PACK_SHA256"', SMOKE_SCRIPT)
 
 
-class WorkflowGateTest(unittest.TestCase):
-    def test_exact_beta_publication_is_verified_before_smoke(self) -> None:
-        publication = PROD_WORKFLOW.index("Verify beta published the exact promoted client pack")
-        smoke = PROD_WORKFLOW.index("Client-join smoke test")
-        self.assertLess(publication, smoke)
-        self.assertIn('--source-sha "$BETA_SOURCE_SHA"', PROD_WORKFLOW)
-        self.assertLess(PROD_WORKFLOW.index("verify-beta-candidate.py"),
-                        PROD_WORKFLOW.index("python3 scripts/verify-client-pack.py"))
-        self.assertIn('--target-sha "$EXPECTED_SOURCE_SHA"', PROD_WORKFLOW)
-
-    def test_prod_deploy_needs_smoke(self) -> None:
-        deploy = PROD_WORKFLOW.index("  deploy-prod:")
-        needs = PROD_WORKFLOW[deploy:].split("\n", 3)[2]
-        self.assertTrue(needs.strip().startswith("needs:"), needs)
-        self.assertIn("client-join-smoke", needs)
-
-    def test_disabled_gate_does_not_require_the_beta_runner(self) -> None:
-        smoke = PROD_WORKFLOW.index("  client-join-smoke:")
-        deploy = PROD_WORKFLOW.index("  deploy-prod:")
-        smoke_job = PROD_WORKFLOW[smoke:deploy]
-        deploy_job = PROD_WORKFLOW[deploy:]
-        self.assertIn("vars.NH_CLIENT_JOIN_SMOKE != 'off'", smoke_job)
-        self.assertNotIn("steps.gate.outputs", smoke_job)
-        self.assertIn("needs.client-join-smoke.result == 'success'", deploy_job)
-        self.assertIn(
-            "needs.client-join-smoke.result == 'skipped' && vars.NH_CLIENT_JOIN_SMOKE == 'off'",
-            deploy_job,
-        )
-
-    def test_verified_pack_sha_is_handed_to_the_smoke(self) -> None:
-        # The verify step must emit the pack sha and export it; the smoke step must
-        # receive it, so the join gate can prove exact-pack identity, not just compat.
-        self.assertIn("--emit-pack-sha", PROD_WORKFLOW)
-        self.assertIn('echo "NH_EXPECTED_PACK_SHA256=$PACK_SHA256" >> "$GITHUB_ENV"', PROD_WORKFLOW)
-        smoke = PROD_WORKFLOW.index("Client-join smoke test")
-        smoke_step = PROD_WORKFLOW[smoke:]
-        self.assertNotIn("NH_EXPECTED_PACK_SHA256: ${{ env.NH_EXPECTED_PACK_SHA256 }}", smoke_step)
-        self.assertIn('"${NH_EXPECTED_PACK_SHA256:-}" =~ ^[0-9a-f]{64}$', smoke_step)
 
 
 if __name__ == "__main__":

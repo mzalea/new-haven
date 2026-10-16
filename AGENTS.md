@@ -1,9 +1,10 @@
 # New Haven agent guidance
 
-Read docs/development.md and docs/delivery.md before changing delivery behavior.
+Read docs/development.md and docs/release-skeleton.md before changing delivery behavior.
 Use task branches and GitHub issues/PRs; keep this working checkout separate from
 /srv/new-haven/beta and /srv/new-haven/pack. Use Git worktrees for concurrent edits.
-Never advance release/prod or deploy production as part of local development.
+Never deploy production as part of local development. Use the artifact promotion
+workflow for an explicit production decision; release/prod is no longer the target design.
 The production client-join gate must stay enabled. mods/manifest.toml defines the
 active mod set. Preserve standalone Gradle builds and the tracked Trees jar.
 Use mise run setup, mise run doctor, mise run check, and mise run mod:check <mod>.

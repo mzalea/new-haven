@@ -151,32 +151,6 @@ class RecordNoopTests(unittest.TestCase):
         self.assertIn("ephemeral runner checkout", result.stderr)
 
 
-class BothChannelsRecordTests(unittest.TestCase):
-    """Neither channel may keep its own copy of this logic."""
-
-    def _workflow(self, name: str) -> str:
-        return (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-
-    def test_beta_records_a_noop_instead_of_only_echoing(self) -> None:
-        body = self._workflow("deploy-beta.yml")
-        step = body.split("mode == 'noop'", 1)[1]
-        self.assertIn("scripts/deploy/record-noop.sh beta", step)
-        self.assertIn("NH_SOURCE_SHA:", step)
-
-    def test_prod_uses_the_shared_script_too(self) -> None:
-        job = self._workflow("deploy-prod.yml").split("\n  publish-client:", 1)[1]
-        self.assertIn("record-noop.sh' prod", job)
-        # the inline marker construction it replaced must not come back
-        self.assertNotIn("--kind server_deploy", job)
-
-    def test_the_script_reaches_the_vps(self) -> None:
-        # prod runs it over SSH from the synced tree, so it has to be shipped there
-        # by both the publish-client job (client + noop) and the full deploy.
-        body = self._workflow("deploy-prod.yml")
-        noop_job = body.split("\n  publish-client:", 1)[1]
-        self.assertIn("scripts/deploy/record-noop.sh scripts/deploy/lib-safe-restart.sh", noop_job)
-        full = body.split("- name: Ship deploy scripts to the VPS", 1)[1].split("- name:", 1)[0]
-        self.assertIn("record-noop.sh", full)
 
 
 if __name__ == "__main__":

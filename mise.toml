@@ -19,3 +19,6 @@ run = "python scripts/dev/workflow.py server down"
 run = "python scripts/dev/workflow.py server logs"
 [tasks."server:status"]
 run = "python scripts/dev/workflow.py server status"
+
+[tasks.workspace]
+run = "python scripts/dev/workspace.py"
