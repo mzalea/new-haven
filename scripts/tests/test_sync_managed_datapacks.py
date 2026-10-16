@@ -2,6 +2,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+import re
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('sync_packs', ROOT / 'scripts/deploy/sync-managed-datapacks.py')
@@ -10,6 +11,13 @@ SPEC.loader.exec_module(module)
 
 
 class ManagedPackSyncTest(unittest.TestCase):
+    def test_real_compose_comments_do_not_register_datapacks(self):
+        for relative in ('server/compose.yml', 'server/beta/compose.yml'):
+            with self.subTest(compose=relative):
+                names = module.configured_names((ROOT / relative).read_text())
+                self.assertIn('xaeros_map_server_utils', names)
+                self.assertTrue(all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', name) for name in names), names)
+
     def test_stale_files_retained_outside_world_and_operator_pack_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

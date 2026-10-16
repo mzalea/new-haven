@@ -7,9 +7,14 @@ import sys
 import tempfile
 
 
+def configured_names(text):
+    content = '\n'.join(line.split('#', 1)[0] for line in text.splitlines())
+    return sorted(set(re.findall(r'/datapacks-src/([^/\s:"]+)', content)))
+
+
 def sync(source_root, compose, data):
     source_root, compose, data = map(Path, (source_root, compose, data))
-    names = sorted(set(re.findall(r'/datapacks-src/([^/\s:"]+)', compose.read_text())))
+    names = configured_names(compose.read_text())
     targets = []
     for name in names:
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', name):
