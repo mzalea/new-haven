@@ -186,6 +186,12 @@ def precreate_mounts(text, data_dir, projdir):
 
 
 def main(argv):
+    if len(argv) == 5 and argv[1] == "--prepare-data":
+        try:
+            precreate_mounts(Path(argv[2]).read_text(encoding="utf-8"), argv[3], argv[4])
+        except (OSError, ValueError) as error:
+            sys.exit(f"prepare-data-mounts: {error}")
+        return
     if len(argv) != 7:
         sys.exit(
             "usage: cljoin-compose.py SRC_COMPOSE DATA_DIR GAME_PORT RCON_PORT "
