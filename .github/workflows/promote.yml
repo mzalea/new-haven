@@ -1,0 +1,81 @@
+name: Promote tested release
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful main Build and Beta run ID (also used to redeploy a previous release)
+        required: true
+      require_empty:
+        description: Abort unless production is confirmed empty immediately before publication and stopping
+        type: boolean
+        default: false
+      rollback:
+        description: Explicitly allow an older or divergent code release (never rolls back world data)
+        type: boolean
+        default: false
+      confirm:
+        description: Type deploy-production
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: production
+  cancel-in-progress: false
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, nh-runner]
+    timeout-minutes: 45
+    env:
+      NH_REQUIRE_EMPTY: ${{ inputs.require_empty && '1' || '0' }}
+      RELEASE_RUN_ID: ${{ inputs.run_id }}
+      RELEASE_ROLLBACK: ${{ inputs.rollback }}
+      RELEASE_CONFIRM: ${{ inputs.confirm }}
+      PACK_REPO: /srv/new-haven/pack
+      PACKWIZ_BIN: /var/lib/new-haven/.local/bin/packwiz
+      NH_PACK_SSH_KEY: /var/lib/new-haven/.ssh/pack
+      NH_PACK_KNOWN_HOSTS: /var/lib/new-haven/.ssh/known_hosts
+      PROD_HOST: ${{ secrets.PROD_HOST }}
+      PROD_USER: ${{ secrets.PROD_USER }}
+      PROD_ROOT: ${{ vars.PROD_ROOT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require explicit production intent and successful main release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mise exec -- python scripts/release/deliver.py authorize "$RELEASE_RUN_ID" --confirm "$RELEASE_CONFIRM"
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: .dev/incoming
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: beta-proof
+          path: .dev/incoming
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Configure private SSH files
+        env:
+          DEPLOY_KEY: ${{ secrets.PROD_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$RUNNER_TEMP/nh-ssh"
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/nh-ssh/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/nh-ssh/known_hosts"
+      - name: Promote the exact beta-tested artifacts without rebuilding
+        env:
+          NH_SSH_KEY: ${{ runner.temp }}/nh-ssh/key
+          NH_KNOWN_HOSTS: ${{ runner.temp }}/nh-ssh/known_hosts
+        run: |
+          args=()
+          if [[ "$RELEASE_ROLLBACK" == "true" ]]; then args+=(--rollback); fi
+          mise exec -- python scripts/release/deliver.py prod .dev/incoming/release.tar.gz --receipt .dev/incoming/beta-proof.json "${args[@]}"
+      - name: Remove SSH material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/nh-ssh"

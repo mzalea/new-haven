@@ -207,11 +207,22 @@ nh_resume_chunky_if_paused() {
 #   NH_IO_SETTLE_TIMEOUT / NH_IO_SETTLE_AVG10  bound (default 300 s) and target
 #                     (default 2) of the IO-pressure wait between the queued
 #                     save-all and the flush.
+# Only a positively identified zero-player response permits an empty-only test.
+nh_require_empty() {
+  [ "${NH_REQUIRE_EMPTY:-0}" = "1" ] || return 0
+  local response
+  response="$(nh_console "list")" || die "cannot verify player count; conditional promotion aborted"
+  grep -Eq '^There are 0 of a max(imum)? of [0-9]+ players online:' <<<"$response" \
+    || die "server is occupied or player count is unverified; conditional promotion aborted"
+}
+
 nh_pre_stop_save() {
   if ! nh_is_running; then
     log "container $NH_CONTAINER not running; skipping pre-stop save"
     return 0
   fi
+
+  nh_require_empty
 
   # 0. Stop Chunky adding to the region-write backlog. Done before the countdown
   #    so the backlog drains while players get their warning.
@@ -222,6 +233,11 @@ nh_pre_stop_save() {
   #    lead time is the first number (e.g. a true 60s warning), not one tick each.
   local counts="${NH_COUNTDOWN:-60 30 10 5 3 2 1}"
   local lead="${counts%% *}"
+  local players
+  players="$(nh_console "list" 2>/dev/null)" || players=""
+  if grep -Eq 'There are 0 of a max(imum)? of [0-9]+ players online' <<<"$players"; then
+    counts=""; log "server is empty; skipping player countdown"
+  fi
   log "announcing update to players (${lead}s countdown)"
   local prev=""
   for n in $counts; do
@@ -233,7 +249,7 @@ nh_pre_stop_save() {
     fi
     prev="$n"
   done
-  sleep "$prev" # ride out the final mark (e.g. 1s after "Restart in 1s")
+  [ -z "$prev" ] || sleep "$prev" # ride out the final mark (e.g. 1s after "Restart in 1s")
 
   # 2. Save AFTER the countdown, then freeze writes. A plain `save-all` hands the
   #    dirty chunks to the IO workers and returns; the disk drains them while IO
@@ -246,6 +262,13 @@ nh_pre_stop_save() {
   nh_console "save-all flush" || die "save-all flush failed — refusing to stop"
   log "save-off (freeze writes)"
   nh_console "save-off" || die "save-off failed — refusing to stop"
+
+  # Empty-only tests never kick a newly arrived player. Let the caller abort
+  # while live-preservation is still armed, before stopped-window quarantine.
+  if [ "${NH_REQUIRE_EMPTY:-0}" = "1" ]; then
+    nh_require_empty
+    return 0
+  fi
 
   # 3. Kick everyone with a clear reason — client-update-aware.
   local kick_msg
@@ -391,7 +414,7 @@ nh_changes_touch_worldgen() {
 # echoes the immediate "Reloading!" acknowledgement, neither of which proves the
 # datapacks parsed. The evidence is in the server log. These two seams isolate
 # the only container-log reads in the silent-reload path so tests can stub them.
-nh_log_cursor() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+nh_log_cursor() { date -u +%Y-%m-%dT%H:%M:%S.%NZ; }
 nh_container_log_since() { docker logs "$NH_CONTAINER" --since "$1" 2>&1; }
 
 # Wait for the server's asynchronous resource reload to finish. An empty log or
@@ -426,7 +449,13 @@ NH_RELOAD_ERROR_PATTERN="Couldn't parse|Couldn't load|Couldn't read|Failed to lo
 # failure (the caller treats that as "reload parsed our change cleanly").
 nh_reload_failure_lines() {
   local logtext="$1" changes="$2" refs
-  refs="$(awk -F/ 'NF { print $1; print $NF }
+  if [ "${NH_RELOAD_STRICT:-0}" = "1" ]; then
+    local args=(--changes "$changes")
+    [ -z "${NH_RELOAD_BASELINE_ERRORS:-}" ] || args+=(--baseline "$NH_RELOAD_BASELINE_ERRORS")
+    python3 "${NH_RELOAD_ERROR_CHECKER:?}" "${args[@]}" <<<"$logtext"
+    return
+  fi
+  refs="$(awk -F/ 'NF { print $1 }
     $2 == "data" && NF >= 5 {
       id = $5; for (i = 6; i <= NF; i++) id = id "/" $i
       sub(/\.[^.]+$/, "", id); print $3 ":" id
@@ -476,6 +505,7 @@ nh_silent_reload() (
   local src="${NH_DATAPACKS_SRC:?NH_DATAPACKS_SRC must point to the repo datapacks dir}"
   local dst="${NH_WORLD_DATAPACKS:?NH_WORLD_DATAPACKS must point to the live world datapacks dir}"
   local backup="" backup_parent="" live_modified=0
+  local mirror="${NH_DATAPACK_MIRROR:-}"
 
   # Keep transaction traps local to this call. Any unexpected error or signal
   # after the first live write restores every affected pack from the complete
@@ -485,7 +515,9 @@ nh_silent_reload() (
     trap - EXIT INT TERM
     if [ -n "$backup" ] && [ -d "$backup" ]; then
       if [ "$live_modified" = "1" ]; then
-        if nh_restore_datapacks "$backup" "$dst"; then
+        if nh_restore_datapacks "$backup" "$dst" && {
+          [ ! -d "$backup/.mirror" ] || nh_restore_datapacks "$backup/.mirror" "$mirror";
+        }; then
           log "rollback restored the previous live datapack files"
           # The files on disk are back, but the live world still has the broken
           # data loaded until a compensating /reload re-reads the restored packs.
@@ -611,6 +643,18 @@ nh_silent_reload() (
       || die "failed backing up live datapack $name"
   done
 
+  if [ -n "$mirror" ] && [ "$(realpath -m "$mirror")" != "$src" ]; then
+    [ -d "$mirror" ] && [ ! -L "$mirror" ] || die "runtime mirror must exist and not be a symlink"
+    mkdir "$backup/.mirror"
+    for pack in "$backup"/*/; do
+      [ -d "$pack" ] || continue
+      name="$(basename "$pack")"
+      [ -d "$mirror/$name" ] && [ ! -L "$mirror/$name" ] || die "missing runtime mirror pack $name"
+      mkdir "$backup/.mirror/$name"
+      rsync -rlc "$mirror/$name/" "$backup/.mirror/$name/" || die "failed backing up mirror $name"
+    done
+  fi
+
   live_modified=1
   for pack in "$src"/*/; do
     [ -d "$pack" ] || continue
@@ -645,6 +689,13 @@ nh_silent_reload() (
   # Liveness backstop: the change parsed clean, so confirm the container and the
   # configured console are still answering before we call this a success.
   if nh_is_running && nh_console "list" >/dev/null 2>&1; then
+    if [ -d "$backup/.mirror" ]; then
+      for pack in "$backup/.mirror"/*/; do
+        [ -d "$pack" ] || continue
+        name="$(basename "$pack")"
+        rsync -rlc --delete "$src/$name/" "$mirror/$name/" || die "runtime mirror update failed; rolling back both copies"
+      done
+    fi
     nh_remove_reload_backup "$backup" "$backup_parent"
     backup=""
     live_modified=0

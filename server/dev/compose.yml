@@ -1,0 +1,15 @@
+# Layer over server/beta/compose.yml; relative paths use beta's project directory.
+name: new-haven-dev
+services:
+  minecraft:
+    container_name: new-haven-dev
+    ports: !override
+      - "25567:25565"
+      - "127.0.0.1:25577:25575"
+      - "8102:8100"
+    environment:
+      MEMORY: "8G"
+      ONLINE_MODE: "true"
+      MOTD: "New Haven Development"
+    volumes:
+      - ../../.dev/server/data:/data

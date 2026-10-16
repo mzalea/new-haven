@@ -6,6 +6,7 @@ SCRIPT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${NH_SOURCE_REPO:-$SCRIPT_ROOT}"
 CHANNEL="${1:-}"
 PACK_REPO="${PACK_REPO:-}"
+PACK_REMOTE="${NH_PACK_REMOTE:-https://github.com/mzalea/new-haven-pack.git}"
 SOURCE_SHA="${NH_SOURCE_SHA:-$(git -C "$REPO" rev-parse HEAD)}"
 PACK_VERSION="$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' "$REPO/pack/version.toml")"
 
@@ -43,17 +44,21 @@ export GIT_TERMINAL_PROMPT=0
 cleanup_credentials() {
   unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
   unset GIT_CONFIG_GLOBAL GIT_CONFIG_SYSTEM GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_1 GIT_CONFIG_VALUE_1 GIT_TERMINAL_PROMPT
-  git -C "$PACK_REPO" remote set-url origin https://github.com/mzalea/new-haven-pack.git 2>/dev/null || true
+  git -C "$PACK_REPO" remote set-url origin "$PACK_REMOTE" 2>/dev/null || true
 }
 trap cleanup_credentials EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-git -C "$PACK_REPO" remote set-url origin https://github.com/mzalea/new-haven-pack.git
+git -C "$PACK_REPO" remote set-url origin "$PACK_REMOTE"
 git -C "$PACK_REPO" pull --ff-only
 
 python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
   --marker-file "$STAGE/status.json" --pack-file "$STAGE/pack.toml" \
   --channel "$CHANNEL" --source-sha "$SOURCE_SHA" --version "$PACK_VERSION"
+
+if [[ "$CHANNEL" == "prod" && "${NH_REQUIRE_EMPTY:-0}" == "1" ]]; then
+  bash "$SCRIPT_ROOT/scripts/release/require-empty.sh"
+fi
 
 rsync -a --delete \
   --exclude='.git/' --exclude='CNAME' --exclude='.gitignore' \

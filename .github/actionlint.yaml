@@ -1,0 +1,2 @@
+self-hosted-runner:
+  labels: [nh-runner, nh-build, nh-beta, nh-prod]

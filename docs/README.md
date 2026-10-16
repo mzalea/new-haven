@@ -5,6 +5,11 @@ Grouped by how current each doc is, so you can tell live from frozen at a glance
 
 ## Start here
 
+- [Local development](development.md), including Omarchy/Herdr and the LAN server.
+- [Simplified release system](release-skeleton.md): one runner, one build, beta,
+  and explicit production artifact promotion.
+- [Current setup status](setup-status.md): installed components and blockers.
+
 1. [`delivery.md`](delivery.md) — how we ship: a short introduction for a new
    developer; stages, handoff, what "done" proves.
 2. [`delivery-operations.md`](delivery-operations.md) — release checklist, commands,

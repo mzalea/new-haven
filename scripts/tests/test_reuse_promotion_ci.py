@@ -174,38 +174,6 @@ class ReuseEvidenceTests(unittest.TestCase):
         self.assertEqual(output.read_text(), "reuse_ci=false\n")
 
 
-class WorkflowRoutingTests(unittest.TestCase):
-    def test_only_verified_reuse_skips_jobs_and_remote_gradle_cache_is_gone(self):
-        text = (ROOT / ".github/workflows/ci.yml").read_text()
-        self.assertNotIn("actions/cache@", text)
-        for job, next_job in (("changes", "check-mods"), ("dashboard-tests", "ci-complete")):
-            section = text.split(f"\n  {job}:", 1)[1].split(f"\n  {next_job}:", 1)[0]
-            self.assertIn("if: needs.pipeline-block.outputs.reuse_ci != 'true'", section)
-        self.assertIn("if: github.event_name == 'pull_request' && github.base_ref == 'release/prod'", text)
-
-    def test_final_gate_rejects_partial_normal_runs_and_any_failure(self):
-        text = (ROOT / ".github/workflows/ci.yml").read_text()
-        script = textwrap.dedent(text.split("      - name: Fail if any needed job failed\n        run: |\n", 1)[1])
-        for reused, block, changes, dashboard, failed, expected in (
-            ("true", "success", "skipped", "skipped", "false", 0),
-            ("false", "success", "success", "success", "false", 0),
-            ("false", "success", "skipped", "success", "false", 1),
-            ("false", "success", "success", "skipped", "false", 1),
-            ("true", "failure", "skipped", "skipped", "true", 1),
-            ("false", "success", "success", "success", "true", 1),
-        ):
-            rendered = script
-            for key, value in {
-                "contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')": failed,
-                "needs.pipeline-block.outputs.reuse_ci": reused,
-                "needs.pipeline-block.result": block,
-                "needs.changes.result": changes,
-                "needs.dashboard-tests.result": dashboard,
-            }.items():
-                rendered = rendered.replace("${{ " + key + " }}", value)
-            with self.subTest(reused=reused, changes=changes, dashboard=dashboard, failed=failed):
-                result = subprocess.run(["bash", "-c", rendered], capture_output=True, text=True)
-                self.assertEqual(result.returncode, expected, result.stderr)
 
 
 if __name__ == "__main__":

@@ -1,273 +1,82 @@
-# New Haven CI.
-#
-# Validates custom mods and datapacks on a self-hosted build runner.
-#
-# FAST-BY-DEFAULT design:
-#   - Triggers on pull_request + push to main only (no double-run on every branch push).
-#   - A `changes` job path-filters the diff, so a PR only builds/tests what it touched:
-#     a datapack-only PR runs just `datapack verify`; a one-mod PR runs just that mod.
-#     Touching CI itself or scripts/ci forces the full set (the `shared` filter).
-#   - build + gametest are ONE job per mod (was two), so no duplicate checkout/JDK setup.
-#   - A production-promotion PR can reuse green main CI only with identical-tree,
-#     healthy beta, and exact public-client proof. Missing proof runs the full suite.
-#
-# NOTE on branch protection: because unrelated jobs are SKIPPED (not run), if `main`
-# protection ever requires specific checks, mark them "do not require if skipped" or
-# require only the `changes` + `ci-complete` gate below.
-
-name: CI
-
-permissions:
-  contents: read
-  actions: read
-
+name: Build and Beta
 on:
   pull_request:
   push:
     branches: [main]
-
-# Cancel superseded runs on the same ref to save runner time.
+permissions:
+  contents: read
+  actions: read
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
+  group: build-${{ github.ref }}
+  # PR work is disposable; never interrupt a main handoff or reload.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  pipeline-block:
-    name: pipeline block check
-    runs-on: [self-hosted, nh-build]
-    outputs:
-      reuse_ci: ${{ steps.reuse.outputs.reuse_ci }}
+  check:
+    name: ci complete
+    runs-on: [self-hosted, nh-runner]
+    timeout-minutes: 90
+    env:
+      PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      MAIN_BASE_SHA: ${{ github.event.before }}
+      NH_BETA_ROOT: /srv/new-haven/beta
+      PACK_REPO: /srv/new-haven/pack
+      PACKWIZ_BIN: /var/lib/new-haven/.local/bin/packwiz
+      NH_PACK_SSH_KEY: /var/lib/new-haven/.ssh/pack
+      NH_PACK_KNOWN_HOSTS: /var/lib/new-haven/.ssh/known_hosts
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # resolve both the proposed merge and deployed beta commits
-
-      - name: Refuse manually blocked CI
-        run: python3 scripts/check-pipeline-block.py ci
-
-      - id: reuse
-        name: Check whether this promotion already passed main CI
-        if: github.event_name == 'pull_request' && github.base_ref == 'release/prod'
+          fetch-depth: 0
+      - name: Install pinned tools
+        run: mise install
+      - name: Select checks and reuse verified main build evidence
+        id: prepare
         env:
           GH_TOKEN: ${{ github.token }}
-          NH_BETA_ROOT: ${{ vars.NH_BETA_ROOT }}
-        run: |
-          python3 scripts/ci/reuse-promotion-ci.py \
-            --repo "$GITHUB_WORKSPACE" --target-sha "$GITHUB_SHA" \
-            --repository "$GITHUB_REPOSITORY" --event "$GITHUB_EVENT_PATH" \
-            --beta-root "$NH_BETA_ROOT"
-
-  # --- Detect what changed so we only run the relevant jobs -------------------
-  changes:
-    name: detect changes
-    needs: pipeline-block
-    if: needs.pipeline-block.outputs.reuse_ci != 'true'
-    runs-on: [self-hosted, nh-build]
-    outputs:
-      mods: ${{ steps.set.outputs.mods }}
-      datapacks: ${{ steps.set.outputs.datapacks }}
-      trees: ${{ steps.set.outputs.trees }}
-      compose: ${{ steps.set.outputs.compose }}
-      shared: ${{ steps.set.outputs.shared }}
-    steps:
-      - uses: actions/checkout@v4
+        run: mise exec -- python scripts/release/prepare.py
+      - name: Package tested inputs before delivery
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true'
+        run: mise exec -- python scripts/release/bundle.py create .dev/release.tar.gz --run-id "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true'
         with:
-          fetch-depth: 0 # need history to diff against the base
-
-      - name: Verify the mod manifest (single source of truth for the mod set)
-        run: python3 scripts/ci/mod-manifest.py verify
-
-      - id: set
-        name: Compute changed paths -> changed-mods matrix (shared change => all)
-        run: |
-          set -uo pipefail
-          changed=""
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch --no-tags origin "${{ github.base_ref }}" 2>/dev/null || true
-            changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" 2>/dev/null || true)"
-          else
-            before="${{ github.event.before }}"
-            if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ]; then
-              changed="$(git diff --name-only "$before" "${{ github.sha }}" 2>/dev/null || true)"
-            else
-              changed="$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)"
-            fi
-          fi
-
-          shared=false; datapacks=false; trees=false; compose=false
-          # An unproven promotion gets the full suite, never a partial evidence shortcut.
-          if [ "${{ github.event_name == 'pull_request' && github.base_ref == 'release/prod' }}" = "true" ]; then
-            shared=true
-          fi
-          # Fail-safe: if we could not determine the diff, run the FULL suite (never skip silently).
-          if [ -z "$changed" ]; then
-            echo "could not determine changed files -> running full CI (fail-safe)"
-            shared=true
-          fi
-          echo "changed files:"; printf '%s\n' "$changed"
-          # a here-string, not a pipe: grep -q stops at its first hit, and with a long file list printf then dies of
-          # SIGPIPE, which pipefail turns into "no match" (a 651-file PR skipped every mod check, 2026-10-09)
-          match() { grep -qE "$1" <<<"$changed"; }
-
-          match '^(\.github/workflows/ci\.yml$|scripts/ci/|mods/manifest\.toml$)' && shared=true
-          match '^pack/datapacks/' && datapacks=true
-          match '^mods/newhaven-trees/' && trees=true
-          match '^server/(beta/)?compose\.yml$' && compose=true
-
-          # The buildable mod set comes from mods/manifest.toml (flag: ci).
-          mods=()
-          while IFS= read -r m; do
-            if [ "$shared" = true ] || match "^mods/$m/"; then
-              mods+=("$m")
-            fi
-          done < <(python3 scripts/ci/mod-manifest.py list ci)
-          if [ ${#mods[@]} -eq 0 ]; then jm='[]'; else printf -v j '"%s",' "${mods[@]}"; jm="[${j%,}]"; fi
-
-          {
-            echo "mods=$jm"
-            echo "datapacks=$datapacks"
-            echo "trees=$trees"
-            echo "compose=$compose"
-            echo "shared=$shared"
-          } >> "$GITHUB_OUTPUT"
-          echo "-> mods=$jm datapacks=$datapacks trees=$trees compose=$compose shared=$shared"
-
-          # Client-visible change => pack/version.toml must bump in the same
-          # change set (players' launchers key updates off that version).
-          # Skipped for promotion PRs (their diff spans everything already
-          # released) and when the diff could not be determined.
-          if [ -n "$changed" ] && [ "${{ github.event_name == 'pull_request' && github.base_ref == 'release/prod' }}" != "true" ]; then
-            base_arg=""
-            if [ "${{ github.event_name }}" = "pull_request" ]; then
-              base_arg="--base origin/${{ github.base_ref }}"
-            elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
-              base_arg="--base ${{ github.event.before }}"
-            fi
-            printf '%s\n' "$changed" | python3 scripts/ci/check-pack-version.py $base_arg
-          fi
-
-  # --- Build + GameTest each changed mod in one job ---------------------------
-  # Which mods build, and which also run GameTests, is defined by
-  # mods/manifest.toml (flags: ci, gametest). Prebuilt mods (newhaven-trees)
-  # have no gradle build and are gated by verify.py in datapack-verify instead.
-  check-mods:
-    name: check ${{ matrix.mod }}
-    needs: changes
-    if: needs.changes.result == 'success' && needs.changes.outputs.mods != '[]'
-    runs-on: [self-hosted, nh-build]
-    strategy:
-      fail-fast: false
-      matrix:
-        mod: ${{ fromJSON(needs.changes.outputs.mods) }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+          name: release
+          path: .dev/release.tar.gz
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+      - name: Apply complete candidate to beta and prove compatibility
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true'
+        run: mise exec -- python scripts/release/deliver.py beta .dev/release.tar.gz --receipt .dev/beta-proof.json
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true'
         with:
-          distribution: temurin
-          java-version: "21" # NeoForge 1.21.1 targets Java 21
-
-      # This persistent self-hosted runner already retains ~/.gradle. Transferring
-      # the whole cache for every matrix job costs more than the builds themselves.
-
-      - name: Pre-build gooddog (newhaven-core compileOnly dependency)
-        if: matrix.mod == 'newhaven-core'
-        working-directory: mods/gooddog
-        run: ./gradlew --no-daemon build
-
-      - name: Build jar (+ GameTests for mods that define them)
-        working-directory: mods/${{ matrix.mod }}
+          name: beta-proof
+          path: .dev/beta-proof.json
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+      - name: Configure production SSH only for opted-in data reloads
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true' && vars.NH_AUTO_RELOAD == 'enabled'
+        env:
+          DEPLOY_KEY: ${{ secrets.PROD_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
         run: |
-          set -euo pipefail
-          ./gradlew --no-daemon build
-          gametest="$(python3 "$GITHUB_WORKSPACE/scripts/ci/mod-manifest.py" get gametest "${{ matrix.mod }}")"
-          if [ "$gametest" = "true" ]; then
-            ./gradlew --no-daemon runGameTestServer
-          else
-            echo "no GameTests for ${{ matrix.mod }} — build only"
-          fi
-
-  # --- Datapack validation (only when datapacks / trees / CI change) ----------
-  datapack-verify:
-    name: datapack verify
-    needs: changes
-    if: needs.changes.outputs.datapacks == 'true' || needs.changes.outputs.trees == 'true' || needs.changes.outputs.shared == 'true'
-    runs-on: [self-hosted, nh-build]
-    steps:
-      - uses: actions/checkout@v4
-
-      # The validation script is stdlib-only, so the system python3 is enough.
-      - name: newhaven-trees structural gate
-        working-directory: mods/newhaven-trees
-        run: python3 verify.py
-
-      - name: Validate datapack JSON + pack.mcmeta
-        run: python3 scripts/ci/validate-datapacks.py
-
-  # --- Compose mirror + manifest mount check ----------------------------------
-  # server/beta/compose.yml is a hand-maintained mirror of server/compose.yml;
-  # this enforces the "KEEP IN SYNC" contract (documented deltas only) and
-  # cross-checks both composes' custom-jar mounts against mods/manifest.toml.
-  compose-verify:
-    name: compose verify
-    needs: changes
-    if: needs.changes.outputs.compose == 'true' || needs.changes.outputs.shared == 'true'
-    runs-on: [self-hosted, nh-build]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Check beta mirrors prod and mounts match the manifest
-        run: python3 scripts/ci/check-compose-mirror.py
-
-  # --- Dashboard + marker unit tests -----------------------------------------
-  dashboard-tests:
-    name: dashboard tests
-    needs: pipeline-block
-    if: needs.pipeline-block.outputs.reuse_ci != 'true'
-    runs-on: [self-hosted, nh-build]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install dashboard dependencies
-        working-directory: apps/pipeline-dashboard
-        run: npm ci
-
-      - name: Typecheck the dashboard
-        working-directory: apps/pipeline-dashboard
-        run: npm run typecheck
-
-      - name: Run dashboard unit tests
-        working-directory: apps/pipeline-dashboard
-        run: npm test
-
-      # Marker / handoff / pack-baseline unit tests (stdlib-only python).
-      - name: Run marker + handoff unit tests
-        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
-
-      # Generated modlist views must match their source (docs/modlist.md).
-      - name: Check generated modlists are in sync
-        run: python3 scripts/gen-modlists.py --check
-
-  # --- Single success gate (stable required-check target) ---------------------
-  # Green when every job that actually ran passed (skipped jobs don't fail it).
-  ci-complete:
-    name: ci complete
-    needs: [pipeline-block, changes, check-mods, datapack-verify, compose-verify, dashboard-tests]
-    if: always()
-    runs-on: [self-hosted, nh-build]
-    steps:
-      - name: Fail if any needed job failed
-        run: |
-          set -euo pipefail
-          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "true" ]; then
-            echo "a CI job failed or was cancelled"; exit 1
-          fi
-          if [ "${{ needs.pipeline-block.outputs.reuse_ci }}" = "true" ]; then
-            test "${{ needs.pipeline-block.result }}" = success
-            echo "promotion reuses verified main CI; evidence is in the pipeline block job summary"
-          else
-            test "${{ needs.changes.result }}" = success
-            test "${{ needs.dashboard-tests.result }}" = success
-            echo "all selected CI jobs passed"
-          fi
+          install -d -m 700 "$RUNNER_TEMP/nh-ssh"
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/nh-ssh/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/nh-ssh/known_hosts"
+      - name: Reload production only when its complete pending diff qualifies
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true' && vars.NH_AUTO_RELOAD == 'enabled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NH_AUTO_RELOAD: ${{ vars.NH_AUTO_RELOAD }}
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+          PROD_ROOT: ${{ vars.PROD_ROOT }}
+          NH_SSH_KEY: ${{ runner.temp }}/nh-ssh/key
+          NH_KNOWN_HOSTS: ${{ runner.temp }}/nh-ssh/known_hosts
+        run: mise exec -- python scripts/release/deliver.py auto .dev/release.tar.gz --receipt .dev/beta-proof.json
+      - name: Remove temporary production SSH files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/nh-ssh"

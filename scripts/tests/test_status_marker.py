@@ -203,7 +203,13 @@ class DeployDurationTests(unittest.TestCase):
             result = self._server_deploy(out, progress)
             self.assertEqual(result.returncode, 0, result.stderr)
             payload = json.loads(out.read_text(encoding="utf-8"))
-            self.assertEqual(payload["duration_seconds"], 432)
+            # The subprocess can cross a wall-clock second after the fixture is
+            # written. Verify the folded timestamps rather than assuming it cannot.
+            started = json.loads(progress.read_text())["started_at"]
+            self.assertEqual(payload["started_at"], started)
+            self.assertGreaterEqual(payload["duration_seconds"], 432)
+            elapsed = marker.parse_utc(payload["completed_at"]) - marker.parse_utc(started)
+            self.assertEqual(payload["duration_seconds"], int(elapsed.total_seconds()))
             self.assertEqual([p["name"] for p in payload["phases"]], ["pre-stop"])
 
     def test_corrupt_progress_file_still_writes_a_valid_marker(self):

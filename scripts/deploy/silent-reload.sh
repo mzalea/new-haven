@@ -80,7 +80,7 @@ export NH_DATAPACKS_SRC="$REPO_ROOT/pack/datapacks"
 # MANAGED_TREE to detect drift -- is comparing a tree nothing wrote to.
 # On prod this IS the reload source (the runner rsyncs it over SSH before invoking
 # this script, and NH_ROOT == REPO_ROOT there), so the publish below is a no-op.
-NH_DATAPACK_MIRROR="$NH_ROOT/pack/datapacks"
+export NH_DATAPACK_MIRROR="$NH_ROOT/pack/datapacks"
 
 # Test/inspection seam: print the resolved paths and exit before any side effect.
 if [ "${NH_RESOLVE_ONLY:-0}" = "1" ]; then
@@ -110,22 +110,7 @@ log "datapacks: $NH_DATAPACKS_SRC -> $NH_WORLD_DATAPACKS"
 
 nh_silent_reload
 
-# Everything below runs only on a verified reload: nh_silent_reload rolls the live
-# world back and exits non-zero otherwise, and `set -e` stops us here. Publishing
-# after the fact rather than before is what keeps a failed reload from leaving a
-# mirror that the next restart would apply anyway.
-if [ "$(realpath -m "$NH_DATAPACKS_SRC")" != "$(realpath -m "$NH_DATAPACK_MIRROR")" ]; then
-  log "publishing reloaded datapacks to the runtime mirror: $NH_DATAPACK_MIRROR"
-  mkdir -p "$NH_DATAPACK_MIRROR"
-  # -c, matching how nh_silent_reload mirrors into the world. rsync's default quick
-  # check skips a file whose size AND mtime both match, so it misses an edit that
-  # keeps the byte count ({"old": true} -> {"new": true}) written within the same
-  # mtime granularity. CI checks out fresh, which normally makes the source newer
-  # and hides this -- but the mirror is what the next restart copies into the world,
-  # so "normally" is not the bar. Checksumming 13M is free next to a reload.
-  rsync -rlc --delete "$NH_DATAPACKS_SRC/" "$NH_DATAPACK_MIRROR/" \
-    || die "reload applied but the runtime mirror was not updated; the next restart would revert it"
-fi
+# The primitive publishes the selected mirror packs inside its rollback transaction.
 
 # Advance the deployment marker. Without this the reloaded revision is invisible:
 # the dashboard keeps showing the previous SHA, and verify-delivery.py resolves

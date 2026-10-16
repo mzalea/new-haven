@@ -31,10 +31,10 @@ server/        compose rig — prod compose.yml, beta/compose.yml,
                config-overrides/, discord-bot/ sidecar source.
 client/        mod lists (client-side and shared) + client settings.
 scripts/       CI validation, deploy, client-pack generation.
-apps/          pipeline-dashboard (see its README).
+apps/          retained dashboard source (optional; no delivery service).
 docs/          operator + pack docs: modlist.md (mod-set source, generated
                views in client/ + docs/modlists/), pack-visual-quirks.md.
-systemd/       dashboard user service.
+systemd/       one build/delivery runner service.
 LICENSE        MIT (covers the custom mods).
 ```
 
@@ -65,15 +65,14 @@ New to the repo? The five-minute orientation:
 **The essentials**
 
 - **Custom mods** live in `mods/` — standalone Gradle builds. Build one with
-  `./gradlew jar` (or `./gradlew build` to also run its tests + gametests) inside
+  `./gradlew jar` (or `mise run mod:check <mod>` from the root to include required GameTests) inside
   `mods/<mod>/`. `mods/manifest.toml` is the single source of truth for what builds,
   tests, and ships where — CI and the deploy/client-pack pipelines all read it.
 - **Server** is the itzg compose rig in `server/` (see "Running a server" above).
   Prod is `server/compose.yml`; beta is the isolated `server/beta/compose.yml`.
-- **CI gates** live in `scripts/ci/` (datapack validation, compose-mirror check,
-  client-join smoke) and run from `.github/workflows/ci.yml` on every PR. Deploys are
-  `deploy-beta.yml` (push to `main` → beta) and `deploy-prod.yml` (push to
-  `release/prod` → prod, gated).
+- **Delivery** is PR checks → main build → beta → explicit promotion of the
+  same release artifact. One runner, two workflows; see
+  [the release guide](docs/release-skeleton.md).
 - **Docs** map is [`docs/README.md`](docs/README.md) — it separates live operational
   docs from frozen design specs and dated snapshots.
 
@@ -89,20 +88,15 @@ New to the repo? The five-minute orientation:
 - `server/config-overrides/` — game-balance tuning (mod configs), not automation.
 - `server/discord-bot/` — onboarding/whitelist sidecar, separate from the deploy path.
 
-## Dashboard
+## Local workflow
 
-Delivery-pipeline dashboard in [`apps/pipeline-dashboard/`](apps/pipeline-dashboard/)
-(details in its README). Loopback-only.
+See [development.md](docs/development.md) for pinned mise tasks and LAN testing.
+Open Omarchy's default Herdr with **Super+Ctrl+Enter**, then run:
 
-```bash
-cd apps/pipeline-dashboard && npm ci && npm run build && npm start
-# http://127.0.0.1:8765
+```sh
+cd /home/michael/Work/new-haven
+mise run workspace
 ```
 
-Persistent instance:
-
-```bash
-systemctl --user link ~/projects/new-haven/systemd/new-haven-dashboard.service
-systemctl --user daemon-reload
-systemctl --user enable --now new-haven-dashboard.service
-```
+The optional dashboard source remains available for manual use; the replacement
+delivery system uses GitHub Actions and does not install a dashboard service.

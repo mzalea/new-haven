@@ -67,6 +67,7 @@ if [[ "$MODE" == "prepare" ]]; then
   fi
   nh_arm_live_preservation
   nh_pre_stop_save
+  nh_require_empty
   nh_arm_quarantine "$FAILURE_MARKER" prod
   nh_handoff_phase "server-stop"
   nh_graceful_stop

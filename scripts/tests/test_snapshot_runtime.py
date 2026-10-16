@@ -246,39 +246,6 @@ class SnapshotRuntimeTests(unittest.TestCase):
         self.assertIn("world tree", result.stderr)
 
 
-class DeployWritePatternTests(unittest.TestCase):
-    """The snapshot is only reversible while prod's writers replace, not edit."""
-
-    def test_no_prod_deploy_step_uses_rsync_inplace(self) -> None:
-        body = (ROOT / ".github" / "workflows" / "deploy-prod.yml").read_text()
-        self.assertNotIn("--inplace", body)
-
-    def _prod_step_names(self) -> list[str]:
-        import yaml
-        workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "deploy-prod.yml").read_text())
-        return [step.get("name") or "" for step in workflow["jobs"]["deploy-prod"]["steps"]]
-
-    def test_the_snapshot_runs_before_the_first_write_to_the_runtime_tree(self) -> None:
-        # The ordering IS the feature. A snapshot taken after any of these captures
-        # the new bytes and would "roll back" to the broken deploy.
-        steps = self._prod_step_names()
-        snapshot = next(i for i, n in enumerate(steps) if n.startswith("Snapshot the runtime"))
-        for writer in ("Rsync built jars into the prod bind-mount paths",
-                       "Rsync config + datapacks into prod",
-                       "Rsync prod compose to the VPS (validate before the restart)",
-                       "Publish exact client and hand off prod atomically"):
-            self.assertLess(snapshot, steps.index(writer), writer)
-
-    def test_the_snapshot_script_reaches_the_vps(self) -> None:
-        body = (ROOT / ".github" / "workflows" / "deploy-prod.yml").read_text()
-        ship = body.split("- name: Ship deploy scripts to the VPS", 1)[1].split("- name:", 1)[0]
-        self.assertIn("scripts/deploy/snapshot-runtime.sh", ship)
-
-    def test_backups_exclude_the_snapshot(self) -> None:
-        # Hardlinks cost nothing on disk but tar would store the content again,
-        # doubling every recovery archive.
-        backup = (ROOT / "scripts" / "deploy" / "backup-prod.py").read_text()
-        self.assertIn(".newhaven-rollback", backup)
 
 
 if __name__ == "__main__":

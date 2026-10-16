@@ -105,15 +105,6 @@ false
             self.assertIn("save-on", console_log.read_text(encoding="utf-8"))
             self.assertFalse(stop_log.exists())
 
-    def test_workflows_stage_then_stop_then_promote_then_activate(self) -> None:
-        for workflow_name, deploy_script in (("deploy-beta.yml", "beta-deploy.sh"), ("deploy-prod.yml", "prod-deploy.sh")):
-            workflow = (ROOT / ".github" / "workflows" / workflow_name).read_text(encoding="utf-8")
-            prepare = workflow.index(f"{deploy_script}' prepare") if workflow_name == "deploy-prod.yml" else workflow.index(f"{deploy_script} prepare")
-            promote = workflow.index("promote-client-pack.sh")
-            activate = workflow.index(f"{deploy_script}' activate") if workflow_name == "deploy-prod.yml" else workflow.index(f"{deploy_script} activate")
-            self.assertLess(prepare, promote)
-            self.assertLess(promote, activate)
-
     def test_git_credentials_reset_lower_precedence_helpers(self) -> None:
         for script_name in ("publish-client-pack-gate.sh", "promote-client-pack.sh"):
             script = (ROOT / "scripts" / script_name).read_text(encoding="utf-8")
