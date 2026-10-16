@@ -209,6 +209,11 @@ main runs from hiding the latest shipping baseline. Recent trusted main runs are
 searched for an unexpired release; archive and input evidence are still verified
 before reuse. Absence or download failure falls back to a fresh build.
 
+Michael's shell still has no Docker socket access; the service account's Docker
+access is verified. Local `server:*` tasks report this prerequisite rather than
+starting through privileged automation. A local Docker-access setup is needed
+before the human LAN server check.
+
 Remaining interactive proof: open the workspace inside Herdr, create the separate
 Prism development instance, join the LAN development server with an authenticated
 account, and confirm placed-block persistence across restart. The isolated
