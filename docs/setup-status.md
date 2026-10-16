@@ -88,6 +88,14 @@ consume identical prepared files. The seed clone remains clean. The local packwi
 Linux artifact came from official run `38494029406`, source
 `170b22d785959dda5876b54b7f16e1b807a57fb6`, and its downloaded archive matched
 GitHub's SHA256 `c88e82070783d46dd38bb37be2157998a0fcc60f0c7db681bd194186c98268ad`.
+The immutable local-verification bundle for code revision `4230bba` verified all
+4,730 inputs and prepared-client compatibility after extraction. Archive SHA256:
+`bdbac33d07200b2affb7ed0d4476d67b11b32a81865defefb86fdba7fd163fa5`.
+Using that bundle as a local verification baseline, all six tested jars reused in
+1.724 seconds and the prepared client reused in 1.404 seconds, with no Gradle
+build or client regeneration. This does not exercise GitHub baseline retrieval
+or live delivery; the bundle's `local-4230bba` run ID cannot authorize production.
+
 Live baseline bootstrap, canary reload, beta/client publication, LAN join and
 persistence, production readiness and warm path timing remain unverified until
 the host approvals below are resolved. Do not enable `NH_AUTO_RELOAD` yet.
