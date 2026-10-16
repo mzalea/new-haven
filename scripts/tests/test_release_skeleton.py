@@ -146,7 +146,6 @@ class SkeletonWorkflowTests(unittest.TestCase):
             self.assertTrue(all(job['runs-on']==['self-hosted','nh-runner'] for job in workflow['jobs'].values()))
         trigger=self.prod.get('on',self.prod.get(True))
         self.assertEqual(set(trigger),{'workflow_dispatch'})
-        self.assertEqual(self.prod['jobs']['promote']['environment'],'production')
         self.assertEqual(self.prod['jobs']['promote']['if'],"github.ref == 'refs/heads/main'")
 
     def test_beta_waits_for_checks_and_prod_downloads_both_exact_artifacts(self):

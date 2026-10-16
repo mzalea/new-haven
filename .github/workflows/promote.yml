@@ -19,7 +19,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, nh-runner]
     timeout-minutes: 45
-    environment: production
     env:
       RELEASE_RUN_ID: ${{ inputs.run_id }}
       RELEASE_CONFIRM: ${{ inputs.confirm }}

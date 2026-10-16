@@ -27,7 +27,7 @@ which binds the source/run, release archive hash and exact public pack hash.
 
 Production is a manual Actions workflow, **Promote tested release**. Choose a
 successful main **Build and Beta** run ID and enter `deploy-production`.
-The workflow must run from main, uses the production environment, and rejects
+The workflow must run from main and rejects
 PR runs, failed runs, foreign repositories and other workflows. It downloads
 that run's release and beta proof, checks the beta marker/health/public pack,
 and repeats the client-join test using the same jars. There is no promotion
@@ -87,9 +87,10 @@ support `GH_TOKEN` when an operator explicitly supplies a scoped token. Existing
 remains a repository variable. SSH uses strict host-key checking. The workflow
 creates mode-0600 temporary SSH files and removes them on completion.
 
-Optional GitHub production-environment reviewer rules add a second approval.
-The manual confirmation and all artifact, beta, join and recovery gates are
-required regardless. `NH_CLIENT_JOIN_SMOKE=off` is not an escape hatch in this
+An operator may add a protected GitHub environment for additional review if
+desired and supported by the repository plan. The default needs no environment
+configuration: manual confirmation and all artifact, beta, join and recovery
+gates are required. `NH_CLIENT_JOIN_SMOKE=off` is not an escape hatch in this
 replacement.
 
 ## Omarchy and Herdr
