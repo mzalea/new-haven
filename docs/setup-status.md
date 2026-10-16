@@ -1,16 +1,15 @@
 # Setup status — October 16, 2026
 
 Tracking: [#389](https://github.com/mzalea/new-haven/issues/389).
-Implementation: [draft PR #390](https://github.com/mzalea/new-haven/pull/390).
+Implementation: [merged PR #390](https://github.com/mzalea/new-haven/pull/390).
 
 ## Current design
 
 One runner, two workflows, one immutable release artifact:
 PR checks → selective main build → beta proof → optional declarative-data reload;
 other production changes use explicit promotion. Automatic reload is disabled.
-See [release-skeleton.md](release-skeleton.md). The replacement is on the feature
-branch; it has not been merged or deployed. The previous release branch remains
-unchanged. The dashboard source is retained for optional manual use, with no
+See [release-skeleton.md](release-skeleton.md). The replacement is merged to main. The previous release branch remains
+unchanged; production promotion is a separate explicit action. The dashboard source is retained for optional manual use, with no
 replacement dashboard service.
 
 ## Verified locally
@@ -18,7 +17,7 @@ replacement dashboard service.
 - Working checkout `/home/michael/Work/new-haven`, task branch `work/local-setup`.
 - Installed mise pins: Temurin `21.0.12+101.0.LTS`, Node `22.23.3`, Python
   `3.12.15`; npm lockfiles and pinned PyYAML in `.dev/venv`.
-- Replacement check suite: 442 Python tests (one existing skip), 61 dashboard
+- Replacement check suite: 454 Python tests (one existing skip), 61 dashboard
   tests, 106 Discord bot tests, typechecks and application builds, manifest,
   datapack, Trees, Compose mirror/isolation and generated-modlist checks.
 - The old suite also passed alongside the new safety tests before cutover;
@@ -40,7 +39,8 @@ replacement dashboard service.
 Read-only SSH to `mc.mzalea.com` authenticated with the archived key and pinned
 known_hosts. Remote hostname: `new-haven`; login: `mz`; observed live checkout
 HEAD: `65b1525e33cb9d4b5758f6a6cdf67da3ccbec58e`. Temporary mode-0600 credential
-files were removed after each check. No production service was changed.
+files were removed after each check. This initial inspection changed no production service; the later authorized
+promotion is recorded below.
 
 Selected newest existing recovery archive:
 `/opt/new-haven/backups/new-haven-prod-manual-20261010-195504-9a2427de.tar`.
@@ -55,13 +55,15 @@ The migration `new-haven-data.tar.zst` also matched its recorded SHA256
 `59e2afde8c37311fe54853d051ef0afff8853594259aee063bb2694417810fad`.
 It was not selected over the newer verified production recovery archive.
 
-A credential-free Prism cache and Java runtime are staged in `.dev/service-prism`,
+A credential-free Prism cache and Java runtime are installed under the service home,
 with New-Haven-Beta components/pack files and service-account Java paths.
 No Prism accounts, maps, screenshots or player saves were copied.
 
-A new pack-only SSH key is staged privately in `.dev/release-credentials`.
-It has **not** been registered with GitHub: automatic approval review requires
-explicit permission for persistent write access to `new-haven-pack`.
+The pack-only SSH write deploy key (ID `166676200`, title
+`new-haven-service-pack-publication`) is registered on `mzalea/new-haven-pack`
+with explicit owner approval. Its private file is service-owned mode 0600 at
+`/var/lib/new-haven/.ssh/pack`; pinned hosts are in the adjacent `known_hosts`.
+SSH publication from `/srv/new-haven/pack` succeeded. It grants no source-repo access.
 Production continues to use the existing Actions SSH secret names. The new flow
 has no join-gate disable switch and never deploys by advancing release/prod.
 
@@ -96,9 +98,9 @@ Using that bundle as a local verification baseline, all six tested jars reused i
 build or client regeneration. This does not exercise GitHub baseline retrieval
 or live delivery; the bundle's `local-4230bba` run ID cannot authorize production.
 
-Live baseline bootstrap, canary reload, beta/client publication, LAN join and
-persistence, production readiness and warm path timing remain unverified until
-the host approvals below are resolved. Do not enable `NH_AUTO_RELOAD` yet.
+The completed beta and production artifact handoffs are recorded below. Human
+LAN join/persistence and automatic reload canary timing remain unverified.
+Do not enable `NH_AUTO_RELOAD` yet.
 
 ## Host installation and remaining proof
 
@@ -107,8 +109,8 @@ installed. Michael's Docker permissions were not changed. The GitHub runner
 `arcturus-new-haven` (ID 24, label `nh-runner`) is online under
 `new-haven-runner.service`. Its official v2.338.0 archive matched SHA256
 `af4b794c1bc41d73d40535e3fe092a39f9679cd8d965954c2aca25a05ca41d32`.
-The first live feature-PR run `38856411956` passed. Old registrations remain
-untouched and offline; obsolete queued CI runs `38848024196` and `38847860866`
+The first live feature-PR run `38856411956` passed. The three obsolete offline registrations (IDs 2, 22 and 23) were retired only
+after the replacement passed beta and production validation; obsolete queued CI runs `38848024196` and `38847860866`
 were cancelled before enabling the replacement.
 
 Service-owned mise tools, packwiz, GitHub CLI, the credential-free Prism cache,
@@ -135,11 +137,88 @@ stopped rather than trying RCON against a stopped process. Five fault tests cove
 occupied/unknown counts, SSH failure, players joining during saves, and false
 stopped-state claims. A fresh player-count check is still required at deployment.
 
-The pack-only write key has **not** been registered. Automatic approval review
-rejected the persistent repository access change and requires explicit owner
-approval; that question is pending. Beta/client publication and join, production
-runtime-baseline bootstrap and conditional promotion remain blocked on that step.
-No production deployment or active client publication has occurred.
+The initial main beta handoff failed because Docker created the fresh `mods`
+mount parent as root. Repair run `38925983075` verified beta was stopped, renamed
+the original cache to `.newhaven-bootstrap-mods-20261016-114133`, and copied it
+into a service-owned writable directory. World data was not touched. A subsequent full-log inspection found the same
+Docker ownership issue in `config`, followed by secondary Modrinth HTTP 429s from
+the restart loop. Repair run `38929942034` preserved eight foreign-owned entries
+under `.newhaven-bootstrap-config-20261016-121119` and created a service-owned
+copy, again without touching the world or private environment files. PRs
+[#391](https://github.com/mzalea/new-haven/pull/391) and
+[#392](https://github.com/mzalea/new-haven/pull/392) passed live CI and merged:
+beta and development startup now prepare nested mount targets before Docker,
+while preserving existing read-only targets. The final local suite passed 454 tests
+(one skipped). Failed beta runs now include filtered container diagnostics.
+
+Beta now boots and answers Minecraft status, and the matching public beta client
+verifies. Run `38927674323` attempt 2 exposed a timing gap between the responsive
+console and Docker's first health probe; merged PR
+[#393](https://github.com/mzalea/new-haven/pull/393) adds a bounded wait for
+`starting` to become `healthy` while rejecting unhealthy/unknown states.
+
+Run `38931151619` verified a save-safe beta restart, public client identity, and
+the isolated client join: SmokeBot applied pack hash
+`e61ad93ffd5994f03a420886e21cdb0317d6d460e42b7bdb13d7cd5372afc4b3`
+and stayed connected for ten seconds. The smoke process tore down successfully.
+The final exact-runtime receipt rejected a retired Xaero function retained in the
+recovered world by Docker's non-deleting datapack copy. PR
+[#394](https://github.com/mzalea/new-haven/pull/394) reconciles configured authored
+datapack directories during the stopped window and retains replaced/removed files
+under `.newhaven-managed-pack-backups`; operator packs and world data are preserved.
+The same correction applies to production handoffs. PR
+[#395](https://github.com/mzalea/new-haven/pull/395) tests both real Compose files
+and excludes documentation comments from mount discovery.
+
+## Completed live delivery test
+
+- Successful main build/beta proof:
+  [38933843872](https://github.com/mzalea/new-haven/actions/runs/38933843872),
+  source `9cb54bb2083db92a0c004f872d91192563c33648`.
+- Exact release archive SHA256:
+  `f2d496facc3af0d10319afdab65c14e18a4f805c4a849f26142fa987cef2edd6`.
+- Beta restarted with the recovered world, reconciled managed datapacks, verified
+  public client identity, and passed an isolated join with a ten-second dwell.
+  The final exact-runtime receipt and beta-proof artifact both succeeded.
+- Authorized empty-only production test:
+  [38934751907](https://github.com/mzalea/new-haven/actions/runs/38934751907),
+  completed 2026-10-16 at 16:51:56 UTC. It promoted those exact server/client bytes
+  without rebuilding, verified existing recovery coverage, captured managed
+  runtime inputs only, saved/flushed/stopped safely, and restored autosave after
+  health verification. Zero players were required before publication and stopping;
+  no players were kicked. The missing initial runtime receipt was explicitly
+  acknowledged using the documented baseline/rollback checkbox; world data was
+  never rolled back.
+- Production Minecraft is healthy with zero restarts and reported zero players
+  after delivery. The Discord bot is running. Private environment files and bot
+  state are preserved by the handoff allowlist/exclusions.
+- Independent public production client verification passed for
+  `0.4.0-midsummer.23`, source `9cb54bb`, pack hash
+  `e61ad93ffd5994f03a420886e21cdb0317d6d460e42b7bdb13d7cd5372afc4b3`;
+  this equals the beta-tested hash. Production receipt names the same source.
+- `release/prod` remains `9ec25a19439cd8636431ccade5fab20346cc5e14`.
+  `NH_AUTO_RELOAD` is unset and the production enable marker is absent.
+- Measured one-shot promotion: 3m57s including startup, safe saves, publication
+  and final verification. This is not a warm data reload measurement. The final
+  beta handoff took 46.23s and its isolated join took 78.72s.
+- Current/previous successful production bundles and receipts live in
+  `/srv/new-haven/releases/prod`. Temporary diagnostic workflow branch was removed.
+
+PR [#396](https://github.com/mzalea/new-haven/pull/396) keeps docs-only successful
+main runs from hiding the latest shipping baseline. Recent trusted main runs are
+searched for an unexpired release; archive and input evidence are still verified
+before reuse. Absence or download failure falls back to a fresh build.
+
+Michael's shell still has no Docker socket access; the service account's Docker
+access is verified. Local `server:*` tasks report this prerequisite rather than
+starting through privileged automation. A local Docker-access setup is needed
+before the human LAN server check.
+
+Remaining interactive proof: open the workspace inside Herdr, create the separate
+Prism development instance, join the LAN development server with an authenticated
+account, and confirm placed-block persistence across restart. The isolated
+headless client proof does not substitute for that human LAN check. Automatic
+production data reload remains disabled until its separate canary and opt-in.
 
 ## Omarchy's default Herdr
 
