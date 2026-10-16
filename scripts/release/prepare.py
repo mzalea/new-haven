@@ -17,6 +17,23 @@ def run(*args, cwd=ROOT, **kwargs):
     print(f'phase {args[0]} {time.monotonic()-started:.2f}s', flush=True)
 
 
+def latest_shipping_run(repository):
+    """Docs-only successes have no release; keep searching trusted main runs."""
+    endpoint = f'repos/{repository}/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=100'
+    records = json.loads(subprocess.check_output(['gh', 'api', endpoint], text=True))['workflow_runs']
+    for record in records:
+        if (record['path'] != '.github/workflows/ci.yml' or record['head_branch'] != 'main'
+                or record['event'] != 'push' or record['conclusion'] != 'success'
+                or record['repository']['full_name'] != repository):
+            raise ValueError('Untrusted baseline run')
+        artifacts = json.loads(subprocess.check_output([
+            'gh', 'api', f'repos/{repository}/actions/runs/{record["id"]}/artifacts?per_page=100'
+        ], text=True))['artifacts']
+        if any(item['name'] == 'release' and not item['expired'] for item in artifacts):
+            return record
+    return None
+
+
 def main():
     output = ROOT/'.dev'; output.mkdir(exist_ok=True)
     shutil.rmtree(ROOT/'.release',ignore_errors=True)
@@ -43,16 +60,11 @@ def main():
     if not shipping: return
     repository = os.environ.get('GITHUB_REPOSITORY', 'mzalea/new-haven')
     try:
-        records = json.loads(subprocess.check_output(['gh','api', f'repos/{repository}/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1'], text=True))['workflow_runs']
+        record = latest_shipping_run(repository)
     except subprocess.CalledProcessError:
         print('Baseline API unavailable; building fresh')
-        records=[]
-    if records:
-        record = records[0]
-        if (record['path'] != '.github/workflows/ci.yml' or record['head_branch'] != 'main'
-                or record['event'] != 'push' or record['conclusion'] != 'success'
-                or record['repository']['full_name'] != repository):
-            raise ValueError('Untrusted baseline run')
+        record = None
+    if record:
         destination = output/'baseline'
         # Download failure is a fresh build, never stale local files.
         if destination.exists(): shutil.rmtree(destination)
