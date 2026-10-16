@@ -144,24 +144,9 @@ else
   log "swap step: NH_BETA_ROOT is this checkout — runtime inputs already current (no copy)"
 fi
 
-# itzg's DATAPACKS copy does not delete files removed from a directory source.
-# While beta is stopped, mirror only this repository-owned overlay into its exact
-# persistent destination; unknown/operator datapacks beside it remain untouched.
-mob_biomes_src="$REPO_ROOT_DEFAULT/pack/datapacks/zz_newhaven_mob_biomes"
-mob_biomes_dst="$NH_BETA_ROOT/server/beta/data/world/datapacks/zz_newhaven_mob_biomes"
-[ -d "$mob_biomes_src" ] || die "expected mob-biome datapack at $mob_biomes_src"
-mkdir -p "$mob_biomes_dst"
-rsync -a --delete "$mob_biomes_src/" "$mob_biomes_dst/"
-log "mirrored zz_newhaven_mob_biomes -> $mob_biomes_dst"
-
-# Remove retired recipe overrides from this exact authored overlay. The itzg
-# startup copy alone would leave the old four-track recipe in the live world.
-create_tweaks_src="$REPO_ROOT_DEFAULT/pack/datapacks/zz_newhaven_create_tweaks"
-create_tweaks_dst="$NH_BETA_ROOT/server/beta/data/world/datapacks/zz_newhaven_create_tweaks"
-[ -d "$create_tweaks_src" ] || die "expected Create tweaks at $create_tweaks_src"
-mkdir -p "$create_tweaks_dst"
-rsync -a --delete "$create_tweaks_src/" "$create_tweaks_dst/"
-log "mirrored zz_newhaven_create_tweaks -> $create_tweaks_dst"
+# itzg's startup copy leaves removed files behind. Reconcile only configured
+# authored packs while stopped; preserve operator packs and retain replaced files.
+python3 "$SCRIPT_DIR/sync-managed-datapacks.py" "$REPO_ROOT_DEFAULT" "$NH_COMPOSE_FILE" "$NH_BETA_ROOT/server/beta/data"
 
 # Remove parked feature inputs only while stopped; keep progress and player saves.
 python3 "$SCRIPT_DIR/park-reference-content.py" "$NH_BETA_ROOT/server/beta/data"
