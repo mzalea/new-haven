@@ -29,6 +29,13 @@ def create(output, run_id):
             name = f'mods/{mod}/build/libs/{entry["jar"]}'
             if name not in names:
                 names.append(name)
+    evidence = ROOT/'.release/build-evidence.json'
+    if evidence.is_file():
+        names.append('.release/build-evidence.json')
+    client = ROOT/'.release/client'
+    if client.is_dir():
+        names.extend(str(p.relative_to(ROOT)) for p in client.rglob('*') if p.is_file())
+        names.append('.release/client-evidence.json')
     files = {}
     output.parent.mkdir(parents=True, exist_ok=True)
     with tarfile.open(output, 'x:gz') as archive:

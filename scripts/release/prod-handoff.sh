@@ -11,8 +11,8 @@ else
   remote "NH_PROD_ROOT='$PROD_ROOT' bash -s -- snapshot" < scripts/release/snapshot-runtime.sh
   remote "NH_PROD_ROOT='$PROD_ROOT' bash -s -- verify" < scripts/release/snapshot-runtime.sh
 fi
-printf -v DEPLOY_ENV 'NH_CLIENT_STAGED_VERIFIED=1 NH_CLIENT_PUBLICATION_VERIFIED=1 NH_PROD_ROOT=%q NH_SOURCE_SHA=%q NH_SOURCE_TREE_SHA=%q NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION=%q NH_WORKFLOW_RUN_ID=%q NH_WORKFLOW_URL=%q' \
-  "$PROD_ROOT" "$NH_SOURCE_SHA" "$NH_SOURCE_TREE_SHA" "$NH_VERSION" "$NH_WORKFLOW_RUN_ID" "$NH_WORKFLOW_URL"
+printf -v DEPLOY_ENV 'NH_CLIENT_STAGED_VERIFIED=1 NH_CLIENT_PUBLICATION_VERIFIED=1 NH_PROD_ROOT=%q NH_SOURCE_SHA=%q NH_SOURCE_TREE_SHA=%q NH_SOURCE_KIND=github NH_SOURCE_DIRTY=false NH_VERSION=%q NH_WORKFLOW_RUN_ID=%q NH_WORKFLOW_URL=%q NH_CLIENT_UPDATE=%q' \
+  "$PROD_ROOT" "$NH_SOURCE_SHA" "$NH_SOURCE_TREE_SHA" "$NH_VERSION" "$NH_WORKFLOW_RUN_ID" "$NH_WORKFLOW_URL" "${NH_CLIENT_UPDATE:-1}"
 remote "$DEPLOY_ENV bash '$PROD_ROOT/scripts/deploy/prod-deploy.sh' prepare"
 # Every writer below runs in the stopped window. Persistent data, credentials,
 # bot source/state and recovery archives are outside the sync allowlist.
@@ -27,9 +27,13 @@ rsync -az --mkpath -e "$NH_SSH_TRANSPORT" scripts/deploy/ "$REMOTE:$PROD_ROOT/sc
 rsync -az --mkpath -e "$NH_SSH_TRANSPORT" server/server-icon.png "$REMOTE:$PROD_ROOT/server/server-icon.png"
 rsync -az -e "$NH_SSH_TRANSPORT" server/compose.yml "$REMOTE:$PROD_ROOT/server/compose.yml.next"
 remote "cd '$PROD_ROOT/server' && docker compose -f compose.yml.next config >/dev/null && mv compose.yml.next compose.yml"
+if [[ "${NH_BOT_UNCHANGED:-0}" != "1" ]]; then
 rsync -az --delete --mkpath --exclude='.env' --exclude='*.env' --exclude='state/' --exclude='node_modules/' \
   -e "$NH_SSH_TRANSPORT" server/discord-bot/ "$REMOTE:$PROD_ROOT/server/discord-bot/"
-bash scripts/promote-client-pack.sh prod
+fi
+if [[ "${NH_CLIENT_UNCHANGED:-0}" != "1" ]]; then bash scripts/promote-client-pack.sh prod; fi
 remote "$DEPLOY_ENV bash '$PROD_ROOT/scripts/deploy/prod-deploy.sh' activate"
 
+if [[ "${NH_BOT_UNCHANGED:-0}" != "1" ]]; then
 remote "cd '$PROD_ROOT/server' && docker compose build discord-bot && docker compose up -d --no-build --no-deps discord-bot"
+fi

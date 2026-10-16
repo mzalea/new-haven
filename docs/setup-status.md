@@ -6,7 +6,8 @@ Implementation: [draft PR #390](https://github.com/mzalea/new-haven/pull/390).
 ## Current design
 
 One runner, two workflows, one immutable release artifact:
-PR checks → main build → beta/client-join → explicit production promotion.
+PR checks → selective main build → beta proof → optional declarative-data reload;
+other production changes use explicit promotion. Automatic reload is disabled.
 See [release-skeleton.md](release-skeleton.md). The replacement is on the feature
 branch; it has not been merged or deployed. The previous release branch remains
 unchanged. The dashboard source is retained for optional manual use, with no
@@ -17,7 +18,7 @@ replacement dashboard service.
 - Working checkout `/home/michael/Work/new-haven`, task branch `work/local-setup`.
 - Installed mise pins: Temurin `21.0.12+101.0.LTS`, Node `22.23.3`, Python
   `3.12.15`; npm lockfiles and pinned PyYAML in `.dev/venv`.
-- Replacement check suite: 411 Python tests (one existing skip), 61 dashboard
+- Replacement check suite: 437 Python tests (one existing skip), 61 dashboard
   tests, 106 Discord bot tests, typechecks and application builds, manifest,
   datapack, Trees, Compose mirror/isolation and generated-modlist checks.
 - The old suite also passed alongside the new safety tests before cutover;
@@ -66,6 +67,30 @@ has no join-gate disable switch and never deploys by advancing release/prod.
 
 `release/prod` was observed at `9ec25a19439cd8636431ccade5fab20346cc5e14` and has
 not been advanced by this work.
+
+## Selective pipeline verification
+
+Historical replay covers bookshelves and bucket recipes (reload), dye pack
+registration, worldgen and slab Java (manual), plus the pending-Java/recipe guard.
+Filesystem fault tests cover runtime drift, exact resource attribution, new and
+generic reload errors, mirror failure compensation and operator-pack preservation.
+Countdown tests verify empty-server skipping and a full 60-second warning for
+players or an unknown count. Proof tests invalidate changed compatibility inputs;
+build tests invalidate Good Dog dependants and corrupt/missing test evidence.
+See [historical simulation](pipeline-replay.md).
+
+Read-only production inspection confirmed a healthy container and its image digest:
+`sha256:985e79a251d1506aa919908cc06ace5e6d88e235e3bafa53728accc06a7dc8c8`.
+Both Compose definitions pin this already-running image. No image was pulled or
+production service changed. Fresh all-mod builds and all 69 GameTests passed. Prepared-client generation
+passed with 123 pinned Modrinth entries and 11 raw jars; both publication dry runs
+consume identical prepared files. The seed clone remains clean. The local packwiz
+Linux artifact came from official run `38494029406`, source
+`170b22d785959dda5876b54b7f16e1b807a57fb6`, and its downloaded archive matched
+GitHub's SHA256 `c88e82070783d46dd38bb37be2157998a0fcc60f0c7db681bd194186c98268ad`.
+Live baseline bootstrap, canary reload, beta/client publication, LAN join and
+persistence, production readiness and warm path timing remain unverified until
+the host approvals below are resolved. Do not enable `NH_AUTO_RELOAD` yet.
 
 ## Host installation and remaining proof
 

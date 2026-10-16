@@ -49,7 +49,13 @@ def version_of(content: str) -> str | None:
     return None
 
 
-def client_visible(changed: list[str], client_mods: list[str]) -> list[str]:
+def compose_client_spec(text: str) -> tuple:
+    pins = re.search(r"(?ms)^\s+MODRINTH_PROJECTS:\s*\|\n(.*?)(?=^\s{0,6}\S|\Z)", text)
+    loader = tuple(re.findall(r"(?m)^\s+(?:VERSION|NEOFORGE_VERSION):\s*(.+)$", text))
+    return (pins[1] if pins else None, loader)
+
+
+def client_visible(changed: list[str], client_mods: list[str], base: str | None = None) -> list[str]:
     patterns = [
         r"^client/",
         r"^server/(beta/)?compose\.yml$",
@@ -57,7 +63,16 @@ def client_visible(changed: list[str], client_mods: list[str]) -> list[str]:
         *(rf"^mods/{re.escape(mod)}/" for mod in client_mods),
     ]
     joined = re.compile("|".join(patterns))
-    return [path for path in changed if joined.match(path)]
+    result = [path for path in changed if joined.match(path)]
+    if base:
+        for path in list(result):
+            if re.fullmatch(r"server/(beta/)?compose\.yml", path):
+                previous = subprocess.run(["git", "show", f"{base}:{path}"], cwd=REPO_ROOT, text=True, capture_output=True)
+                if previous.returncode == 0 and compose_client_spec(previous.stdout) == compose_client_spec((REPO_ROOT/path).read_text()):
+                    result.remove(path)
+    if "server/config-overrides/smallships-common.toml" in changed:
+        result.append("server/config-overrides/smallships-common.toml")
+    return result
 
 
 def main() -> int:
@@ -70,7 +85,7 @@ def main() -> int:
         print("check-pack-version: empty change list; nothing to enforce")
         return 0
 
-    visible = client_visible(changed, manifest_client_mods())
+    visible = client_visible(changed, manifest_client_mods(), args.base)
     if not visible:
         print("check-pack-version: no client-visible changes")
         return 0

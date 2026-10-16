@@ -12,7 +12,7 @@
 # KEEP IN SYNC with ../compose.yml — this must mirror prod except the above.
 services:
   minecraft:
-    image: itzg/minecraft-server:latest
+    image: itzg/minecraft-server@sha256:985e79a251d1506aa919908cc06ace5e6d88e235e3bafa53728accc06a7dc8c8
     container_name: new-haven-beta
     restart: unless-stopped
     stdin_open: true

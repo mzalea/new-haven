@@ -3,7 +3,7 @@
 # jars, config overrides, and version-locked datapacks.
 services:
   minecraft:
-    image: itzg/minecraft-server:latest
+    image: itzg/minecraft-server@sha256:985e79a251d1506aa919908cc06ace5e6d88e235e3bafa53728accc06a7dc8c8
     container_name: new-haven
     restart: unless-stopped
     stdin_open: true

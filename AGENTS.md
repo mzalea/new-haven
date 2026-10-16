@@ -5,7 +5,10 @@ Use task branches and GitHub issues/PRs; keep this working checkout separate fro
 /srv/new-haven/beta and /srv/new-haven/pack. Use Git worktrees for concurrent edits.
 Never deploy production as part of local development. Use the artifact promotion
 workflow for an explicit production decision; release/prod is no longer the target design.
-The production client-join gate must stay enabled. mods/manifest.toml defines the
+The production client-join gate must stay enabled; only an exact compatibility
+proof may avoid repeating it. Automatic declarative-data delivery stays off until
+a live canary passes and the operator opts in. Classify the complete pending diff
+against the target runtime, never just the latest source commit. mods/manifest.toml defines the
 active mod set. Preserve standalone Gradle builds and the tracked Trees jar.
 Use mise run setup, mise run doctor, mise run check, and mise run mod:check <mod>.
 Herdr is optional. Paperclip is retired; do not restore its organization or services.

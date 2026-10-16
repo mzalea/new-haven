@@ -22,3 +22,9 @@ run = "python scripts/dev/workflow.py server status"
 
 [tasks.workspace]
 run = "python scripts/dev/workspace.py"
+
+[tasks."release:plan"]
+run = 'python scripts/release/plan.py "$@"'
+
+[tasks."dev:reload"]
+run = "python scripts/dev/workflow.py dev-reload"

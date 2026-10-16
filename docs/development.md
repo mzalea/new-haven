@@ -26,7 +26,7 @@ servers. Re-login after adding a user to the Docker group.
 
 Gradle wrappers remain independently usable from each mod directory. Hot reload
 is optional; see scripts/hot-reload, and use explicit targets rather than shared
-beta or prod defaults. Normal development uses rebuild and server restart.
+beta or prod defaults. Use `mise run dev:reload` for data on the isolated LAN server; rebuild and restart for mods or worldgen.
 
 For independent edits use `git worktree add ../new-haven-TASK -b work/TASK main`.
 Run setup in each worktree; scripts discover the checkout from their own path.
@@ -72,8 +72,9 @@ path and host setup.
 
 ## Delivery boundary
 
-The accepted target is one runner: PR checks → main build → beta → explicit
-promotion of the same artifacts. Production deploys do not rebuild jars and must
-pass the client-join and recovery gates. The old release branch/dashboard flow
-is retired by the replacement cutover; see [release-skeleton.md](release-skeleton.md).
+The delivery pipeline uses one runner, selective checks and immutable build/test
+evidence. Main applies eligible data to beta; production data reloads require
+operator opt-in after a canary. Other production changes use explicit promotion.
+Client compatibility proof is reused only for an exact unchanged pair. See
+[release-skeleton.md](release-skeleton.md) for transaction and recovery gates.
 Never deploy production as part of local setup.

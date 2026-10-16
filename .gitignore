@@ -57,3 +57,6 @@ CLAUDE.md
 
 # VS Code Java extension compile output (gradle uses build/)
 mods/*/bin/
+
+# Verified build evidence is packaged explicitly, never committed.
+.release/

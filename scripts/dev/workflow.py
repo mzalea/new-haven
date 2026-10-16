@@ -66,11 +66,11 @@ def build(mod, test=False):
         run(sys.executable, "verify.py", cwd=ROOT / "mods" / mod)
         return
     require("java")
-    if mod == "newhaven-core":
+    if mod == "newhaven-core" and os.environ.get("NH_GOODDOG_READY") != "1":
         build("gooddog")
-    run("bash", "./gradlew", "--no-daemon", "build", cwd=ROOT / "mods" / mod)
+    run("bash", "./gradlew", "build", cwd=ROOT / "mods" / mod)
     if test and entry["gametest"]:
-        run("bash", "./gradlew", "--no-daemon", "runGameTestServer", cwd=ROOT / "mods" / mod)
+        run("bash", "./gradlew", "runGameTestServer", cwd=ROOT / "mods" / mod)
 
 
 def mounts(config):
@@ -111,7 +111,7 @@ def main():
         print(f"Checkout: {ROOT}; isolated world: {ROOT / '.dev/server/data'}")
         if failures:
             raise RuntimeError("\n".join(failures))
-    elif command == "check":
+    elif command in ("check", "check-repository"):
         vpython = ROOT / ".dev/venv/bin/python"
         if not vpython.exists():
             raise RuntimeError("Python test environment missing; run mise run setup.")
@@ -123,13 +123,27 @@ def main():
                                   ("scripts/gen-modlists.py", ["--check"])):
             run(sys.executable, script, *arguments)
         run(str(vpython), "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_*.py")
-        for app in APPS:
+        for app in (APPS if command == "check" else ()):
             for task in ("typecheck", "test", "build"):
                 run("npm", "run", task, cwd=ROOT / app)
     elif command == "mod-check":
         if len(args) != 1:
             raise RuntimeError("Usage: mise run mod:check <manifest-mod-name>")
         build(args[0], test=True)
+    elif command == "dev-reload":
+        docker()
+        envfile = ROOT / ".dev/server/local.env"
+        if not envfile.is_file() or envfile.is_symlink():
+            raise RuntimeError("Start the isolated LAN server with mise run server:up first.")
+        mounts(json.loads(compose("config", "--format", "json", capture=True)))
+        environment = dict(os.environ, NH_COMPOSE_FILE=str(ROOT / "server/beta/compose.yml"),
+                           NH_CONTAINER="new-haven-dev", NH_SERVICE="minecraft", NH_CONSOLE="pipe",
+                           NH_EXEC_USER=str(os.getuid()), NH_DATAPACKS_SRC=str(ROOT / "pack/datapacks"),
+                           NH_WORLD_DATAPACKS=str(ROOT / ".dev/server/data/world/datapacks"),
+                           NH_DATAPACK_MIRROR="", NH_RELOAD_STRICT="1",
+                           NH_RELOAD_ERROR_CHECKER=str(ROOT / "scripts/release/reload-errors.py"),
+                           NH_RELOAD_LOCK=str(ROOT / ".dev/server/reload.lock"))
+        run("bash", "-euo", "pipefail", "-c", 'source scripts/deploy/lib-safe-restart.sh; nh_silent_reload', env=environment)
     elif command == "server":
         if len(args) != 1 or args[0] not in ("up", "down", "logs", "status"):
             raise RuntimeError("Expected server up|down|logs|status")

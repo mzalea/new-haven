@@ -241,6 +241,14 @@ if [[ ! -d "$PACK_REPO/.git" ]]; then
   exit 1
 fi
 
+if [[ -n "${NH_PREPARED_CLIENT:-}" ]]; then
+  [[ -f "$NH_PREPARED_CLIENT/pack.toml" && -f "$NH_PREPARED_CLIENT/index.toml" ]] \
+    || { echo "ERROR: verified prepared client missing" >&2; exit 1; }
+  mkdir -p "$SRC"
+  rsync -a --delete "$NH_PREPARED_CLIENT/" "$SRC/"
+  NO_GEN=1
+fi
+
 # SEED the local intermediate from PACK_REPO (the authoritative pack) unless we're
 # publishing an already-built tree (--no-gen). gen-client-pack.sh requires the
 # output dir to pre-exist and updates the pack in place; on a fresh CI checkout the

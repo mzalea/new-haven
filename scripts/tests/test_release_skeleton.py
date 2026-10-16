@@ -149,7 +149,10 @@ class SkeletonWorkflowTests(unittest.TestCase):
         self.assertEqual(self.prod['jobs']['promote']['if'],"github.ref == 'refs/heads/main'")
 
     def test_beta_waits_for_checks_and_prod_downloads_both_exact_artifacts(self):
-        self.assertEqual(self.ci['jobs']['beta']['needs'],'check')
+        self.assertEqual(set(self.ci['jobs']),{'check'})
+        ci_steps=self.ci['jobs']['check']['steps']
+        beta_index=next(i for i,s in enumerate(ci_steps) if 'deliver.py beta' in s.get('run',''))
+        self.assertTrue(any(s.get('with',{}).get('name')=='release' for s in ci_steps[:beta_index]))
         steps=self.prod['jobs']['promote']['steps']
         downloads=[step for step in steps if step.get('uses','').startswith('actions/download-artifact@')]
         self.assertEqual({s['with']['name'] for s in downloads},{'release','beta-proof'})

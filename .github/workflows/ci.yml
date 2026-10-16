@@ -8,44 +8,16 @@ permissions:
   actions: read
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: false
+  # PR work is disposable; never interrupt a main handoff or reload.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     name: ci complete
     runs-on: [self-hosted, nh-runner]
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       MAIN_BASE_SHA: ${{ github.event.before }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Install pinned tools
-        run: mise install
-      - name: Install locked dependencies
-        run: mise run setup
-      - name: Check repository and applications
-        run: mise run check
-      - name: Build and GameTest affected mods (all mods on main)
-        run: mise exec -- python scripts/release/check-mods.py
-      - name: Package the tested release
-        if: github.event_name == 'push'
-        run: mise exec -- python scripts/release/bundle.py create .dev/release.tar.gz --run-id "$GITHUB_RUN_ID"
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push'
-        with:
-          name: release
-          path: .dev/release.tar.gz
-          retention-days: 30
-          if-no-files-found: error
-  beta:
-    name: beta and client-join
-    if: github.event_name == 'push'
-    needs: check
-    runs-on: [self-hosted, nh-runner]
-    timeout-minutes: 45
-    env:
       NH_BETA_ROOT: /srv/new-haven/beta
       PACK_REPO: /srv/new-haven/pack
       PACKWIZ_BIN: /var/lib/new-haven/.local/bin/packwiz
@@ -53,15 +25,58 @@ jobs:
       NH_PACK_KNOWN_HOSTS: /var/lib/new-haven/.ssh/known_hosts
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned tools
+        run: mise install
+      - name: Select checks and reuse verified main build evidence
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mise exec -- python scripts/release/prepare.py
+      - name: Package tested inputs before delivery
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true'
+        run: mise exec -- python scripts/release/bundle.py create .dev/release.tar.gz --run-id "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true'
         with:
           name: release
-          path: .dev/incoming
-      - name: Deploy exact release to beta and prove client join
-        run: mise exec -- python scripts/release/deliver.py beta .dev/incoming/release.tar.gz --receipt .dev/beta-proof.json
+          path: .dev/release.tar.gz
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+      - name: Apply complete candidate to beta and prove compatibility
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true'
+        run: mise exec -- python scripts/release/deliver.py beta .dev/release.tar.gz --receipt .dev/beta-proof.json
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true'
         with:
           name: beta-proof
           path: .dev/beta-proof.json
           retention-days: 30
           if-no-files-found: error
+          overwrite: true
+      - name: Configure production SSH only for opted-in data reloads
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true' && vars.NH_AUTO_RELOAD == 'enabled'
+        env:
+          DEPLOY_KEY: ${{ secrets.PROD_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$RUNNER_TEMP/nh-ssh"
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/nh-ssh/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/nh-ssh/known_hosts"
+      - name: Reload production only when its complete pending diff qualifies
+        if: github.event_name == 'push' && steps.prepare.outputs.shipping == 'true' && vars.NH_AUTO_RELOAD == 'enabled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NH_AUTO_RELOAD: ${{ vars.NH_AUTO_RELOAD }}
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+          PROD_ROOT: ${{ vars.PROD_ROOT }}
+          NH_SSH_KEY: ${{ runner.temp }}/nh-ssh/key
+          NH_KNOWN_HOSTS: ${{ runner.temp }}/nh-ssh/known_hosts
+        run: mise exec -- python scripts/release/deliver.py auto .dev/release.tar.gz --receipt .dev/beta-proof.json
+      - name: Remove temporary production SSH files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/nh-ssh"

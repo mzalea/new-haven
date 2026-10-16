@@ -27,8 +27,13 @@ export NH_HANDOFF_LOCK_HELD=1
 
 # The deploy command is never entered unless an immutable target stage is public.
 # The live client channel remains unchanged until that command stops the server.
-bash "${NH_PUBLISH_GATE:-$SCRIPT_ROOT/scripts/publish-client-pack-gate.sh}" "$CHANNEL"
+if [[ "${NH_CLIENT_UNCHANGED:-0}" != "1" ]]; then
+  bash "${NH_PUBLISH_GATE:-$SCRIPT_ROOT/scripts/publish-client-pack-gate.sh}" "$CHANNEL"
+else
+  [[ "${NH_EXISTING_CLIENT_VERIFIED:-0}" == "1" ]] || { echo 'Existing client proof required' >&2; exit 1; }
+  export NH_CLIENT_PUBLICATION_VERIFIED=1
+fi
 export NH_CLIENT_STAGED_VERIFIED=1
-export NH_CLIENT_UPDATE=1
+export NH_CLIENT_UPDATE="${NH_CLIENT_UPDATE:-1}"
 export NH_VERSION="${NH_VERSION:-$(awk -F'"' '/^[[:space:]]*version[[:space:]]*=/{print $2; exit}' "$SOURCE_REPO/pack/version.toml")}"
 "$@"
