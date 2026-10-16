@@ -9,14 +9,16 @@ Tracking: https://github.com/mzalea/new-haven/issues/389.
   Runtimes installed; setup installs both npm lockfiles and pinned PyYAML in
   `.dev/venv` for the existing workflow-parsing tests.
 - Full checks pass in the working checkout and a fresh independent worktree at
-  `/home/michael/Work/new-haven-verify`: 429 Python tests (one existing skip),
+  `/home/michael/Work/new-haven-verify`: 430 Python tests (one existing skip),
   61 dashboard tests, 106 Discord bot tests, typechecks and application builds,
   manifest/datapack/Trees/mirror/generated-modlist checks.
 - All six Gradle mods build. Required GameTests pass: Good Dog 4, Core 49,
   Tempo 12, Villagers 4. Trees remains its tracked prebuilt artifact.
 - Rendered development Compose passes isolation/mount/port assertions. Tests
   exercise missing jars, unavailable Docker, occupied ports, unknown mod names,
-  and the Core → Good Dog build dependency.
+  the Core → Good Dog build dependency, and shell-password isolation.
+- Fixed an existing marker-duration test that intermittently failed when its
+  subprocess crossed a wall-clock second; it now checks the recorded timestamps.
 - CI uses the same mod-check implementation as local development, pins the Node
   and Python test runtimes, checks development Compose, and includes bot checks.
 - No active Paperclip references found in repository workflows, user systemd
@@ -38,7 +40,8 @@ The newest existing recovery archive is on `mc.mzalea.com` at:
 Its manifest timestamp is `2026-10-10T19:55:05.516632+00:00`. The repository's
 validator checked schema 2, stopped-world consistency, safe unique paths,
 required recovery roots, custom/vendored artifact hashes and SQLite hash.
-World-only transfer is staged privately under `.dev/recovery`; only that world
+World-only transfer completed: 15,458 entries (6.3 GiB) staged privately at
+`.dev/recovery/beta-world-final/world`; only that world
 may be installed into shared beta. Do not install production environment files,
 bot state, or delivery-success markers. No production snapshot was taken.
 

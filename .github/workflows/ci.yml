@@ -112,7 +112,7 @@ jobs:
           match '^(\.github/workflows/ci\.yml$|scripts/(ci|dev)/|mise\.toml$|mods/manifest\.toml$)' && shared=true
           match '^pack/datapacks/' && datapacks=true
           match '^mods/newhaven-trees/' && trees=true
-          match '^server/(beta/)?compose\.yml$' && compose=true
+          match '^server/(beta/|dev/)?compose\.yml$' && compose=true
 
           # The buildable mod set comes from mods/manifest.toml (flag: ci).
           mods=()

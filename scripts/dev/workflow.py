@@ -16,8 +16,8 @@ MODS = tomllib.loads((ROOT / "mods/manifest.toml").read_text())["mods"]
 PORTS = (25567, 25577, 8102)
 
 
-def run(*args, cwd=ROOT, capture=False):
-    return subprocess.run(args, cwd=cwd, check=True, text=True,
+def run(*args, cwd=ROOT, capture=False, env=None):
+    return subprocess.run(args, cwd=cwd, env=env, check=True, text=True,
                           stdout=subprocess.PIPE if capture else None).stdout
 
 
@@ -47,10 +47,13 @@ def docker():
 
 
 def compose(*args, capture=False):
+    # Shell credentials must not override the private development password.
+    environment = dict(os.environ)
+    environment.pop("RCON_PASSWORD", None)
     return run("docker", "compose", "--project-name", "new-haven-dev",
                "--env-file", str(ROOT / ".dev/server/local.env"),
                "-f", str(ROOT / "server/beta/compose.yml"),
-               "-f", str(ROOT / "server/dev/compose.yml"), *args, capture=capture)
+               "-f", str(ROOT / "server/dev/compose.yml"), *args, capture=capture, env=environment)
 
 
 def build(mod, test=False):
@@ -140,10 +143,15 @@ def main():
                 if entry["deploy_beta"]:
                     build(mod)
             env.parent.mkdir(parents=True, exist_ok=True)
+            if env.is_symlink():
+                raise RuntimeError("Refusing symlinked development RCON environment")
             if not env.exists():
                 fd = os.open(env, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 with os.fdopen(fd, "w") as stream:
                     stream.write("RCON_PASSWORD=" + secrets.token_hex(32) + "\n")
+            env.chmod(0o600)
+            if (env.parent / "data").resolve() != ROOT / ".dev/server/data":
+                raise RuntimeError("Refusing development world path redirected outside its isolated directory")
             (env.parent / "data").mkdir(exist_ok=True)
             config = json.loads(compose("config", "--format", "json", capture=True))
             mounts(config)
