@@ -274,3 +274,23 @@ class PrepareRuntimeDataTest(unittest.TestCase):
             self.assertEqual((data/'mods/custom.jar').read_bytes(),b'')
             self.assertEqual(sentinel.read_bytes(),b'preserved world')
             self.assertEqual(source.read_bytes(),b'jar')
+
+
+class ExistingRuntimeTargetTest(unittest.TestCase):
+    def test_existing_read_only_file_target_needs_no_write(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "icon.png"
+            source.write_bytes(b"source icon")
+            data = root / "data"
+            data.mkdir()
+            target = data / "server-icon.png"
+            target.write_bytes(b"preserved target")
+            target.chmod(0o444)
+            try:
+                compose = "      - ./icon.png:/data/server-icon.png:ro\n"
+                cc.precreate_mounts(compose, str(data), str(root))
+                self.assertEqual(target.read_bytes(), b"preserved target")
+                self.assertEqual(target.stat().st_mode & 0o777, 0o444)
+            finally:
+                target.chmod(0o644)

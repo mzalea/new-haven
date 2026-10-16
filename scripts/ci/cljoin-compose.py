@@ -180,7 +180,10 @@ def precreate_mounts(text, data_dir, projdir):
             os.makedirs(host, exist_ok=True)
         else:  # file mount: make the parent + a placeholder so the point is uid-owned
             os.makedirs(os.path.dirname(host), exist_ok=True)
-            open(host, "a").close()
+            if not os.path.exists(host):
+                open(host, "x").close()
+            elif not os.path.isfile(host):
+                raise ValueError(f"file mount target is not a regular file: {host}")
 
     _write_placeholder_manifest(manifest_path, data_root, file_placeholders)
 
