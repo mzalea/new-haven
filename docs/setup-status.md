@@ -18,7 +18,7 @@ replacement dashboard service.
 - Working checkout `/home/michael/Work/new-haven`, task branch `work/local-setup`.
 - Installed mise pins: Temurin `21.0.12+101.0.LTS`, Node `22.23.3`, Python
   `3.12.15`; npm lockfiles and pinned PyYAML in `.dev/venv`.
-- Replacement check suite: 437 Python tests (one existing skip), 61 dashboard
+- Replacement check suite: 442 Python tests (one existing skip), 61 dashboard
   tests, 106 Discord bot tests, typechecks and application builds, manifest,
   datapack, Trees, Compose mirror/isolation and generated-modlist checks.
 - The old suite also passed alongside the new safety tests before cutover;
@@ -102,32 +102,44 @@ the host approvals below are resolved. Do not enable `NH_AUTO_RELOAD` yet.
 
 ## Host installation and remaining proof
 
-Docker access is denied to the current login. Automatic approval review rejected
-the earlier combined Docker grant, which confers root-equivalent host control.
-The explicit choice of newhaven-only or newhaven-plus-michael is pending.
-No service account, runner registration, service unit or permanent checkout has
-been installed by this setup. Three old registrations remain offline; leave
-them until the replacement passes validation.
+The dedicated `newhaven` account, Docker access and service directories are now
+installed. Michael's Docker permissions were not changed. The GitHub runner
+`arcturus-new-haven` (ID 24, label `nh-runner`) is online under
+`new-haven-runner.service`. Its official v2.338.0 archive matched SHA256
+`af4b794c1bc41d73d40535e3fe092a39f9679cd8d965954c2aca25a05ca41d32`.
+The first live feature-PR run `38856411956` passed. Old registrations remain
+untouched and offline; obsolete queued CI runs `38848024196` and `38847860866`
+were cancelled before enabling the replacement.
 
-After the two credential/privilege approvals:
+Service-owned mise tools, packwiz, GitHub CLI, the credential-free Prism cache,
+Xvfb and software rendering are installed. Docker access and llvmpipe rendering
+passed as `newhaven`. Only public Gradle dependency caches/wrapper distributions
+were seeded; personal Gradle config, credentials and daemon state were not copied.
+The stock runner's `bin/runsvc.sh` must also be installed as `runsvc.sh` in the
+runner root, with `.service` naming `new-haven-runner.service` for its lifecycle.
 
-1. Create the newhaven account and `/var/lib/new-haven/runners/main`, plus
-   `/srv/new-haven/beta` and `/srv/new-haven/pack`. Install Docker/native build
-   tools, GitHub CLI, packwiz, Xvfb and software rendering prerequisites.
-2. Install service-owned mise tools, private pack key/pinned hosts and Prism
-   cache. Configure Git commit identity for publication. Register one fresh
-   runner with label `nh-runner`; install `systemd/new-haven-runner.service`.
-3. Build/bootstrap beta from the selected world only, with its own RCON secret
-   and service-account UID/GID. Do not copy production state markers or secrets.
-4. Inspect queued jobs, cancel obsolete deployments, then enable the replacement.
-   Run feature-PR CI and validate beta publication/handoff and isolated client
-   join. Remove the obsolete registrations only after this passes.
-5. Start the isolated LAN server, join with the matching authenticated client,
-   and verify restart persistence. These live checks remain unverified.
+The isolated beta checkout and selected world are installed at `/srv/new-haven/beta`
+with a newly generated private RCON password and service-account UID/GID. The
+separate pack checkout is `/srv/new-haven/pack`. `NH_BETA_ROOT`, its legacy secret
+counterpart and `PACK_REPO` now consistently reference those paths. Production
+root remains `/opt/new-haven`; automatic production reload remains disabled.
 
-The replacement uses fixed service paths instead of the old path variables.
-Old `NH_BETA_ROOT`/legacy secret and `PACK_REPO` values still point to
-`/home/michael/projects`; update/remove those only as part of the live cutover.
+Production was healthy and reported zero players at the connection preflight.
+The owner authorized a test production/client promotion only if empty. Promotion
+therefore has a `require_empty` input: it checks RCON before publication, before
+pre-stop work and after saves, refuses unknown/occupied counts, and never kicks
+players in that mode. The new reviewed prepare script executes from the remote
+temporary release so this guard also protects the first deployment from legacy
+production scripts. Client activation in the stopped window verifies that the container is actually
+stopped rather than trying RCON against a stopped process. Five fault tests cover
+occupied/unknown counts, SSH failure, players joining during saves, and false
+stopped-state claims. A fresh player-count check is still required at deployment.
+
+The pack-only write key has **not** been registered. Automatic approval review
+rejected the persistent repository access change and requires explicit owner
+approval; that question is pending. Beta/client publication and join, production
+runtime-baseline bootstrap and conditional promotion remain blocked on that step.
+No production deployment or active client publication has occurred.
 
 ## Omarchy's default Herdr
 

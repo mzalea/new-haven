@@ -5,6 +5,10 @@ on:
       run_id:
         description: Successful main Build and Beta run ID (also used to redeploy a previous release)
         required: true
+      require_empty:
+        description: Abort unless production is confirmed empty immediately before publication and stopping
+        type: boolean
+        default: false
       rollback:
         description: Explicitly allow an older or divergent code release (never rolls back world data)
         type: boolean
@@ -24,6 +28,7 @@ jobs:
     runs-on: [self-hosted, nh-runner]
     timeout-minutes: 45
     env:
+      NH_REQUIRE_EMPTY: ${{ inputs.require_empty && '1' || '0' }}
       RELEASE_RUN_ID: ${{ inputs.run_id }}
       RELEASE_ROLLBACK: ${{ inputs.rollback }}
       RELEASE_CONFIRM: ${{ inputs.confirm }}

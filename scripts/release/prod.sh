@@ -16,5 +16,6 @@ remote "test -f '$PROD_ROOT/server/.env' && test -f '$PROD_ROOT/server/discord-b
 remote "NH_PROD_ROOT='$PROD_ROOT' bash '$PROD_ROOT/scripts/deploy/backup-prod.sh' plan"
 # Require an existing verified recovery archive; never create one during promotion.
 remote "cd '$PROD_ROOT' && python3 -c 'import importlib.util,pathlib; s=importlib.util.spec_from_file_location(\"backup\",\"scripts/deploy/backup-prod.py\"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); p=pathlib.Path(\"backups/latest\"); a=p.resolve() if p.is_symlink() else pathlib.Path(p.read_text().strip()); a=a if a.is_absolute() else pathlib.Path(\"backups\")/a; m.validate_archive(a); print(\"Existing recovery archive verified\")'"
+bash scripts/release/require-empty.sh
 # Publish immutable target first. The handoff holds the channel lock through health.
 bash scripts/client-server-handoff.sh prod bash scripts/release/prod-handoff.sh

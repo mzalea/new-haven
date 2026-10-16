@@ -94,7 +94,11 @@ It cannot target shared beta or production. Worldgen still needs a restart.
 ## Manual promotion and recovery
 
 Use **Promote tested release** from main, enter a successful shipping main run ID
-and `deploy-production`. Selecting older/divergent code also requires the explicit
+and `deploy-production`. For a test only while empty, select `require_empty`:
+RCON must positively report zero players before publication and pre-stop work.
+It is checked again after saving; unknown counts or new players abort while
+autosave/live preservation remains armed. Empty-only tests never kick players.
+Selecting older/divergent code also requires the explicit
 rollback checkbox. A missing production baseline also requires this explicit
 acknowledgment after inspection, rather than guessing release order. That never
 rolls back the world. Release and beta proof

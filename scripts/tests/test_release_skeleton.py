@@ -106,7 +106,7 @@ class StoppedWindowTests(unittest.TestCase):
             (root/'scripts/release').mkdir(parents=True)
             (root/'scripts/deploy').mkdir()
             (root/'scripts/ci').mkdir()
-            for filename in ('prod.sh','prod-handoff.sh','snapshot-runtime.sh'):
+            for filename in ('prod.sh','prod-handoff.sh','snapshot-runtime.sh','require-empty.sh'):
                 (root/'scripts/release'/filename).write_text((ROOT/'scripts/release'/filename).read_text())
             (root/'scripts/ci/mod-manifest.py').write_text("print('demo')\n")
             (root/'scripts/check-pipeline-block.py').write_text('')

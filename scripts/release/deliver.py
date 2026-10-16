@@ -108,8 +108,10 @@ def remote_stage(source, archive, environment):
             if proof is not None: command.append('--proof')
             output = subprocess.check_output(ssh+[shlex.join(command)],input=json.dumps(proof) if proof is not None else None,text=True)
             return json.loads(output) if action == 'observe' else None
+        environment['NH_REMOTE_RELEASE_SOURCE']=stage
         yield invoke
     finally:
+        environment.pop('NH_REMOTE_RELEASE_SOURCE',None)
         subprocess.run(ssh+[shlex.join(['rm','-rf','--',stage])],check=True)
 
 
@@ -191,6 +193,7 @@ def deploy(channel, archive, receipt_path, rollback=False):
                 raise ValueError('Beta runtime differs from complete candidate')
             actual = public_client(source, {**manifest, **proof['client_publication']}, environment, Path(directory)/'pack.sha256')
             if actual != proof['pack_sha256']: raise ValueError('Public beta client differs from tested bytes')
+            run('bash',str(source/'scripts/release/require-empty.sh'),cwd=source,env=environment)
             # The production baseline is observed on the production host, not
             # inferred from main or from beta's more recent deployments.
             with remote_stage(source, archive, environment) as remote:

@@ -56,6 +56,10 @@ python3 "$SCRIPT_ROOT/scripts/verify-client-pack.py" \
   --marker-file "$STAGE/status.json" --pack-file "$STAGE/pack.toml" \
   --channel "$CHANNEL" --source-sha "$SOURCE_SHA" --version "$PACK_VERSION"
 
+if [[ "$CHANNEL" == "prod" && "${NH_REQUIRE_EMPTY:-0}" == "1" ]]; then
+  bash "$SCRIPT_ROOT/scripts/release/require-empty.sh"
+fi
+
 rsync -a --delete \
   --exclude='.git/' --exclude='CNAME' --exclude='.gitignore' \
   --exclude='beta/' --exclude='handoff/' --exclude='New-Haven.zip' \

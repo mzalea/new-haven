@@ -207,11 +207,22 @@ nh_resume_chunky_if_paused() {
 #   NH_IO_SETTLE_TIMEOUT / NH_IO_SETTLE_AVG10  bound (default 300 s) and target
 #                     (default 2) of the IO-pressure wait between the queued
 #                     save-all and the flush.
+# Only a positively identified zero-player response permits an empty-only test.
+nh_require_empty() {
+  [ "${NH_REQUIRE_EMPTY:-0}" = "1" ] || return 0
+  local response
+  response="$(nh_console "list")" || die "cannot verify player count; conditional promotion aborted"
+  grep -Eq '^There are 0 of a max(imum)? of [0-9]+ players online:' <<<"$response" \
+    || die "server is occupied or player count is unverified; conditional promotion aborted"
+}
+
 nh_pre_stop_save() {
   if ! nh_is_running; then
     log "container $NH_CONTAINER not running; skipping pre-stop save"
     return 0
   fi
+
+  nh_require_empty
 
   # 0. Stop Chunky adding to the region-write backlog. Done before the countdown
   #    so the backlog drains while players get their warning.
@@ -251,6 +262,13 @@ nh_pre_stop_save() {
   nh_console "save-all flush" || die "save-all flush failed — refusing to stop"
   log "save-off (freeze writes)"
   nh_console "save-off" || die "save-off failed — refusing to stop"
+
+  # Empty-only tests never kick a newly arrived player. Let the caller abort
+  # while live-preservation is still armed, before stopped-window quarantine.
+  if [ "${NH_REQUIRE_EMPTY:-0}" = "1" ]; then
+    nh_require_empty
+    return 0
+  fi
 
   # 3. Kick everyone with a clear reason — client-update-aware.
   local kick_msg
