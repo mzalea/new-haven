@@ -66,8 +66,7 @@ Do not publish this instance or change pack/version.toml for local testing.
 Open Omarchy's default Herdr with **Super+Ctrl+Enter**. From inside its shell run
 `cd /home/michael/Work/new-haven && mise run workspace`. This creates one project
 workspace with Agent and Shell / logs panes, both rooted at the checkout.
-The task refuses to control Herdr from outside a managed pane. Start your coding
-agent in Agent and use mise tasks in Shell / logs. All commands also work without
+The task refuses to control Herdr from outside a managed pane. The task starts Codex in Agent; use mise tasks in Shell / logs. All commands also work without
 Herdr. See [the release guide](release-skeleton.md) for the streamlined delivery
 path and host setup.
 

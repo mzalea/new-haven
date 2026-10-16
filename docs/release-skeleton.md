@@ -105,6 +105,6 @@ mise run workspace
 
 The task creates one New Haven workspace with Agent and Shell / logs panes and
 remembers its ID. It refuses to control Herdr from outside a managed pane.
-Start your coding agent in Agent; run checks or `mise run server:logs` in the
+The task starts Codex in Agent; run checks or `mise run server:logs` in the
 shell pane. Repeating the task reuses its existing workspace. All builds remain
 usable in an ordinary terminal.

@@ -21,11 +21,14 @@ if state.exists():
         print('New Haven workspace already exists:', saved['workspace_id'])
         raise SystemExit(0)
 created = call('workspace', 'create', '--cwd', str(root), '--label', 'New Haven', '--focus')['result']
-workspace_id = created['workspace']['workspace_id']
+workspace_id = created['workspace'].get('workspace_id', created['workspace'].get('id'))
+if not workspace_id:
+    raise SystemExit('Herdr returned no workspace ID; inspect its creation response before retrying.')
 agent_pane = created['root_pane']['pane_id']
 call('pane', 'rename', agent_pane, 'Agent')
 logs = call('pane', 'split', '--pane', agent_pane, '--direction', 'right', '--cwd', str(root), '--no-focus')['result']['pane']['pane_id']
 call('pane', 'rename', logs, 'Shell / logs')
 state.parent.mkdir(exist_ok=True)
 state.write_text(json.dumps({'workspace_id':workspace_id, 'agent_pane':agent_pane, 'shell_pane':logs}, indent=2)+'\n')
-print('Workspace ready. Run your coding agent in Agent; run mise tasks in Shell / logs.')
+call('agent', 'start', 'new-haven', '--kind', 'codex', '--pane', agent_pane)
+print('Workspace ready: Codex in Agent, mise commands in Shell / logs.')

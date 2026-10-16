@@ -105,6 +105,6 @@ keybinding or Herdr config replacement is needed. From inside Herdr run:
 cd /home/michael/Work/new-haven && mise run workspace
 ```
 
-This creates Agent and Shell / logs panes and remembers/reuses the workspace.
+This creates Agent and Shell / logs panes, starts Codex, and remembers/reuses the workspace.
 The current agent is outside Herdr; the installed Herdr skill forbids controlling
 its focused session from outside. That guard is honored by the setup task.
