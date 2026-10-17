@@ -71,6 +71,8 @@ def build(mod, test=False):
     run("bash", "./gradlew", "build", cwd=ROOT / "mods" / mod)
     if test and entry["gametest"]:
         run("bash", "./gradlew", "runGameTestServer", cwd=ROOT / "mods" / mod)
+        if mod == "newhaven-core":
+            run("bash", "./gradlew", "runGeneratorTestServer", "-PgeneratorTests", cwd=ROOT / "mods" / mod)
 
 
 def mounts(config):
