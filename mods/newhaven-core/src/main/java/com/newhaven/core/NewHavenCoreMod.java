@@ -30,6 +30,7 @@ public final class NewHavenCoreMod {
         NewHavenCoreAttachments.ATTACHMENTS.register(modBus);
         PaleOakBlocks.register(modBus);
         MossBlocks.register(modBus);
+        ElderPortalBlocks.register(modBus);
 
         NeoForge.EVENT_BUS.register(CatchupEvents.class);
         NeoForge.EVENT_BUS.register(RestEvents.class);

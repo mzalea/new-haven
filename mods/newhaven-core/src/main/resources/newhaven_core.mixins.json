@@ -14,6 +14,7 @@
     "ServerLevelHibernationMixin",
     "ServerLevelSnowMixin",
     "ServerLevelThrasherGhostMixin",
+    "NetherPortalScalingMixin",
     "ServerPlayerDeathMessageMixin",
     "SheepGrazeMixin",
     "SlabStairLightMixin",
