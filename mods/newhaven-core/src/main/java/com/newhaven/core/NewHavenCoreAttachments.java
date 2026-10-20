@@ -1,6 +1,7 @@
 package com.newhaven.core;
 
 import com.mojang.serialization.Codec;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -144,6 +145,17 @@ public final class NewHavenCoreAttachments {
             ATTACHMENTS.register("player_last_seen_ticks", () -> AttachmentType
                     .builder(() -> UNSTAMPED)
                     .serialize(Codec.LONG)
+                    .copyOnDeath()
+                    .build());
+
+    /**
+     * The Overworld Elder Portal interior last entered by this player. Nether-side portal travel
+     * returns to this exact portal; an absent or no-longer-valid anchor falls back to world spawn.
+     */
+    public static final Supplier<AttachmentType<Optional<Long>>> PLAYER_ELDER_PORTAL_ANCHOR =
+            ATTACHMENTS.register("player_elder_portal_anchor", () -> AttachmentType
+                    .builder(Optional::<Long>empty)
+                    .serialize(Codec.LONG.optionalFieldOf("pos").codec())
                     .copyOnDeath()
                     .build());
 

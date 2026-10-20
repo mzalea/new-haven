@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
@@ -64,6 +65,13 @@ public final class ElderPortalBlock extends NetherPortalBlock {
     @Nullable
     @Override
     public DimensionTransition getPortalDestination(ServerLevel source, Entity entity, BlockPos entryPos) {
+        if (source.dimension() == Level.OVERWORLD && entity instanceof ServerPlayer player) {
+            player.setData(NewHavenCoreAttachments.PLAYER_ELDER_PORTAL_ANCHOR,
+                    Optional.of(entryPos.asLong()));
+        } else if (source.dimension() == Level.NETHER && entity instanceof ServerPlayer player) {
+            return PortalReturnRouting.returnToAnchorOrSpawn(source, player, entryPos);
+        }
+
         ServerLevel destination = source.getServer().getLevel(source.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER);
         if (destination == null) return null;
 
@@ -126,9 +134,9 @@ public final class ElderPortalBlock extends NetherPortalBlock {
         }
     }
 
-    private static DimensionTransition transitionFromExit(Entity entity, BlockPos entryPos,
-                                                           BlockUtil.FoundRectangle rectangle, ServerLevel destination,
-                                                           DimensionTransition.PostDimensionTransition postTransition) {
+    static DimensionTransition transitionFromExit(Entity entity, BlockPos entryPos,
+                                                  BlockUtil.FoundRectangle rectangle, ServerLevel destination,
+                                                  DimensionTransition.PostDimensionTransition postTransition) {
         BlockState entryState = entity.level().getBlockState(entryPos);
         Direction.Axis entryAxis;
         Vec3 relativePosition;
