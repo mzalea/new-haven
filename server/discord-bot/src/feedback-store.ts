@@ -17,6 +17,8 @@ export const VALID_STATUSES = [
   'in_beta_testing',
   'available_on_live',
   'not_planned',
+  'planning', 'awaiting_review', 'disposition_review', 'approved', 'in_development',
+  'deferred', 'closed', 'archived',
 ] as const;
 
 export type FeedbackStatus = (typeof VALID_STATUSES)[number];
@@ -42,7 +44,7 @@ export interface RecordIssueResult {
 
 export class FeedbackStore {
   private projectionTail: Promise<void> = Promise.resolve();
-  constructor(private readonly db: BotDb) {}
+  constructor(readonly db: BotDb) {}
 
   creation(eventId: string): string | undefined { return this.db.getKv(`creation:${eventId}`); }
   setCreation(eventId: string, state: string): void { this.db.setKv(`creation:${eventId}`, state); }
@@ -83,7 +85,13 @@ export class FeedbackStore {
       created_at: params.now,
       updated_at: params.now,
     };
-    this.db.insertFeedbackIssue(row);
+    this.db.transaction(() => {
+      this.db.insertFeedbackIssue(row);
+      this.db.finishPending(params.eventId);
+      this.db.appendHistory({ operation_id: `received:${params.eventId}`, event_id: params.eventId,
+        at: params.now, actor: 'player', status: 'recorded', summary: 'Report received.',
+        next_action: 'Investigation has not started yet.', related_issue: null });
+    });
     return { issueNumber: params.issueNumber, isNew: true };
   }
 
@@ -111,6 +119,31 @@ export class FeedbackStore {
         env: r.target_env ?? null,
         updatedAt: r.updated_at,
       };
+    }
+    const reports: Record<string, unknown> = {};
+    for (const r of rows) {
+      const history = this.db.history(r.event_id);
+      const last = history.at(-1);
+      reports[r.event_id] = { eventId: r.event_id, issueNumber: r.issue_number,
+        playerUuid: r.player_uuid, playerName: r.player_name, text: r.feedback_text,
+        status: r.status, reason: r.status_reason, env: r.target_env,
+        createdAt: r.created_at, updatedAt: r.updated_at,
+        summary: last?.actor === 'legacy' && r.status_reason ? r.status_reason : last?.summary ?? '', nextAction: last?.next_action ?? '',
+        history: history.map(h => ({ operationId: h.operation_id, sequence: h.id, at: h.at, actor: h.actor, status: h.status,
+          summary: h.summary, nextAction: h.next_action, relatedIssue: h.related_issue })),
+        readSequence: this.db.readSequence(r.player_uuid,r.event_id),
+        readSequences: this.db.readSequences(r.player_uuid,r.event_id) };
+    }
+    const v2 = statusPath.replace(/\.json$/, '') + '-v2.json';
+    const tempV2 = `${v2}.${process.pid}.tmp`;
+    await writeFile(tempV2, JSON.stringify({ v: 2, generatedAt: Date.now(), reports,
+      pending: this.db.pending().filter(p => p.state !== 'posted') }), { encoding: 'utf8', mode: 0o600 });
+    await rename(tempV2, v2);
+    // Old Core still receives its six-state vocabulary during the bot-first rollout.
+    for (const value of Object.values(byIssue)) {
+      const entry = value as {status:string};
+      if (['planning','awaiting_review','disposition_review','approved','in_development'].includes(entry.status)) entry.status = 'being_investigated';
+      if (['deferred','closed','archived'].includes(entry.status)) entry.status = 'not_planned';
     }
     const json = JSON.stringify({ v: 1, by_issue: byIssue });
     const tmp = `${statusPath}.${process.pid}.tmp`;
