@@ -1,6 +1,9 @@
 """Real-Git policy regressions; no candidate code, Docker or network execution."""
 import contextlib
 import io
+import importlib.util
+import inspect
+import shutil
 import json
 import os
 from pathlib import Path
@@ -127,6 +130,27 @@ class PackVersionTests(unittest.TestCase):
                     self.assertEqual(len(calls), 1)
                     self.assertEqual(calls[0].kwargs, {'base':base, 'head':head})
 
+    def test_actual_trusted_policy_imports_from_executor_mount_layout(self):
+        command = executor.docker_command('sha256:'+'c'*64, self.root, 'pack-version', {}, 'test',
+                                          base='a'*40, head='b'*40)
+        mounts = [command[i+1] for i, word in enumerate(command) if word == '--mount']
+        policy_mount = next(mount for mount in mounts if 'source='+str(ROOT/'scripts/ci/check-pack-version.py')+',' in mount)
+        fields = dict(part.split('=', 1) for part in policy_mount.split(',') if '=' in part)
+        target = Path(fields['target'])
+        self.assertEqual(target, inspect.signature(pack_version.check).parameters['policy'].default)
+        self.assertIn('readonly', policy_mount.split(','))
+        # Real source and real import, no policy/Path mocks. Reproduce container's
+        # relative layout under an isolated root and assert its computed repo root;
+        # the old shallow mount incorrectly resolves above this /policy directory.
+        mounted = self.root/'container'/target.relative_to('/')
+        mounted.parent.mkdir(parents=True)
+        shutil.copyfile(fields['source'], mounted)
+        spec = importlib.util.spec_from_file_location('mounted_trusted_version_policy', mounted)
+        policy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(policy)
+        self.assertEqual(policy.REPO_ROOT, self.root/'container/policy')
+        self.assertEqual(policy.version_of('version = "1.2.3"'), '1.2.3')
+
     def test_mandatory_id_and_container_identity_are_not_model_choice(self):
         self.assertIn('pack-version', core.selection(['docs/note.md'], {}))
         base, head = 'a'*40, 'b'*40
@@ -137,7 +161,7 @@ class PackVersionTests(unittest.TestCase):
         self.assertNotIn('must-not-leak', ' '.join(command))
         mounts = [command[i+1] for i, word in enumerate(command) if word == '--mount']
         self.assertTrue(all(mount.endswith(',readonly') for mount in mounts))
-        self.assertTrue(any('target=/policy/check-pack-version.py,readonly' in mount for mount in mounts))
+        self.assertTrue(any('target=/policy/scripts/ci/check-pack-version.py,readonly' in mount for mount in mounts))
         with self.assertRaises(ValueError):
             executor.docker_command('sha256:'+'c'*64, self.root, 'pack-version', {}, 'test', base='main', head=head)
 

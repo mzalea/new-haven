@@ -35,7 +35,7 @@ def docker_command(image, workspace, test_id, manifest, name, *, base, head):
             '--mount', f'type=bind,source={workspace.parent / "modrinth-versions.json"},target=/policy/modrinth-versions.json,readonly',
             '--mount', f'type=bind,source={workspace},target=/source,readonly',
             '--mount', f'type=bind,source={CONTROL / "scripts/pr-agent"},target=/control,readonly',
-            '--mount', f'type=bind,source={CONTROL / "scripts/ci/check-pack-version.py"},target=/policy/check-pack-version.py,readonly',
+            '--mount', f'type=bind,source={CONTROL / "scripts/ci/check-pack-version.py"},target=/policy/scripts/ci/check-pack-version.py,readonly',
             '--mount', f'type=bind,source={CONTROL / "mods/manifest.toml"},target=/policy/manifest.toml,readonly',
             '--mount', f'type=bind,source={CONTROL / "mise.toml"},target=/policy/mise.toml,readonly',
             '--workdir', '/work', '--entrypoint', '/bin/sh', image, '/control/test-entry.sh', *argv]
