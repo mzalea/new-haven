@@ -20,7 +20,7 @@ def git(root, *args):
         text=True, timeout=10)
 
 
-def check(base, head, root=Path('/work'), policy=Path('/policy/check-pack-version.py'),
+def check(base, head, root=Path('/work'), policy=Path('/policy/scripts/ci/check-pack-version.py'),
           manifest=Path('/policy/manifest.toml')):
     if any(not re.fullmatch('[a-f0-9]{40}', ref) for ref in (base, head)):
         raise ValueError('Exact validated base/head commit SHAs required')
