@@ -166,10 +166,15 @@ public final class NewHavenCoreConfig {
     // axe entity-hit durability parity with swords (block-breaking wear stays vanilla)
     public static final ModConfigSpec.BooleanValue AXE_ATTACK_DURABILITY_ENABLED;
 
-    // polygon world boundaries (ordered chunk-edge x,z points; empty = unrestricted)
+    // polygon world boundaries (ordered block-coordinate x,z points; empty = unrestricted)
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> BORDER_OVERWORLD_POINTS;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> BORDER_NETHER_POINTS;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> BORDER_END_POINTS;
+
+    // shared pivot for portal coordinate scaling and optional Overworld spawn override
+    public static final ModConfigSpec.IntValue PORTAL_ORIGIN_X;
+    public static final ModConfigSpec.IntValue PORTAL_ORIGIN_Z;
+    public static final ModConfigSpec.BooleanValue SPAWN_AT_PORTAL_ORIGIN;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -829,6 +834,15 @@ public final class NewHavenCoreConfig {
                 NewHavenCoreConfig::isBorderPoint);
         BORDER_END_POINTS = b.defineListAllowEmpty("end_points", java.util.List.of(),
                 NewHavenCoreConfig::isBorderPoint);
+        b.pop();
+
+        b.comment("Coordinate pivot used by both normal and Elder Portal scaling. With a nonzero pivot,",
+                "scaling happens around this point instead of Minecraft's global 0,0. The optional spawn",
+                "override moves the Overworld shared/world spawn to safe terrain at this x,z on startup.");
+        b.push("portal_origin");
+        PORTAL_ORIGIN_X = b.defineInRange("x", 0, -29_000_000, 29_000_000);
+        PORTAL_ORIGIN_Z = b.defineInRange("z", 0, -29_000_000, 29_000_000);
+        SPAWN_AT_PORTAL_ORIGIN = b.define("use_as_world_spawn", false);
         b.pop();
 
         SPEC = b.build();

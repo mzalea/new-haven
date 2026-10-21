@@ -17,6 +17,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.newhaven.core.PolygonBorders;
 import com.newhaven.core.NewHavenCoreAttachments;
+import com.newhaven.core.NewHavenCoreConfig;
+import com.newhaven.core.PortalCoordinates;
 import java.util.Optional;
 
 /** Reverses vanilla coordinate scaling for ordinary Nether portal blocks. */
@@ -51,8 +53,23 @@ public abstract class NetherPortalScalingMixin {
     )
     private BlockPos newhaven$clampToPolygon(WorldBorder border, double x, double y, double z,
                                              ServerLevel source, Entity entity, BlockPos entryPos) {
-        BlockPos vanillaClamped = border.clampToBounds(x, y, z);
-        ServerLevel destination = source.getServer().getLevel(source.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER);
-        return destination == null ? vanillaClamped : PolygonBorders.clampPortal(destination, vanillaClamped);
+        ServerLevel destination = source.getServer().getLevel(
+                source.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER);
+        if (destination == null) return border.clampToBounds(x, y, z);
+        double scale = 1.0 / DimensionType.getTeleportationScale(
+                source.dimensionType(), destination.dimensionType());
+        double overworldOriginX = NewHavenCoreConfig.PORTAL_ORIGIN_X.get();
+        double overworldOriginZ = NewHavenCoreConfig.PORTAL_ORIGIN_Z.get();
+        double netherOriginX = overworldOriginX / 8.0;
+        double netherOriginZ = overworldOriginZ / 8.0;
+        boolean leavingOverworld = source.dimension() == Level.OVERWORLD;
+        double targetX = PortalCoordinates.scale(entity.getX(),
+                leavingOverworld ? overworldOriginX : netherOriginX,
+                leavingOverworld ? netherOriginX : overworldOriginX, scale);
+        double targetZ = PortalCoordinates.scale(entity.getZ(),
+                leavingOverworld ? overworldOriginZ : netherOriginZ,
+                leavingOverworld ? netherOriginZ : overworldOriginZ, scale);
+        BlockPos vanillaClamped = border.clampToBounds(targetX, y, targetZ);
+        return PolygonBorders.clampPortal(destination, vanillaClamped);
     }
 }

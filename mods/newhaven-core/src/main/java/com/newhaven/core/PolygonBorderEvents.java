@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -27,6 +28,15 @@ public final class PolygonBorderEvents {
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         PolygonBorders.reload();
+        if (NewHavenCoreConfig.SPAWN_AT_PORTAL_ORIGIN.get()) {
+            net.minecraft.server.level.ServerLevel overworld = event.getServer().getLevel(Level.OVERWORLD);
+            if (overworld != null) {
+                int x = NewHavenCoreConfig.PORTAL_ORIGIN_X.get();
+                int z = NewHavenCoreConfig.PORTAL_ORIGIN_Z.get();
+                int y = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                overworld.setDefaultSpawnPos(new net.minecraft.core.BlockPos(x, y, z), 0.0F);
+            }
+        }
     }
 
     @SubscribeEvent

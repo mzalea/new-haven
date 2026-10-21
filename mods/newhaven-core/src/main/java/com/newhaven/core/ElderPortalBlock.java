@@ -79,6 +79,7 @@ public final class ElderPortalBlock extends NetherPortalBlock {
         boolean destinationIsNether = destination.dimension() == Level.NETHER;
         WorldBorder border = destination.getWorldBorder();
         double scale = DimensionType.getTeleportationScale(source.dimensionType(), destination.dimensionType());
+        // Elder Portals deliberately retain vanilla's absolute coordinate scaling.
         BlockPos target = border.clampToBounds(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
         target = PolygonBorders.clampPortal(destination, target);
         return getExitPortal(destination, entity, entryPos, target, destinationIsNether, border);
