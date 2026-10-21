@@ -51,6 +51,8 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
             },
             "calendar": {"enabled", "join_message", "daily_actionbar", "season_announce"},
             "feedback": {"enabled", "max_length"},
+            "polygon_borders": {"overworld_points", "nether_points", "end_points"},
+            "portal_origin": {"x", "z", "use_as_world_spawn"},
         }
 
         self.assertEqual(set(config), set(expected_keys))
