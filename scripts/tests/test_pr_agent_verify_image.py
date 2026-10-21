@@ -27,6 +27,8 @@ class VerifyImageTests(unittest.TestCase):
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
         self.addCleanup(self.temp.cleanup)
+        # Numeric container UIDs need no passwd entry; this unit fixture owns its metadata identity.
+        self.stack.enter_context(patch.object(bootstrap.pwd, 'getpwuid', return_value=Mock(pw_name='fixture-owner')))
         self.stack.enter_context(patch.object(bootstrap, 'immutable_image'))
         self.stack.enter_context(patch.object(bootstrap, 'import_history', return_value={'history_head_sha':SOURCE}))
         self.stack.enter_context(patch.object(bootstrap, 'collect_metadata', return_value='e'*64))
@@ -65,6 +67,7 @@ class VerifyImageTests(unittest.TestCase):
         self.assertEqual(self.verify(), IMAGE)
         record = json.loads(self.output.read_text())
         self.assertTrue(record['complete'])
+        self.assertEqual(record['owner'], 'fixture-owner')
         self.assertEqual([x['id'] for x in record['offline_results']], ['repository', 'pack-version'])
         self.assertEqual(len(self.cleanups), 2)
         self.assertEqual(record['source_sha'], SOURCE)
