@@ -73,7 +73,8 @@ def selection(paths, manifest, requested=()):
 
 def human_required(paths):
     return any((p.startswith('mods/') and '/src/main/' in p) or
-               p.startswith(('pack/datapacks/', 'client/', 'server/config-overrides/')) or
+               (p.startswith('mods/') and p.endswith('.jar')) or
+               p.startswith(('mods-vendored/', 'pack/worldgen/', 'pack/datapacks/', 'client/', 'server/config-overrides/')) or
                p in ('server/compose.yml', 'server/beta/compose.yml') for p in paths)
 
 

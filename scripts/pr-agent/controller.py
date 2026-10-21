@@ -21,6 +21,13 @@ CONTROL = Path(__file__).resolve().parents[2]
 BOT = 'github-actions[bot]'
 
 
+class EligibilityError(ValueError):
+    def __init__(self, message, pr):
+        super().__init__(message)
+        self.pr = pr
+
+
+
 def clean_env():
     # The model and test processes never inherit the publisher's GitHub token.
     return {k: v for k, v in os.environ.items() if k in
@@ -72,10 +79,13 @@ class GitHub:
         pr = self.api(f'pulls/{number}')
         if (pr['state'] != 'open' or pr['draft'] or pr['base']['ref'] != self.default_branch()
                 or not pr['head'].get('repo') or pr['head']['repo']['full_name'] != self.repo):
-            raise ValueError('Only open, non-draft same-repository PRs into the default branch are eligible')
+            raise EligibilityError('Only open, non-draft same-repository PRs into the default branch are eligible', pr)
         if any(x['name'] == 'agent: paused' for x in pr['labels']):
-            raise ValueError('PR agent paused by label')
-        self.authorized(pr['user']['login'])
+            raise EligibilityError('PR agent paused by label', pr)
+        try:
+            self.authorized(pr['user']['login'])
+        except ValueError as error:
+            raise EligibilityError(str(error), pr) from error
         sha(pr['head']['sha']); sha(pr['base']['sha'])
         return pr
 
@@ -101,7 +111,7 @@ class GitHub:
         return (found[0], decode_state(found[0]['body'])) if found else (None, None)
 
     def current(self, state):
-        p = self.pr(state['pr'])
+        p = self.api(f'pulls/{state["pr"]}') if state.get('eligibility_blocked') else self.pr(state['pr'])
         return p['head']['sha'] == state['head'] and p['base']['sha'] == state['base']
 
     def publish(self, state):
@@ -355,7 +365,7 @@ def main():
         evidence, record = evidence_from_run(api, event)
         number = evidence['pr']
     else:
-        if not (kind == 'workflow_dispatch' and event['sender']['login'] == BOT):
+        if kind != 'pull_request_target' and not (kind == 'workflow_dispatch' and event['sender']['login'] == BOT):
             api.authorized(event['sender']['login'])
         if kind == 'push':
             for candidate in api.pages('pulls?state=open'):
@@ -375,7 +385,18 @@ def main():
             return
     if type(number) is not int or number < 1:
         raise ValueError('Invalid PR number')
-    pr = api.pr(number)
+    try:
+        pr = api.pr(number)
+    except EligibilityError as error:
+        pr = error.pr
+        if pr['state'] != 'open':
+            return
+        state = dict(schema=1, pr=number, head=sha(pr['head']['sha']), base=sha(pr['base']['sha']),
+                     passes=0, status='automated-blocked', eligibility_blocked=True, error=str(error),
+                     log=['Eligibility blocked; no candidate code, model or tests executed.'],
+                     controller_url=f'https://github.com/{api.repo}/actions/runs/{os.environ["GITHUB_RUN_ID"]}')
+        api.publish(state)
+        return
     old_comment, previous = api.previous(number)
     same = previous and previous['head'] == pr['head']['sha'] and previous['base'] == pr['base']['sha']
     if evidence:
@@ -402,7 +423,7 @@ def main():
             state['status'] = status(state)
             api.publish(state)
             return
-    elif same and (kind == 'pull_request_target' or
+    elif same and not previous.get('eligibility_blocked') and (kind == 'pull_request_target' or
                    (kind == 'workflow_dispatch' and event['sender']['login'] == BOT)):
         print('Already handled exact head/base; duplicate event ignored')
         return
