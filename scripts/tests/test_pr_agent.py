@@ -1,5 +1,6 @@
 """PR-agent policy and transaction tests; no network, model calls or runtime writes."""
 import json
+import copy
 import os
 from pathlib import Path
 import subprocess
@@ -362,6 +363,22 @@ class AgentLifecycleTests(unittest.TestCase):
         self.api.api.assert_not_called()
 
 class AgentPublisherTests(unittest.TestCase):
+    def test_eligibility_rejections_carry_exact_metadata_for_blocking_result(self):
+        base = dict(state='open', draft=False, base={'ref':'main','sha':BASE},
+                    head={'sha':HEAD, 'repo':{'full_name':'owner/repo'}}, labels=[], user={'login':'author'})
+        for kind in ('draft', 'fork', 'paused', 'non-collaborator'):
+            pr = copy.deepcopy(base)
+            if kind == 'draft': pr['draft'] = True
+            if kind == 'fork': pr['head']['repo']['full_name'] = 'external/repo'
+            if kind == 'paused': pr['labels'] = [{'name':'agent: paused'}]
+            api = controller.GitHub('owner/repo')
+            api.default_branch = Mock(return_value='main')
+            api.api = Mock(return_value=pr)
+            api.authorized = Mock(side_effect=ValueError('no write') if kind == 'non-collaborator' else None)
+            with self.subTest(kind=kind), self.assertRaises(controller.EligibilityError) as caught:
+                api.pr(413)
+            self.assertEqual(caught.exception.pr['head']['sha'], HEAD)
+
     def test_repository_root_endpoint_has_no_trailing_slash(self):
         api = controller.GitHub('owner/repo')
         with patch.object(controller, 'run', return_value=b'{"default_branch":"main"}') as request:
