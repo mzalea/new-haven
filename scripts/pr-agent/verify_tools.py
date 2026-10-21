@@ -1,7 +1,6 @@
 """Verify the owner-provisioned image against the trusted tool pins, not PR pins."""
 import re
 import subprocess
-import sys
 import tomllib
 from pathlib import Path
 

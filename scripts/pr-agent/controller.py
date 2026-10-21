@@ -275,9 +275,11 @@ def repair(api, state, pr, root):
         git(directory, 'commit', '-m', 'Fix PR readiness findings')
     elif result['fixes']:
         result['fixes'] = []
-    controls = [p for p in paths if p.startswith(('.github/', 'systemd/', 'scripts/')) and not p.startswith('scripts/tests/')]
+    controls = [p for p in paths if (p.startswith(('.github/', 'systemd/', 'scripts/', 'server/config-overrides/'))
+                                      or p in ('server/compose.yml', 'server/beta/compose.yml'))
+                and not p.startswith('scripts/tests/')]
     if controls:
-        result['decisions'].append('Operator review required for orchestration/test-policy changes: ' + ', '.join(controls[:5]))
+        result['decisions'].append('Operator review required for orchestration, test-policy or shipping-config changes: ' + ', '.join(controls[:5]))
     if human_required(paths) and not result['human_cases']:
         result['human_cases'] = ['After beta publication: a named tester joins the exact candidate with its matching client and exercises the changed interaction in a prepared scene. Record steps, expected/actual outcome and candidate identity; full-pack join alone is not gameplay acceptance.']
     state['result'] = {k: v for k, v in result.items() if k != 'patch'}

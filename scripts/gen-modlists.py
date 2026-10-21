@@ -28,6 +28,7 @@ import csv
 import difflib
 import io
 import json
+import os
 import re
 import shlex
 import sys
@@ -170,6 +171,17 @@ def fetch_version_numbers(version_ids):
     ids = sorted(set(version_ids))
     if not ids:
         return {}
+    cache = os.environ.get('NH_MODRINTH_VERSIONS_CACHE')
+    if cache:
+        try:
+            data = json.loads(Path(cache).read_text())
+            numbers = data['versions']
+            if data.get('schema') != 1 or not isinstance(numbers, dict) or any(
+                    not isinstance(numbers.get(version), str) or not numbers[version] for version in ids):
+                raise ValueError('metadata snapshot omits requested pins')
+            return {version: numbers[version] for version in ids}
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise RuntimeError('Invalid offline Modrinth metadata snapshot') from error
     url = MODRINTH_VERSIONS_API + "?ids=" + urllib.parse.quote(json.dumps(ids))
     last_err = None
     for attempt in range(4):

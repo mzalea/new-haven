@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Run reviewed test IDs in an offline, credential-free disposable container."""
 import json
+import hashlib
+import importlib.util
 import os
 from pathlib import Path
 import re
@@ -24,11 +26,40 @@ def docker_command(image, workspace, test_id, manifest, name):
             '--tmpfs', '/tmp:rw,exec,nosuid,size=2g,mode=1777',
             '--env', 'HOME=/home/agent', '--env', 'CI=true',
             '--env', 'GRADLE_USER_HOME=/home/agent/.gradle',
+            '--env', 'NH_MODRINTH_VERSIONS_CACHE=/policy/modrinth-versions.json',
+            '--mount', f'type=bind,source={workspace.parent / "modrinth-versions.json"},target=/policy/modrinth-versions.json,readonly',
             '--mount', f'type=bind,source={workspace.parent / "home"},target=/home/agent',
             '--mount', f'type=bind,source={workspace},target=/work',
             '--mount', f'type=bind,source={CONTROL / "scripts/pr-agent"},target=/control,readonly',
             '--mount', f'type=bind,source={CONTROL / "mise.toml"},target=/policy/mise.toml,readonly',
             '--workdir', '/work', '--entrypoint', '/bin/sh', image, '/control/test-entry.sh', *spec['argv']]
+
+
+def collect_metadata(workspace):
+    # Only trusted code runs on the host. Candidate files are read as Git blobs,
+    # not followed through attacker-controlled filesystem symlinks.
+    spec = importlib.util.spec_from_file_location('trusted_modlist_metadata', CONTROL/'scripts/gen-modlists.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    inputs = workspace.parent/'metadata-inputs'
+    inputs.mkdir()
+    module.COMPOSE = inputs/'compose.yml'
+    module.CLIENT_PACK_GEN = inputs/'gen-client-pack.sh'
+    for path, output in [('server/compose.yml', module.COMPOSE),
+                         ('scripts/gen-client-pack.sh', module.CLIENT_PACK_GEN)]:
+        content = git(workspace, 'show', 'HEAD:' + path)
+        if len(content) > 500_000:
+            raise ValueError('Metadata pin source exceeds size bound')
+        output.write_text(content)
+    ids = set(module.pinned_version_ids().values())
+    if len(ids) > 250:
+        raise ValueError('Modrinth pin count exceeds reviewed collector bound')
+    numbers = module.fetch_version_numbers(ids)
+    if any(not isinstance(numbers.get(key), str) or not numbers[key] for key in ids):
+        raise ValueError('Modrinth did not return complete metadata for requested pins')
+    target = workspace.parent/'modrinth-versions.json'
+    target.write_text(json.dumps({'schema':1, 'versions':numbers}, sort_keys=True))
+    return hashlib.sha256(target.read_bytes()).hexdigest()
 
 
 def main():
@@ -62,6 +93,7 @@ def main():
             paths = git(workspace, 'diff', '--name-only', state['base'], state['head']).splitlines()
             if selection(paths, manifest, saved['tests']) != saved['tests']:
                 raise ValueError('Test plan omits mandatory catalog checks')
+            evidence['modrinth_metadata_sha256'] = collect_metadata(workspace)
             image = os.environ.get('NH_PR_TEST_IMAGE', '')
             if image != state['image']:
                 raise ValueError('Owner test image changed after planning; retry for new evidence')
@@ -87,8 +119,8 @@ def main():
                 # Don't retain unbounded raw test output as workflow artifacts.
                 log.unlink()
             evidence['complete'] = True
-    except (ValueError, OSError, subprocess.SubprocessError) as error:
-        evidence['error'] = str(error) if isinstance(error, ValueError) else type(error).__name__
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
+        evidence['error'] = str(error) if isinstance(error, (ValueError, RuntimeError)) else type(error).__name__
     finally:
         (out/'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
     if not evidence['complete'] or any(r['exit'] for r in evidence['results']):

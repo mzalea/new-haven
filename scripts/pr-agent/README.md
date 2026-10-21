@@ -69,12 +69,12 @@ Nothing is enabled merely by merging this feature. Before setting
   `sha256:<64 hex>` image ID. The executor never pulls a tag or starts privileged
   containers. The owner must review/build the image before activation. The image
   contract is `/bin/sh`, Python/venv/pip, git, make/C++ compiler, Java/Node/Python
-  matching `mise.toml`, and runnable tools on PATH. `/opt/wheels` must contain
+  matching `mise.toml`, Docker CLI/Compose (configuration validation only; no daemon/socket), and runnable tools on PATH. `/opt/wheels` must contain
   the pinned Python requirements; `/opt/nh-cache` contains only credential-free,
   prewarmed Gradle/Maven/npm/mise dependency downloads for the existing lockfiles.
   Warm dependencies on a nonproduction build environment without credentials.
   No auth files, account settings, production data or host sockets belong in it.
-  Cache misses fail closed while offline. Verify readability under the service
+  The trusted collector snapshots complete Modrinth version metadata from candidate Git blobs before tests; the snapshot is mounted read-only and its hash is recorded. Cache misses fail closed while offline. Verify readability under the service
   user's numeric UID. An image build/warm-up is a prerequisite, not implemented
   by an untrusted PR or an inferred license to use production resources.
 - Ensure `gh`, git, Python 3.12+, Docker and the matching runner label exist.
