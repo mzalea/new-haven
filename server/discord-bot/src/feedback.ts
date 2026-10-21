@@ -53,6 +53,9 @@ export function makeFeedbackHandler(deps: FeedbackDeps): (ev: PackEvent) => Prom
     }
     const now = (deps.now ?? Date.now)();
     const env = deps.environment ?? 'unknown';
+    deps.store.db.savePending({ event_id:rec.id, player_uuid:rec.uuid, player_name:rec.name,
+      text:rec.text, report_event_id:null, created_at:rec.ts, state:'queued' });
+    await deps.store.writeProjection(deps.statusPath);
     let cached = deps.store.getByEventId(rec.id);
     if (!cached) {
       let state = deps.store.creation(rec.id);
@@ -60,6 +63,8 @@ export function makeFeedbackHandler(deps: FeedbackDeps): (ev: PackEvent) => Prom
       if (!state) {
         if (!deps.limiter.tryAcquire(rec.uuid)) {
           deps.store.setCreation(rec.id, 'rejected');
+          deps.store.db.finishPending(rec.id,'rate_limited');
+          deps.store.notice(`limit:${rec.id}`,rec.uuid,rec.name,'Feedback limit reached. This report was saved locally but not filed; try again later.',now);
           deps.log(`feedback: rate-limited ${rec.name}`);
           return;
         }
@@ -84,7 +89,7 @@ export function makeFeedbackHandler(deps: FeedbackDeps): (ev: PackEvent) => Prom
         }
       }
       deps.store.recordIssue({ eventId: rec.id, issueNumber: issue.number, playerUuid: rec.uuid,
-        playerName: rec.name, feedbackText: rec.text, now });
+        playerName: rec.name, feedbackText: rec.text, now: rec.ts });
       cached = { issue_number: issue.number };
       deps.log(`feedback: filed #${issue.number}`);
     }

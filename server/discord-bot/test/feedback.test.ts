@@ -31,7 +31,7 @@ describe('durable feedback intake', () => {
     await handler({ ...ev, id: 'spam' });
     expect(fetcher).toHaveBeenCalledTimes(7);
     expect(db.getFeedbackIssueByEventId(ev.id)?.issue_number).toBe(42);
-    expect(db.pendingDeliveries(ev.uuid)).toHaveLength(1);
+    expect(db.pendingDeliveries(ev.uuid).some(d => d.message.includes('logged as #42'))).toBe(true);
     expect(deps.pipe.writeLine).not.toHaveBeenCalled();
   });
   it('recovers crash after GitHub create before DB mapping by listing closed issues; never re-POSTs', async () => {

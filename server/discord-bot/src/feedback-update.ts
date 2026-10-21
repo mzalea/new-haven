@@ -1,81 +1,75 @@
-/** Private operator interface. Never register this as a player/event handler. */
-import { createHash } from 'node:crypto';
-import { readFile, stat } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+/** Trusted lifecycle updates. Player events and GitHub labels never call this interface. */
 import type { BotDb } from './db.js';
 import { VALID_STATUSES, type FeedbackStatus } from './feedback-store.js';
+import { verifyFeedbackRelease, type RuntimeProofPaths } from './feedback-release-proof.js';
 
 export interface FeedbackUpdate {
-  updateId: string;
-  issueNumber: number;
-  status: FeedbackStatus;
-  operator: string;
-  revision?: string;
-  artifactSha256?: string;
+  updateId: string; issueNumber: number; status: FeedbackStatus; operator: string;
+  summary?: string; nextAction?: string; relatedIssue?: number; revision?: string; artifactSha256?: string;
 }
+const workerStates = new Set(['recorded','being_investigated','needs_information','planning','awaiting_review','disposition_review']);
+const transitions: Record<string,string[]> = {
+  recorded:['being_investigated','needs_information','disposition_review'],
+  being_investigated:['needs_information','planning','disposition_review'],
+  needs_information:['being_investigated','disposition_review'],
+  planning:['being_investigated','needs_information','awaiting_review','disposition_review'],
+  awaiting_review:['being_investigated','approved','disposition_review'],
+  disposition_review:['being_investigated','deferred','closed','archived','not_planned'],
+  approved:['in_development','being_investigated'],
+  in_development:['in_beta_testing','being_investigated'],
+  in_beta_testing:['available_on_live','in_development','being_investigated'],
+  available_on_live:['being_investigated','in_development','closed'],
+  deferred:['being_investigated'], closed:['being_investigated'], archived:['being_investigated'],not_planned:['being_investigated'],
+};
 export function validateUpdate(raw: unknown): FeedbackUpdate {
   if (!raw || typeof raw !== 'object') throw new Error('Expected update object');
   const r = raw as Record<string, unknown>;
-  if (Object.keys(r).some(k => !['updateId', 'issueNumber', 'status', 'operator', 'revision', 'artifactSha256'].includes(k))
-      || typeof r.updateId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(r.updateId)
-      || !Number.isSafeInteger(r.issueNumber) || Number(r.issueNumber) < 1
-      || typeof r.operator !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(r.operator)
-      || !(VALID_STATUSES as readonly unknown[]).includes(r.status)) throw new Error('Invalid feedback update');
+  if (Object.keys(r).some(k => !['updateId','issueNumber','status','operator','summary','nextAction','relatedIssue','revision','artifactSha256'].includes(k))
+    || typeof r.updateId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(r.updateId)
+    || !Number.isSafeInteger(r.issueNumber) || Number(r.issueNumber) < 1
+    || typeof r.operator !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(r.operator)
+    || !(VALID_STATUSES as readonly unknown[]).includes(r.status)) throw new Error('Invalid feedback update');
+  for (const key of ['summary','nextAction']) if (r[key] !== undefined && (typeof r[key] !== 'string'
+    || (r[key] as string).length > 1000 || /[\u0000-\u001f\u007f]/.test(r[key] as string))) throw new Error('Invalid player-facing update');
+  if (r.relatedIssue !== undefined && (!Number.isSafeInteger(r.relatedIssue) || Number(r.relatedIssue)<1)) throw new Error('Invalid related issue');
   if (r.revision !== undefined && (typeof r.revision !== 'string' || !/^[a-f0-9]{40}$/.test(r.revision))) throw new Error('Invalid revision');
   if (r.artifactSha256 !== undefined && (typeof r.artifactSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(r.artifactSha256))) throw new Error('Invalid artifact digest');
-  const validated = r as unknown as FeedbackUpdate;
-  // Canonical field order makes replay independent of JSON property order.
-  return {
-    updateId: validated.updateId,
-    issueNumber: validated.issueNumber,
-    status: validated.status,
-    operator: validated.operator,
-    ...(validated.revision === undefined ? {} : { revision: validated.revision }),
-    ...(validated.artifactSha256 === undefined ? {} : { artifactSha256: validated.artifactSha256 }),
-  };
+  // Fixed ordering makes retries independent of request key ordering.
+  return Object.fromEntries(['updateId','issueNumber','status','operator','summary','nextAction','relatedIssue','revision','artifactSha256']
+    .filter(k => r[k] !== undefined).map(k=>[k,r[k]])) as unknown as FeedbackUpdate;
 }
-
-/** Paths are trusted CLI configuration, never request fields. Marker is the current
- * pipeline's .newhaven-deploy.json, and artifact is the actual mounted core jar.
- * Operator attests the issue fix is contained in this exact revision/digest.
- */
-export async function applyFeedbackUpdate(db: BotDb, raw: unknown, proof?: { markerPath: string; artifactPath: string }): Promise<boolean> {
+export async function applyFeedbackUpdate(db: BotDb, raw: unknown, proof?: RuntimeProofPaths,
+  authority: 'worker'|'operator' = 'worker'): Promise<boolean> {
   const u = validateUpdate(raw);
+  if (authority === 'worker' && !workerStates.has(u.status)) throw new Error('Human decision required');
+  const row = db.getFeedbackIssueByNumber(u.issueNumber);
+  if (!row) throw new Error('Unknown feedback issue');
+  if (authority === 'worker' && (!workerStates.has(row.status)
+    || (['awaiting_review','disposition_review'].includes(row.status) && row.status !== u.status)))
+    throw new Error('Human decision required to resume this report');
+  const key = `feedback-update:${u.updateId}`;
+  const encoded = JSON.stringify({...u,authority});
+  const prior = db.getKv(key);
+  if (prior && prior !== encoded) throw new Error('updateId reused with different payload');
+  if (!prior && row.status !== u.status && !transitions[row.status]?.includes(u.status)) throw new Error('Invalid lifecycle transition');
+  if (['deferred','closed','archived','not_planned','disposition_review'].includes(u.status) && !u.summary?.trim())
+    throw new Error('A reason is required');
+  if (u.status !== 'recorded' && !u.summary?.trim()) throw new Error('A player-facing summary is required');
   const env = u.status === 'available_on_live' ? 'prod' : u.status === 'in_beta_testing' ? 'beta' : null;
   let evidence: unknown = null;
   if (env) {
-    if (!proof || !u.revision || !u.artifactSha256) throw new Error('Deployment marker, mounted artifact, revision and digest required');
-    const marker = JSON.parse(await readFile(proof.markerPath, 'utf8'));
-    try {
-      await stat(join(dirname(proof.markerPath), '.newhaven-handoff-failure.json'));
-      throw new Error('Deployment quarantined');
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
-    }
-    if (marker.schema_version !== 1 || marker.kind !== 'server_deploy' || marker.channel !== env
-        || marker.source?.sha !== u.revision || marker.source?.dirty !== false || marker.source?.kind !== 'github'
-        || !Number.isFinite(Date.parse(marker.health_verified_at))
-        || marker.health_verified_at !== marker.completed_at) throw new Error('Deployment proof does not match target revision/environment');
-    const digest = createHash('sha256').update(await readFile(proof.artifactPath)).digest('hex');
-    if (digest !== u.artifactSha256) throw new Error('Mounted artifact digest mismatch');
-    evidence = { marker, artifactSha256: digest };
+    if (!proof || !u.revision || !u.artifactSha256) throw new Error('Runtime receipt, root, revision and release digest required');
+    evidence = await verifyFeedbackRelease(proof,env,u.revision,u.artifactSha256);
   }
+  if (prior) return false;
   return db.transaction(() => {
-    const key = `feedback-update:${u.updateId}`;
-    const prior = db.getKv(key);
-    const encoded = JSON.stringify(u);
-    if (prior) {
-      if (prior !== encoded) throw new Error('updateId reused with different payload');
-      return false;
-    }
-    const row = db.getFeedbackIssueByNumber(u.issueNumber);
-    if (!row) throw new Error('Unknown feedback issue');
-    db.setKv(key, encoded);
-    db.setKv(`feedback-evidence:${u.updateId}`, JSON.stringify({ ...u, evidence, recordedAt: Date.now() }));
-    if (row.status === u.status && row.target_env === env) return false;
-    db.updateFeedback(row.event_id, u.status, null, env, Date.now());
-    db.enqueueOnce(`status:${u.updateId}`, row.player_uuid, row.player_name,
-      `Feedback #${u.issueNumber}: ${u.status.replaceAll('_', ' ')}.`, Date.now());
+    const at = Date.now();
+    db.setKv(key,encoded);
+    db.setKv(`feedback-evidence:${u.updateId}`,JSON.stringify({...u,authority,evidence,recordedAt:at}));
+    db.updateFeedback(row.event_id,u.status,u.summary ?? null,env,at);
+    db.appendHistory({operation_id:u.updateId,event_id:row.event_id,at,actor:authority,status:u.status,
+      summary:u.summary ?? 'Status updated.',next_action:u.nextAction ?? '',related_issue:u.relatedIssue ?? null});
+    db.enqueueOnce(`status:${u.updateId}`,row.player_uuid,row.player_name,`Feedback #${row.issue_number} has an update. Use /feedback status ${row.issue_number}.`,at);
     return true;
   });
 }
