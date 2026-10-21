@@ -76,8 +76,8 @@ NH_PROD_ROOT=/opt/new-haven bash scripts/deploy/backup-prod.sh plan
 
 This reads mount metadata and checks source paths. It neither stops Minecraft nor
 creates a world snapshot. A full backup refuses while Minecraft is running or its
-state is unknown. **Do not stop production just to exercise this change.** The
-current owner hold remains in force.
+state is unknown. **Do not stop production just to exercise this change.** An implementation-era owner hold is not standing authorization; obtain the
+current operator decision before any production backup or recovery.
 
 After an explicitly approved stop, `backup` creates a local archive by default.
 Set `NH_BACKUP_MODE=restic` to also stream the archive to the existing configured
@@ -108,5 +108,10 @@ this extractor; audit or recover those separately rather than inventing evidence
 
 The fixture suite covers WAL recovery, real bind bytes, server metadata, unsafe
 paths/links, existing-target refusal and preservation of the last good backup.
-An actual production archive/restore drill is held until the owner-approved
-stopped recovery set exists. Fixture success is not evidence of a live restore.
+The original implementation deferred a live drill pending an owner-approved
+recovery set. Later commit
+[df2e24f](https://github.com/mzalea/new-haven/commit/df2e24f)
+reports a successful isolated drill after transport and dependency repairs.
+That source-reported result is not a fresh drill or proof that today's archive
+can restore. Record archive identity, verification, isolation and outcome for each
+new drill; fixture success alone is not evidence of a live restore.

@@ -1,16 +1,17 @@
 # Live iteration — hot-reload & the layered reload model
 
 How to change New Haven and see it live, with the least downtime the change allows.
+Use these options only in an isolated local development run.
 Pick the row that matches what you edited:
 
 | You changed… | How it goes live | Restart? |
 |---|---|---|
-| **Datapack JSON** (loot, recipes, tags, advancements, functions, wildlife/season/stock rulesets) | `scripts/deploy/silent-reload.sh beta` → `/reload` | No |
-| **A few live config knobs** (spawn chance/authority/enforce/version) | in-game `/repopcal …` | No |
+| **Local datapack edits** (review reloadability first) | `mise run dev:reload` on the isolated LAN server | No |
+| **Local wildlife tuning knobs** (spawn chance/authority/enforce/version) | in-game `/repopcal …` | No |
 | **Java method body / field initializer** | hot-swap dev run (this doc) | No |
-| **Mixins, method signatures, new methods/fields, new registered classes, mod config TOML, worldgen** | rebuild + deploy (now fast — see `deploy-beta.yml`) | Yes |
+| **Mixins, method signatures, new methods/fields, new registered classes, mod config TOML, worldgen** | rebuild + restart the isolated server | Yes |
 
-The hot-swap loop is the Java counterpart to `silent-reload.sh`: it redefines changed
+The hot-swap loop is the Java counterpart to local data reload: it redefines changed
 **method bodies** in a running dev server without a restart. It does **not** apply
 structural changes (add/remove a method, change a signature, register a new class),
 **Mixin** edits, or config/worldgen — New Haven uses Mixins heavily, so those still
@@ -56,6 +57,12 @@ in separate dev sessions, or land the change and let the fast beta deploy carry 
 
 ## When you're done iterating
 
-Land the change the normal way (branch → PR → merge). On merge, Deploy Beta ships it
-to the real beta server; a datapack-only change takes the zero-downtime silent-reload
-path automatically.
+Land the change through a task PR. **Build and Beta** classifies the complete
+pending change against the target runtime. Only eligible declarative data uses
+the reload transaction; functions, reward-bearing advancements, new pack
+registrations, mod-defined data and worldgen must not be assumed reloadable.
+See [the delivery table](release-skeleton.md#planning-and-runtime-identity).
+
+`mise run dev:reload` cannot target shared beta or production. It operates on the
+isolated server described in [Local development](development.md); local success
+does not publish a client or authorize shared-server delivery.

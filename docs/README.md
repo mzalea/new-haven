@@ -1,57 +1,32 @@
 # Docs
 
-The home for New Haven documentation that is not a per-mod or per-app README.
-Grouped by how current each doc is, so you can tell live from frozen at a glance.
-
 ## Start here
 
-- [Local development](development.md), including Omarchy/Herdr and the LAN server.
-- [Simplified release system](release-skeleton.md): one runner, one build, beta,
-  and explicit production artifact promotion.
-- [Current setup status](setup-status.md): installed components and blockers.
+- [Local development](development.md): setup, checks and isolated LAN testing.
+- [Delivery operations](delivery-operations.md): inspect runtime identity, release checklist and recovery.
+- [Selective delivery](release-skeleton.md): classification, artifacts, compatibility proof and transaction gates.
+- [Delivery status](STATUS.md): latest recorded release and verification limits.
 
-1. [`delivery.md`](delivery.md) — how we ship: a short introduction for a new
-   developer; stages, handoff, what "done" proves.
-2. [`delivery-operations.md`](delivery-operations.md) — release checklist, commands,
-   stop conditions, diagnosis, and recovery boundaries.
-3. [`STATUS.md`](STATUS.md) — latest recorded outcome, in-flight board, and
-   remaining proof.
+## Focused guides
 
-## Operate — live, kept current
+- [Client-join smoke](client-join-smoke.md): run the isolated handshake test and understand its limits.
+- [Local hot reload](hot-reload.md): Java method-body iteration and local data reload.
+- [Backup recovery](operations/backup-recovery.md): coverage, private configuration and extraction drills.
+- [Performance](deploy-performance.md): current reuse model and dated measurements.
+- [Delivery decisions](delivery-decisions.md): why the operational safeguards exist.
+- [Setup record](setup-status.md): dated host installation evidence and interactive checks.
 
-- [`delivery-investigation-plan.md`](delivery-investigation-plan.md) — live register of
-  open engineering questions: completed proof, remaining uncertainty, and
-  recovery/feedback/Discord follow-ups.
-- [`client-join-smoke.md`](client-join-smoke.md) — credential-free headless launch,
-  exact-pack verification, and promotion identity checks.
-- [`deploy-performance.md`](deploy-performance.md) — measured deploy-time notes, verified
-  promotion CI reuse, and persistent Gradle caches.
-- [`hot-reload.md`](hot-reload.md) — dev-only live method-body hot-swap, separate
-  from releases.
-- [`operations/backup-recovery.md`](operations/backup-recovery.md) — what the versioned
-  recovery archive covers, the private configuration it excludes, and the read-only
-  plan/extraction drills.
+## Pack and mods
 
-## Reference — pack & mods
+- [Mod inventory](modlist.md): annotated install sides; regenerate [derived views](modlists/README.md)
+  and [client lists](../client/mods-shared.md) with `python3 scripts/gen-modlists.py`.
+- [Visual quirks](pack-visual-quirks.md): known appearance and configuration references.
+- [Parked features](parked-reference-features.md): quests and Field Guide preservation.
+- [Client settings](../client/settings.md): player recommendations.
+- [Tree overhaul](operations/tree-overhaul-runbook.md): recorded conversion and copy-only tools.
 
-- [`modlist.md`](modlist.md) — the annotated mod table (Side column = install side).
-  Source for the generated views in [`client/mods-shared.md`](../client/mods-shared.md),
-  [`client/mods-client.md`](../client/mods-client.md), and [`modlists/`](modlists/) —
-  regenerate with `python3 scripts/gen-modlists.py` (CI runs `--check`).
-- [`pack-visual-quirks.md`](pack-visual-quirks.md) — living "what is this?" lookup:
-  known visual quirks, causes, and where to look.
-- [`parked-reference-features.md`](parked-reference-features.md) — preserved feature work
-  (quests, Field Guide), release exclusion, and migration behavior for existing beta data.
-- [`client/settings.md`](../client/settings.md) — player-facing recommended client settings.
+## Historical evidence
 
-## History — dated snapshots
-
-- [Production deployment, September 17](history/production-deployment-2026-09-17.md)
-  — successful release receipt, hashes, and verification limits.
-- [`history/`](history/) — all dated, point-in-time records kept for provenance.
-  **Not** live status; query the running system before acting on them.
-
----
-
-The custom-mod build/deploy inventory is [`mods/manifest.toml`](../mods/manifest.toml).
-Query the live system before operating; a dated record is not a current health check.
+[Dated records](history/README.md) preserve investigations, deployment receipts and
+superseded procedures. They do not establish current health or authorize operations.
+The custom-mod build and delivery inventory is [mods/manifest.toml](../mods/manifest.toml).

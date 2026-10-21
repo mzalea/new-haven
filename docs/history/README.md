@@ -16,6 +16,13 @@ acting on anything here, query the running system (see
 - [September 12 feedback reconcile](feedback-reconcile-2026-09-12.md) —
   reconciliation of that feedback into actions.
 
-Start with [current delivery status](../STATUS.md). For open engineering questions
-that are still *live*, use
-[`../delivery-investigation-plan.md`](../delivery-investigation-plan.md), not this folder.
+Additional preserved records:
+
+- [September delivery investigation](delivery-investigation-2026-09.md).
+- [September 19 delivery handoff](delivery-status-2026-09-19.md).
+- [September client-join repair](client-join-repair-2026-09-17.md).
+- [Legacy deployment performance](deploy-performance-legacy.md).
+
+Start with [Delivery status](../STATUS.md) for the latest recorded outcome and
+[Delivery operations](../delivery-operations.md) for current procedures. Historical
+instructions do not authorize operating or restoring retired services.

@@ -1,5 +1,10 @@
 # Setup status — October 16, 2026
 
+Dated installation and proof record. Later production evidence is in
+[Delivery status](STATUS.md); current procedures are in
+[Delivery operations](delivery-operations.md). Holds and blockers below describe
+the recorded observation, not a fresh operator-state check.
+
 Tracking: [#389](https://github.com/mzalea/new-haven/issues/389).
 Implementation: [merged PR #390](https://github.com/mzalea/new-haven/pull/390).
 

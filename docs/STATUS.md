@@ -1,62 +1,58 @@
 # Delivery status
 
-**October 16 update:** the replacement single-runner artifact pipeline is prepared
-in PR #390; see [setup-status.md](setup-status.md) and
-[release-skeleton.md](release-skeleton.md). The record below describes the
-previous system and is historical. It does not report current runner readiness.
+## Latest recorded production release
 
-**Reviewed September 19, 2026.** This is a recorded handoff, not a live monitor.
-Use the [runtime checks](delivery-operations.md#1-what-is-deployed) before acting.
+Recorded October 20 Eastern / October 21 UTC, from retained promotion evidence:
 
-## Shipped
+- Source: `ab483a70670b3d673d8237632baedd4637b06ce4`.
+- Client version: `0.4.0-midsummer.24`.
+- Successful [Build and Beta run 39533976671](https://github.com/mzalea/new-haven/actions/runs/39533976671).
+- Successful [production promotion 39536149709](https://github.com/mzalea/new-haven/actions/runs/39536149709)
+  selected that tested run with `require_empty=true`.
+- Beta proof records exact archive and client hashes and a passed fresh join.
+  Promotion logs record public client verification, healthy startup and completed activation.
 
-- September 17 production release: `e0b9ac10b90c1dc9750febf9ac5ff1f4d63e1108`.
-- Tested main/beta source: `7a5216f990d34310bccfb5e8ef1fbb20049ee9c2`.
-  Their repository trees are identical; different commit histories are expected
-  after the squash promotion.
-- Join gate repaired/enabled, fresh backup completed, server/client artifacts
-  verified, Minecraft healthy, and Discord sidecar updated.
-- Quests and Field Guide are parked outside the release.
-- Promotion CI reuse passed in 15 seconds. The full suite retained its checks and
-  dropped from 19m03s to 5m06s after removing redundant cache transfers.
+The retained local evidence is `.dev/herdr-research/implementation-state.json`
+(`beta_proof` and completed `production_promotion`) and
+`production-promotion-39536149709.log`. Earlier fields in that JSON still describe
+pre-promotion blockers; the completed promotion and log supersede those fields.
+These are dated observations, not a fresh live health query.
 
-[Production receipt](history/production-deployment-2026-09-17.md) ·
-[Normal release checklist](delivery-operations.md#normal-release-checklist)
+## Remaining proof and integration
 
-## September 19 — clean-implementation pass (Phases 0–4 COMPLETE)
+- Automatic production data delivery remains subject to the live canary and
+  explicit opt-in in [Selective delivery](release-skeleton.md#reload-transaction-and-enabling-automation).
+  This release record does not establish those prerequisites or current enable-marker state.
+- Human authenticated LAN join and restart persistence are not established by
+  isolated SmokeBot proof; see the [setup record](setup-status.md).
+- Feedback credentials, Discord permissions and genuine end-to-end player feedback
+  acceptance require fresh evidence. A running bot or fresh projections alone are insufficient.
+- Proposed automation and player-command work must be reconciled with these guides
+  after its contracts are reviewed and merged. It is not described here as shipped.
 
-- **Phase 0 (triage/hygiene):** #246 merged; #247 closed (pins extracted to
-  #250); #248 merged; #249 merged (squash-aware promotion detection); residue
-  branches, stashes, and stale worktrees swept.
-- **Phase 1 (#251, merged):** deploy markers carry `source.tree_sha` + hashes
-  of every mounted jar; `scripts/verify-delivery.py drift {beta|prod}` compares
-  live managed state to git at the deployed revision. **Live: beta clean, prod
-  clean.**
-- **Phases 2–4 (#252, merged):** `verify-delivery.py contract` is the
-  machine-checkable promotion policy (7 checks), enforced by `/api/promote`
-  and `promote-when-empty.sh`; `restore-proof` drill subcommand; CI gate
-  requiring a `pack/version.toml` bump for client-visible changes. Also fixed
-  #248's backup placement: the stopped-world backup now runs inside the
-  handoff window, the early gate is the read-only coverage plan.
-  **Live contract dry-run: PASS 7/7 for `github/main`.**
+Use [runtime observation](delivery-operations.md#what-is-deployed) before acting.
+[September handoff](history/delivery-status-2026-09-19.md),
+[September investigation](history/delivery-investigation-2026-09.md) and
+[October 16 setup](setup-status.md) retain earlier evidence and its limits.
 
-## Now — remaining live proof
+## Prepared changes — not released or activated
 
-1. **Next promotion** (empty window, `promote-when-empty.sh` or the dashboard):
-   first end-to-end run of the contract path and the relocated stopped-world
-   backup; produces the first #248-format archive.
-2. **Restore drill** after that promotion: `verify-delivery.py restore-proof`
-   (~60 GB scratch; fetches the archive, verified extraction, hermetic loopback
-   boot, dated proof). From the first drillable archive on, the contract
-   hard-requires a passing drill within 30 days.
-3. Feedback intake still blocked on a scoped `GITHUB_TOKEN` for the bot
-   sidecar (operator provisions the credential, recreates only the sidecar,
-   then genuine submission → issue → status/update acceptance must pass).
-4. Human acceptance of normal production play is not recorded.
-5. Discord permissions/identity-isolation audit remains a follow-up.
-6. **Phase 5 (optional):** backpack/villagers test gaps; contract readiness
-   panel in the dashboard.
+As recorded in the October 21 implementation handoffs:
 
-The [investigation register](delivery-investigation-plan.md#closeout-status--reviewed-september-18-2026)
-states the evidence and limits for each work area. Use GitHub issues for product
-work; the [September 12 board](history/status-2026-09-12.md) is historical.
+- PR #415 prepares bounded collaborator-PR repair and isolated checks. Trusted
+  default-branch orchestration validates exact head/base, test image, origin and
+  one-use evidence before reporting readiness. It adds no auto-merge. Activation
+  still needs runner-owner Codex authentication, a reviewed immutable offline
+  image, service-account preflight and explicit `NH_PR_AGENT=enabled` opt-in.
+  Development-account tests do not prove those service-account prerequisites.
+- PR #416 prepares personal feedback receipts, list/detail/history/reply commands
+  and dual v1/v2 projections. Deploy dual-projection bot support before new Core
+  commands. Beta/live update claims require explicit issue-to-release association,
+  exact runtime/artifact/compatibility proof and read-only health/drift checks by
+  a trusted operator; merge alone is insufficient. No Docker socket or credentials
+  are added to the bot for that verification. Real-player beta acceptance remains
+  separate from automated command and mocked GitHub tests.
+
+These are review handoffs, not current runtime capabilities or permission to
+activate them. Reconcile this section and the feature-owned guides after reviewed
+merges and exact beta acceptance. Production promotion/signoff is a later decision.

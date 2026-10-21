@@ -75,6 +75,6 @@ testing can succeed.
 
 The operator must provision a fine-grained token scoped to `mzalea/new-haven`
 with Issues read/write in the bot's existing private configuration, then recreate
-only the bot service. See [the activation procedure](../delivery-operations.md#feedback-intake-disabled).
+only the bot service. See [current intake evidence guidance](../delivery-operations.md#feedback-intake-evidence).
 After that, a genuine player submission and status/update check can establish the
 end-to-end result. That check has not yet happened.

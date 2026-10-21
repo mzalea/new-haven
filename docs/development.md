@@ -25,10 +25,11 @@ servers. Re-login after adding a user to the Docker group.
   Trees remains the tracked prebuilt jar and receives structural verification.
 
 Gradle wrappers remain independently usable from each mod directory. Hot reload
-is optional; see scripts/hot-reload, and use explicit targets rather than shared
+is optional; see [Local hot reload](hot-reload.md), and use explicit targets rather than shared
 beta or prod defaults. Use `mise run dev:reload` for data on the isolated LAN server; rebuild and restart for mods or worldgen.
 
-For independent edits use `git worktree add ../new-haven-TASK -b work/TASK main`.
+For independent edits use `git fetch origin main` then
+`git worktree add ../new-haven-TASK -b work/TASK origin/main`.
 Run setup in each worktree; scripts discover the checkout from their own path.
 Each worktree has separate ignored `.dev` data, but the fixed development ports
 and container name permit only one active LAN server on this host.
