@@ -49,18 +49,57 @@ def immutable_image(image):
         raise ValueError('Local candidate image identity does not match requested immutable ID')
 
 
+MAX_HISTORY_BUNDLE = 64 * 1024 * 1024
+
+
+def limit_history_bundle():
+    import resource
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_HISTORY_BUNDLE, MAX_HISTORY_BUNDLE))
+
+
+def import_history(commit, workspace):
+    """Copy only bounded trusted HEAD objects/refs, never control config/hooks/auth."""
+    if git(CONTROL, 'rev-parse', 'HEAD').strip() != commit:
+        raise ValueError('Canary history must match the exact trusted source HEAD')
+    if git(CONTROL, 'rev-parse', '--is-shallow-repository').strip() != 'false':
+        raise ValueError('Complete trusted history required; checkout fetch-depth must be zero')
+    estimated = int(git(CONTROL, 'rev-list', '--disk-usage', commit).strip())
+    if estimated > MAX_HISTORY_BUNDLE:
+        raise ValueError('Trusted history exceeds reviewed 64MiB bundle bound')
+    if (workspace/'.git').exists():
+        raise ValueError('Canary history destination must not already contain Git configuration')
+    with tempfile.TemporaryDirectory(prefix='nh-history-', dir=workspace.parent) as directory:
+        bundle = Path(directory)/'trusted.bundle'
+        git(CONTROL, 'bundle', 'create', str(bundle), 'HEAD', preexec_fn=limit_history_bundle, timeout=60)
+        if bundle.stat().st_size > MAX_HISTORY_BUNDLE:
+            raise ValueError('Trusted history bundle exceeds reviewed storage bound')
+        heads = git(CONTROL, 'bundle', 'list-heads', str(bundle)).splitlines()
+        if heads != [commit+' HEAD']:
+            raise ValueError('Bundle exports unexpected trusted history refs')
+        size = bundle.stat().st_size
+        digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
+        # Empty template avoids even sample hooks; no source .git/config, remotes,
+        # credential helpers, auth files, alternates or worktree links are copied.
+        git(workspace, 'init', '--template=')
+        git(workspace, 'bundle', 'verify', str(bundle))
+        git(workspace, 'fetch', '--no-tags', '--no-write-fetch-head', str(bundle), 'HEAD:refs/heads/canary')
+        git(workspace, 'symbolic-ref', 'HEAD', 'refs/heads/canary')
+        git(workspace, 'reset', '--mixed', commit)
+    if git(workspace, 'rev-parse', 'HEAD').strip() != commit:
+        raise ValueError('Imported canary HEAD differs from trusted source')
+    return dict(history_head_sha=commit, history_bundle_sha256=digest,
+                history_bundle_bytes=size)
+
+
 def offline_catalog(image, commit, source, workspace, output, *, operation, image_build_source=None):
     """Shared build/reverification gate. Approval is written after every cleanup."""
     output.unlink(missing_ok=True)
     immutable_image(image)
-    git(workspace, 'init')
-    git(workspace, 'add', '--force', '.')
-    git(workspace, '-c', 'user.name=New Haven', '-c', 'user.email=new-haven@localhost',
-        'commit', '-m', 'Reviewed image canary')
-    canary_head = git(workspace, 'rev-parse', 'HEAD').strip()
+    history = import_history(commit, workspace)
+    canary_head = commit
     metadata_hash = collect_metadata(workspace)
     manifest = tomllib.loads((CONTROL/'mods/manifest.toml').read_text())['mods']
-    record = dict(schema=1, complete=False, operation=operation, source_sha=commit, control_sha=commit,
+    record = dict(schema=1, complete=False, **history, operation=operation, source_sha=commit, control_sha=commit,
                   source_archive_sha256=hashlib.sha256(source).hexdigest(),
                   image=image, image_build_source_sha=image_build_source,
                   image_build_source_basis='built-in-this-job' if operation == 'build-image' else 'operator-declared-unverified',

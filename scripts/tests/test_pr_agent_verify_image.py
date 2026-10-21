@@ -28,7 +28,7 @@ class VerifyImageTests(unittest.TestCase):
         self.addCleanup(self.stack.close)
         self.addCleanup(self.temp.cleanup)
         self.stack.enter_context(patch.object(bootstrap, 'immutable_image'))
-        self.stack.enter_context(patch.object(bootstrap, 'git', return_value='d'*40))
+        self.stack.enter_context(patch.object(bootstrap, 'import_history', return_value={'history_head_sha':SOURCE}))
         self.stack.enter_context(patch.object(bootstrap, 'collect_metadata', return_value='e'*64))
         self.stack.enter_context(patch.object(bootstrap, 'catalog', return_value={
             'repository':{'seconds':30}, 'pack-version':{'seconds':30}}))
@@ -74,7 +74,7 @@ class VerifyImageTests(unittest.TestCase):
         self.assertEqual(record['canary_base'], record['canary_head'])
         self.assertFalse(record['activation_enabled'])
         for call in self.command.call_args_list:
-            self.assertEqual(call.kwargs, {'base':'d'*40, 'head':'d'*40})
+            self.assertEqual(call.kwargs, {'base':SOURCE, 'head':SOURCE})
 
     def test_failure_timeout_oom_inspection_or_final_cleanup_never_approves(self):
         for mode in ('test-fail', 'timeout', 'oom', 'inspect-fail', 'cleanup-fail'):
