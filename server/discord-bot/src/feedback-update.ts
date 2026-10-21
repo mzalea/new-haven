@@ -63,6 +63,17 @@ export async function applyFeedbackUpdate(db: BotDb, raw: unknown, proof?: Runti
   }
   if (prior) return false;
   return db.transaction(() => {
+    // Verification yields to other operator updates. Revalidate authority,
+    // deduplication and transition against the current transaction snapshot.
+    const current = db.getFeedbackIssueByNumber(u.issueNumber);
+    if (!current || current.event_id !== row.event_id) throw new Error('Feedback report changed during verification');
+    const committed = db.getKv(key);
+    if (committed && committed !== encoded) throw new Error('updateId reused with different payload');
+    if (committed) return false;
+    if (authority === 'worker' && (!workerStates.has(current.status)
+      || (['awaiting_review','disposition_review'].includes(current.status) && current.status !== u.status)))
+      throw new Error('Human decision required to resume this report');
+    if (current.status !== u.status && !transitions[current.status]?.includes(u.status)) throw new Error('Invalid lifecycle transition');
     const at = Date.now();
     db.setKv(key,encoded);
     db.setKv(`feedback-evidence:${u.updateId}`,JSON.stringify({...u,authority,evidence,recordedAt:at}));

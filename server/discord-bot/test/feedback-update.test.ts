@@ -90,6 +90,23 @@ it('rejects disagreement with a duplicated production pack identity', async()=>{
   await writeFile(proof.runtimePath,JSON.stringify(record));
   await expect(verifyFeedbackRelease(proof,'prod',revision,artifactSha256)).rejects.toThrow('artifact');
 });
+it('does not overwrite a closure made during asynchronous runtime verification', async()=>{
+  const proof=await setup();
+  const raced={...proof,inspect:async()=>{
+    db.updateFeedback('source-event','closed','Maintainer closure',null,20);
+    return proof.inspect();
+  }};
+  await expect(toBeta(raced)).rejects.toThrow('transition');
+  expect(db.getFeedbackIssueByNumber(42)).toMatchObject({status:'closed',status_reason:'Maintainer closure'});
+  expect(db.getKv('feedback-update:in_beta_testing')).toBeUndefined();
+});
+it('deduplicates updates that both begin before runtime verification settles', async()=>{
+  const proof=await setup();db.updateFeedback('source-event','in_development','Approved',null,20);
+  const u={...update('in_beta_testing'),revision,artifactSha256};
+  const results=await Promise.all([applyFeedbackUpdate(db,u,proof,'operator'),applyFeedbackUpdate(db,u,proof,'operator')]);
+  expect(results.sort()).toEqual([false,true]);
+  expect(db.history('source-event').filter(h=>h.operation_id==='in_beta_testing')).toHaveLength(1);
+});
 it('rejects quarantine, path traversal and symlinked runtime evidence', async()=>{
   const proof=await setup();await toBeta(proof);
   await writeFile(join(dir,'.newhaven-reload-blocked'),'blocked');
