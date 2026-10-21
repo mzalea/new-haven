@@ -1,3 +1,4 @@
+import { feedbackInteractions } from './feedback-interactions.js';
 /**
  * New Haven onboarding bot — entrypoint. Boots the client, registers commands,
  * ensures the #start link prompt exists, reconciles against whitelist.json, and
@@ -185,7 +186,7 @@ function startEventsTail(
 
   if (fb.enabled) {
     const limiter = new SlidingWindow(fb.perHour, 60 * 60 * 1000);
-    registry.feedback = makeFeedbackHandler({
+    const feedbackDeps = {
       github: fb.github,
       labels: fb.labels,
       pipe: ctx.pipe,
@@ -194,10 +195,14 @@ function startEventsTail(
       store: feedbackStore,
       statusPath: ctx.cfg.events.statusPath,
       environment: process.env.FEEDBACK_ENVIRONMENT ?? 'prod',
-    });
+    };
+    registry.feedback = makeFeedbackHandler(feedbackDeps);
+    Object.assign(registry,feedbackInteractions(feedbackDeps,new SlidingWindow(fb.perHour,3600000)));
   } else {
     console.log('feedback: intake blocked (no GITHUB_TOKEN set); outbox will be retained');
     registry.feedback = async () => { throw new Error('Feedback credentials missing; retaining outbox event'); };
+    registry.feedback_reply = registry.feedback;
+    registry.feedback_read = registry.feedback;
   }
 
   registry.player_join = async () => {

@@ -755,7 +755,7 @@ public final class NewHavenCoreConfig {
                 .comment("Master switch for the /feedback command writing to the outbox.")
                 .define("enabled", true);
         FEEDBACK_MAX_LENGTH = b
-                .comment("Max characters kept from one /feedback message (longer is truncated). Keeps a stray",
+                .comment("Maximum characters in one /feedback message or reply (longer input is rejected). Keeps a stray",
                         "paste from bloating an issue.")
                 .defineInRange("max_length", 500, 16, 2000);
         b.pop();

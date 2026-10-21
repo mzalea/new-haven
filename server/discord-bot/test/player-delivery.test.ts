@@ -22,15 +22,15 @@ const NAME = 'SirZalea';
 const NOW = 1_726_000_000_000;
 
 describe('PlayerDelivery', () => {
-  it('bounds each poll and message length while retaining overflow', () => {
+  it('coalesces a burst into one summary without marking report updates read', () => {
     const db = makeDb();
     const delivery = new PlayerDelivery(db);
     for (let n = 0; n < 8; n++) delivery.enqueue(UUID, NAME, 'x'.repeat(1000), NOW + n);
     const pipe = fakePipe();
     delivery.flush(UUID, NAME, pipe);
-    expect(pipe.lines).toHaveLength(5);
-    expect(JSON.parse(pipe.lines[0]!.slice(`tellraw ${NAME} `.length)).text).toHaveLength(320);
-    expect(db.pendingDeliveries(UUID)).toHaveLength(3);
+    expect(pipe.lines).toHaveLength(1);
+    expect(JSON.parse(pipe.lines[0]!.slice(`tellraw ${NAME} `.length)).text).toContain('8 updates');
+    expect(db.pendingDeliveries(UUID)).toHaveLength(0);
   });
   it('enqueue + flush delivers a pending message via tellraw', () => {
     const db = makeDb();
@@ -95,10 +95,10 @@ describe('PlayerDelivery', () => {
     // Enqueue while player is "offline" (no flush called)
     delivery.enqueue(UUID, NAME, 'Issue #5 resolved.', NOW);
     delivery.enqueue(UUID, NAME, 'Issue #7 in beta.', NOW + 1000);
-    // Player logs in — flush delivers both
+    // Player logs in — both are summarized together
     const pipe = fakePipe();
     delivery.flush(UUID, NAME, pipe);
-    expect(pipe.lines).toHaveLength(2);
+    expect(pipe.lines).toHaveLength(1);
   });
 
   it('multiple players have independent queues', () => {
