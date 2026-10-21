@@ -17,10 +17,12 @@ from core import MAX_CONTEXT, catalog, selection, sha
 from controller import CONTROL, GitHub, checkout, clean_env, git
 
 
-def docker_command(image, workspace, test_id, manifest, name):
+def docker_command(image, workspace, test_id, manifest, name, *, base, head):
     if not re.fullmatch(r'sha256:[0-9a-f]{64}', image):
         raise ValueError('NH_PR_TEST_IMAGE must be an owner-provisioned local immutable image ID (sha256:...)')
+    base, head = sha(base), sha(head)
     spec = catalog(manifest)[test_id]
+    argv = spec['argv'] + (['--base', base, '--head', head] if test_id == 'pack-version' else [])
     return ['docker', 'run', '--name', name, '--pull=never', '--log-driver=none', '--network=none', '--cap-drop=ALL',
             '--security-opt=no-new-privileges', '--pids-limit=512', '--memory=12g', '--cpus=4',
             '--user', f'{os.getuid()}:{os.getgid()}', '--read-only',
@@ -33,8 +35,10 @@ def docker_command(image, workspace, test_id, manifest, name):
             '--mount', f'type=bind,source={workspace.parent / "modrinth-versions.json"},target=/policy/modrinth-versions.json,readonly',
             '--mount', f'type=bind,source={workspace},target=/source,readonly',
             '--mount', f'type=bind,source={CONTROL / "scripts/pr-agent"},target=/control,readonly',
+            '--mount', f'type=bind,source={CONTROL / "scripts/ci/check-pack-version.py"},target=/policy/check-pack-version.py,readonly',
+            '--mount', f'type=bind,source={CONTROL / "mods/manifest.toml"},target=/policy/manifest.toml,readonly',
             '--mount', f'type=bind,source={CONTROL / "mise.toml"},target=/policy/mise.toml,readonly',
-            '--workdir', '/work', '--entrypoint', '/bin/sh', image, '/control/test-entry.sh', *spec['argv']]
+            '--workdir', '/work', '--entrypoint', '/bin/sh', image, '/control/test-entry.sh', *argv]
 
 
 def limit_output():
@@ -103,7 +107,7 @@ def main():
             if image != state['image']:
                 raise ValueError('Owner test image changed after planning; retry for new evidence')
             # Reject missing images/daemon access before an agent repair is spent.
-            docker_command(image, workspace, 'repository', manifest, 'preflight')
+            docker_command(image, workspace, 'repository', manifest, 'preflight', base=state['base'], head=state['head'])
             installed = subprocess.check_output(['docker', 'image', 'inspect', '--format', '{{.Id}}', image],
                                                 env=clean_env(), timeout=15, text=True).strip()
             if installed != image:
@@ -111,7 +115,7 @@ def main():
             evidence['modrinth_metadata_sha256'] = collect_metadata(workspace)
             for index, test in enumerate(state['tests']):
                 name = 'nh-pr-check-' + uuid.uuid4().hex[:16]
-                command = docker_command(image, workspace, test, manifest, name)
+                command = docker_command(image, workspace, test, manifest, name, base=state['base'], head=state['head'])
                 started = time.monotonic()
                 log = out/f'{index:02d}.log'
                 code = 124

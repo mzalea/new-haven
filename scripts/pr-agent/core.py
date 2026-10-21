@@ -31,7 +31,8 @@ def editable(path):
 
 
 def catalog(manifest):
-    tests = {'repository': {'argv': ['python', 'scripts/dev/workflow.py', 'check-repository'], 'seconds': 300}}
+    tests = {'repository': {'argv': ['python', 'scripts/dev/workflow.py', 'check-repository'], 'seconds': 300},
+             'pack-version': {'argv': ['python', '/control/pack_version.py'], 'seconds': 30}}
     for app in ('apps/pipeline-dashboard', 'server/discord-bot'):
         tests[app] = {'argv': ['python', '/control/app_checks.py', app], 'seconds': 600}
     for name, entry in manifest.items():
@@ -44,7 +45,7 @@ def catalog(manifest):
 
 def selection(paths, manifest, requested=()):
     known = catalog(manifest)
-    required = {'repository'}
+    required = {'repository', 'pack-version'}
     for path in paths:
         if path.startswith('mods/gooddog/'):
             required.update(('mod:gooddog', 'mod:newhaven-core'))
@@ -67,7 +68,7 @@ def selection(paths, manifest, requested=()):
         required.add('mod:gooddog')
     if sum(known[test]['seconds'] for test in required) > 4800:
         raise ValueError('Mandatory checks exceed the reviewed 80-minute budget; split the catalog explicitly')
-    return sorted(required, key=lambda x: (x != 'repository', x != 'mod:gooddog', x))
+    return sorted(required, key=lambda x: ({'repository': 0, 'pack-version': 1, 'mod:gooddog': 2}.get(x, 3), x))
 
 
 

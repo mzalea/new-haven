@@ -49,9 +49,9 @@ class AgentPolicyTests(unittest.TestCase):
 
     def test_required_checks_cannot_be_waived_and_dependency_order_is_stable(self):
         selected = policy.selection(['mods/newhaven-core/src/main/java/X.java'], MANIFEST)
-        self.assertEqual(selected, ['repository', 'mod:gooddog', 'mod:newhaven-core'])
+        self.assertEqual(selected, ['repository', 'pack-version', 'mod:gooddog', 'mod:newhaven-core'])
         self.assertIn('mod:newhaven-core', policy.selection(['mods/gooddog/src/main/X.java'], MANIFEST))
-        self.assertEqual(policy.selection(['docs/a.md'], MANIFEST), ['repository'])
+        self.assertEqual(policy.selection(['docs/a.md'], MANIFEST), ['repository', 'pack-version'])
         self.assertEqual(set(policy.selection(['unknown-file'], MANIFEST)), set(policy.catalog(MANIFEST)))
 
     def test_runtime_gameplay_requires_human_case_but_test_docs_changes_do_not(self):
@@ -112,7 +112,7 @@ class AgentPolicyTests(unittest.TestCase):
 
     def test_container_is_offline_nonprivileged_and_has_no_tokens_or_host_sockets(self):
         with patch.dict(os.environ, {'GH_TOKEN':'sensitive'}):
-            cmd = executor.docker_command('sha256:'+'c'*64, Path('/tmp/work'), 'repository', MANIFEST, 'test')
+            cmd = executor.docker_command('sha256:'+'c'*64, Path('/tmp/work'), 'repository', MANIFEST, 'test', base=BASE, head=HEAD)
             self.assertNotIn('GH_TOKEN', controller.clean_env())
         joined = ' '.join(cmd)
         self.assertIn('--network=none', cmd)
@@ -127,7 +127,7 @@ class AgentPolicyTests(unittest.TestCase):
         for bad in ('sensitive', 'docker.sock', '/srv/new-haven', '/opt/new-haven', '--privileged'):
             self.assertNotIn(bad, joined)
         with self.assertRaises(ValueError):
-            executor.docker_command('ubuntu:latest', Path('/tmp/work'), 'repository', MANIFEST, 'test')
+            executor.docker_command('ubuntu:latest', Path('/tmp/work'), 'repository', MANIFEST, 'test', base=BASE, head=HEAD)
 
     def test_stale_publish_never_mutates_github(self):
         api = controller.GitHub('owner/repo')

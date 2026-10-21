@@ -20,9 +20,38 @@ backup = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(backup)
 
 
+def fixture_tmp_parent(root=ROOT):
+    # These real backup subprocess fixtures need the production 1GiB reserve.
+    # Keep /tmp's 1GiB cap and production checks intact; use bounded /work instead.
+    parent = root/'.dev'
+    if parent.is_symlink():
+        raise ValueError('Backup test .dev directory must not be a symlink')
+    parent.mkdir(exist_ok=True)
+    parent = parent/'test-tmp'
+    if parent.is_symlink():
+        raise ValueError('Backup test temporary parent must not be a symlink')
+    parent.mkdir(mode=0o700, exist_ok=True)
+    return parent
+
+
+class BackupFixtureDirectoryTests(unittest.TestCase):
+    def test_fixture_parent_rejects_symlinked_dev_or_test_tmp(self):
+        for component in ('.dev', '.dev/test-tmp'):
+            with self.subTest(component=component), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                outside = root/'outside'
+                outside.mkdir()
+                link = root/component
+                link.parent.mkdir(exist_ok=True)
+                link.symlink_to(outside, target_is_directory=True)
+                with self.assertRaisesRegex(ValueError, 'symlink'):
+                    fixture_tmp_parent(root)
+                self.assertEqual(list(outside.iterdir()), [])
+
+
 class BackupCoverageTests(unittest.TestCase):
     def setUp(self):
-        directory = tempfile.TemporaryDirectory()
+        directory = tempfile.TemporaryDirectory(prefix='backup-', dir=fixture_tmp_parent())
         self.addCleanup(directory.cleanup)
         self.home = Path(directory.name)
         self.root = self.home / "runtime"
@@ -53,6 +82,13 @@ class BackupCoverageTests(unittest.TestCase):
         self.mounts = [{"Type": "bind", "Source": str(self.root / "server/data"), "Destination": "/data"},
                        {"Type": "bind", "Source": str(self.root / "mods/core/build/libs/core.jar"), "Destination": "/data/mods/core.jar"}]
         self.archive = self.home / "recovery.tar"
+
+    def test_backup_fixture_is_on_work_tree_and_per_test_directory_cleans_up(self):
+        self.assertEqual(self.home.parent, ROOT/'.dev/test-tmp')
+        with tempfile.TemporaryDirectory(dir=fixture_tmp_parent()) as temporary:
+            path = Path(temporary)
+            self.assertTrue(path.is_dir())
+        self.assertFalse(path.exists())
 
     def test_complete_recovery_round_trip_includes_bind_bytes_metadata_and_wal(self):
         backup.create_archive(self.root, self.archive, self.mounts)
