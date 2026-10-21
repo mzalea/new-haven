@@ -1,0 +1,60 @@
+name: PR agent
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]
+  issue_comment:
+    types: [created]
+  workflow_run:
+    workflows: [PR agent tests]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to review or retry
+        required: true
+        type: string
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+  checks: write
+# The single nh-runner serializes controller transactions. Do not use global
+# Actions concurrency: it would replace queued events for unrelated PRs.
+jobs:
+  advance:
+    if: >-
+      vars.NH_PR_AGENT == 'enabled' &&
+      (github.event_name != 'issue_comment' ||
+       (github.event.issue.pull_request && startsWith(github.event.comment.body, '/agent retry') &&
+        github.event.comment.user.type != 'Bot'))
+    runs-on: [self-hosted, nh-runner]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # pull_request_target/workflow_run use trusted base/default branch source.
+          # Manual dispatch must also select the default branch, validated below.
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          path: control
+      - name: Advance bounded PR state and release runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NH_CODEX_BIN: ${{ vars.NH_CODEX_BIN }}
+          NH_CODEX_MODEL: ${{ vars.NH_CODEX_MODEL }}
+          NH_PR_TEST_IMAGE: ${{ vars.NH_PR_TEST_IMAGE }}
+        run: |
+          test "$GITHUB_REF_NAME" = "${{ github.event.repository.default_branch }}"
+          cd control
+          python3 scripts/pr-agent/controller.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr-agent-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr-agent-audit/*.json
+          if-no-files-found: ignore
+          retention-days: 14
