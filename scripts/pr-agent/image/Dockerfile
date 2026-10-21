@@ -3,7 +3,7 @@ FROM debian:bookworm-slim@sha256:7ff6ba31527b9e336162fa061746c366c4b2032f4d2cff2
 # Freeze package resolution; no account files or host tool/cache directories enter context.
 RUN printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261020T000000Z bookworm main\ndeb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20261020T000000Z bookworm-security main\n' > /etc/apt/sources.list \
  && rm -f /etc/apt/sources.list.d/* \
- && apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git make g++ unzip xz-utils docker.io \
+ && apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git make g++ unzip xz-utils docker.io rsync \
  && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL https://github.com/jdx/mise/releases/download/v2026.10.12/mise-v2026.10.12-linux-x64 -o /usr/local/bin/mise \
  && echo '72404716768b5b044cbd5170136d3d795cbd592658b6e932b66f0f8d67a54875  /usr/local/bin/mise' | sha256sum -c - \
