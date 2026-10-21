@@ -245,7 +245,7 @@ if [[ -n "${NH_PREPARED_CLIENT:-}" ]]; then
   [[ -f "$NH_PREPARED_CLIENT/pack.toml" && -f "$NH_PREPARED_CLIENT/index.toml" ]] \
     || { echo "ERROR: verified prepared client missing" >&2; exit 1; }
   mkdir -p "$SRC"
-  rsync -a --delete "$NH_PREPARED_CLIENT/" "$SRC/"
+  rsync -ac --delete "$NH_PREPARED_CLIENT/" "$SRC/"
   NO_GEN=1
 fi
 
@@ -294,7 +294,8 @@ echo "== sync tree -> $DEST =="
 # clobbering the pack repo's own (which MUST track the raw jars it serves).
 # For beta (DEST=.../beta/), the root-level excludes only matter for prod; they're
 # harmless for beta since beta/ doesn't have CNAME/New-Haven.zip/migrate-map.*.
-RSYNC_ARGS=(-a --delete)
+# Prepared archives normalize mtimes, so compare content at every publication hop.
+RSYNC_ARGS=(-ac --delete)
 if [[ -n "$DRY_RUN" ]]; then
   RSYNC_ARGS+=(-n --itemize-changes)
 fi
