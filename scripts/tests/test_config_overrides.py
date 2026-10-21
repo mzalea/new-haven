@@ -19,6 +19,7 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
             "tree_log_migration": {"enabled"},
             "tree_cleanup": {"enabled", "ruleset_version", "support_radius"},
             "thrasher_boat_hunt": {"enabled", "detection_range", "charge_speed"},
+            "thrasher_dolphin": {"enabled", "radius", "exit_radius", "flee_speed", "panic_speed"},
             "thrasher_spawn": {"weather_gate"},
             "predator_aggro": {"enabled", "follow_range"},
             "fish_predator_peace": {"enabled"},

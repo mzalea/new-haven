@@ -12,7 +12,8 @@
     "SwimSuitCurioMixin",
     "SwimWingsCurioMixin",
     "VineryGrapevineStemMixin",
-    "VineryGrapevineYieldMixin"
+    "VineryGrapevineYieldMixin",
+    "ThrasherDolphinMixin"
   ],
   "client": [
     "DietScreenMixin"

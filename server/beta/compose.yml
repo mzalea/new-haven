@@ -154,7 +154,7 @@ services:
 
       # Mods — auto-downloaded from Modrinth on startup
       # itzg picks the correct NeoForge 1.21.1 build for each slug.
-      # Client-only mods (Sodium, Iris, animations, audio, JEI, etc.) are excluded.
+      # Client-only mods (Sodium, Iris, animations, audio, etc.) are excluded.
       # Worldgen is Still Life + Lithosphere, but NOT as `datapack:` entries here:
       # itzg re-resolves those to the latest version every boot, and on 2026-07-16
       # it drifted Lithosphere 1.7 -> 1.8 (incompatible with Still Life 0.1.1) and
@@ -191,6 +191,11 @@ services:
         # create:UjX6dr61 -> replaced by the vendored patched jar (bind-mounted below)
         # (rope pulleys place through light blocks). See mods-vendored/PATCHES.md.
         farmers-delight:GbNuOZ4S
+        # Corn starts as chest loot and player farming. Wild/village generation stays off.
+        corn-delight:JtT5ioNz
+        mmlib:o49zOLis
+        # Same artifact as clients: vanilla recipe transfer requires server packet handlers.
+        jei:zHNxmOqp
         lets-do-beachparty:oKpAot1a
         lets-do-meadow:GwAjZwzx
         # lets-do-vinery:ZywXpLC6 -> replaced by the vendored patched jar (bind-mounted below)
@@ -269,6 +274,7 @@ services:
         # config-overrides/copycats-common.toml (server-synced so it hides client-side too).
         copycats:bPYeUWZx
         create-deco:qrcMVoBD
+        create-design-n-decor:uQsIRky8
         create-central-kitchen:1mQSm4Yb
         create-railways-navigator:hjpv7klQ
         create-connected:klOWKza5
@@ -466,6 +472,7 @@ services:
       - "../config-overrides/easymagic-server.toml:/config/easymagic-server.toml:ro"
       - "../config-overrides/aquaculture-common.toml:/config/aquaculture-common.toml:ro"
       - "../config-overrides/farmersdelight-common.toml:/config/farmersdelight-common.toml:ro"
+      - "../config-overrides/corn_delight-common.toml:/config/corn_delight-common.toml:ro"
       - "../config-overrides/crittersandcompanions-common.toml:/config/crittersandcompanions-common.toml:ro"
       - "../config-overrides/beachparty-common.toml:/config/beachparty-common.toml:ro"
       - "../config-overrides/meadow-common.toml:/config/meadow-common.toml:ro"
