@@ -60,11 +60,17 @@ export function feedbackInteractions(deps: FeedbackDeps, replyLimiter = new Slid
         }
       }
       db.transaction(() => {
+        // The maintainer may have changed the lifecycle while GitHub was
+        // publishing this reply. Never restore the pre-network snapshot.
+        const current = db.getFeedbackIssueByEventId(row.event_id);
+        if (!current || current.player_uuid !== ev.uuid.toLowerCase()) throw new Error('Reply ownership changed during publication');
         db.setKv(key,'posted'); db.finishPending(ev.id);
-        const status = row.status === 'needs_information' ? 'being_investigated' : row.status;
+        const resumed = current.status === 'needs_information';
+        const status = resumed ? 'being_investigated' : current.status;
+        const nextAction = resumed ? 'Your answer is ready for investigation.' : db.history(row.event_id).at(-1)?.next_action ?? '';
         db.appendHistory({operation_id:`reply:${ev.id}`,event_id:row.event_id,at:ev.ts,actor:'player',status,
-          summary:`You added: ${ev.payload.text}`,next_action: status === 'being_investigated' ? 'Your answer is ready for investigation.' : '',related_issue:null});
-        db.updateFeedback(row.event_id,status,row.status_reason,row.target_env,now);
+          summary:`You added: ${ev.payload.text}`,next_action: nextAction,related_issue:null});
+        db.updateFeedback(row.event_id,status,current.status_reason,current.target_env,now);
         deps.store.notice(`reply-ack:${ev.id}`,ev.uuid,ev.name,`Your reply to #${row.issue_number} was published.`,now);
       });
       await deps.store.writeProjection(deps.statusPath);

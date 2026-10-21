@@ -40,6 +40,18 @@ it('publishes one reply, resumes a question without approving implementation, an
  const projection=JSON.parse(await readFile(join(dir,'feedback-status-v2.json'),'utf8'));
  expect(projection.reports.report.history[1].operationId).toBe('reply:reply-one');
 });
+it('preserves a maintainer decision made while a reply is publishing',async()=>{
+ const fetcher=vi.fn(async()=>{
+  db.updateFeedback('report','closed','Maintainer decision',null,20);
+  db.appendHistory({operation_id:'close',event_id:'report',at:20,actor:'operator',status:'closed',summary:'Closed after review',next_action:'No further action',related_issue:null});
+  return new Response(JSON.stringify({id:12}),{status:201});
+ });
+ const {handlers}=await setup(fetcher);db.updateFeedback('report','needs_information','Question',null,2);
+ await handlers.feedback_reply!(event());
+ expect(db.getFeedbackIssueByNumber(42)).toMatchObject({status:'closed',status_reason:'Maintainer decision'});
+ expect(db.history('report').at(-1)).toMatchObject({status:'closed',next_action:'No further action'});
+ expect(db.getKv('reply-creation:reply-one')).toBe('posted');
+});
 it('rejects foreign replies and read events, including renamed players with another UUID',async()=>{
  const fetcher=vi.fn();const {handlers}=await setup(fetcher);
  await handlers.feedback_reply!({...event(),uuid:other});expect(fetcher).not.toHaveBeenCalled();
