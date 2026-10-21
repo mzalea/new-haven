@@ -2,6 +2,8 @@
 # This file comes from the trusted controller checkout, never from the PR.
 set -eu
 python /control/verify_tools.py
+# Each test gets fresh bounded RAM-backed storage; source and image caches stay read-only.
+cp -R /source/. /work/
 mkdir -p "$HOME"
 if [ ! -f "$HOME/.nh-cache-ready" ]; then
   if [ -d /opt/nh-cache ]; then cp -R /opt/nh-cache/. "$HOME/"; fi
