@@ -51,18 +51,25 @@ def receipt(source, root, manifest, channel, compatibility_proof=None):
     if channel == 'prod':
         paths += [p for p in manifest['files'] if p.startswith('server/discord-bot/') and not any(part in ('.env','state','node_modules') for part in Path(p).parts)]
     actual = hashes(root, paths)
-    # Every observed managed file must be the candidate byte, not just whatever
-    # happened to be on the server when the receipt was written.
-    for name, digest in actual.items():
-        if manifest['files'].get(name) != digest:
-            raise ValueError(f'Candidate was not installed exactly: {name}')
+    # Compare the complete set as well as each byte: a missing candidate file is
+    # drift too. This is also the gate for resuming an already-installed beta.
+    expected = {name: digest for name, digest in manifest['files'].items()
+                if any(name == path or name.startswith(path+'/') for path in paths)}
+    if actual != expected:
+        changed = sorted(name for name in actual.keys() | expected.keys()
+                         if actual.get(name) != expected.get(name))
+        raise ValueError(f'Candidate was not installed exactly: {changed[:5]}')
     packs = configured(source, channel=channel)
     live = f'{Path(compose).parent}/data/world/datapacks'
     live_paths = [f'{live}/{name}' for name in packs if (source/'pack/datapacks'/name).is_dir()]
     live_hashes = hashes(root, live_paths)
-    for name, digest in live_hashes.items():
-        candidate = 'pack/datapacks/'+name.removeprefix(live+'/')
-        if manifest['files'].get(candidate) != digest: raise ValueError(f'Live datapack differs: {name}')
+    expected_live = {live+'/'+name.removeprefix('pack/datapacks/'): digest
+                     for name, digest in manifest['files'].items()
+                     if any(name.startswith('pack/datapacks/'+pack+'/') for pack in packs)}
+    if live_hashes != expected_live:
+        changed = sorted(name for name in live_hashes.keys() | expected_live.keys()
+                         if live_hashes.get(name) != expected_live.get(name))
+        raise ValueError(f'Live datapack differs: {changed[:5]}')
     paths += live_paths
     files = {p:h for p,h in manifest['files'].items() if not p.startswith('.release/') and not '/build/' in p or p.startswith('mods/newhaven-trees/build/')}
     metadata = {p:(source/p).read_text() for p in files if p.startswith('pack/datapacks/') and p.endswith('.json') or p.endswith('/pack.mcmeta')}

@@ -79,13 +79,17 @@ def wait_beta_health(timeout=90):
         time.sleep(2)
 
 
-def beta_health(manifest, environment):
+def beta_health(manifest, environment, candidate_source=None):
     beta = Path(environment['NH_BETA_ROOT'])
     data = beta/'server/beta/data'
     if (data/'.newhaven-handoff-failure.json').exists():
         raise ValueError('Beta is quarantined')
     runtime = beta/'.newhaven-runtime.json'
-    if runtime.exists():
+    if candidate_source is not None:
+        # The previous receipt intentionally remains unchanged until the new join
+        # succeeds. After a handoff, compare live files with the candidate instead.
+        runtime_receipt(candidate_source, beta, manifest, 'beta')
+    elif runtime.exists():
         record = json.loads(runtime.read_text())
         observed(beta, record)
     else:
@@ -93,6 +97,20 @@ def beta_health(manifest, environment):
         if marker['source']['sha'] != manifest['source_sha']:
             raise ValueError('Beta is not running this release; deploy it to beta first')
     wait_beta_health()
+
+
+def observe_beta_baseline(source, beta, manifest, previous):
+    if not previous:
+        return
+    try:
+        observed(beta, previous)
+    except ValueError:
+        # A prior attempt may have installed the complete candidate and failed
+        # before recording its proof. Permit retry only when every managed and
+        # live datapack byte already matches this verified incoming artifact.
+        # Partial installs, missing/extra files and arbitrary drift still fail.
+        runtime_receipt(source, beta, manifest, 'beta')
+        print('Beta already contains the exact incoming candidate; repeating the handoff and proof without advancing its receipt')
 
 
 from contextlib import contextmanager
@@ -251,7 +269,7 @@ def deploy(channel, archive, receipt_path, rollback=False):
                     remote('record', {**proof,'client_input_sha256':client_record['input_sha256'],'client_publication':publication})
             retain_release(archive, receipt_path)
         else:
-            if previous: observed(beta, previous)
+            observe_beta_baseline(source, beta, manifest, previous)
             if action == 'reload':
                 run('python3',str(source/'scripts/release/reload.py'),'--target','beta','--root',str(beta),cwd=source,env=environment)
             elif action == 'client-manual':
@@ -261,7 +279,7 @@ def deploy(channel, archive, receipt_path, rollback=False):
                 print('Bot-only candidate: beta Minecraft stays running; manual bot promotion required')
             elif action != 'checks-only':
                 run('bash', str(source/'scripts/client-server-handoff.sh'), 'beta', 'bash', str(source/'scripts/release/beta.sh'), cwd=source, env=environment)
-            beta_health(manifest, environment)
+            beta_health(manifest, environment, candidate_source=source)
             actual = public_client(source, {**manifest, **current_client}, environment, Path(directory)/'pack.sha256')
             if not proof_matches(oldproof, client_record['compatibility_key']):
                 environment['NH_EXPECTED_PACK_SHA256'] = actual
