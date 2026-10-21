@@ -68,6 +68,7 @@ public final class ElderPortalBlock extends NetherPortalBlock {
         if (source.dimension() == Level.OVERWORLD && entity instanceof ServerPlayer player) {
             player.setData(NewHavenCoreAttachments.PLAYER_ELDER_PORTAL_ANCHOR,
                     Optional.of(entryPos.asLong()));
+            player.setData(NewHavenCoreAttachments.PLAYER_NORMAL_NETHER_TRIP, false);
         } else if (source.dimension() == Level.NETHER && entity instanceof ServerPlayer player) {
             return PortalReturnRouting.returnToAnchorOrSpawn(source, player, entryPos);
         }
@@ -79,6 +80,7 @@ public final class ElderPortalBlock extends NetherPortalBlock {
         WorldBorder border = destination.getWorldBorder();
         double scale = DimensionType.getTeleportationScale(source.dimensionType(), destination.dimensionType());
         BlockPos target = border.clampToBounds(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
+        target = PolygonBorders.clampPortal(destination, target);
         return getExitPortal(destination, entity, entryPos, target, destinationIsNether, border);
     }
 
@@ -121,6 +123,7 @@ public final class ElderPortalBlock extends NetherPortalBlock {
                 .map(PoiRecord::getPos)
                 .filter(border::isWithinBounds)
                 .filter(pos -> level.getBlockState(pos).is(ElderPortalBlocks.ELDER_PORTAL.get()))
+                .filter(pos -> PolygonBorders.contains(level, pos.getX() + 0.5, pos.getZ() + 0.5))
                 .min(Comparator.<BlockPos>comparingDouble(pos -> pos.distSqr(target)).thenComparingInt(Vec3i::getY));
     }
 

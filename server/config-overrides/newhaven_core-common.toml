@@ -109,3 +109,12 @@
 [feedback]
 	enabled = true
 	max_length = 500
+
+# Ordered block-coordinate x,z points. The final point connects back to the first.
+# Empty means this mod imposes no custom boundary in that dimension.
+[polygon_borders]
+	# 1000x1000 blocks with the top-right 100x100-block corner removed.
+	overworld_points = ["-500,-500", "500,-500", "500,400", "400,400", "400,500", "-500,500"]
+	# Same polygon scaled 8x around 0,0 for reversed normal-portal travel.
+	nether_points = ["-4000,-4000", "4000,-4000", "4000,3200", "3200,3200", "3200,4000", "-4000,4000"]
+	end_points = []

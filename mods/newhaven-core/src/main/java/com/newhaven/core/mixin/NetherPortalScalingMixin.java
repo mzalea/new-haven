@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.block.NetherPortalBlock;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +15,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.newhaven.core.PolygonBorders;
+import com.newhaven.core.NewHavenCoreAttachments;
+import java.util.Optional;
 
 /** Reverses vanilla coordinate scaling for ordinary Nether portal blocks. */
 @Mixin(NetherPortalBlock.class)
@@ -21,7 +25,14 @@ public abstract class NetherPortalScalingMixin {
     @Inject(method = "getPortalDestination", at = @At("HEAD"), cancellable = true)
     private void newhaven$returnPlayersToElderAnchor(ServerLevel level, Entity entity, BlockPos entryPos,
                                                      CallbackInfoReturnable<DimensionTransition> callback) {
-        if (level.dimension() == Level.NETHER && entity instanceof ServerPlayer player) {
+        if (!(entity instanceof ServerPlayer player)) return;
+        if (level.dimension() == Level.OVERWORLD) {
+            // A normal portal begins a normal round trip and supersedes any older Elder trip.
+            player.setData(NewHavenCoreAttachments.PLAYER_NORMAL_NETHER_TRIP, true);
+            player.setData(NewHavenCoreAttachments.PLAYER_ELDER_PORTAL_ANCHOR, Optional.empty());
+        } else if (level.dimension() == Level.NETHER
+                && !player.getData(NewHavenCoreAttachments.PLAYER_NORMAL_NETHER_TRIP)) {
+            // Elder trip, or a player who was already in the Nether when this feature appeared.
             callback.setReturnValue(PortalReturnRouting.returnToAnchorOrSpawn(level, player, entryPos));
         }
     }
@@ -32,5 +43,16 @@ public abstract class NetherPortalScalingMixin {
     )
     private double newhaven$reversePortalScale(DimensionType source, DimensionType destination) {
         return 1.0 / DimensionType.getTeleportationScale(source, destination);
+    }
+
+    @Redirect(
+            method = "getPortalDestination",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/border/WorldBorder;clampToBounds(DDD)Lnet/minecraft/core/BlockPos;")
+    )
+    private BlockPos newhaven$clampToPolygon(WorldBorder border, double x, double y, double z,
+                                             ServerLevel source, Entity entity, BlockPos entryPos) {
+        BlockPos vanillaClamped = border.clampToBounds(x, y, z);
+        ServerLevel destination = source.getServer().getLevel(source.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER);
+        return destination == null ? vanillaClamped : PolygonBorders.clampPortal(destination, vanillaClamped);
     }
 }

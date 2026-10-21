@@ -159,5 +159,13 @@ public final class NewHavenCoreAttachments {
                     .copyOnDeath()
                     .build());
 
+    /** True while the player's current Nether trip began through a normal Overworld portal. */
+    public static final Supplier<AttachmentType<Boolean>> PLAYER_NORMAL_NETHER_TRIP =
+            ATTACHMENTS.register("player_normal_nether_trip", () -> AttachmentType
+                    .builder(() -> Boolean.FALSE)
+                    .serialize(Codec.BOOL)
+                    .copyOnDeath()
+                    .build());
+
     private NewHavenCoreAttachments() {}
 }

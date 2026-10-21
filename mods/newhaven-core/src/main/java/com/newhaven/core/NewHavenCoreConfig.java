@@ -166,6 +166,11 @@ public final class NewHavenCoreConfig {
     // axe entity-hit durability parity with swords (block-breaking wear stays vanilla)
     public static final ModConfigSpec.BooleanValue AXE_ATTACK_DURABILITY_ENABLED;
 
+    // polygon world boundaries (ordered chunk-edge x,z points; empty = unrestricted)
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> BORDER_OVERWORLD_POINTS;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> BORDER_NETHER_POINTS;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> BORDER_END_POINTS;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -813,7 +818,33 @@ public final class NewHavenCoreConfig {
                 .define("enabled", true);
         b.pop();
 
+        b.comment("Per-dimension polygon boundaries. Each entry is an ordered block-coordinate point written",
+                "as 'x,z'; the last point connects back to the first. Empty = unrestricted. Concave",
+                "polygons are supported; self-intersecting polygons are rejected at server startup.",
+                "Changing these lists requires a server restart.");
+        b.push("polygon_borders");
+        BORDER_OVERWORLD_POINTS = b.defineListAllowEmpty("overworld_points", java.util.List.of(),
+                NewHavenCoreConfig::isBorderPoint);
+        BORDER_NETHER_POINTS = b.defineListAllowEmpty("nether_points", java.util.List.of(),
+                NewHavenCoreConfig::isBorderPoint);
+        BORDER_END_POINTS = b.defineListAllowEmpty("end_points", java.util.List.of(),
+                NewHavenCoreConfig::isBorderPoint);
+        b.pop();
+
         SPEC = b.build();
+    }
+
+    private static boolean isBorderPoint(Object value) {
+        if (!(value instanceof String point)) return false;
+        String[] parts = point.split(",", -1);
+        if (parts.length != 2) return false;
+        try {
+            Long.parseLong(parts[0].trim());
+            Long.parseLong(parts[1].trim());
+            return true;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
     }
 
     private NewHavenCoreConfig() {}

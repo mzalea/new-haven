@@ -9,6 +9,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
  * Entry point for New Haven Core — the pack's server-side world-behavior mod. Config-gated features:
@@ -31,6 +32,7 @@ public final class NewHavenCoreMod {
         PaleOakBlocks.register(modBus);
         MossBlocks.register(modBus);
         ElderPortalBlocks.register(modBus);
+        modBus.addListener(this::registerPayloads);
 
         NeoForge.EVENT_BUS.register(CatchupEvents.class);
         NeoForge.EVENT_BUS.register(RestEvents.class);
@@ -51,8 +53,12 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(ChunkyAutoPause.class);
         NeoForge.EVENT_BUS.register(CalendarEvents.class);
         NeoForge.EVENT_BUS.register(GrappleCooldownEvents.class);
+        NeoForge.EVENT_BUS.register(PolygonBorderEvents.class);
         NeoForge.EVENT_BUS.register(ChatStyleEvents.class);
-        if (FMLEnvironment.dist == Dist.CLIENT) NeoForge.EVENT_BUS.register(ClientPackDefaultsEvents.class);   // client classes, client only
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            NeoForge.EVENT_BUS.register(ClientPackDefaultsEvents.class);
+            NeoForge.EVENT_BUS.register(PolygonBorderRenderer.class);
+        }
 
         // DietDeathReset references the AppleSeed API, so register it only when the mod is present —
         // keeps the AppleSeed-free GameTest server and any pack without it free of NoClassDefFoundError.
@@ -61,5 +67,10 @@ public final class NewHavenCoreMod {
                 event.enqueueWork(() -> NeoForge.EVENT_BUS.register(DietDeathReset.class));
             }
         });
+    }
+
+    private void registerPayloads(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").optional().playToClient(PolygonBorderPayload.TYPE,
+                PolygonBorderPayload.STREAM_CODEC, PolygonBorderPayload::handle);
     }
 }
