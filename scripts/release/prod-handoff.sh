@@ -19,19 +19,20 @@ remote "$DEPLOY_ENV bash '$PREPARE_ROOT/scripts/deploy/prod-deploy.sh' prepare"
 export NH_HANDOFF_SERVER_STOPPED=1
 # Every writer below runs in the stopped window. Persistent data, credentials,
 # bot source/state and recovery archives are outside the sync allowlist.
+# Archive mtimes are normalized: compare content even when file sizes match.
 for tree in mods-vendored pack/datapacks pack/worldgen server/config-overrides; do
-  rsync -az --delete --mkpath -e "$NH_SSH_TRANSPORT" "$tree/" "$REMOTE:$PROD_ROOT/$tree/"
+  rsync -azc --delete --mkpath -e "$NH_SSH_TRANSPORT" "$tree/" "$REMOTE:$PROD_ROOT/$tree/"
 done
 mapfile -t mods < <(python3 scripts/ci/mod-manifest.py list deploy_prod)
 for mod in "${mods[@]}"; do
-  rsync -az --mkpath -e "$NH_SSH_TRANSPORT" "mods/$mod/build/libs/" "$REMOTE:$PROD_ROOT/mods/$mod/build/libs/"
+  rsync -azc --mkpath -e "$NH_SSH_TRANSPORT" "mods/$mod/build/libs/" "$REMOTE:$PROD_ROOT/mods/$mod/build/libs/"
 done
-rsync -az --mkpath -e "$NH_SSH_TRANSPORT" scripts/deploy/ "$REMOTE:$PROD_ROOT/scripts/deploy/"
-rsync -az --mkpath -e "$NH_SSH_TRANSPORT" server/server-icon.png "$REMOTE:$PROD_ROOT/server/server-icon.png"
-rsync -az -e "$NH_SSH_TRANSPORT" server/compose.yml "$REMOTE:$PROD_ROOT/server/compose.yml.next"
+rsync -azc --mkpath -e "$NH_SSH_TRANSPORT" scripts/deploy/ "$REMOTE:$PROD_ROOT/scripts/deploy/"
+rsync -azc --mkpath -e "$NH_SSH_TRANSPORT" server/server-icon.png "$REMOTE:$PROD_ROOT/server/server-icon.png"
+rsync -azc -e "$NH_SSH_TRANSPORT" server/compose.yml "$REMOTE:$PROD_ROOT/server/compose.yml.next"
 remote "cd '$PROD_ROOT/server' && docker compose -f compose.yml.next config >/dev/null && mv compose.yml.next compose.yml"
 if [[ "${NH_BOT_UNCHANGED:-0}" != "1" ]]; then
-rsync -az --delete --mkpath --exclude='.env' --exclude='*.env' --exclude='state/' --exclude='node_modules/' \
+rsync -azc --delete --mkpath --exclude='.env' --exclude='*.env' --exclude='state/' --exclude='node_modules/' \
   -e "$NH_SSH_TRANSPORT" server/discord-bot/ "$REMOTE:$PROD_ROOT/server/discord-bot/"
 fi
 if [[ "${NH_CLIENT_UNCHANGED:-0}" != "1" ]]; then bash scripts/promote-client-pack.sh prod; fi
