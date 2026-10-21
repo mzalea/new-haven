@@ -141,8 +141,9 @@ public final class FeedbackCommand {
         return text.isBlank()?null:text;
     }
     private static boolean append(CommandContext<CommandSourceStack> c,String type,JsonObject payload,String id) throws CommandSyntaxException {
-        if(!NewHavenCoreConfig.EVENTS_ENABLED.get() || !NewHavenCoreConfig.FEEDBACK_ENABLED.get()) {
-            say(c.getSource(),"Feedback submissions are currently closed. Your saved history remains available.");return false;
+        if(!NewHavenCoreConfig.EVENTS_ENABLED.get() || (!type.equals("feedback_read") && !NewHavenCoreConfig.FEEDBACK_ENABLED.get())) {
+            if (!type.equals("feedback_read")) say(c.getSource(),"Feedback submissions are currently closed. Your saved history remains available.");
+            return false;
         }
         var p=c.getSource().getPlayerOrException();
         String line=PackEvents.envelope(id,System.currentTimeMillis(),type,p.getUUID().toString(),p.getGameProfile().getName(),payload);
