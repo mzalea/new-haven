@@ -103,7 +103,7 @@ def main():
         location = subprocess.check_output(['mise', 'where', 'codex@0.162.1'], env=clean_env(), text=True, timeout=30).strip()
         os.environ['NH_CODEX_BIN'] = str(Path(location)/'bin/codex')
         (args.output/'codex-install.json').write_text(json.dumps(dict(
-            owner=owner, version='0.162.1', binary=os.environ['NH_CODEX_BIN'], authenticated=False), indent=2)+'\n')
+            owner=owner, version='0.162.1', binary=os.environ['NH_CODEX_BIN'], authentication_changed=False), indent=2)+'\n')
     image = os.environ.get('NH_PR_TEST_IMAGE', '')
     if args.operation == 'build-image':
         try:
