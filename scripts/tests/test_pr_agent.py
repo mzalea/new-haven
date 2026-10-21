@@ -305,6 +305,12 @@ class AgentLifecycleTests(unittest.TestCase):
         self.api.api.assert_not_called()
 
 class AgentPublisherTests(unittest.TestCase):
+    def test_repository_root_endpoint_has_no_trailing_slash(self):
+        api = controller.GitHub('owner/repo')
+        with patch.object(controller, 'run', return_value=b'{"default_branch":"main"}') as request:
+            self.assertEqual(api.default_branch(), 'main')
+        self.assertEqual(request.call_args.args[0][-1], 'repos/owner/repo')
+
     def test_reuses_bot_check_instead_of_leaving_pending_duplicates(self):
         api = controller.GitHub('owner/repo')
         api.current = Mock(return_value=True)

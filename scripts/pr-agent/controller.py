@@ -52,7 +52,8 @@ class GitHub:
         self.repo = repo
 
     def api(self, path, method='GET', data=None):
-        args = ['gh', 'api', '--method', method, f'repos/{self.repo}/{path}']
+        endpoint = f'repos/{self.repo}' + ('/' + path if path else '')
+        args = ['gh', 'api', '--method', method, endpoint]
         if data is not None:
             args += ['--input', '-']
         raw = run(args, input=json.dumps(data).encode() if data is not None else None)
