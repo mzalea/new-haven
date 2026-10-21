@@ -41,6 +41,13 @@ public final class NewHavenCoreConfig {
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_RANGE;
     public static final ModConfigSpec.DoubleValue THRASHER_BOAT_HUNT_SPEED;
 
+    // local dolphin deterrence (independent of boat hunting)
+    public static final ModConfigSpec.BooleanValue THRASHER_DOLPHIN_ENABLED;
+    public static final ModConfigSpec.DoubleValue THRASHER_DOLPHIN_RADIUS;
+    public static final ModConfigSpec.DoubleValue THRASHER_DOLPHIN_EXIT_RADIUS;
+    public static final ModConfigSpec.DoubleValue THRASHER_DOLPHIN_SPEED;
+    public static final ModConfigSpec.DoubleValue THRASHER_DOLPHIN_PANIC_SPEED;
+
     // thrasher weather gate
     public static final ModConfigSpec.BooleanValue THRASHER_WEATHER_GATE_ENABLED;
 
@@ -294,6 +301,19 @@ public final class NewHavenCoreConfig {
                 .comment("Swim-speed multiplier while charging a boat. Kept above 1.0 so the longer",
                         "detection range actually lands — a slow thrasher just trails a moving boat forever.")
                 .defineInRange("charge_speed", 1.5, 0.1, 5.0);
+        b.pop();
+
+        b.comment("Living in-water dolphins locally repel both thrasher variants without attacking.",
+                "No spawn or dolphin-density changes. Named/captive dolphins qualify; no line-of-sight gate.");
+        b.push("thrasher_dolphin");
+        THRASHER_DOLPHIN_ENABLED = b.define("enabled", true);
+        THRASHER_DOLPHIN_RADIUS = b.comment("Spherical acquisition distance in blocks, including vertical separation.")
+                .defineInRange("radius", 12.0, 1.0, 32.0);
+        THRASHER_DOLPHIN_EXIT_RADIUS = b.comment("Release distance for the active threat; clamped to at least radius.")
+                .defineInRange("exit_radius", 16.0, 1.0, 48.0);
+        THRASHER_DOLPHIN_SPEED = b.defineInRange("flee_speed", 1.5, 0.1, 5.0);
+        THRASHER_DOLPHIN_PANIC_SPEED = b.comment("Speed within six blocks of the nearest dolphin.")
+                .defineInRange("panic_speed", 1.8, 0.1, 5.0);
         b.pop();
 
         b.comment("Thrasher weather gate: restrict wild thrasher / great-thrasher spawns to night OR an",

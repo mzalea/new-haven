@@ -49,12 +49,18 @@ KNOWN_ITEMS = {
     "oceansdelight:fugu_slice",
     "oceansdelight:fugu_roll",
     "oceansdelight:kelp_encrusted_cod",
+    # Naturalist 2.0.2 / 5VOUtmLM (registered plain item, inspected in the pinned jar)
+    "naturalist:fat",
     # Vanilla items the recipes touch
     "minecraft:brown_mushroom",
     "minecraft:red_mushroom",
     "minecraft:carrot",
     "minecraft:potato",
     "minecraft:kelp",
+    "minecraft:candle",
+    "minecraft:torch",
+    "minecraft:string",
+    "minecraft:stick",
 }
 
 # Tags the base (un-gated) mod recipes already consumed. Because the mod ships a
@@ -134,10 +140,14 @@ class CookingBaselineTest(unittest.TestCase):
         legacy = []
         for path in COOKING_PACK.rglob("*.json"):
             parts = path.relative_to(COOKING_PACK).parts
-            for bad in ("tags/items", "recipes", "loot_tables"):
-                head, tail = bad.split("/") if "/" in bad else (bad, None)
-                if head in parts and (tail is None or tail in parts):
-                    legacy.append(str(path.relative_to(REPO_ROOT)))
+            # Check resource-type directories, not valid nested IDs such as advancement/recipes/.
+            if len(parts) < 3 or parts[0] != "data":
+                continue
+            resource_type = parts[2]
+            if resource_type in ("recipes", "loot_tables") or (
+                resource_type == "tags" and len(parts) > 3 and parts[3] == "items"
+            ):
+                legacy.append(str(path.relative_to(REPO_ROOT)))
         self.assertEqual(legacy, [], f"pre-1.21 directory casing: {legacy}")
 
     def test_every_recipe_result_and_item_is_registered(self):

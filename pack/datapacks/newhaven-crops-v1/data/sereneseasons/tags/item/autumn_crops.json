@@ -12,6 +12,8 @@
     { "id": "vinery:white_grape_seeds", "required": false },
     { "id": "vinery:taiga_grape_seeds_red", "required": false },
     { "id": "vinery:taiga_grape_seeds_white", "required": false },
-    { "id": "upgrade_aquatic:mulberry", "required": false }
+    { "id": "upgrade_aquatic:mulberry", "required": false },
+    {"id": "corn_delight:corn_seeds", "required": false},
+    {"id": "corn_delight:corn", "required": false}
   ]
 }

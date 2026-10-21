@@ -68,10 +68,10 @@ neoForge {
             jvmArgument '-XX:HotswapAgent=core'
         }
         // Headless GameTest server — the integration gate. Loads the mod, runs
-        // every @GameTest in the newhaven_core namespace, exits non-zero on failure.
+        // Core and exact-pin thrasher integration GameTests; exits non-zero on failure.
         gameTestServer {
             type = "gameTestServer"
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_core'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_core,newhaven_thrasher'
         }
         // Native-bird integration rig: cap enforcement + ambient flight both run here.
         birdTestServer {
@@ -104,6 +104,11 @@ dependencies {
     if (providers.gradleProperty('naturalistTestJar').isPresent()) {
         runtimeOnly files(providers.gradleProperty('naturalistTestJar').get())
     }
+
+    // Exact production pins in the development/GameTest runtime. The four local-deterrence
+    // tests run through the normal manifest GameTest gate; the shipped Core jar has no UA API link.
+    runtimeOnly 'maven.modrinth:upgrade-aquatic:3ZycbXog'
+    runtimeOnly 'maven.modrinth:blueprint:LMGtMapI'
 
     // Dynamic Trees API — compile-time only; DT (a required pack mod) provides it at runtime.
     // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).

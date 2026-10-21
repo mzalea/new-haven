@@ -35,7 +35,7 @@ public final class ThrasherBoatHuntGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!NewHavenCoreConfig.THRASHER_BOAT_HUNT_ENABLED.get()) {
+        if (!NewHavenCoreConfig.THRASHER_BOAT_HUNT_ENABLED.get() || ThrasherDolphinEvents.isRepelled(thrasher)) {
             return false;
         }
         double range = NewHavenCoreConfig.THRASHER_BOAT_HUNT_RANGE.get();
@@ -57,7 +57,8 @@ public final class ThrasherBoatHuntGoal extends Goal {
     public boolean canContinueToUse() {
         return target != null
                 && occupiedByPlayer(target)
-                && NewHavenCoreConfig.THRASHER_BOAT_HUNT_ENABLED.get();
+                && NewHavenCoreConfig.THRASHER_BOAT_HUNT_ENABLED.get()
+                && !ThrasherDolphinEvents.isRepelled(thrasher);
     }
 
     @Override
@@ -73,7 +74,8 @@ public final class ThrasherBoatHuntGoal extends Goal {
 
     @Override
     public void tick() {
-        if (target == null) {
+        if (target == null || ThrasherDolphinEvents.isRepelled(thrasher)) {
+            stop();
             return;
         }
         thrasher.getLookControl().setLookAt(target);
@@ -94,7 +96,7 @@ public final class ThrasherBoatHuntGoal extends Goal {
     }
 
     private void charge() {
-        if (target != null) {
+        if (target != null && !ThrasherDolphinEvents.isRepelled(thrasher)) {
             thrasher.getNavigation().moveTo(target, NewHavenCoreConfig.THRASHER_BOAT_HUNT_SPEED.get());
         }
     }

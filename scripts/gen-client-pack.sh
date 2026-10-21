@@ -4,7 +4,7 @@
 # Why a generator: the client must run the SAME mod versions as the server or it
 # can't join. server/compose.yml (MODRINTH_PROJECTS) is the source of truth for the
 # both-sided set; we mirror its exact slug:VERSION_ID pins. Client-only render/UI
-# mods (Sodium, Iris, JEI, atmosphere) have explicit version pins here too.
+# mods (Sodium, Iris, atmosphere) have explicit version pins here too.
 # Vendored (CurseForge) + active custom jars are hosted as raw files.
 #
 # Update flow: change the server mod set -> re-run this -> publish client/modpack/.
@@ -116,7 +116,7 @@ CLIENT_ONLY=(
   # Create is delisted from the server list for the same reason (vendored rope-pulley fix, server-side
   # only), so the client pulls STOCK Create at the server's version (UjX6dr61).
   create=UjX6dr61
-  sodium=uMOpc5uV iris=KduFYu4t immediatelyfast=OUpXxw4n entityculling=5zRIon6w jei=zHNxmOqp appleskin=uAKA6Laj jade=eYz2YBGT
+  sodium=uMOpc5uV iris=KduFYu4t immediatelyfast=OUpXxw4n entityculling=5zRIon6w appleskin=uAKA6Laj jade=eYz2YBGT
   # Minimap comes from compose above; adding it here overwrote the exact server
   # pin with latest and shipped 26.5.0 with incompatible OPAC 0.29.3. Keep World
   # Map reproducible too; 1.44.2 accepts the pinned Minimap / OPAC pair.

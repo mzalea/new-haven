@@ -1,0 +1,4 @@
+# Corn world generation is deferred; village-house and shipwreck loot remain enabled.
+[general]
+    genCornFarm = false
+    villagersTradeCorn = true

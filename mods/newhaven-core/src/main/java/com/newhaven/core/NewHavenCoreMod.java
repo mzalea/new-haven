@@ -34,6 +34,7 @@ public final class NewHavenCoreMod {
         NeoForge.EVENT_BUS.register(CatchupEvents.class);
         NeoForge.EVENT_BUS.register(RestEvents.class);
         NeoForge.EVENT_BUS.register(ThrasherBoatEvents.class);
+        NeoForge.EVENT_BUS.register(ThrasherDolphinEvents.class);
         NeoForge.EVENT_BUS.register(ThrasherSpawnEvents.class);
         NeoForge.EVENT_BUS.register(NightWolfPackEvents.class);
         NeoForge.EVENT_BUS.register(ClaimedLandIllagerEvents.class);
