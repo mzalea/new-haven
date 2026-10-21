@@ -59,6 +59,7 @@ def build_image(commit, output):
         git(workspace, 'init')
         git(workspace, 'add', '--force', '.')
         git(workspace, '-c', 'user.name=New Haven', '-c', 'user.email=new-haven@localhost', 'commit', '-m', 'Reviewed image canary')
+        canary_head = git(workspace, 'rev-parse', 'HEAD').strip()
         metadata_hash = collect_metadata(workspace)
         manifest = tomllib.loads((CONTROL/'mods/manifest.toml').read_text())['mods']
         results = []
@@ -68,7 +69,7 @@ def build_image(commit, output):
             name = 'nh-image-canary-' + uuid.uuid4().hex[:16]
             try:
                 with (root/'test.log').open('wb') as log:
-                    completed = subprocess.run(docker_command(image, workspace, test, manifest, name),
+                    completed = subprocess.run(docker_command(image, workspace, test, manifest, name, base=canary_head, head=canary_head),
                         env=clean_env(), stdout=log, stderr=subprocess.STDOUT, timeout=spec['seconds'], preexec_fn=limit_output)
                 with (root/'test.log').open('rb') as log:
                     log.seek(max(0, (root/'test.log').stat().st_size-1200))
