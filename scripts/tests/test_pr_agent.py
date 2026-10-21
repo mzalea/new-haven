@@ -467,7 +467,9 @@ class AgentEvidenceOriginTests(unittest.TestCase):
 class AgentToolPinTests(unittest.TestCase):
     def test_tools_must_match_trusted_pins(self):
         tools = {'java':'temurin-21.0.12+101.0.LTS','node':'22.23.3','python':'3.12.15'}
-        java = 'openjdk 21.0.12+101 Temurin'
+        java = ('openjdk version "21.0.12.1" 2026-08-18 LTS\n'
+                'OpenJDK Runtime Environment Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS)\n'
+                'OpenJDK 64-Bit Server VM Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS, mixed mode, sharing)\n')
         verify_tools.verify(tools, java, 'v22.23.3', 'Python 3.12.15')
         for values in ((java, 'v20.0.0', 'Python 3.12.15'),
                        (java, 'v22.23.3', 'Python 3.13.0'),
