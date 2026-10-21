@@ -24,19 +24,25 @@ export class PlayerDelivery {
   }
 
   /**
-   * Flush at most five pending deliveries for a verified online identity.
+   * Coalesce pending deliveries into one notice, at most once per thirty seconds for a verified online identity.
    * Sends each message via tellraw and marks it delivered. Skips sending if the name
    * fails the safety check (never inject unvalidated names into the console).
    */
   flush(playerUuid: string, playerName: string, pipe: ConsolePipe): void {
     if (!isPlausibleName(playerName)) return;
     const pending = this.db.pendingDeliveries(playerUuid.toLowerCase());
-    for (const row of pending.slice(0, 5)) {
-      const component = JSON.stringify({ text: row.message.slice(0, 320), color: 'aqua' });
-      // A failed pipe write leaves this and subsequent rows pending. The caller logs
-      // and retries on the next online poll. Pipe acceptance is not a client receipt.
-      pipe.writeLine(`tellraw ${playerName} ${component}`);
-      this.db.markDelivered(row.id);
-    }
+    if (!pending.length) return;
+    const now = Date.now();
+    const key = `feedback-notice-at:${playerUuid.toLowerCase()}`;
+    if (now - Number(this.db.getKv(key) ?? 0) < 30000) return;
+    const message = pending.length === 1 ? pending[0]!.message.slice(0,320)
+      : `Your feedback has ${pending.length} updates. Use /feedback status to see what changed.`;
+    const component = JSON.stringify({text:message,color:'aqua',clickEvent:{action:'run_command',value:'/feedback status'}});
+    pipe.writeLine(`tellraw ${playerName} ${component}`);
+    this.db.transaction(() => {
+      for (const row of pending) this.db.markDelivered(row.id);
+      this.db.setKv(key,String(now));
+    });
+    // Transport acknowledgement never changes feedback_seen/read state.
   }
 }

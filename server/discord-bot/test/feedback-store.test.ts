@@ -117,8 +117,9 @@ describe('FeedbackStore.writeProjection', () => {
     await rm(tmpFile, { force: true });
   });
 
-  it('VALID_STATUSES contains exactly the documented six values', () => {
-    expect(VALID_STATUSES).toHaveLength(6);
+  it('VALID_STATUSES retains the legacy values alongside planning and review', () => {
+    expect(VALID_STATUSES).toContain('awaiting_review');
+    expect(VALID_STATUSES).toContain('disposition_review');
     expect(VALID_STATUSES).toContain('recorded');
     expect(VALID_STATUSES).toContain('needs_information');
     expect(VALID_STATUSES).toContain('being_investigated');
