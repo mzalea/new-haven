@@ -54,7 +54,8 @@ def component(path):
 def configured(root, ref=None, channel="prod"):
     # Match literal entries only. New registrations always require manual delivery.
     text = read(root, 'server/beta/compose.yml' if channel == 'beta' else 'server/compose.yml', ref).decode()
-    return set(re.findall(r'/datapacks-src/([^/\s]+)', text))
+    content = '\n'.join(line.split('#', 1)[0] for line in text.splitlines())
+    return set(re.findall(r'/datapacks-src/([^/\s:"]+)', content))
 
 
 def eligible(path, old, new, packs, baseline_files):

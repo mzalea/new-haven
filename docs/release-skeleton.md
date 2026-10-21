@@ -114,6 +114,14 @@ skips the countdown. Unavailable player counts retain the warning. Unchanged
 clients and bots skip publication and rebuilding. Bot-only updates preserve
 private configuration/state and touch only that Compose service.
 
+After beta installs a candidate, it verifies managed files and live datapacks against
+that candidate, while retaining the previous receipt until compatibility proof
+succeeds. A retry after an interrupted proof may proceed only when every managed
+file and live datapack already matches the incoming verified artifact exactly;
+missing, extra or changed files remain blockers. This does not waive health,
+quarantine, publication or client-join checks, and production still requires a
+completed beta receipt.
+
 A failed stopped-window handoff remains quarantined for explicit recovery.
 `.newhaven-rollback` contains runtime inputs, not the world. See
 [backup recovery](operations/backup-recovery.md) for separate world recovery.

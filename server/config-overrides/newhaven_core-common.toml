@@ -33,6 +33,14 @@
 	detection_range = 40.0
 	charge_speed = 1.5
 
+# Local refuge only; all living in-water dolphins qualify, with no spawning changes.
+[thrasher_dolphin]
+    enabled = true
+    radius = 12.0
+    exit_radius = 16.0
+    flee_speed = 1.5
+    panic_speed = 1.8
+
 [thrasher_spawn]
 	weather_gate = true
 

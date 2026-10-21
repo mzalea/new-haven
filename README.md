@@ -1,102 +1,153 @@
 # New Haven
 
-Custom Minecraft modpack and server rig.
+A custom Minecraft modpack and server project. This repository contains the
+custom mods, gameplay datapacks, worldgen, client settings, and tooling used to
+build and run the pack.
 
-- **Minecraft:** 1.21.1
-- **Loader:** NeoForge 21.1.235
-- **Java:** 21
-- Worldgen pinned to the zips in `pack/worldgen/`
+**Minecraft 1.21.1 · NeoForge 21.1.235 · Java 21**
 
-## Joining or operating the project
+## Play
 
-Start with [How we ship](docs/delivery.md), then use the
-[release checklist and operations runbook](docs/delivery-operations.md).
-[Delivery status](docs/STATUS.md) links the latest recorded deployment evidence;
-the [docs index](docs/README.md) separates current guidance from historical notes.
+Ask an existing member for a Discord invite, then follow the account-linking
+steps in `#start` to get server access and installation instructions.
 
-## Layout
+The client pack is distributed as a Prism Launcher instance:
 
-```
-mods/          custom mods (MIT), each with its own README.
-               manifest.toml is the single source of truth for what builds,
-               tests, and ships where — CI and the deploy/client-pack
-               pipelines all read it.
-               Each builds with ./gradlew jar; newhaven-trees ships a
-               prebuilt data-only jar (see its README).
-mods-vendored/ pinned third-party jars; provenance in PATCHES.md.
-pack/          datapacks/ (shipping gameplay),
-               worldgen/ (version-locked Still Life + Lithosphere zips),
-               version.toml.
-server/        compose rig — prod compose.yml, beta/compose.yml,
-               config-overrides/, discord-bot/ sidecar source.
-client/        mod lists (client-side and shared) + client settings.
-scripts/       CI validation, deploy, client-pack generation.
-apps/          retained dashboard source (optional; no delivery service).
-docs/          operator + pack docs: modlist.md (mod-set source, generated
-               views in client/ + docs/modlists/), pack-visual-quirks.md.
-systemd/       one build/delivery runner service.
-LICENSE        MIT (covers the custom mods).
-```
+1. Install [Prism Launcher](https://prismlauncher.org/) and add your Minecraft account.
+2. Choose **Add Instance → Import from URL** and paste:
+   ```text
+   https://pack.mzalea.com/New-Haven.zip
+   ```
+3. Launch the instance and let the pack finish installing and updating.
 
-Mod naming: bare names (`gooddog`, `tempo`) are standalone
-player-facing mods with their own identity; `newhaven-*` mods are
-pack-specific infrastructure.
+See [recommended client settings](client/settings.md) for Java, memory, and
+performance guidance, and the [mod list](docs/modlist.md) for what's in the pack.
 
-## Server rig — manual setup
+## Help improve the pack
 
-For an existing beta or production environment, use the runbook above. These
-are setup primitives, not the save-safe release procedure.
+You can contribute without writing code: report a bug, suggest a feature, improve
+a recipe or description, or explain something that was confusing while playing.
+Use the in-game or Discord feedback flow, or
+[open an issue](https://github.com/mzalea/new-haven/issues) if you have repository access.
+For bugs, include what happened, what you expected, and how to reproduce it.
 
-1. Build the active custom mods listed in `mods/manifest.toml`; build Good Dog
-   before Core. In each buildable mod, use `./gradlew build`; GameTests are a
-   separate `./gradlew runGameTestServer` task where defined. Trees is prebuilt.
-2. Have the operator provision `RCON_PASSWORD` in `server/.env`. The full stack
-   also needs the [Discord bot's private configuration and state](server/discord-bot/README.md).
-3. `docker compose --project-directory server -f server/compose.yml up -d`.
+For code, datapack, configuration, or documentation changes, work on a branch and
+open a pull request. The CI/CD pipeline selects the relevant automated checks
+when a PR is opened or updated.
 
-The compose rig uses [itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server):
-it pulls the third-party mods, bind-mounts the custom jars from `mods/`, and
-mounts the version-locked worldgen from `pack/worldgen/`.
+### Set up a checkout
 
-## For developers — start here
-
-New to the repo? The five-minute orientation:
-
-**The essentials**
-
-- **Custom mods** live in `mods/` — standalone Gradle builds. Build one with
-  `./gradlew jar` (or `mise run mod:check <mod>` from the root to include required GameTests) inside
-  `mods/<mod>/`. `mods/manifest.toml` is the single source of truth for what builds,
-  tests, and ships where — CI and the deploy/client-pack pipelines all read it.
-- **Server** is the itzg compose rig in `server/` (see "Running a server" above).
-  Prod is `server/compose.yml`; beta is the isolated `server/beta/compose.yml`.
-- **Delivery** is PR checks → main build → beta → explicit promotion of the
-  same release artifact. One runner, two workflows; see
-  [the release guide](docs/release-skeleton.md).
-- **Docs** map is [`docs/README.md`](docs/README.md) — it separates live operational
-  docs from frozen design specs and dated snapshots.
-
-**Safe to ignore on day one** — real, but not needed to build or land a first change:
-
-- `apps/pipeline-dashboard/` — operator status UI; the GitHub Actions tab shows the
-  same pipeline state.
-- `scripts/hot-reload/` — local rapid-iteration tooling.
-- Operator-only scripts: `promote-when-empty.sh`, `clone-prod-player-to-beta.sh`,
-  `reset-beta.sh`, `gen-servers-dat.py` (hand-run; rewrites the tracked binary
-  `client/modpack/servers.dat` so New Haven is already in the multiplayer list on
-  first launch).
-- `server/config-overrides/` — game-balance tuning (mod configs), not automation.
-- `server/discord-bot/` — onboarding/whitelist sidecar, separate from the deploy path.
-
-## Local workflow
-
-See [development.md](docs/development.md) for pinned mise tasks and LAN testing.
-Open Omarchy's default Herdr with **Super+Ctrl+Enter**, then run:
+You need repository access, Git, and [mise](https://mise.jdx.dev/). Read
+[AGENTS.md](AGENTS.md) and the [development guide](docs/development.md) for build
+tool prerequisites and local testing. Coding agents should follow that guidance too.
 
 ```sh
-cd /home/michael/Work/new-haven
-mise run workspace
+git clone https://github.com/mzalea/new-haven.git
+cd new-haven
 ```
 
-The optional dashboard source remains available for manual use; the replacement
-delivery system uses GitHub Actions and does not install a dashboard service.
+Review `mise.toml`, then set up the pinned tools and dependencies:
+
+```sh
+mise trust
+mise install
+mise run setup
+mise run doctor
+```
+
+### Make a change
+
+Start from an up-to-date `main` in a clean checkout:
+
+```sh
+git switch main
+git pull --ff-only
+git switch -c feat/describe-your-change
+```
+
+Use a descriptive branch name, such as `fix/boat-collision` or
+`docs/client-settings`. Keep the PR focused on one change.
+
+Run the repository checks from the root:
+
+```sh
+mise run check
+```
+
+If you changed a custom mod, also run its build and required GameTests, for example:
+
+```sh
+mise run mod:check newhaven-core
+```
+
+Replace `newhaven-core` with the mod's name in [mods/manifest.toml](mods/manifest.toml).
+For in-game testing, follow the [local server and client guide](docs/development.md#lan-server-and-client).
+
+### Open a pull request
+
+Review your changes, stage the files you intend to include, and push your branch:
+
+```sh
+git status
+git diff
+git add path/to/changed-file
+git commit -m "Describe the change"
+git push -u origin HEAD
+```
+
+Replace `path/to/changed-file` with your changed files. Keep credentials and local
+world data out of commits.
+
+On [GitHub](https://github.com/mzalea/new-haven), choose **Compare & pull request**
+and target **`main`**. Explain what changed, link the issue, and describe what you
+tested or what still needs validation.
+
+Leave the PR open for review and pipeline processing. Address feedback or failed
+checks by committing and pushing to the same branch; CI runs again. Results and
+failure details appear in the PR's **Checks** tab. Keep changes on your feature
+branch rather than pushing directly to `main`.
+
+### How changes reach the server
+
+```text
+branch → PR checks and review → merge to main → build → beta → production promotion
+```
+
+CI selects checks for each PR. Review is a separate step; passing checks does not
+automatically approve or merge the change. After merge, shipping changes are
+packaged and validated on beta. Documentation-only changes run checks without
+producing a release. Production promotion is separate; eligible data reloads
+require an explicit operator opt-in after a successful canary.
+
+See [How we ship](docs/delivery.md) and the [release guide](docs/release-skeleton.md)
+for the full delivery process.
+
+## Use the pack for your own server
+
+The custom mods and pack configuration can also be a starting point for a
+separate server. Use the [development guide](docs/development.md) to build and
+try the pack locally, then consult the
+[server setup and operations guide](docs/delivery-operations.md) for hosting.
+Your server needs its own configuration, credentials, and world data; New Haven's
+Discord onboarding and release infrastructure are specific to this deployment.
+
+The custom mods are [MIT licensed](LICENSE). Third-party mods and assets retain
+their own licenses; see [vendored provenance](mods-vendored/PATCHES.md) and the
+individual components before redistributing a pack.
+
+## Repository map
+
+| Path | Contents |
+| --- | --- |
+| [mods/](mods/) | Custom mods, individual READMEs, standalone builds, and the active manifest. |
+| [pack/](pack/) | Gameplay datapacks, pinned worldgen packs, and pack version metadata. |
+| [client/](client/) | Client settings and client/shared mod lists. |
+| [server/](server/) | Server definitions, mod config overrides, and the Discord bot. |
+| [scripts/](scripts/) | Development tools, validation, packaging, and delivery automation. |
+| [mods-vendored/](mods-vendored/) | Pinned third-party jars and provenance. |
+| [docs/](docs/README.md) | Development, operations, pack references, and dated history. |
+
+For shared beta or production operations, use the
+[operations runbook](docs/delivery-operations.md).
+[Delivery status](docs/STATUS.md) links recorded deployment evidence; check the
+live system before operating.

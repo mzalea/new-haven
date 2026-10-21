@@ -31,6 +31,7 @@
     { "id": "vinery:grapevine_stem", "required": false },
     { "id": "vinery:empty_red_vine", "required": false },
     { "id": "vinery:grapevine_pot", "required": false },
-    { "id": "upgrade_aquatic:mulberry_vine", "required": false }
+    { "id": "upgrade_aquatic:mulberry_vine", "required": false },
+    {"id": "corn_delight:corn_crop", "required": false}
   ]
 }

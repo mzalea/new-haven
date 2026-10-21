@@ -42,6 +42,8 @@ Ocean threats should be opt-in or situational: storms, depth, monuments, caves, 
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
 | Farmer's Delight | 1.3.2 | Both | Core cooking framework |
+| Corn Delight | 1.2.10 | Both | Two-block corn and cooking; summer/autumn crop. Seeds/corn in village-house and shipwreck-supply Lootr loot; wild corn and village farms disabled. Modrinth slug `corn-delight` |
+| Mysterious Mountain Lib | 1.2.15 | Both | Corn Delight dependency. Modrinth slug `mmlib` |
 | Cooking for Blockheads | 21.1.24 | Both | Kitchen UI for FD recipes |
 | Let's Do: Beach Party | 2.1.4 | Both | Coastal foods and drinks; Modrinth slug `lets-do-beachparty` (GyKzAh3l). req. Architectury API (already in pack) + **Curios API** (new dep — vvuO3ImH, has NeoForge 1.21.1 build 9.5.1+1.21.1) |
 | Let's Do: Meadow | 1.4.8 | Both | Seasonal foraging foods; Modrinth slug `lets-do-meadow` (ra7o6Sl7). req. Architectury API (already in pack) |
@@ -165,7 +167,7 @@ Settlement density is tuned down so towns read as landmarks, not clutter.
 ### Interface
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
-| Just Enough Items (JEI) | 19.39.0.372 | Client | Recipe viewer; essential with FD addon recipes. Modrinth slug `jei` |
+| Just Enough Items (JEI) | 19.39.0.372 | Both | Recipe viewer and survival recipe autofill from inventory; matching server packet handlers. Modrinth slug `jei` |
 | AppleSkin | 3.0.9 | Client | Food saturation and hunger on HUD |
 | Jade | 15.10.6 | Client | Block and mob info tooltips |
 | Xaero's Minimap | 26.4.2 | Both | Minimap with death waypoints; compose pin JXvcT1hp, paired with OPAC 0.29.3 |
@@ -253,6 +255,7 @@ Create as **cozy settlement infrastructure** — mills, kitchens, trains, harbor
 | Mod | Version | Side | Notes |
 |-----|---------|------|-------|
 | Create Deco | 2.1.3 | Both | Industrial decoration palettes for dockside/harbor builds |
+| Create: Design n' Decor | 2.2b | Both | Workshop and harbor decoration: containers, boilers, lamps, catwalks, and crushing-wheel variants. Modrinth slug `create-design-n-decor`; NeoForge 1.21.1 release requires Create ≥6.0.4 and NeoForge ≥21.1.200. |
 | Create: Interiors | 0.6.1 | Both | Furniture matching Create's aesthetic |
 | Create: Central Kitchen | 2.6.0 | Both | Automates cooking-pot / Farmer's Delight recipes — Create serving the cooking pillar. Complements Slice & Dice, but is a reasonable defer if launch trim wins. Requires Create: Dragons Plus. |
 | Create Railways Navigator | 0.9.1 | Both | Optional train timetables/navigation. Beta jar; upstream docs say `0.9+` also needs DragonLib, so treat as a live-smoke gate, not a launch assumption. |
@@ -261,7 +264,15 @@ Create as **cozy settlement infrastructure** — mills, kitchens, trains, harbor
 | Create: Copycats+ | 3.0.9 | Both | Shaping copycats (slopes, layers, slices, panes) for locomotive skirts and cabs. Trimmed to 25 of 43 blocks via `config-overrides/copycats-common.toml`; disabled ones are pulled from JEI and the creative tab by the mod's server-synced feature toggles. |
 | Create: Blocks & Bogies | 1.0.6 | Both | Bogie blocks/styles for trains. Registers blocks — removal leaves holes in built trains, so treat as a keep-forever once on prod. Needs Create ≥6.0.7 (pinned 6.0.10); old Steam 'n' Rails mixin conflict fixed upstream. |
 
-Optional decor (overlaps Create Deco): Create Encased, Create: Framed, Create: Design n' Decor.
+Optional decor (overlaps Create Deco): Create Encased, Create: Framed.
+
+Extended Bogeys Borked remains a port candidate, not an installed addon: its
+[upstream build](https://github.com/WeidosOddities/Extended-Bogeys-Borked/blob/1.20.1/multiloader/dev/gradle.properties)
+targets Minecraft 1.20.1, Forge/Fabric, and Create 0.5.1.f. Its jar cannot be
+used on this pack's NeoForge 1.21.1 / Create 6 baseline. Blocks & Bogies does
+not establish visual parity with every EBB style; missing models still need
+an explicit inventory before porting. Track that work separately from this
+decoration addition.
 
 **Config:** generator-output nudge so small mills suffice.
 
