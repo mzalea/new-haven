@@ -59,7 +59,7 @@ def collect_metadata(workspace):
     ids = set(module.pinned_version_ids().values())
     if len(ids) > 250:
         raise ValueError('Modrinth pin count exceeds reviewed collector bound')
-    numbers = module.fetch_version_numbers(ids)
+    numbers = module.fetch_version_numbers(ids, use_cache=False)
     if any(not isinstance(numbers.get(key), str) or not numbers[key] for key in ids):
         raise ValueError('Modrinth did not return complete metadata for requested pins')
     target = workspace.parent/'modrinth-versions.json'

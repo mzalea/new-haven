@@ -166,12 +166,12 @@ def pinned_version_ids():
     return pins
 
 
-def fetch_version_numbers(version_ids):
+def fetch_version_numbers(version_ids, *, use_cache=True):
     """{version id: raw Modrinth version_number} via one batched API call."""
     ids = sorted(set(version_ids))
     if not ids:
         return {}
-    cache = os.environ.get('NH_MODRINTH_VERSIONS_CACHE')
+    cache = os.environ.get('NH_MODRINTH_VERSIONS_CACHE') if use_cache else None
     if cache:
         try:
             data = json.loads(Path(cache).read_text())
