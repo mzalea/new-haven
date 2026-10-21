@@ -396,5 +396,37 @@ class AgentToolPinTests(unittest.TestCase):
                 verify_tools.verify(tools, *values)
 
 
+class AgentResourceTests(unittest.TestCase):
+    def test_subprocess_output_is_bounded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory)/'output'
+            with log.open('wb') as stream:
+                process = subprocess.run([sys.executable, '-c',
+                    'import sys; sys.stdout.buffer.write(b"x"*9000000)'], stdout=stream,
+                    stderr=subprocess.DEVNULL, preexec_fn=executor.limit_output)
+            self.assertNotEqual(process.returncode, 0)
+            self.assertLessEqual(log.stat().st_size, 8_000_000)
+
+    def test_offline_metadata_collector_reads_candidate_git_blobs_not_source_code(self):
+        import io
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)/'checkout'
+            workspace.mkdir()
+            def blob(_cwd, *args):
+                self.assertEqual(args[0], 'show')
+                if args[1] == 'HEAD:server/compose.yml':
+                    return '      MODRINTH_PROJECTS: |\n        example:abcdefgh\n'
+                self.assertEqual(args[1], 'HEAD:scripts/gen-client-pack.sh')
+                return ''
+            metadata = json.dumps([{'id':'abcdefgh','version_number':'1.2.3'}]).encode()
+            with patch.object(executor, 'git', side_effect=blob), \
+                 patch('urllib.request.urlopen', return_value=io.BytesIO(metadata)) as request:
+                digest = executor.collect_metadata(workspace)
+            self.assertEqual(len(digest), 64)
+            self.assertTrue(request.call_args.args[0].startswith('https://api.modrinth.com/v2/versions?ids='))
+            self.assertEqual(json.loads((workspace.parent/'modrinth-versions.json').read_text())['versions'],
+                             {'abcdefgh':'1.2.3'})
+
+
 if __name__ == '__main__':
     unittest.main()

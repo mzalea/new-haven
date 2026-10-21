@@ -27,6 +27,20 @@ def clean_env():
             ('PATH', 'HOME', 'LANG', 'CODEX_HOME', 'SSL_CERT_FILE', 'SSL_CERT_DIR')}
 
 
+def describe_error(error):
+    if isinstance(error, ValueError):
+        return str(error)
+    if isinstance(error, subprocess.TimeoutExpired):
+        return f'Bounded operation timed out after {error.timeout} seconds'
+    detail = (getattr(error, 'stderr', b'') or b'').decode(errors='replace')[-2000:]
+    token = os.environ.get('GH_TOKEN')
+    if token:
+        detail = detail.replace(token, '[redacted]')
+    detail = re.sub(r'(?im)^.*(?:authorization|password|api[_-]?key|secret).*$','[redacted credential line]', detail)
+    detail = re.sub(r'(?:github_pat_|gh[pousr]_)[A-Za-z0-9_]+', '[redacted]', detail)
+    return f'{type(error).__name__} (exit={getattr(error, "returncode", "n/a")}): ' + detail.strip()
+
+
 def run(argv, cwd=None, env=None, **kwargs):
     return subprocess.run(argv, cwd=cwd, env=env, check=True, capture_output=True, **kwargs).stdout
 
@@ -276,7 +290,7 @@ def repair(api, state, pr, root):
     elif result['fixes']:
         result['fixes'] = []
     controls = [p for p in paths if (p.startswith(('.github/', 'systemd/', 'scripts/', 'server/config-overrides/'))
-                                      or p in ('server/compose.yml', 'server/beta/compose.yml'))
+                                      or p in ('server/compose.yml', 'server/beta/compose.yml', 'mods/manifest.toml', 'mise.toml', 'AGENTS.md'))
                 and not p.startswith('scripts/tests/')]
     if controls:
         result['decisions'].append('Operator review required for orchestration, test-policy or shipping-config changes: ' + ', '.join(controls[:5]))
@@ -408,7 +422,7 @@ def main():
         if not api.current(state):
             print('PR superseded during pass; no stale feedback')
             return
-        state['error'] = str(error) if isinstance(error, ValueError) else type(error).__name__ + ': inspect controller diagnostics.'
+        state['error'] = describe_error(error)
         state['status'] = status(state)
         state['log'].append('Stopped without escalating permissions or changing runtime services.')
         api.publish(state)

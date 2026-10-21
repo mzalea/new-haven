@@ -35,7 +35,7 @@ Unknown/malformed model output, missing auth, quota failure or oversize context
 falls back to mandatory deterministic tests plus a concrete review blocker. A
 model cannot remove mandatory tests or invent passing execution evidence. The
 catalog is bounded to 80 minutes, with per-test timeouts, 4 CPUs, 12 GiB memory,
-512 processes and offline networking. There are no shared writable dependency
+512 processes, bounded output and offline networking. Container/image/cleanup failures are infrastructure blockers rather than another Codex repair attempt. There are no shared writable dependency
 caches between PRs. Image dependencies are prewarmed by the owner, not fetched by
 PR code at runtime.
 

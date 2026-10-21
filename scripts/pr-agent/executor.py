@@ -6,6 +6,7 @@ import importlib.util
 import os
 from pathlib import Path
 import re
+import resource
 import subprocess
 import tempfile
 import time
@@ -20,7 +21,7 @@ def docker_command(image, workspace, test_id, manifest, name):
     if not re.fullmatch(r'sha256:[0-9a-f]{64}', image):
         raise ValueError('NH_PR_TEST_IMAGE must be an owner-provisioned local immutable image ID (sha256:...)')
     spec = catalog(manifest)[test_id]
-    return ['docker', 'run', '--name', name, '--pull=never', '--network=none', '--cap-drop=ALL',
+    return ['docker', 'run', '--name', name, '--pull=never', '--log-driver=none', '--network=none', '--cap-drop=ALL',
             '--security-opt=no-new-privileges', '--pids-limit=512', '--memory=12g', '--cpus=4',
             '--user', f'{os.getuid()}:{os.getgid()}', '--read-only',
             '--tmpfs', '/tmp:rw,exec,nosuid,size=2g,mode=1777',
@@ -33,6 +34,10 @@ def docker_command(image, workspace, test_id, manifest, name):
             '--mount', f'type=bind,source={CONTROL / "scripts/pr-agent"},target=/control,readonly',
             '--mount', f'type=bind,source={CONTROL / "mise.toml"},target=/policy/mise.toml,readonly',
             '--workdir', '/work', '--entrypoint', '/bin/sh', image, '/control/test-entry.sh', *spec['argv']]
+
+
+def limit_output():
+    resource.setrlimit(resource.RLIMIT_FSIZE, (8_000_000, 8_000_000))
 
 
 def collect_metadata(workspace):
@@ -93,10 +98,16 @@ def main():
             paths = git(workspace, 'diff', '--name-only', state['base'], state['head']).splitlines()
             if selection(paths, manifest, saved['tests']) != saved['tests']:
                 raise ValueError('Test plan omits mandatory catalog checks')
-            evidence['modrinth_metadata_sha256'] = collect_metadata(workspace)
             image = os.environ.get('NH_PR_TEST_IMAGE', '')
             if image != state['image']:
                 raise ValueError('Owner test image changed after planning; retry for new evidence')
+            # Reject missing images/daemon access before an agent repair is spent.
+            docker_command(image, workspace, 'repository', manifest, 'preflight')
+            installed = subprocess.check_output(['docker', 'image', 'inspect', '--format', '{{.Id}}', image],
+                                                env=clean_env(), timeout=15, text=True).strip()
+            if installed != image:
+                raise ValueError('Local image identity does not match planned image')
+            evidence['modrinth_metadata_sha256'] = collect_metadata(workspace)
             for index, test in enumerate(state['tests']):
                 name = 'nh-pr-check-' + uuid.uuid4().hex[:16]
                 command = docker_command(image, workspace, test, manifest, name)
@@ -106,19 +117,30 @@ def main():
                 try:
                     with log.open('wb') as stream:
                         completed = subprocess.run(command, env=clean_env(), stdout=stream, stderr=subprocess.STDOUT,
-                                                   timeout=catalog(manifest)[test]['seconds'])
+                                                   timeout=catalog(manifest)[test]['seconds'], preexec_fn=limit_output)
                     code = completed.returncode
                 except subprocess.TimeoutExpired:
                     pass
                 finally:
-                    subprocess.run(['docker', 'rm', '--force', name], env=clean_env(), capture_output=True)
+                    try:
+                        inspected = subprocess.run(['docker', 'inspect', '--format', '{{.State.OOMKilled}}', name],
+                                                   env=clean_env(), capture_output=True, timeout=10)
+                        if inspected.returncode == 0 and inspected.stdout.strip() == b'true':
+                            evidence['error'] = 'Test container exceeded reviewed memory limit; owner resource review required'
+                        subprocess.run(['docker', 'rm', '--force', name], env=clean_env(), capture_output=True, timeout=30, check=True)
+                    except subprocess.SubprocessError:
+                        evidence['error'] = 'Test container cleanup could not be verified; owner must inspect this test run'
                 with log.open('rb') as stream:
                     stream.seek(max(0, log.stat().st_size - 1200))
                     tail = stream.read().decode(errors='replace')
                 evidence['results'].append(dict(id=test, exit=code, seconds=round(time.monotonic()-started, 2), tail=tail))
+                if code in (125, 126, 127):
+                    evidence['error'] = 'Container/image prerequisite failed; owner must verify the offline test image'
                 # Don't retain unbounded raw test output as workflow artifacts.
                 log.unlink()
-            evidence['complete'] = True
+                if evidence.get('error'):
+                    break
+            evidence['complete'] = not evidence.get('error') and len(evidence['results']) == len(state['tests'])
     except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
         evidence['error'] = str(error) if isinstance(error, (ValueError, RuntimeError)) else type(error).__name__
     finally:
