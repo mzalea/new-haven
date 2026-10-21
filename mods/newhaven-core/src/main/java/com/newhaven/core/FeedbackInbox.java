@@ -100,6 +100,20 @@ final class FeedbackInbox {
             }
             reports.put(id,new Report(r.eventId(),r.issueNumber(),r.owner(),r.message(),r.status(),r.summary(),r.nextAction(),r.createdAt(),r.updatedAt(),read,history,List.copyOf(pending)));
         }
+        // Sidecar-persisted pending replies remain visible even if an operator rotated the local outbox.
+        if (projection != null && projection.has("pending") && projection.get("pending").isJsonArray()) {
+            var localIds = local.stream().map(e -> text(e,"id")).collect(java.util.stream.Collectors.toSet());
+            for (var item : projection.getAsJsonArray("pending")) {
+                if (!item.isJsonObject()) continue;
+                var p = item.getAsJsonObject();
+                if (localIds.contains(text(p,"event_id"))) continue;
+                var r = reports.get(text(p,"report_event_id"));
+                if (r == null || !r.owner().equalsIgnoreCase(text(p,"player_uuid"))) continue;
+                var pending = new ArrayList<>(r.pendingReplies());
+                pending.add((text(p,"state").equals("rate_limited") ? "Not published (reply limit): " : "Reply awaiting publication: ") + text(p,"text"));
+                reports.put(r.eventId(),new Report(r.eventId(),r.issueNumber(),r.owner(),r.message(),r.status(),r.summary(),r.nextAction(),r.createdAt(),r.updatedAt(),r.readSequence(),r.history(),List.copyOf(pending)));
+            }
+        }
         return new Snapshot(Map.copyOf(reports),projection == null ? 0 : number(projection,"generatedAt"),loading,stale,problem);
     }
     static List<Report> owned(Snapshot snapshot,String uuid,boolean admin) {

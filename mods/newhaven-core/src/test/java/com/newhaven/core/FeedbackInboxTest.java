@@ -65,6 +65,14 @@ class FeedbackInboxTest {
         var recovered=new FeedbackLocalJournal();recovered.refresh(file);assertEquals(1,recovered.snapshot().size());
         Files.writeString(file,"\n");journal.refresh(file);assertEquals(1,journal.snapshot().size());
     }
+    @Test void pendingReplyFromSidecarRemainsVisibleWithoutLocalOutbox() {
+        var root=projection();
+        root.add("pending",JsonParser.parseString("""
+          [{"event_id":"reply-pending","report_event_id":"a","player_uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","text":"Saved answer","state":"queued"}]
+          """));
+        var r=FeedbackInbox.find(FeedbackInbox.build(root,List.of(),false,false,""),"42",OWNER);
+        assertEquals(1,r.pendingReplies().size());assertTrue(r.pendingReplies().getFirst().contains("Saved answer"));
+    }
     @Test void rejectsUnsupportedAndOversizedProjection(@TempDir Path dir) throws Exception {
         Path file=dir.resolve("feedback-status-v2.json");
         Files.writeString(file,"{\"v\":9}");assertThrows(java.io.IOException.class,()->FeedbackInbox.readV2(dir));

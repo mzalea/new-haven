@@ -93,6 +93,7 @@ export function makeFeedbackHandler(deps: FeedbackDeps): (ev: PackEvent) => Prom
       cached = { issue_number: issue.number };
       deps.log(`feedback: filed #${issue.number}`);
     }
+    deps.store.db.finishPending(rec.id);
     deps.store.notice(`ack:${rec.id}`, rec.uuid, rec.name, `Thanks! Your feedback is logged as #${cached.issue_number}.`, now);
     // Await even on mapped replay: projection failures must recover without GitHub POST.
     await deps.store.writeProjection(deps.statusPath);
