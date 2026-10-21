@@ -36,6 +36,11 @@ def state(**changes):
 
 
 class AgentPolicyTests(unittest.TestCase):
+    def test_all_runtime_fallback_paths_require_humans(self):
+        for path in ['mods-vendored/dependency.jar', 'mods/newhaven-trees/build/libs/trees.jar', 'pack/worldgen/noise.json']:
+            with self.subTest(path=path):
+                self.assertTrue(policy.human_required([path]))
+
     def test_unknown_test_id_cannot_be_a_command(self):
         for test in ('rm -rf /', 'mod:fake', 'repository;curl x', '../test'):
             with self.subTest(test=test), self.assertRaises(ValueError):
@@ -113,6 +118,11 @@ class AgentPolicyTests(unittest.TestCase):
         self.assertIn('--cap-drop=ALL', cmd)
         self.assertIn('--read-only', cmd)
         self.assertIn('--pull=never', cmd)
+        self.assertIn('/work:rw,exec,nosuid,size=4g,uid=', joined)
+        self.assertIn('/home/agent:rw,exec,nosuid,size=6g,uid=', joined)
+        mounts = [cmd[i+1] for i, value in enumerate(cmd) if value == '--mount']
+        self.assertTrue(all(value.endswith(',readonly') for value in mounts))
+        self.assertTrue(any('target=/source,readonly' in value for value in mounts))
         for bad in ('sensitive', 'docker.sock', '/srv/new-haven', '/opt/new-haven', '--privileged'):
             self.assertNotIn(bad, joined)
         with self.assertRaises(ValueError):
@@ -329,6 +339,19 @@ class AgentLifecycleTests(unittest.TestCase):
         self.old['passes'] = policy.MAX_PASSES
         self.call()
         self.assertEqual(self.api.publish.call_args.args[0]['status'], 'automated-blocked')
+
+    def test_ineligible_pr_posts_blocker_without_candidate_execution(self):
+        os.environ['GITHUB_EVENT_NAME'] = 'pull_request_target'
+        self.event_path.write_text(json.dumps({'number':413,'sender':{'login':'external-user'}}))
+        for reason in ['draft', 'fork', 'paused', 'non-collaborator']:
+            self.api.pr.side_effect = controller.EligibilityError(reason, dict(state='open', head={'sha':HEAD}, base={'sha':BASE}))
+            repair = self.call()
+            repair.assert_not_called()
+            self.api.authorized.assert_not_called()
+            published = self.api.publish.call_args.args[0]
+            self.assertTrue(published['eligibility_blocked'])
+            self.assertEqual(published['status'], 'automated-blocked')
+            self.assertEqual(published['head'], HEAD)
 
     def test_duplicate_pull_request_event_does_not_repeat_work(self):
         os.environ['GITHUB_EVENT_NAME'] = 'pull_request_target'
