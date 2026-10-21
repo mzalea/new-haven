@@ -74,6 +74,10 @@ class CandidateFixture(unittest.TestCase):
                         candidate=self.current,pin=copy.deepcopy(self.pin),recorded_at=now,expires_at=now+1000,state='ready',
                         results=[dict(id=c['id'],status='passed',actual='TEST FIXTURE: simulated observation, not a real human pass') for c in self.current['cases']])
 
+        binding = dict(run_id=self.provenance['run_id'],generation=1,state='ready')
+        self.record['result_binding'] = binding
+        (self.beta/a.LEASE_FILE).write_text(json.dumps(dict(self.pin,latest_result=binding)))
+
     def gate(self, record=None, current=None):
         a.gate(record or self.record,current or self.current,self.beta)
 
@@ -117,7 +121,7 @@ class CandidateFixture(unittest.TestCase):
         for key,value in [('source_sha','9'*40),('tree_sha','9'*40),('main_run','999'),('release_sha256','9'*64),
                           ('pack_sha256','9'*64),('client_payload_sha256','9'*64),('compatibility_key','9'*64),
                           ('beta_receipt_sha256','9'*64),('beta_generation',self.generation+1),
-                          ('production_baseline_sha256','9'*64),('policy_sha256','9'*64)]:
+                          ('production_baseline_sha256','9'*64),('policy_sha256','9'*64),('observer_sha256','9'*64)]:
             changed=copy.deepcopy(self.current);changed[key]=value
             with self.subTest(key=key),self.assertRaisesRegex(ValueError,'superseded'):self.gate(current=changed)
 
@@ -144,7 +148,7 @@ class CandidateFixture(unittest.TestCase):
             record=copy.deepcopy(self.record);record['results']=results
             with self.subTest(results=results),self.assertRaises(ValueError):self.gate(record)
         record=copy.deepcopy(self.record);record['state']='human-pending'
-        with self.assertRaisesRegex(ValueError,'pending'):self.gate(record)
+        with self.assertRaisesRegex(ValueError,'pending|revoked'):self.gate(record)
 
     def test_expired_future_and_overlong_validity_block(self):
         now=time.time()
@@ -206,6 +210,46 @@ class CandidateFixture(unittest.TestCase):
             a.main()
         record=json.loads((out/'acceptance.json').read_text());self.assertEqual(record['state'],'human-failed')
         with self.assertRaises(ValueError):self.gate(record)
+
+    def test_later_failure_revokes_old_pass_and_requires_new_prepare_and_full_retest(self):
+        old = copy.deepcopy(self.record)
+        self.gate(old)
+        session = dict(self.record, kind='session', results=[],state='human-pending')
+        @contextmanager
+        def snapshot(_):
+            with a.lease_lock(self.beta): yield self.current,self.beta
+        failed = [dict(r,status='failed') for r in old['results']]
+        provenance = dict(self.provenance,run_id='790')
+        with patch.object(a,'current_dispatch',return_value=provenance),patch.object(a,'snapshot',snapshot), \
+             patch.object(a,'load_record',return_value=session),patch.dict(os.environ,{'HUMAN_RESULTS':json.dumps(failed)}), \
+             patch.object(sys,'argv',['acceptance.py','record','--run','123','--session','456','--output',str(self.root/'failure')]), \
+             patch('sys.stdout',new_callable=io.StringIO),self.assertRaisesRegex(ValueError,'Failed human'):
+            a.main()
+        live = json.loads((self.beta/a.LEASE_FILE).read_text())['latest_result']
+        self.assertEqual(live,dict(run_id='790',generation=2,state='human-failed'))
+        with self.assertRaisesRegex(ValueError,'superseded|revoked'): self.gate(old)
+        with a.lease_lock(self.beta), self.assertRaisesRegex(ValueError,'NEW session'):
+            a.begin_result(self.beta,session,dict(provenance,run_id='791'))
+        # Explicit fresh prepare identity; these remain simulated TEST results.
+        with a.lease_lock(self.beta):
+            a.clear_pin(self.beta,session)
+            fresh_pin = dict(self.pin,nonce='fresh-test-session',session_run='800')
+            (self.beta/a.LEASE_FILE).write_text(json.dumps(fresh_pin))
+            fresh_session = dict(session,pin=fresh_pin)
+            new = a.begin_result(self.beta,fresh_session,dict(provenance,run_id='801'))
+            bound = a.finish_result(self.beta,fresh_session,new,'ready')
+        fresh = dict(old,pin=fresh_pin,result_binding=bound,provenance=dict(provenance,run_id='801'))
+        self.gate(fresh)
+        with self.assertRaises(ValueError):self.gate(old)
+
+    def test_interrupted_or_malformed_record_revokes_ready_before_result_parsing(self):
+        session = dict(self.record,kind='session')
+        with a.lease_lock(self.beta):
+            binding = a.begin_result(self.beta,session,dict(self.provenance,run_id='790'))
+        self.assertEqual(binding['state'],'human-pending')
+        with self.assertRaisesRegex(ValueError,'superseded|revoked'):self.gate()
+        with a.lease_lock(self.beta),self.assertRaisesRegex(ValueError,'NEW session'):
+            a.begin_result(self.beta,session,dict(self.provenance,run_id='791'))
 
     def test_promotion_rejects_acceptance_before_any_runtime_mutation(self):
         archive=self.root/'release.tar.gz';archive.write_bytes(b'test archive fixture')
@@ -305,6 +349,63 @@ class CandidateFixture(unittest.TestCase):
              patch.object(deliver,'extract') as extract,patch('sys.stdout',new_callable=io.StringIO):
             deliver.deploy('auto',self.root/'absent.tar.gz',self.root/'absent-proof.json')
         lock.assert_not_called();extract.assert_not_called()
+
+
+class StreamedObserverTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name)/'runtime';self.root.mkdir()
+        self.bin=Path(self.temp.name)/'bin';self.bin.mkdir()
+        self.image='sha256:'+'a'*64
+        docker=self.bin/'docker';docker.write_text('#!/bin/sh\nprintf "%s\\n" "'+self.image+'"\n');docker.chmod(0o700)
+        self.data=self.root/'pack/runtime.bin';self.data.parent.mkdir();self.data.write_bytes(b'fixture runtime')
+        self.record=dict(schema=1,container='new-haven',image_id=self.image,observed_paths=['pack'],
+                         observed={'pack/runtime.bin':a.sha256(self.data)},files={'pack/runtime.bin':a.sha256(self.data)})
+        self.receipt=self.root/'.newhaven-runtime.json'
+
+    def observe(self,record=None):
+        self.receipt.write_text(json.dumps(record or self.record))
+        return subprocess.run([sys.executable,'-B','-',str(self.root)],input=a.observer_source(),
+            env=dict(os.environ,PATH=str(self.bin)+os.pathsep+os.environ['PATH']),text=True,capture_output=True)
+
+    def test_observer_runs_without_installed_modules_and_writes_no_target_files(self):
+        result=self.observe()
+        before={str(p.relative_to(self.root)):p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(json.loads(result.stdout),self.record)
+        self.assertFalse((self.root/'scripts').exists())
+        self.assertEqual(self.observe().returncode,0)
+        after={str(p.relative_to(self.root)):p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        self.assertEqual(before,after)
+
+    def test_negative_drift_image_missing_and_unsafe_path_cases_fail(self):
+        wrong=[dict(self.record,observed={'pack/runtime.bin':'0'*64}),
+               dict(self.record,image_id='sha256:'+'b'*64),dict(self.record,container='attacker'),
+               dict(self.record,observed_paths=['missing']),dict(self.record,observed_paths=['/etc']),
+               dict(self.record,observed_paths=['../outside']),dict(self.record,observed_paths=['pack/../pack']),
+               dict(self.record,observed_paths=[])]
+        for record in wrong:
+            with self.subTest(record=record):self.assertNotEqual(self.observe(record).returncode,0)
+        self.data.unlink();self.data.symlink_to(self.bin/'docker')
+        self.assertNotEqual(self.observe().returncode,0)
+        self.data.unlink();self.data.parent.rmdir();self.data.parent.symlink_to(self.bin,target_is_directory=True)
+        self.assertNotEqual(self.observe().returncode,0)
+
+    def test_streamed_payload_has_exact_trusted_source_and_ssh_has_no_staging(self):
+        import inspect
+        import runtime
+        from plan import hash_bytes,fingerprint
+        payload=a.observer_source()
+        for primitive in (runtime.hashes,runtime.observed,hash_bytes,fingerprint):
+            self.assertIn(inspect.getsource(primitive),payload)
+        env=dict(PROD_HOST='host',PROD_USER='operator',PROD_ROOT='/opt/new-haven',NH_SSH_KEY='/key',NH_KNOWN_HOSTS='/hosts')
+        with patch.object(a.subprocess,'run',return_value=subprocess.CompletedProcess([],0,json.dumps(self.record),'')) as run:
+            self.assertEqual(a.observed_production(env),self.record)
+        args,kwargs=run.call_args
+        self.assertEqual(args[0][-1],'python3 -B - /opt/new-haven')
+        self.assertEqual(kwargs['input'],payload)
+        self.assertTrue(kwargs['check'])
+        for forbidden in ('mktemp','tar ','remote-entry.py',' > ','scp '):self.assertNotIn(forbidden,args[0][-1])
 
 
 class ProvenanceTests(unittest.TestCase):

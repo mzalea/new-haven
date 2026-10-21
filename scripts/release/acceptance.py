@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
 import html
+import inspect
 import json
 import os
 from pathlib import Path
@@ -177,7 +178,7 @@ def clear_pin(beta, record):
     # Cleanup after a successful handoff must not fail a completed production
     # transaction merely because the acceptance expired during that transaction.
     path = Path(beta)/LEASE_FILE
-    if path.is_file() and not path.is_symlink() and json.loads(path.read_text()) == record.get('pin'):
+    if path.is_file() and not path.is_symlink() and pin_identity(json.loads(path.read_text())) == record.get('pin'):
         path.unlink()
 
 
@@ -192,15 +193,53 @@ def check_pin(beta, *, now=None):
         raise ValueError('Beta candidate pinned for human acceptance; release the session or wait for expiry')
 
 
+def pin_identity(pin):
+    return {k: v for k, v in pin.items() if k != 'latest_result'}
+
+
 def verify_pin(beta, record, now=None):
     path = Path(beta)/LEASE_FILE
     if not path.is_file() or path.is_symlink():
         raise ValueError('Acceptance session was released or superseded')
     pin = json.loads(path.read_text())
-    if pin != record.get('pin') or pin.get('candidate_id') != record.get('candidate', {}).get('id'):
+    if pin_identity(pin) != record.get('pin') or pin.get('candidate_id') != record.get('candidate', {}).get('id'):
         raise ValueError('Acceptance session pin differs or was superseded')
     if pin.get('expires_at', 0) <= (time.time() if now is None else now):
         raise ValueError('Acceptance pin expired')
+    if record.get('kind') == 'acceptance':
+        binding = record.get('result_binding')
+        if (not isinstance(binding, dict) or pin.get('latest_result') != binding
+                or binding.get('run_id') != record.get('provenance', {}).get('run_id')
+                or binding.get('state') != record.get('state')
+                or type(binding.get('generation')) is not int or binding['generation'] < 1):
+            raise ValueError('Acceptance result superseded or revoked by newer session state')
+
+
+def begin_result(beta, session, provenance):
+    # Called under the shared lease lock, BEFORE parsing supplied results. Even
+    # invalid/interrupted submissions revoke the previous ready artifact.
+    verify_pin(beta, session)
+    path = beta/LEASE_FILE
+    live = json.loads(path.read_text())
+    previous = live.get('latest_result')
+    if previous and previous.get('state') != 'ready':
+        raise ValueError('Failed/interrupted result: release and prepare a NEW session; fully retest every case')
+    binding = dict(run_id=provenance['run_id'], generation=previous['generation']+1 if previous else 1,
+                   state='human-pending')
+    live['latest_result'] = binding
+    write_atomic(path, live)
+    return binding
+
+
+def finish_result(beta, session, binding, state):
+    path = beta/LEASE_FILE
+    live = json.loads(path.read_text())
+    if pin_identity(live) != session['pin'] or live.get('latest_result') != binding:
+        raise ValueError('Result session superseded while recording')
+    result = dict(binding, state=state)
+    live['latest_result'] = result
+    write_atomic(path, live)
+    return result
 
 
 def human_cases(pending):
@@ -267,21 +306,71 @@ def candidate(source, manifest, archive_hash, proof, beta_record, generation, pr
                  client_payload_sha256=client['payload_sha256'], compatibility_key=client['compatibility_key'],
                  beta_receipt_sha256=fingerprint(beta_record), beta_generation=generation,
                  production_baseline_sha256=fingerprint(production), pending=pending,
-                 cases=human_cases(pending), policy_sha256=policy())
+                 cases=human_cases(pending), policy_sha256=policy(),
+                 observer_sha256=hashlib.sha256(observer_source().encode()).hexdigest())
     value['id'] = fingerprint(value)
     return value
 
 
+def observer_source():
+    """Stream exact trusted local primitives; no target modules or disk staging.
+
+    inspect resolves imported functions from this trusted main checkout, never
+    from candidate input or target code. The complete payload hash is part of
+    candidate identity and the readiness summary.
+    """
+    from runtime import hashes, observed
+    from plan import hash_bytes, fingerprint
+    primitives = '\n'.join(inspect.getsource(f) for f in (hash_bytes, fingerprint, hashes, observed))
+    return ('import hashlib, json, re, subprocess, sys\nfrom pathlib import Path, PurePosixPath\n' + primitives + r'''
+root = Path(sys.argv[1])
+if not root.is_absolute() or root.resolve() != root or not root.is_dir():
+    raise ValueError('Unsafe production root')
+path = root/'.newhaven-runtime.json'
+if path.is_symlink():
+    raise ValueError('Symlinked runtime receipt')
+if not path.exists():
+    print('null')
+else:
+    before = path.read_bytes()
+    record = json.loads(before)
+    if (record.get('schema') != 1 or record.get('container') != 'new-haven'
+            or not re.fullmatch(r'sha256:[0-9a-f]{64}', record.get('image_id', ''))
+            or not isinstance(record.get('observed_paths'), list) or not record['observed_paths']
+            or not isinstance(record.get('observed'), dict) or not record['observed']
+            or not isinstance(record.get('files'), dict) or not record['files']):
+        raise ValueError('Missing exact production observation identity')
+    paths = record['observed_paths'] + list(record['observed']) + list(record['files'])
+    for relative in paths:
+        if (not isinstance(relative, str) or not relative or not PurePosixPath(relative).parts or PurePosixPath(relative).is_absolute()
+                or '..' in PurePosixPath(relative).parts or str(PurePosixPath(relative)) != relative):
+            raise ValueError('Unsafe receipt path')
+        current = root
+        for part in PurePosixPath(relative).parts:
+            current = current/part
+            if current.is_symlink():
+                raise ValueError('Symlinked receipt path')
+    for digest in record['observed'].values():
+        if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+            raise ValueError('Invalid observed digest')
+    observed(root, record)
+    if path.is_symlink() or path.read_bytes() != before:
+        raise ValueError('Runtime receipt changed during observation')
+    print(json.dumps(record))
+''')
+
+
 def observed_production(environment):
-    """Run the installed observation primitive without staging files or mutating prod."""
+    """Read only: Python source travels on stdin; nothing is installed/staged."""
     host, user = environment.get('PROD_HOST', ''), environment.get('PROD_USER', '')
     root = environment.get('PROD_ROOT') or '/opt/new-haven'
     if not re.fullmatch(r'[A-Za-z0-9.-]+', host) or not re.fullmatch(r'[a-z_][a-z0-9_-]*', user) or not re.fullmatch(r'/[A-Za-z0-9/_-]+', root):
         raise ValueError('Trusted production observation configuration required')
-    command = ['python3', root+'/scripts/release/remote-entry.py', 'observe', '--root', root, '--target', 'prod']
-    return json.loads(run('ssh', '-F', '/dev/null', '-i', environment['NH_SSH_KEY'], '-o', 'BatchMode=yes',
+    command = shlex.join(['python3', '-B', '-', root])
+    result = subprocess.run(['ssh', '-F', '/dev/null', '-i', environment['NH_SSH_KEY'], '-o', 'BatchMode=yes',
         '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile='+environment['NH_KNOWN_HOSTS'],
-        user+'@'+host, shlex.join(command)))
+        user+'@'+host, command], input=observer_source(), text=True, capture_output=True, check=True, timeout=120)
+    return json.loads(result.stdout)
 
 
 def build_evidence(source):
@@ -385,6 +474,7 @@ def summary(record):
         f"Candidate `{c['id']}` · version `{escape(c['version'])}`", f"Source `{c['source_sha']}` · main run `{c['main_run']}`",
         f"Archive `{c['release_sha256']}`", f"Client pack `{c['pack_sha256']}` · payload `{c['client_payload_sha256']}`",
         f"Compatibility `{c['compatibility_key']}`", f"Installed beta receipt `{c['beta_receipt_sha256']}` · generation `{c['beta_generation']}`",
+        f"Trusted streamed observer `{c['observer_sha256']}`",
         f"Production baseline `{c['production_baseline_sha256']}` · full pending action **{c['pending']['action']}**",
         f"Authenticated dispatch: {escape(record['provenance']['actor']['login'])} · {datetime.fromtimestamp(record['recorded_at'],timezone.utc).isoformat()}",
         f"Session expires {datetime.fromtimestamp(record['expires_at'],timezone.utc).isoformat()}", '',
@@ -400,7 +490,7 @@ def summary(record):
         'Restart delivery retains the existing occupied-player warning and save/drain/flush/health/recovery gates; require_empty remains a separate promotion choice.',
         'Recovery availability and current player counts are not attested by this human record; existing promotion checks must establish them.',
         f"Actions → Record candidate acceptance → Run workflow on main: action=record, run_id={c['main_run']}, session_run_id={record.get('session_run',record['provenance']['run_id'])}. Supply only id/status/actual for every listed case after testing; no tester identity or waiver fields.",
-        'Release this session explicitly to allow another beta candidate, or let it expire. Either invalidates promotion acceptance.']
+        'Each recording supersedes previous results. Failed or interrupted recording requires release, a NEW prepare session, and a complete fresh retest; earlier passes cannot be reused. Release or expiry invalidates acceptance.']
     lines += ['', '### Selected automated checks', '', '| Mod | Build / GameTests | Evidence origin |', '| --- | --- | --- |']
     for name, entry in c['evidence'].get('builds', {}).items():
         lines.append(f"| {escape(name)} | {escape(entry['build'])} / {escape(entry['gametest'])} | {escape(entry['origin'])} |")
@@ -441,12 +531,15 @@ def main():
         else:
             session = load_record(args.session, 'session')
             match_candidate(session, current); verify_pin(beta, session)
+            binding = begin_result(beta, session, provenance)
             raw = os.environ.get('HUMAN_RESULTS', '')
             if len(raw) > MAX_JSON: raise ValueError('Human result input too large')
             results = validate_results(current['cases'], json.loads(raw))
+            state = 'ready' if all(r['status']=='passed' for r in results) else 'human-failed'
+            binding = finish_result(beta, session, binding, state)
             record = dict(schema=1, kind='acceptance', repository=repo(), provenance=provenance, candidate=current,
                           session_run=positive(args.session), pin=session['pin'], recorded_at=now,
-                          expires_at=session['expires_at'], state='ready' if all(r['status']=='passed' for r in results) else 'human-failed', results=results)
+                          expires_at=session['expires_at'], state=state, result_binding=binding, results=results)
         args.output.mkdir(parents=True, exist_ok=True)
         (args.output/('session.json' if args.action=='prepare' else 'acceptance.json')).write_text(json.dumps(record, indent=2)+'\n')
         text = summary(record)
