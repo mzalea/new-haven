@@ -162,6 +162,40 @@ class AgentTransactionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             controller.apply_patch(self.directory, text)
 
+    def test_model_added_gameplay_requires_human_and_mod_checks_from_final_head(self):
+        base = self.git('rev-parse', 'HEAD')
+        (self.directory/'README.md').write_text('Documentation-only PR\n')
+        self.git('add', 'README.md')
+        self.git('commit', '-qm', 'Docs-only PR')
+        head = self.git('rev-parse', 'HEAD')
+        state_value = state(head=head, base=base, passes=0)
+        api = Mock()
+        api.current.return_value = True
+        newpath = 'mods/newhaven-core/src/main/java/Added.java'
+        proposed = ('diff --git a/'+newpath+' b/'+newpath+'\nnew file mode 100644\n'
+                    '--- /dev/null\n+++ b/'+newpath+'\n@@ -0,0 +1 @@\n+// gameplay repair\n')
+        def local_checkout(_api, _state, destination):
+            subprocess.run(['git','clone','-q',str(self.directory),str(destination)], check=True)
+            subprocess.run(['git','config','user.name','Test'], cwd=destination, check=True)
+            subprocess.run(['git','config','user.email','test@example.test'], cwd=destination, check=True)
+        real_git = controller.git
+        def no_remote(directory, *args, **kwargs):
+            if args[0] == 'push':
+                return ''
+            return real_git(directory, *args, **kwargs)
+        root = Path(self.temp.name)/'repair'
+        root.mkdir()
+        with patch.object(controller, 'checkout', side_effect=local_checkout), \
+             patch.object(controller, 'plan', return_value=result(patch=proposed)), \
+             patch.object(controller, 'git', side_effect=no_remote):
+            controller.repair(api, state_value, {'title':'Docs','body':'','head':{'ref':'source'}}, root)
+        self.assertEqual(set(state_value['final_paths']), {'README.md', newpath})
+        self.assertIn('mod:newhaven-core', state_value['tests'])
+        self.assertIn('mod:gooddog', state_value['tests'])
+        self.assertTrue(state_value['result']['human_cases'])
+        self.assertEqual(policy.status(state_value, tests_passed=True), 'human-pending')
+        self.assertNotEqual(state_value['head'], head)
+
     def test_snapshot_excludes_credentials_config_git_and_injected_instructions(self):
         for path in ('.codex/config.toml', 'mods/example/AGENTS.md', 'secret.env'):
             target = self.directory/path

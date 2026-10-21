@@ -290,6 +290,10 @@ def repair(api, state, pr, root):
         git(directory, 'commit', '-m', 'Fix PR readiness findings')
     elif result['fixes']:
         result['fixes'] = []
+    # Classify the committed final diff, not the pre-model context. Repairs may
+    # introduce gameplay or shared inputs that require additional checks/acceptance.
+    paths = git(directory, 'diff', '--name-only', state['base'], 'HEAD').splitlines()
+    state['final_paths'] = paths
     controls = [p for p in paths if (p.startswith(('.github/', 'systemd/', 'scripts/', 'server/config-overrides/'))
                                       or p in ('server/compose.yml', 'server/beta/compose.yml', 'mods/manifest.toml', 'mise.toml', 'AGENTS.md'))
                 and not p.startswith('scripts/tests/')]
@@ -298,7 +302,6 @@ def repair(api, state, pr, root):
     if human_required(paths) and not result['human_cases']:
         result['human_cases'] = ['After beta publication: a named tester joins the exact candidate with its matching client and exercises the changed interaction in a prepared scene. Record steps, expected/actual outcome and candidate identity; full-pack join alone is not gameplay acceptance.']
     state['result'] = {k: v for k, v in result.items() if k != 'patch'}
-    paths = git(directory, 'diff', '--name-only', state['base'], 'HEAD').splitlines()
     state['tests'] = selection(paths, manifest, result['tests'])
     newhead = git(directory, 'rev-parse', 'HEAD').strip()
     if newhead != state['head']:
