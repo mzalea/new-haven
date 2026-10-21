@@ -7,6 +7,7 @@ import { BotDb } from '../src/db.js';
 import { FeedbackStore } from '../src/feedback-store.js';
 import { applyFeedbackUpdate } from '../src/feedback-update.js';
 import { flushOnline } from '../src/feedback-runtime.js';
+import { verifyFeedbackRelease } from '../src/feedback-release-proof.js';
 const uuid = '069a79f4-44e9-4726-a5be-fca90e38aaf5';
 const revision = 'a'.repeat(40), artifactSha256 = 'c'.repeat(64);
 let db: BotDb; let dir: string;
@@ -71,6 +72,23 @@ it('requires real target receipt, observed bytes, healthy image and matching rel
   await writeFile(join(dir,'managed/core.jar'),'actual jar fixture');
   expect(await applyFeedbackUpdate(db,live,proof,'operator')).toBe(true);
   expect(db.getFeedbackIssueByNumber(42)?.target_env).toBe('prod');
+});
+it('accepts the beta runtime receipt emitted by runtime.py without a duplicated pack hash', async()=>{
+  const proof=await setup();
+  const record=JSON.parse(await readFile(proof.runtimePath,'utf8'));
+  // runtime.receipt stores beta's pack identity inside compatibility. Only the
+  // production remote record operation duplicates it at the top level.
+  delete record.pack_sha256;
+  await writeFile(proof.runtimePath,JSON.stringify(record));
+  expect(await verifyFeedbackRelease(proof,'beta',revision,artifactSha256)).toMatchObject({packSha256:'b'.repeat(64)});
+  expect(await toBeta(proof)).toBe(true);
+});
+it('rejects disagreement with a duplicated production pack identity', async()=>{
+  const proof=await setup('prod');
+  const record=JSON.parse(await readFile(proof.runtimePath,'utf8'));
+  record.pack_sha256='f'.repeat(64);
+  await writeFile(proof.runtimePath,JSON.stringify(record));
+  await expect(verifyFeedbackRelease(proof,'prod',revision,artifactSha256)).rejects.toThrow('artifact');
 });
 it('rejects quarantine, path traversal and symlinked runtime evidence', async()=>{
   const proof=await setup();await toBeta(proof);

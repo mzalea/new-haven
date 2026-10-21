@@ -19,7 +19,7 @@ export async function verifyFeedbackRelease(proof: RuntimeProofPaths, env: 'beta
     || p.release_sha256 !== digest || String(p.run_id) !== String(r.run_id)
     || !/^[1-9][0-9]*$/.test(String(p.trusted_main_run))
     || !/^[a-f0-9]{64}$/.test(p.compatibility_key ?? '') || !/^[a-f0-9]{64}$/.test(p.pack_sha256 ?? '')
-    || p.pack_sha256 !== r.pack_sha256)
+    || (r.pack_sha256 !== undefined && p.pack_sha256 !== r.pack_sha256))
     throw new Error('Release proof does not match revision/environment/artifact');
   for (const name of [env === 'beta' ? 'server/beta/data' : 'server/data', '']) {
     for (const flag of ['.newhaven-handoff-failure.json','.newhaven-reload-blocked']) {
@@ -55,5 +55,5 @@ export async function verifyFeedbackRelease(proof: RuntimeProofPaths, env: 'beta
   });
   const container = await inspect(r.container);
   if (!container.healthy || container.image !== r.image_id) throw new Error('Runtime image/health does not match proof');
-  return {sourceSha:revision,releaseSha256:digest,runId:r.run_id,packSha256:r.pack_sha256,observedAt:Date.now()};
+  return {sourceSha:revision,releaseSha256:digest,runId:r.run_id,packSha256:p.pack_sha256,observedAt:Date.now()};
 }
