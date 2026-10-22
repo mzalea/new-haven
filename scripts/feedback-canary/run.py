@@ -42,7 +42,7 @@ def main():
     if args.mode=='github':
         if (os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch' or os.environ.get('GITHUB_REF')!='refs/heads/main'
                 or os.environ.get('GITHUB_REPOSITORY')!='mzalea/new-haven' or os.environ.get('GITHUB_SHA')!=source
-                or not os.environ.get('GITHUB_TOKEN') or not args.candidate_run):
+                or not os.environ.get('GITHUB_TOKEN') or os.environ.get('FEEDBACK_CANARY_CONFIRM')!='synthetic-feedback-canary' or not args.candidate_run):
             raise ValueError('Actual transport requires trusted main dispatch, job token and candidate run')
         os.environ['GH_TOKEN']=os.environ['GITHUB_TOKEN']
         control=acceptance.trusted_run(os.environ['GITHUB_RUN_ID'],'.github/workflows/feedback-transport.yml',complete=False)
@@ -83,7 +83,7 @@ def main():
         safe_keys=('GITHUB_EVENT_NAME','GITHUB_REF','GITHUB_REPOSITORY','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA')
         if args.mode=='github':
             envargs=[]
-            for key in (*safe_keys,'GITHUB_TOKEN'):
+            for key in (*safe_keys,'GITHUB_TOKEN','FEEDBACK_CANARY_CONFIRM'):
                 envargs+=['--env',key]
                 container_env[key]=os.environ[key]
             envargs+=['--env','FEEDBACK_CANDIDATE_RUN='+args.candidate_run]
@@ -110,7 +110,7 @@ exec node --import tsx test/canary/harness.ts --mode MODE --output /evidence/res
                                     timeout=900,preexec_fn=executor.limit_output).returncode
         except subprocess.TimeoutExpired:code=124
         finally:
-            subprocess.run(['docker','stop','--time','60',name],env=hostenv,capture_output=True,timeout=75)
+            subprocess.run(['docker','stop','--time','90',name],env=hostenv,capture_output=True,timeout=105)
             removed=subprocess.run(['docker','rm','--force',name],env=hostenv,capture_output=True,timeout=30)
             cleanup=removed.returncode==0
             (args.output/'runner-evidence.json').write_text(json.dumps(dict(schema=1,kind='synthetic-feedback-canary-runner',

@@ -1,7 +1,7 @@
 /** Opt-in cross-process Core/standalone-worker journey. Never uses beta/player data. */
 import {spawn,execFileSync,type ChildProcess} from 'node:child_process';
 import {createServer,type Server} from 'node:http';
-import {constants,openSync,closeSync,readSync,createWriteStream} from 'node:fs';
+import {constants,openSync,closeSync,readSync} from 'node:fs';
 import {mkdtemp,mkdir,readFile,writeFile,rename,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve,join,dirname} from 'node:path';
@@ -12,7 +12,7 @@ import {BotDb} from '../../src/db.js';
 import {FeedbackStore} from '../../src/feedback-store.js';
 import {applyFeedbackUpdate} from '../../src/feedback-update.js';
 import {eventMarker} from '../../src/feedback.js';
-import {CASES,verifiedCanary,requireTrustedJob} from './policy.js';
+import {CASES,verifiedCanary,requireTrustedJob,cleanupDisposition} from './policy.js';
 
 const app=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const root=resolve(app,'../..');
@@ -88,17 +88,17 @@ async function stop(child:ChildProcess|undefined){
  if(child.exitCode===null&&child.signalCode===null){child.kill('SIGKILL');await new Promise<void>(r=>child.once('exit',()=>r()));throw Error('Child required forced termination');}
 }
 function startWorker(){
- const log=createWriteStream(join(dir,'worker.log'),{flags:'a'});
+ const log=openSync(join(dir,'worker.log'),'a');
  worker=spawn(process.execPath,['--import',join(app,'test/canary/transport.mjs'),join(app,'dist/feedback-worker.js')],{
  cwd:app,env:{PATH:process.env.PATH,HOME:dir,NODE_ENV:'production',FEEDBACK_ENVIRONMENT:'beta',GITHUB_TOKEN:token,
  GITHUB_REPO:'mzalea/new-haven',SQLITE_PATH:join(dir,'fixture.sqlite'),EVENTS_OUTBOX_PATH:join(game,'events.jsonl'),
- CONSOLE_PIPE:join(game,'console.in'),NH_FEEDBACK_FIXTURE_DIR:game},stdio:['ignore',log,log]});
+ CONSOLE_PIPE:join(game,'console.in'),NH_FEEDBACK_FIXTURE_DIR:game},stdio:['ignore',log,log]});closeSync(log);
 }
 function startCore(stage:string){
  const env:NodeJS.ProcessEnv={...process.env,NH_FEEDBACK_FIXTURE_DIR:game,NH_FEEDBACK_STAGE:stage};
  delete env.GITHUB_TOKEN;delete env.GH_TOKEN;
- const log=createWriteStream(join(dir,'core-'+stage+'.log'));
- core=spawn('bash',['./gradlew','--offline','runFeedbackJourneyServer'],{cwd:join(root,'mods/newhaven-core'),env,stdio:['ignore',log,log]});
+ const log=openSync(join(dir,'core-'+stage+'.log'),'a');
+ core=spawn('bash',['./gradlew','--offline','runFeedbackJourneyServer'],{cwd:join(root,'mods/newhaven-core'),env,stdio:['ignore',log,log]});closeSync(log);
 }
 function readPipe(){let text='';const buffer=Buffer.alloc(8192);for(;;){try{const n=readSync(fifo!,buffer,0,buffer.length,null);if(!n)break;text+=buffer.subarray(0,n).toString();}catch(e){if((e as NodeJS.ErrnoException).code==='EAGAIN')break;throw e;}}return text;}
 try{
@@ -120,7 +120,7 @@ try{
  await wait(async()=>{const state=await json(join(game,'core-state.json'));if(state.eventId){eventId=state.eventId;return true;}if(core?.exitCode!==null&&core?.exitCode!==undefined)throw Error('Core exited before submission');return false;},'native submission');
  const lines=(await readFile(join(game,'events.jsonl'),'utf8')).trim().split('\n').map(line=>JSON.parse(line));
  const submitted=lines.find(x=>x.id===eventId);assert(submitted?.uuid===fixture.alice&&submitted.type==='feedback','Actual Core envelope and synthetic owner');
- marker=eventMarker(eventId,'beta');await pass(0,'Real native command wrote actual owned receipt/outbox envelope');
+ marker=eventMarker(eventId,'beta');evidence.synthetic_event_marker=marker;await pass(0,'Real native command wrote actual owned receipt/outbox envelope');
  await wait(async()=>Boolean(db!.getFeedbackIssueByEventId(eventId)),'standalone issue creation');
  issueNumber=db.getFeedbackIssueByEventId(eventId)!.issue_number;
  const issue=await api('/issues/'+issueNumber);assert(verifiedCanary(issue,id,issueNumber,marker),'GET must verify exact created synthetic issue');
@@ -164,15 +164,20 @@ try{
  await pass(6,'Second actual Core JVM restores command/history/receipt/reply state; no duplicate transport');
 }catch(e){error=e;evidence.error=String(e).replaceAll(token,'[redacted]');}
 finally{
- let cleaned=true;
+ let cleaned=true;let verifiedNumber:number|undefined;
  for(const child of [worker,core])try{await stop(child);}catch{cleaned=false;}
  try{
+  if(issueNumber===undefined&&eventId)issueNumber=db?.getFeedbackIssueByEventId(eventId)?.issue_number;
   if(issueNumber!==undefined){
-   const issue=await api('/issues/'+issueNumber);assert(verifiedCanary(issue,id,issueNumber,marker),'Cleanup refuses unverified issue');
+   const issue=await api('/issues/'+issueNumber);assert(verifiedCanary(issue,id,issueNumber,marker),'Cleanup refuses unverified issue');verifiedNumber=issueNumber;
    await api('/issues/'+issueNumber,'PATCH',{state:'closed'});
    assert((await api('/issues/'+issueNumber)).state==='closed','Verified canary issue must be closed');
   }
  }catch(e){cleaned=false;evidence.cleanup_error=String(e).replaceAll(token,'[redacted]');}
+ const transport=await json(join(game,'transport-counts.json'));
+ const disposition=cleanupDisposition(transport.issuePosts??0,verifiedNumber);
+ evidence.cleanup_disposition=disposition;
+ if(disposition==='unresolved'){cleaned=false;evidence.cleanup_error='Issue POST attempted but exact external identity/cleanup unverified; inspect canary_id and synthetic_event_marker; no broad search/close/delete performed';}
  if(fifo!==undefined)closeSync(fifo);db?.close();
  if(http)await new Promise<void>(r=>http!.close(()=>r()));
  // Retain bounded failure logs locally for diagnosis; never credential env/DB artifacts.
@@ -180,6 +185,8 @@ finally{
   const text=(await readFile(join(dir,name),'utf8')).replaceAll(token,'[redacted]');await writeFile(join(dirname(output),name),text.slice(-40000));
  }catch{}}
  await rm(dir,{recursive:true,force:true});
+ if(!cleaned)results[7]={id:CASES[7]!,status:'failed',assertions:['External or process cleanup unresolved; see safe diagnostics']};
+ if(error){const row=results.find(r=>r.status==='pending');if(row){row.status='failed';row.assertions=[String(error).replaceAll(token,'[redacted]')];}}
  if(cleaned)await pass(7,'Child/FIFO/temp state cleaned; only exact GET-verified synthetic issue closed, nothing deleted');
  evidence.cleanup_passed=cleaned;evidence.complete=!error&&cleaned&&results.every(row=>row.status==='passed');await save();
 }

@@ -13,5 +13,12 @@ export function requireTrustedJob(env:NodeJS.ProcessEnv):void {
   if(env.GITHUB_EVENT_NAME!=='workflow_dispatch'||env.GITHUB_REF!=='refs/heads/main'
     ||env.GITHUB_REPOSITORY!=='mzalea/new-haven'||!/^\d+$/.test(env.GITHUB_RUN_ID??'')
     ||!/^\d+$/.test(env.GITHUB_RUN_ATTEMPT??'')||!/^[a-f0-9]{40}$/.test(env.GITHUB_SHA??'')
-    ||!env.GITHUB_TOKEN)throw new Error('Actual transport requires trusted main job and ephemeral token');
+    ||!env.GITHUB_TOKEN||env.FEEDBACK_CANARY_CONFIRM!=='synthetic-feedback-canary')throw new Error('Actual transport requires trusted main job and ephemeral token');
+}
+
+/** Only pass a number here AFTER GET verification of exact title/body/marker. */
+export function cleanupDisposition(issuePosts:number,verifiedNumber:number|undefined):'not-created'|'verified'|'unresolved' {
+ if(!Number.isSafeInteger(issuePosts)||issuePosts<0)return 'unresolved';
+ if(verifiedNumber!==undefined&&Number.isSafeInteger(verifiedNumber)&&verifiedNumber>0)return 'verified';
+ return issuePosts===0?'not-created':'unresolved';
 }

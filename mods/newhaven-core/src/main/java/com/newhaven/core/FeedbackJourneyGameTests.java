@@ -24,6 +24,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 public class FeedbackJourneyGameTests {
     @GameTest(template="arena", timeoutTicks=6000)
     public void standaloneWorkerRoundtrip(GameTestHelper helper) throws Exception {
+        helper.assertTrue(System.getenv("GITHUB_TOKEN")==null && System.getenv("GH_TOKEN")==null,"native engine must not inherit job tokens");
         Path dir=FMLPaths.GAMEDIR.get().toAbsolutePath().normalize();
         String expected=System.getenv("NH_FEEDBACK_FIXTURE_DIR");
         helper.assertTrue(expected!=null && dir.equals(Path.of(expected).toAbsolutePath().normalize()),"explicit isolated fixture directory required");
