@@ -60,3 +60,7 @@ mods/*/bin/
 
 # Verified build evidence is packaged explicitly, never committed.
 .release/
+
+# Beta-only feedback credential and durable private consumer state.
+/server/beta/.env.feedback
+/server/beta/feedback-state/

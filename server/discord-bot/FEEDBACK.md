@@ -112,7 +112,10 @@ is deployed through the approved pipeline:
 1. Provision a repo-scoped **GitHub Issues read/write** credential as `GITHUB_TOKEN`
    through existing private configuration (no `.env` edits were made here).
 2. Ensure beta `data` and a separate `feedback-state` directory are readable/writable
-   by container UID 1000, and `/mcdata/console.in` is the existing itzg FIFO.
+   by the configured server UID/GID (`NH_SERVER_UID` / `NH_SERVER_GID`, defaults 1000).
+   The beta base sets `CONSOLE_IN_NAMED_PIPE=/data/.console.in`; the consumer
+   accesses the same FIFO at `/mcdata/.console.in`. The optional consumer runs
+   with that same UID/GID; do not chown the server tree or reuse production state.
 3. Start only the optional `feedback-beta` service with beta base + feedback compose
    and profile `feedback-beta`. Do not start the production Discord bot on beta.
 4. Confirm real consumer health, mounted corrected core jar, fresh online snapshot,
@@ -120,7 +123,51 @@ is deployed through the approved pipeline:
 
 Worker configuration is explicit: `FEEDBACK_ENVIRONMENT=beta`, `GITHUB_REPO=mzalea/new-haven`,
 `SQLITE_PATH=/state/bot.sqlite`, `EVENTS_OUTBOX_PATH=/mcdata/events.jsonl`,
-`CONSOLE_PIPE=/mcdata/console.in`, plus `GITHUB_TOKEN`. No Discord credentials needed.
+`CONSOLE_PIPE=/mcdata/.console.in`, plus `GITHUB_TOKEN`. No Discord credentials needed.
 The production bot defaults provenance to `prod`; `FEEDBACK_ENVIRONMENT` may explicitly
 set it. Runtime activation, credential availability and player acceptance were not
 verified by this code repair. No secrets were read and no services were started.
+
+## Exact beta readiness sequence
+
+The base FIFO setting takes effect on the next **normal exact-artifact beta
+handoff/container recreate**, coordinated by the release owner. Starting only
+`feedback-beta` cannot change an already-running Minecraft container's FIFO.
+Do not create an unconsumed FIFO or symlink to the other container's private
+`/tmp`: a file existing does not prove that the server reads it.
+
+Keep the Issues read/write credential in operator-owned beta-only
+`server/beta/.env.feedback` (mode 0600), separate from production and from the
+server's existing `.env`. Never paste it into shell arguments, logs, PRs or chat.
+Only the standalone worker receives it; no Discord credential is required.
+The private `feedback-state/` directory must belong to the same configured UID/GID
+and be mode 0700. Preserve any existing database/cursor; never reset it to retry.
+
+Once the release owner has delivered the reviewed candidate and verified a
+healthy beta with the shared FIFO, run as that beta owner from `server/beta`:
+
+```sh
+docker compose --env-file .env --env-file .env.feedback \
+  -f compose.yml -f compose.feedback.yml --profile feedback-beta \
+  up -d --build --no-deps feedback-beta
+```
+
+This targets only the worker. Do not run an unrestricted `up` or recreate
+Minecraft outside the release handoff. Avoid printing rendered Compose config:
+it contains the resolved token. Verify the worker stays running, uses its own
+SQLite, writes fresh v1/v2 projections, and can open the real FIFO without writing
+a command. Starting it may consume real pending beta events, so inspect pending
+counts privately first; do not manufacture player lines for a smoke test.
+
+To stop the worker without deleting receipts/state or affecting Minecraft:
+
+```sh
+docker compose --env-file .env --env-file .env.feedback \
+  -f compose.yml -f compose.feedback.yml --profile feedback-beta \
+  stop feedback-beta
+```
+
+The real-player checklist in [Feedback workflow](../../docs/feedback-workflow.md)
+remains mandatory. Human acceptance additionally covers **every** case emitted
+by the full production-pending candidate classifier; feedback alone is insufficient.
+No acceptance pass follows merely from consumer startup or automated tests.
