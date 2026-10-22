@@ -324,21 +324,44 @@ def repair(api, state, pr, root):
     state['log'].append('Selected mandatory + reviewed tests; no model test claims accepted.')
 
 
+class EvidencePending(ValueError):
+    """Trusted origin identified, but final run conclusion is not yet available."""
+
+
+def run_id(value):
+    if not re.fullmatch(r'[1-9][0-9]{0,19}', str(value)):
+        raise ValueError('Expected a positive Actions run ID')
+    return int(value)
+
+
+def completed_evidence(api, identifier, *, checks=7, interval=5):
+    # Final-step dispatch can beat Actions' completed transition even after the
+    # artifact upload. Use seven metadata checks with at most 30 seconds of delays, not a wait for test work.
+    for attempt in range(checks):
+        try:
+            return evidence_from_run(api, {'workflow_run': {'id': run_id(identifier)}})
+        except EvidencePending:
+            if attempt + 1 == checks:
+                raise EvidencePending('Test workflow still finalizing; retry the same evidence_run_id. No model or PR mutation performed.')
+            time.sleep(interval)
+
+
 def evidence_from_run(api, event):
-    run_id = event['workflow_run']['id']
-    record = api.api(f'actions/runs/{run_id}')
+    identifier = run_id(event['workflow_run']['id'])
+    record = api.api(f'actions/runs/{identifier}')
     default = api.default_branch()
     expected_workflow = api.api('actions/workflows/pr-agent-tests.yml')['id']
     if (record['workflow_id'] != expected_workflow or record['event'] != 'workflow_dispatch'
-            or record['head_branch'] != default or record['repository']['full_name'] != api.repo
-            or record['status'] != 'completed'):
+            or record['head_branch'] != default or record['repository']['full_name'] != api.repo):
         raise ValueError('Untrusted test workflow origin')
     identity = re.fullmatch(r'PR agent tests #(\d+) ([0-9a-f]{40}) ([0-9a-f]{40}) ([0-9a-f]{32})', record['display_title'])
     if not identity:
         raise ValueError('Test run lacks the trusted correlation title')
+    if record['status'] != 'completed':
+        raise EvidencePending('Trusted test workflow has not completed')
     fallback = dict(pr=int(identity[1]), head=identity[2], base=identity[3], ticket=identity[4],
                     complete=False, results=[], error='Exact-head evidence is missing, expired or malformed; inspect the test run.')
-    artifacts = api.api(f'actions/runs/{run_id}/artifacts')['artifacts']
+    artifacts = api.api(f'actions/runs/{identifier}/artifacts')['artifacts']
     found = [a for a in artifacts if a['name'] == 'pr-agent-evidence' and not a['expired']]
     if len(found) != 1 or found[0]['size_in_bytes'] > 1_000_000:
         return fallback, record
@@ -364,6 +387,15 @@ def main():
     if kind == 'workflow_run':
         evidence, record = evidence_from_run(api, event)
         number = evidence['pr']
+    elif kind == 'workflow_dispatch' and event.get('inputs', {}).get('evidence_run_id'):
+        if event['sender']['login'] != BOT:
+            api.authorized(event['sender']['login'])
+        if os.environ.get('GITHUB_REF_NAME') != api.default_branch():
+            raise ValueError('Evidence resume must use trusted default-branch orchestration')
+        evidence, record = completed_evidence(api, event['inputs']['evidence_run_id'])
+        number = evidence['pr']
+        if number != int(event['inputs']['pr']):
+            raise ValueError('Evidence run belongs to a different PR')
     else:
         if kind != 'pull_request_target' and not (kind == 'workflow_dispatch' and event['sender']['login'] == BOT):
             api.authorized(event['sender']['login'])
@@ -404,6 +436,10 @@ def main():
             print('Superseded evidence; no PR mutation')
             return
         state = previous
+        if state.get('processed_evidence_run_id') == record['id']:
+            print('Already consumed exact test run; duplicate completion ignored')
+            return
+        state['processed_evidence_run_id'] = record['id']
         passed = (record['head_sha'] == state['base'] and record['conclusion'] == 'success'
                   and exact_evidence(evidence, state, record['head_sha'], record['id']))
         state['evidence_url'] = record['html_url']
@@ -414,6 +450,13 @@ def main():
             return
         if evidence.get('error'):
             state['error'] = 'Test executor prerequisite failed: ' + str(evidence['error'])[:1500]
+            state['status'] = status(state)
+            api.publish(state)
+            return
+        if (record['head_sha'] != state['base'] or record['conclusion'] != 'failure'
+                or not exact_evidence(evidence, state, record['head_sha'], record['id'], require_success=False)
+                or not any(r['exit'] != 0 for r in evidence['results'])):
+            state['error'] = 'Test workflow/evidence is incomplete or mismatched; no repair authorized.'
             state['status'] = status(state)
             api.publish(state)
             return
@@ -439,7 +482,7 @@ def main():
             repair(api, state, pr, Path(temp))
         state['ticket'] = uuid.uuid4().hex
         state['status'] = 'working'
-        state['log'].append('Queued isolated tests; released runner. Resume via workflow_run.')
+        state['log'].append('Queued isolated tests; released runner. Resume via explicit evidence dispatch (workflow_run fallback).')
         api.publish(state)  # Save state before dispatch; bot push does not start CI automatically.
         api.api('actions/workflows/pr-agent-tests.yml/dispatches', 'POST',
                 {'ref': api.default_branch(), 'inputs': {k: str(state[k]) for k in ('pr', 'head', 'base', 'ticket')}})

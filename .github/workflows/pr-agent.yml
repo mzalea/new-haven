@@ -15,6 +15,10 @@ on:
         description: PR number to review or retry
         required: true
         type: string
+      evidence_run_id:
+        description: PR agent tests run to resume (success publishes; exact failed tests retain bounded repair)
+        required: false
+        type: string
 permissions:
   contents: write
   pull-requests: write

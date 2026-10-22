@@ -21,7 +21,7 @@ on:
         type: string
 permissions:
   contents: read
-  actions: read
+  actions: write
   issues: read
   pull-requests: read
 concurrency:
@@ -50,3 +50,8 @@ jobs:
           path: ${{ runner.temp }}/pr-agent-evidence/evidence.json
           if-no-files-found: error
           retention-days: 14
+      - name: Explicit trusted evidence handoff after upload
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 control/scripts/pr-agent/handoff.py
