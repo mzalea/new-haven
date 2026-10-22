@@ -59,7 +59,7 @@ public class FeedbackJourneyGameTests {
         poll(helper,dir,alice,bob,source,capture,state,resume,0);
     }
     private static void poll(GameTestHelper h,Path dir,ServerPlayer alice,ServerPlayer bob,CommandSourceStack source,Capture capture,JsonObject state,boolean resume,int stage) {
-        h.runAfterDelay(10,()->{
+        h.runAfterDelay(stage==1?1:10,()->{
             try {
                 // GameTestServer advances untimed ticks. Yield only in this opt-in
                 // fixture so real worker/HTTP/file IO has bounded wall-clock time.
@@ -100,7 +100,21 @@ public class FeedbackJourneyGameTests {
                 }
                 var control=readIfPresent(dir.resolve("harness-state.json"));
                 if(stage==1 && "reconnect".equals(FeedbackInbox.text(control,"phase"))) {
+                    var server=h.getLevel().getServer();
+                    var busyField=PlayerEventPublisher.class.getDeclaredField("IO_BUSY");busyField.setAccessible(true);
+                    var busy=(java.util.concurrent.atomic.AtomicBoolean)busyField.get(null);
+                    if(server.getTickCount()%100!=0 || busy.get()){poll(h,dir,alice,bob,source,capture,state,false,1);return;}
+                    // The real publisher synchronously captures identities before its
+                    // async IO. Never expose a FakePlayer to normal tick/network work.
                     fixtureOnline(h,alice,true);
+                    try { PlayerEventPublisher.onTick(new net.neoforged.neoforge.event.tick.ServerTickEvent.Post(()->true,server)); }
+                    finally { fixtureOnline(h,alice,false); }
+                    h.assertTrue(!server.getPlayerList().getPlayers().contains(alice),"fixture membership removed before normal tick processing");
+                    // Keep this opt-in tick parked while the actual 5s worker poll
+                    // consumes the snapshot, before a normal empty snapshot replaces it.
+                    long until=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+                    while(!"notice-verified".equals(FeedbackInbox.text(readIfPresent(dir.resolve("harness-state.json")),"phase")) && System.nanoTime()<until)Thread.sleep(10);
+                    h.assertTrue("notice-verified".equals(FeedbackInbox.text(readIfPresent(dir.resolve("harness-state.json")),"phase")),"real worker must acknowledge captured snapshot within wall-clock bound");
                     state.addProperty("phase","simulated-reconnect");write(dir.resolve("core-state.json"),state);
                     poll(h,dir,alice,bob,source,capture,state,false,2);return;
                 }

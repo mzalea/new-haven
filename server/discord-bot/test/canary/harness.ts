@@ -41,7 +41,7 @@ const atomic=async(path:string,value:unknown)=>{await writeFile(path+'.next',JSO
 const json=async(path:string):Promise<any>=>{try{return JSON.parse(await readFile(path,'utf8'));}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return {};throw e;}};
 const deadline=Date.now()+480000;
 let cancelled=false;process.once('SIGTERM',()=>{cancelled=true;});process.once('SIGINT',()=>{cancelled=true;});
-const wait=async(fn:()=>Promise<boolean>,what:string)=>{while(!await fn()){if(core&&core.exitCode!==null&&core.exitCode!==0)throw Error('Actual Core engine failed; see bounded native log');if(worker&&worker.exitCode!==null)throw Error('Standalone worker exited unexpectedly');if(cancelled)throw Error('Fixture cancelled; verified cleanup required');if(Date.now()>deadline)throw Error('Timed out: '+what);await new Promise(r=>setTimeout(r,100));}};
+const wait=async(fn:()=>Promise<boolean>,what:string)=>{while(!await fn()){if(core&&(core.exitCode!==null||core.signalCode!==null)){const phase=(await json(join(game,'core-state.json'))).phase;if(core.exitCode!==0||!['verified','core-resumed'].includes(phase))throw Error('Actual Core engine exited before successful native milestone; see bounded native log');}if(worker&&(worker.exitCode!==null||worker.signalCode!==null))throw Error('Standalone worker exited unexpectedly');if(cancelled)throw Error('Fixture cancelled; verified cleanup required');if(Date.now()>deadline)throw Error('Timed out: '+what);await new Promise(r=>setTimeout(r,100));}};
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message);};
 let http:Server|undefined;
 let worker:ChildProcess|undefined;

@@ -9,7 +9,8 @@ import zipfile
 def jar_classes(data):
     with zipfile.ZipFile(io.BytesIO(data)) as jar:
         names=[name for name in jar.namelist() if name.startswith('com/newhaven/core/') and name.endswith('.class')]
-        if not names or len(names)!=len(set(names)):
+        required={'com/newhaven/core/'+name+'.class' for name in ('FeedbackCommand','FeedbackInbox','FeedbackLocalJournal','PackEvents','PlayerEventPublisher','NewHavenCoreConfig','FeedbackJourneyGameTests')}
+        if not required.issubset(names) or len(names)!=len(set(names)):
             raise ValueError('Missing/duplicate Core class inventory')
         return {name:hashlib.sha256(jar.read(name)).hexdigest() for name in sorted(names)}
 
