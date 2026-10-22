@@ -100,7 +100,7 @@ public class FeedbackJourneyGameTests {
                 }
                 var control=readIfPresent(dir.resolve("harness-state.json"));
                 if(stage==1 && "reconnect".equals(FeedbackInbox.text(control,"phase"))) {
-                    h.getLevel().getServer().getPlayerList().getPlayers().add(alice);
+                    fixtureOnline(h,alice,true);
                     state.addProperty("phase","simulated-reconnect");write(dir.resolve("core-state.json"),state);
                     poll(h,dir,alice,bob,source,capture,state,false,2);return;
                 }
@@ -113,12 +113,21 @@ public class FeedbackJourneyGameTests {
                 if(stage==3 && report!=null && report.status().equals("being_investigated") && report.history().stream().anyMatch(x->x.operationId().startsWith("reply:"))) {
                     command(h,source,capture,"feedback status "+report.issueNumber());
                     h.assertTrue(capture.text().contains("AUTOMATED fixture answer"),"Core consumed real worker reply projection");
-                    h.getLevel().getServer().getPlayerList().getPlayers().remove(alice);
+                    fixtureOnline(h,alice,false);
                     state.addProperty("phase","verified");write(dir.resolve("core-state.json"),state);h.succeed();return;
                 }
                 poll(h,dir,alice,bob,source,capture,state,false,stage);
-            } catch(Exception e) { h.getLevel().getServer().getPlayerList().getPlayers().remove(alice);h.fail("fixture journey: "+e); }
+            } catch(Exception e) { try { fixtureOnline(h,alice,false); } catch(Exception ignored) {} h.fail("fixture journey: "+e); }
         });
+    }
+    @SuppressWarnings("unchecked")
+    private static void fixtureOnline(GameTestHelper h,ServerPlayer player,boolean online) throws Exception {
+        // getPlayers() is an immutable view. Only this opt-in fixture touches the
+        // backing list; this models snapshot membership, NOT network authentication.
+        var list=h.getLevel().getServer().getPlayerList();
+        var field=net.minecraft.server.players.PlayerList.class.getDeclaredField("players");field.setAccessible(true);
+        var players=(List<ServerPlayer>)field.get(list);
+        if(online && !players.contains(player))players.add(player);else if(!online)players.remove(player);
     }
     private static void command(GameTestHelper h,CommandSourceStack source,Capture c,String command) throws Exception {
         c.messages.clear();h.getLevel().getServer().getCommands().getDispatcher().execute(command,source);
