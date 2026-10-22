@@ -24,6 +24,8 @@ const token=mode==='github'?process.env.GITHUB_TOKEN!:'synthetic-not-a-credentia
 const output=resolve(values.output??join(root,'.dev/feedback-canary-evidence.json'));
 if(output.startsWith('/srv/')||output.startsWith('/opt/'))throw Error('No runtime evidence target allowed');
 await mkdir(dirname(output),{recursive:true});
+await savePlaceholder();
+async function savePlaceholder(){await writeFile(output,JSON.stringify({schema:1,kind:'synthetic-feedback-canary',mode,complete:false,human_acceptance:false,state:'starting'})+'\n');}
 const dir=await mkdtemp(join(tmpdir(),'nh-feedback-fixture-'));
 const game=join(dir,'game');await mkdir(game,{mode:0o700});
 const id=`fbc-${process.env.GITHUB_RUN_ID??'local'}-${process.env.GITHUB_RUN_ATTEMPT??'1'}-${randomBytes(4).toString('hex')}`;
@@ -39,7 +41,7 @@ const atomic=async(path:string,value:unknown)=>{await writeFile(path+'.next',JSO
 const json=async(path:string):Promise<any>=>{try{return JSON.parse(await readFile(path,'utf8'));}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return {};throw e;}};
 const deadline=Date.now()+480000;
 let cancelled=false;process.once('SIGTERM',()=>{cancelled=true;});process.once('SIGINT',()=>{cancelled=true;});
-const wait=async(fn:()=>Promise<boolean>,what:string)=>{while(!await fn()){if(cancelled)throw Error('Fixture cancelled; verified cleanup required');if(Date.now()>deadline)throw Error('Timed out: '+what);await new Promise(r=>setTimeout(r,100));}};
+const wait=async(fn:()=>Promise<boolean>,what:string)=>{while(!await fn()){if(core&&core.exitCode!==null&&core.exitCode!==0)throw Error('Actual Core engine failed; see bounded native log');if(worker&&worker.exitCode!==null)throw Error('Standalone worker exited unexpectedly');if(cancelled)throw Error('Fixture cancelled; verified cleanup required');if(Date.now()>deadline)throw Error('Timed out: '+what);await new Promise(r=>setTimeout(r,100));}};
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message);};
 let http:Server|undefined;
 let worker:ChildProcess|undefined;

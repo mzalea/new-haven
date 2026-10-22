@@ -22,7 +22,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 @net.neoforged.neoforge.gametest.GameTestHolder("newhaven_feedback_fixture")
 @net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false)
 public class FeedbackJourneyGameTests {
-    @GameTest(template="arena", timeoutTicks=6000)
+    @GameTest(template="arena", timeoutTicks=120000)
     public void standaloneWorkerRoundtrip(GameTestHelper helper) throws Exception {
         helper.assertTrue(System.getenv("GITHUB_TOKEN")==null && System.getenv("GH_TOKEN")==null,"native engine must not inherit job tokens");
         Path dir=FMLPaths.GAMEDIR.get().toAbsolutePath().normalize();
@@ -61,6 +61,9 @@ public class FeedbackJourneyGameTests {
     private static void poll(GameTestHelper h,Path dir,ServerPlayer alice,ServerPlayer bob,CommandSourceStack source,Capture capture,JsonObject state,boolean resume,int stage) {
         h.runAfterDelay(10,()->{
             try {
+                // GameTestServer advances untimed ticks. Yield only in this opt-in
+                // fixture so real worker/HTTP/file IO has bounded wall-clock time.
+                Thread.sleep(10);
                 var box=PlayerEventPublisher.inbox();var report=FeedbackInbox.find(box,"R-"+state.get("eventId").getAsString(),alice.getUUID().toString());
                 if (resume) {
                     if(report==null || report.history().stream().noneMatch(x->x.operationId().startsWith("reply:"))){poll(h,dir,alice,bob,source,capture,state,true,stage);return;}
