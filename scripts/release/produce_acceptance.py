@@ -14,11 +14,14 @@ import uuid
 import acceptance as a
 import machine_acceptance as m
 from acceptance_runtime import execute as execute_runtime
+import acceptance_support as support
+from acceptance_client import execute as execute_client
+from acceptance_feedback import execute as execute_feedback
 from bundle import extract
 
 # Drivers are trusted code, not dispatch command strings. A coverage contract
 # without its reviewed execution driver fails closed before emitting evidence.
-DRIVERS = {'beta-feedback-runtime': execute_runtime}
+DRIVERS = {'beta-feedback-runtime': execute_runtime, support.ID: support.execute, 'release.safety': support.execute_delivery, 'client.compatibility-invariants': execute_client, 'feedback.core-worker-journey': execute_feedback}
 
 
 def offline_catalog(source, candidate, image, output):
@@ -94,8 +97,14 @@ def verify_inputs(source, inputs):
 
 def execute_contracts(source, current, beta):
     tests = m.registry()
-    required = {test_id for case in current['cases']
-                for test_id in m.CONTRACTS.get(case['id'], {}).get('executions', {})}
+    required = set()
+    for case in current['cases']:
+        contract = m.CONTRACTS.get(case['id'])
+        if contract and all(p in contract['paths'] and contract['paths'][p] == current['pending_files'][p]
+                            for p in case.get('paths', [])):
+            required.update(contract['executions'])
+    if any(case['id'] == support.CASE for case in current['cases']):
+        required.add(support.ID)
     rows = []
     for test_id in sorted(required):
         spec = tests[test_id]

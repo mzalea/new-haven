@@ -5,6 +5,9 @@ on:
       session_run_id:
         description: Successful exact-candidate prepare session; never a PR or arbitrary command
         required: true
+      feedback_run_id:
+        description: Successful same-source actual GitHub Core/worker canary (required when feedback scope needs proof)
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -18,6 +21,7 @@ jobs:
     timeout-minutes: 180
     env:
       GH_TOKEN: ${{ github.token }}
+      FEEDBACK_RUN_ID: ${{ inputs.feedback_run_id }}
       SESSION_RUN_ID: ${{ inputs.session_run_id }}
       NH_PR_TEST_IMAGE: ${{ vars.NH_PR_TEST_IMAGE }}
       NH_BETA_ROOT: /srv/new-haven/beta

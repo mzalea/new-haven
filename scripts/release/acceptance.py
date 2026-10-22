@@ -22,6 +22,9 @@ import tomllib
 import uuid
 
 import machine_acceptance as machine
+import acceptance_support as support
+from acceptance_client import auth_path
+import acceptance_feedback as feedback
 
 from bundle import extract
 from client import pair, tree_hash
@@ -63,7 +66,7 @@ def sha256(path):
 
 
 def policy():
-    return fingerprint(dict(acceptance=sha256(Path(__file__)), machine=machine.policy_digest(), producer=sha256(ROOT/'scripts/release/produce_acceptance.py')))
+    return fingerprint(support.inputs())
 
 
 def trusted_run(run_id, workflow, *, complete=True):
@@ -328,7 +331,10 @@ def human_cases(pending):
         'Check the changed bot flows on isolated beta with its own state/approved consumer, including feedback when affected.',
         'Actual consumer behavior is verified; private config/state survive and no unsolicited production messages are sent.')
     controls = [p for p in shipping if p.startswith(('scripts/', '.github/', 'systemd/')) or p == 'mise.toml']
-    add('delivery.execution', controls,
+    add(support.CASE, [p for p in controls if p in support.FILES],
+        'Execute every named policy/runtime-probe regression against exact trusted-control support bytes.',
+        'All required tests actually run and pass without skips; exact source/policy and generation remain bound. Final operator approval is separate.')
+    add('delivery.execution', [p for p in controls if p not in support.FILES],
         'Execute required checks over the exact archive and full production-pending scope, including recovery/interruption refusal paths.',
         'Exact build/client/beta identities, complete pending classification and delivery safety regressions pass; final operator approval remains separate.')
     covered = {p for case in groups.values() for p in case['paths']}
@@ -359,7 +365,7 @@ def candidate(source, manifest, archive_hash, proof, beta_record, generation, pr
                  client_payload_sha256=client['payload_sha256'], compatibility_key=client['compatibility_key'],
                  beta_receipt_sha256=fingerprint(beta_record), beta_generation=generation,
                  production_baseline_sha256=fingerprint(production), production_source_sha=production['source_sha'], pending=pending,
-                 cases=human_cases(pending), pending_files={p: manifest['files'].get(p) for p in pending['shipping']}, policy_sha256=policy(),
+                 core_implementation=feedback.core_identity(source, manifest), auth_config_files={p:h for p,h in production['files'].items() if auth_path(p)}, support_files={p: manifest['files'].get(p) for p in support.FILES}, cases=human_cases(pending), pending_files={p: manifest['files'].get(p) for p in pending['shipping']}, policy_sha256=policy(),
                  observer_sha256=hashlib.sha256(observer_source().encode()).hexdigest())
     value['id'] = fingerprint(value)
     return value
@@ -514,7 +520,7 @@ def machine_proof(run_id, current, session_run, expires_at):
     """Reauthenticate immutable proof at recording AND at promotion, never trust cached passes."""
     workflow = trusted_run(run_id, machine.WORKFLOW)
     identity = api(f'repos/{repo()}/actions/workflows/automated-acceptance.yml')
-    if (identity.get('path') != machine.WORKFLOW or workflow.get('workflow_id') != identity.get('id')
+    if (type(identity.get('id')) is not int or identity['id'] <= 0 or identity.get('path') != machine.WORKFLOW or workflow.get('workflow_id') != identity.get('id')
             or workflow.get('run_attempt') != 1):
         raise ValueError('Wrong machine workflow identity/attempt')
     with tempfile.TemporaryDirectory(prefix='nh-machine-evidence-') as directory:
@@ -524,6 +530,11 @@ def machine_proof(run_id, current, session_run, expires_at):
             raise ValueError('Missing or oversized machine evidence')
         document = json.loads(path.read_text())
         covered, gaps = machine.validate(document, current, session_run, workflow, repo())
+        for row in document['executions']:
+            if row['id'] == feedback.ID:
+                refreshed = feedback.load(row['evidence']['run_id'], current)
+                if refreshed != row['evidence']:
+                    raise ValueError('Feedback dependency expired, revoked or changed')
         stamp = datetime.fromisoformat(workflow['created_at'].replace('Z', '+00:00')).timestamp()
         if document['recorded_at'] < stamp - 5 or document['expires_at'] > expires_at:
             raise ValueError('Machine proof outside workflow/session interval')

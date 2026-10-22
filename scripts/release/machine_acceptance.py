@@ -11,6 +11,8 @@ from pathlib import Path, PurePosixPath
 import re
 import time
 
+import acceptance_support as support
+
 WORKFLOW = '.github/workflows/automated-acceptance.yml'
 ARTIFACT = 'automated-acceptance'
 FILENAME = ARTIFACT + '.json'
@@ -62,6 +64,10 @@ def registry():
             if test_id in tests and tests[test_id] != spec:
                 raise ValueError('Conflicting execution contract')
             tests[test_id] = spec
+    spec = support.spec()
+    if support.ID in tests:
+        raise ValueError('Support execution ID cannot be overridden')
+    tests[support.ID] = spec
     return tests
 
 
@@ -92,7 +98,7 @@ def validate(document, candidate, session_run, run, repository, now=None):
         raise ValueError('Invalid machine executions')
     seen = set()
     for row in rows:
-        if (not isinstance(row, dict) or set(row) != ({'id', 'status', 'assertions', 'inputs', 'implementation_sha256', 'cleanup'} | ({'evidence'} if row.get('id') == 'beta-feedback-runtime' else set()))
+        if (not isinstance(row, dict) or set(row) != ({'id', 'status', 'assertions', 'inputs', 'implementation_sha256', 'cleanup'} | ({'evidence'} if row.get('id') in ('beta-feedback-runtime', support.ID, 'release.safety', 'client.compatibility-invariants', 'feedback.core-worker-journey') else set()))
                 or not isinstance(row.get('id'), str) or row['id'] in seen or row['id'] not in tests):
             raise ValueError('Unknown/duplicate machine execution')
         spec = tests[row['id']]
@@ -102,10 +108,32 @@ def validate(document, candidate, session_run, run, repository, now=None):
         if row['id'] == 'beta-feedback-runtime':
             from acceptance_runtime import validate_observation
             validate_observation(row['evidence'], candidate, spec['inputs'])
+        if row['id'] == 'feedback.core-worker-journey':
+            from acceptance_feedback import validate_reports
+            evidence = row['evidence']
+            validate_reports(evidence['result'], evidence['runner'], candidate, {'id':evidence['run_id']})
+        if row['id'] == 'client.compatibility-invariants':
+            from acceptance_client import validate_evidence
+            validate_evidence(row['evidence'], candidate, spec['inputs'])
+        if row['id'] in (support.ID, 'release.safety'):
+            support.validate_report(row['evidence'], spec)
+        if row['id'] == support.ID:
+            if candidate.get('support_files') != spec['inputs']:
+                raise ValueError('Policy support differs from exact trusted control')
         seen.add(row['id'])
     covered, gaps = [], {}
     inventory = candidate['pending_files']
     for case in candidate['cases']:
+        if case['id'] == support.CASE:
+            spec = tests[support.ID]
+            if (not all(p in support.FILES and inventory[p] == spec['inputs'][p] for p in case['paths'])
+                    or candidate.get('support_files') != spec['inputs']):
+                gaps[case['id']] = 'Unknown or changed trusted-control support scope'
+            elif support.ID not in seen:
+                gaps[case['id']] = 'Named support executions missing'
+            else:
+                covered.append(case['id'])
+            continue
         contract = CONTRACTS.get(case['id'])
         if not contract:
             gaps[case['id']] = 'No reviewed deterministic execution contract'
