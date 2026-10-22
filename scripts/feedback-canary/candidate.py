@@ -23,7 +23,7 @@ REQUIRED_INPUTS=CONTROL_FILES|{
         'test/canary/harness.ts','test/canary/transport.mjs','test/canary/policy.ts')
 }|{'scripts/feedback-canary/run.py','scripts/feedback-canary/candidate.py'}|{
     'mods/'+mod+'/'+name for mod in ('newhaven-core','gooddog') for name in (
-        'build.gradle','settings.gradle','gradle.properties','gradlew','gradlew.bat',
+        'build.gradle','settings.gradle','gradle.properties','gradlew',
         'gradle/wrapper/gradle-wrapper.jar','gradle/wrapper/gradle-wrapper.properties')}
 
 

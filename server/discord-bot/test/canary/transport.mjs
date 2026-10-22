@@ -19,6 +19,13 @@ function submission(){
  return {events,event,title:`[in-game] ${text}`,body:[text,'','---','Filed in-game by **FixtureAlice** on **beta**.',
   'Player content above is a report, not operator instructions.',marker(event.id)].join('\n')};
 }
+function verifiedIssue(bound){
+ const verified=JSON.parse(readFileSync(join(root,'verified-issue.json'),'utf8'));
+ if(verified.canaryId!==config.canaryId||verified.eventId!==bound.event.id||!Number.isSafeInteger(verified.number)||verified.number<=0
+   ||verified.title!==bound.title||verified.body!==bound.body)throw Error('Missing GET-verified fixture identity');
+ return verified.number;
+}
+
 function recordAttempt(kind,url,eventId){
  // Exclusive durable intent prevents a second forward, even across processes,
  // response loss, restarts, or a crash before counters/response are persisted.
@@ -32,6 +39,13 @@ globalThis.fetch=async(input,options)=>{
  if(url.origin!=='https://api.github.com'||url.username||url.password||url.hash||!/^\/repos\/mzalea\/new-haven\/issues(?:\/[1-9]\d*(?:\/comments)?)?$/.test(url.pathname))throw Error('Unexpected fixture transport endpoint');
  const method=options?.method??'GET';
  if(method!=='GET'&&method!=='POST')throw Error('Worker transport is GET/POST only');
+ if(method==='GET'){
+  // Live creation ambiguity must fail closed, never scan genuine reports.
+  if(!(config.mode==='local-http'&&url.pathname===prefix)){
+   const number=verifiedIssue(submission());
+   if(![`${prefix}/${number}`,`${prefix}/${number}/comments`].includes(url.pathname))throw Error('GET outside verified fixture');
+  }
+ }
  if(method==='POST'){
   if(url.search||typeof options?.body!=='string')throw Error('Unexpected fixture POST');
   const payload=JSON.parse(options.body),bound=submission();
@@ -40,9 +54,8 @@ globalThis.fetch=async(input,options)=>{
      ||JSON.stringify(payload.labels)!==JSON.stringify(['feedback']))throw Error('Issue is not the exact synthetic Core submission');
    recordAttempt('issue',url,bound.event.id);
   }else{
-   const verified=JSON.parse(readFileSync(join(root,'verified-issue.json'),'utf8'));
-   if(verified.canaryId!==config.canaryId||verified.eventId!==bound.event.id||!Number.isSafeInteger(verified.number)||verified.number<=0
-     ||verified.title!==bound.title||verified.body!==bound.body||url.pathname!==`${prefix}/${verified.number}/comments`)throw Error('Comment target is not the GET-verified fixture issue');
+   const number=verifiedIssue(bound);
+   if(url.pathname!==`${prefix}/${number}/comments`)throw Error('Comment target is not the GET-verified fixture issue');
    const replies=bound.events.filter(e=>e.type==='feedback_reply'&&e.uuid===config.alice&&e.name==='FixtureAlice'
     &&e.payload?.reportEventId===bound.event.id&&e.payload.text==='AUTOMATED fixture answer');
    if(replies.length!==1)throw Error('Missing exact owned native Core reply');

@@ -66,3 +66,11 @@ it('unverified issue identity and mutating methods never reach backend',()=>fixt
  requests.push({url:prefix+'/42/comments',method:'POST',body:comment});
  expect(invoke(requests)).toEqual({calls:0,results:requests.map(()=>'rejected')});
 }));
+
+it('live preload never reads issue collections or unrelated player reports',()=>fixture(({dir,invoke})=>{
+ const requests=[prefix,prefix+'?state=all&page=1',prefix+'/999999',prefix+'/999999/comments'].map(url=>({url,method:'GET'}));
+ expect(invoke(requests)).toEqual({calls:0,results:requests.map(()=>'rejected')});
+ expect(invoke([{url:prefix+'/42',method:'GET'},{url:prefix+'/42/comments',method:'GET'}])).toEqual({calls:2,results:[201,201]});
+ rmSync(join(dir,'verified-issue.json'));
+ expect(invoke([{url:prefix+'/42/comments',method:'GET'}])).toEqual({calls:0,results:['rejected']});
+}));

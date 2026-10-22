@@ -44,7 +44,10 @@ comment attempt across restarts. It checks exact synthetic title/body against th
 owned native outbox event, and comments require the harness-persisted GET-verified
 issue identity and exact owned native reply. Additional attempts, forged content,
 unrelated targets and every other mutating method are blocked before fetch.
-Nonworker subprocesses (including git, mkfifo and native/build tools) strip tokens.
+Live-mode GETs are limited to that verified issue or its comments; collection
+scans and unrelated reports are rejected. Ambiguous issue creation stays failed
+closed for explicit inspection. Nonworker subprocesses (including git, mkfifo and
+native/build tools) strip tokens.
 It GET-verifies exact number/title/body/event marker before closing only that
 issue, then verifies it is closed. It never deletes or searches broadly for
 cleanup. A creation attempt with unknown external identity fails cleanup closed;
