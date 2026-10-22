@@ -73,6 +73,12 @@ neoForge {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_core,newhaven_thrasher'
         }
+        // Explicit opt-in fixture journey; normal GameTests remain Node-independent.
+        feedbackJourneyServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_feedback_fixture'
+            gameDirectory = project.file(System.getenv('NH_FEEDBACK_FIXTURE_DIR') ?: 'runs/feedback-fixture')
+        }
         // Native-bird integration rig: cap enforcement + ambient flight both run here.
         birdTestServer {
             type = "gameTestServer"
@@ -176,6 +182,9 @@ jar {
 }
 
 tasks.named('processResources') {
+    from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
+        into 'data/newhaven_feedback_fixture/structure'
+    }
     // Native-bird cap GameTest arena (shared gooddog structure).
     from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
         into 'data/newhaven_bird_cap/structure'
