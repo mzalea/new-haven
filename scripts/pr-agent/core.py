@@ -98,7 +98,7 @@ def validate_result(result, manifest):
     return result
 
 
-def exact_evidence(evidence, state, control_sha, run_id):
+def exact_evidence(evidence, state, control_sha, run_id, *, require_success=True):
     if not isinstance(evidence, dict):
         return False
     if any(evidence.get(k) != state.get(k) for k in ('pr', 'head', 'base', 'ticket', 'tests', 'image')):
@@ -108,7 +108,7 @@ def exact_evidence(evidence, state, control_sha, run_id):
     results = evidence.get('results', [])
     return (isinstance(results, list) and all(isinstance(r, dict) for r in results)
             and len(results) == len(state['tests']) and [r.get('id') for r in results] == state['tests']
-            and all(type(r.get('exit')) is int and r['exit'] == 0 for r in results)
+            and all(type(r.get('exit')) is int and (not require_success or r['exit'] == 0) for r in results)
             and evidence.get('complete') is True)
 
 
