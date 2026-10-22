@@ -145,6 +145,8 @@ services:
       # Drive the server console without RCON (beta/.env has no RCON_PASSWORD, so
       # in-game RCON stays disabled). Enables `docker exec ... mc-send-to-console`.
       CREATE_CONSOLE_IN_PIPE: "true"
+      # Share the FIFO with the optional beta feedback consumer across containers.
+      CONSOLE_IN_NAMED_PIPE: /data/.console.in
 
       # Allow beta releases — several mods (DH, Open Parties, Steam 'n' Rails) ship beta-only
       MODRINTH_ALLOWED_VERSION_TYPE: beta
