@@ -597,6 +597,14 @@ def summary(record):
     lines += ['', '### Selected automated checks', '', '| Mod | Build / GameTests | Evidence origin |', '| --- | --- | --- |']
     for name, entry in c['evidence'].get('builds', {}).items():
         lines.append(f"| {escape(name)} | {escape(entry['build'])} / {escape(entry['gametest'])} | {escape(entry['origin'])} |")
+    operational = c['evidence'].get('production_consumer_preflight')
+    lines += ['', '### Production consumer read-only observation', '',
+        'Diagnostic booleans only; metadata read does not prove Issues-write permission or production transport. Unknown observation does not imply missing credentials.']
+    if operational is None:
+        lines.append('Observation unavailable; no token-presence conclusion.')
+    else:
+        lines += ['| Observation | Value |', '| --- | --- |']
+        lines += ['| '+escape(key)+' | '+str(value).lower()+' |' for key,value in sorted(operational.items())]
     reused_join = c['evidence'].get('join_reused_from')
     lines += ['', f"Client join: {'reused exact compatibility proof from main run '+str(reused_join) if reused_join else 'executed for this candidate'}." ]
     if record['state'] == 'ready':

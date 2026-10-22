@@ -14,8 +14,8 @@ ID = 'feedback.core-worker-journey'
 CASES = ['FBC-01-native-submit', 'FBC-02-worker-transport', 'FBC-03-disconnect-reconnect', 'FBC-04-ownership-pages',
          'FBC-05-native-reply', 'FBC-06-worker-restart', 'FBC-07-core-restart', 'FBC-08-cleanup']
 
-# Proposed v2 scope from candidate.py at feedback73ae8a8 (review/CI pending). Final
-# coverage stays disabled until independent review/CI and merge are cleared.
+# Reviewed schema2 scope from feedback73ae8a8, merged via c523844.
+# Actual same-candidate GitHub execution remains mandatory.
 PREFIXES = ('mods/newhaven-core/','mods/gooddog/','server/discord-bot/','scripts/feedback-canary/',
             'scripts/pr-agent/','scripts/release/','scripts/deploy/')
 CONTROL_FILES = {'.github/workflows/feedback-transport.yml','mise.toml','mods/manifest.toml','pack/version.toml'}

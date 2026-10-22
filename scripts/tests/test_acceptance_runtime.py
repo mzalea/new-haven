@@ -19,7 +19,7 @@ class RuntimeEvidenceTests(unittest.TestCase):
     def setUp(self):
         f = probe_fixture.BetaFeedbackProbeTests('test_success_observes_reader_and_exact_inputs_without_data_or_credential_access')
         f.setUp(); self.addCleanup(f.doCleanups); self.fixture = f
-        self.current = dict(id='fixture-candidate', source_sha=f.manifest['source_sha'], main_run='123',
+        self.current = dict(test_image=machine.QUALIFIED_TEST_IMAGE, id='fixture-candidate', source_sha=f.manifest['source_sha'], main_run='123',
             release_sha256=f.archive, beta_generation=f.receipt.stat().st_mtime_ns,
             beta_receipt_sha256=fingerprint(f.record), policy_sha256='f'*64,
             pending_files={helper.OVERLAY:f.manifest['files'][helper.OVERLAY]},
@@ -38,7 +38,7 @@ class RuntimeEvidenceTests(unittest.TestCase):
         self.assertNotEqual(row['evidence']['beta_receipt_bytes_sha256'], self.current['beta_receipt_sha256'])
         import time
         now = time.time()
-        document = dict(schema=1, kind='exact-candidate-tests', repository='fixture/repo', candidate_id=self.current['id'],
+        document = dict(test_image=machine.QUALIFIED_TEST_IMAGE, schema=1, kind='exact-candidate-tests', repository='fixture/repo', candidate_id=self.current['id'],
             session_run='456', control_sha=self.current['source_sha'], run_id='999', attempt=1, recorded_at=now-1,
             expires_at=now+30, policy_sha256='f'*64, executions=[row],
             machine_binding=dict(run_id='999', generation=1, state='passed'))

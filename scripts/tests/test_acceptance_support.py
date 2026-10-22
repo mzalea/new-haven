@@ -34,11 +34,11 @@ class SupportContractTests(unittest.TestCase):
         import machine_acceptance as machine
         spec = support.spec(); now = time.time()
         path = 'scripts/release/acceptance-coverage.json'
-        candidate = dict(id='fixture', source_sha='a'*40, policy_sha256='b'*64, support_files=spec['inputs'],
+        candidate = dict(test_image=machine.QUALIFIED_TEST_IMAGE, id='fixture', source_sha='a'*40, policy_sha256='b'*64, support_files=spec['inputs'],
             pending_files={path:spec['inputs'][path]}, cases=[dict(id=support.CASE, paths=[path])])
         report = dict(schema=1, kind='named-policy-tests', results=[dict(id=name,status='passed') for name in spec['assertions']])
         row = dict(id=support.ID,status='passed',cleanup='passed',evidence=report,**spec)
-        document = dict(schema=1,kind='exact-candidate-tests',repository='fixture/repo',candidate_id='fixture',session_run='456',
+        document = dict(test_image=machine.QUALIFIED_TEST_IMAGE, schema=1,kind='exact-candidate-tests',repository='fixture/repo',candidate_id='fixture',session_run='456',
             control_sha='a'*40,run_id='123',attempt=1,recorded_at=now-1,expires_at=now+30,policy_sha256='b'*64,
             executions=[row],machine_binding=dict(run_id='123',generation=1,state='passed'))
         run = dict(id=123,head_sha='a'*40,run_attempt=1)

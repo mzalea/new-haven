@@ -74,6 +74,9 @@ def execute_named(source, current, beta, expected, execution_id):
     import tomllib
     manifest = tomllib.loads((Path(source)/'mods/manifest.toml').read_text())['mods']
     image = os.environ.get('NH_PR_TEST_IMAGE', '')
+    from machine_acceptance import QUALIFIED_TEST_IMAGE
+    if image != QUALIFIED_TEST_IMAGE or current.get('test_image') != image:
+        raise ValueError('Unqualified or mismatched named-test container image')
     name = 'nh-policy-proof-'+uuid.uuid4().hex[:16]
     command = docker_command(image, Path(source), 'repository', manifest, name,
                              base=current['production_source_sha'], head=current['source_sha'])

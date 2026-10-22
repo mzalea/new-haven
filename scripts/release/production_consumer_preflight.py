@@ -18,6 +18,8 @@ def consumer_preflight(root):
                   production_transport_tested=False)
     def private(path, directory=False):
         try:
+            if any(parent.is_symlink() for parent in path.parents):
+                return False
             info = path.lstat()
             return bool(not path.is_symlink() and
                         (stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode))
