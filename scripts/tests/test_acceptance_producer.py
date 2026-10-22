@@ -23,7 +23,7 @@ class ProducerTests(unittest.TestCase):
             root = Path(temp); source = root/'source'; (source/'mods').mkdir(parents=True)
             (source/'mods/manifest.toml').write_text('[mods.example]\njar="example.jar"\n')
             output = root/'output'; output.mkdir()
-            current = dict(source_sha='a'*40, production_source_sha='b'*40)
+            current = dict(test_image=p.m.QUALIFIED_TEST_IMAGE, source_sha='a'*40, production_source_sha='b'*40)
             stack.enter_context(patch.object(bootstrap, 'immutable_image'))
             history = stack.enter_context(patch.object(bootstrap, 'import_history'))
             stack.enter_context(patch.object(executor, 'collect_metadata'))
@@ -39,10 +39,10 @@ class ProducerTests(unittest.TestCase):
                 return subprocess.CompletedProcess(argv, exit_code)
             stack.enter_context(patch.object(subprocess, 'run', side_effect=execute))
             if exit_code or inspection != b'false' or cleanup_error:
-                with self.assertRaises(ValueError): p.offline_catalog(source, current, 'image-fixture', output)
+                with self.assertRaises(ValueError): p.offline_catalog(source, current, p.m.QUALIFIED_TEST_IMAGE, output)
             else:
-                p.offline_catalog(source, current, 'image-fixture', output)
-            command.assert_called_once_with('image-fixture', source, 'repository', {'example': {'jar': 'example.jar'}},
+                p.offline_catalog(source, current, p.m.QUALIFIED_TEST_IMAGE, output)
+            command.assert_called_once_with(p.m.QUALIFIED_TEST_IMAGE, source, 'repository', {'example': {'jar': 'example.jar'}},
                                            command.call_args.args[4], base='b'*40, head='a'*40)
             history.assert_called_once_with('a'*40, source)
             self.assertEqual(calls[-1][:3], ['docker', 'rm', '--force'])
@@ -125,6 +125,13 @@ class ProducerTests(unittest.TestCase):
         self.assertFalse(workflow['jobs']['evidence']['steps'][0]['with']['persist-credentials'])
         self.assertNotIn('issues', workflow['permissions'])
         self.assertEqual(workflow['concurrency']['group'], 'build-refs/heads/main')
+
+
+    def test_changed_image_rejected_before_any_container_or_history_operation(self):
+        with patch.object(bootstrap,'immutable_image') as inspect:
+            with self.assertRaises(ValueError):
+                p.offline_catalog(Path('/unused'),dict(test_image='sha256:'+'f'*64),'sha256:'+'f'*64,Path('/unused'))
+            inspect.assert_not_called()
 
 
 if __name__ == '__main__': unittest.main()

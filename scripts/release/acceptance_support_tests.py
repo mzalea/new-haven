@@ -7,7 +7,7 @@ import sys
 import unittest
 
 FILES = ('test_candidate_acceptance.py', 'test_machine_acceptance.py', 'test_acceptance_producer.py',
-         'test_acceptance_runtime.py', 'test_acceptance_support.py', 'test_acceptance_client.py', 'test_acceptance_feedback.py', 'test_beta_feedback_probe.py')
+         'test_acceptance_runtime.py', 'test_acceptance_support.py', 'test_acceptance_client.py', 'test_acceptance_feedback.py', 'test_production_consumer_preflight.py', 'test_beta_feedback_probe.py')
 MARKER = 'NH_ACCEPTANCE_NAMED_TESTS '
 
 

@@ -22,13 +22,13 @@ FILES = (
     'scripts/release/acceptance.py', 'scripts/release/machine_acceptance.py',
     'scripts/release/produce_acceptance.py', 'scripts/release/acceptance-coverage.json',
     'scripts/release/acceptance_runtime.py', 'scripts/release/acceptance_client.py', 'scripts/release/acceptance_feedback.py', 'scripts/release/acceptance_support.py',
-    'scripts/release/acceptance_support_tests.py', 'scripts/release/beta_feedback_probe.py',
+    'scripts/release/production_consumer_preflight.py', 'scripts/tests/test_production_consumer_preflight.py', 'scripts/release/acceptance_support_tests.py', 'scripts/release/beta_feedback_probe.py',
     'scripts/tests/test_candidate_acceptance.py', 'scripts/tests/test_machine_acceptance.py',
     'scripts/tests/test_acceptance_producer.py', 'scripts/tests/test_acceptance_runtime.py',
     'scripts/tests/test_acceptance_support.py', 'scripts/tests/test_acceptance_client.py', 'scripts/tests/test_acceptance_feedback.py', 'scripts/tests/test_beta_feedback_probe.py',
 )
 TEST_FILES = ('test_candidate_acceptance.py', 'test_machine_acceptance.py', 'test_acceptance_producer.py',
-              'test_acceptance_runtime.py', 'test_acceptance_support.py', 'test_acceptance_client.py', 'test_acceptance_feedback.py', 'test_beta_feedback_probe.py')
+              'test_acceptance_runtime.py', 'test_acceptance_support.py', 'test_acceptance_client.py', 'test_acceptance_feedback.py', 'test_production_consumer_preflight.py', 'test_beta_feedback_probe.py')
 MARKER = 'NH_ACCEPTANCE_NAMED_TESTS '
 
 

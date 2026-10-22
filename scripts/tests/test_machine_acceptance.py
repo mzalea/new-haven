@@ -16,11 +16,11 @@ class MachineEvidenceTests(unittest.TestCase):
         self.spec = dict(assertions=['actual-roundtrip', 'private-owner'], inputs={'scripts/tests/journey.py': 'b'*64})
         self.spec['implementation_sha256'] = m.digest(self.spec['inputs'])
         self.contract = {'feedback.roundtrip': dict(paths={'server/discord-bot/src/feedback.ts': 'a'*64}, executions={'feedback.journey': self.spec})}
-        self.candidate = dict(id='candidate', source_sha='c'*40, policy_sha256='d'*64,
+        self.candidate = dict(test_image=m.QUALIFIED_TEST_IMAGE, id='candidate', source_sha='c'*40, policy_sha256='d'*64,
                               pending_files={'server/discord-bot/src/feedback.ts': 'a'*64},
                               cases=[dict(id='feedback.roundtrip', paths=['server/discord-bot/src/feedback.ts'])])
         self.run = dict(id=123, head_sha='c'*40, run_attempt=1)
-        self.document = dict(schema=1, kind='exact-candidate-tests', repository='test/repo', candidate_id='candidate',
+        self.document = dict(test_image=m.QUALIFIED_TEST_IMAGE, schema=1, kind='exact-candidate-tests', repository='test/repo', candidate_id='candidate',
                              machine_binding=dict(run_id='123', generation=1, state='passed'), session_run='456', control_sha='c'*40, run_id='123', attempt=1,
                              recorded_at=self.now-10, expires_at=self.now+100, policy_sha256='d'*64,
                              executions=[dict(id='feedback.journey', status='passed', cleanup='passed', **self.spec)])
@@ -87,6 +87,13 @@ class MachineEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.validate()
         self.spec['implementation_sha256'] = m.digest(self.spec['inputs'])
         self.contract['feedback.roundtrip']['paths'] = {'../unsafe': 'a'*64}
+        with self.assertRaises(ValueError): self.validate()
+
+
+    def test_changed_test_container_rejected_on_revalidation(self):
+        self.document['test_image'] = 'sha256:'+'f'*64
+        with self.assertRaises(ValueError): self.validate()
+        self.candidate['test_image'] = self.document['test_image']
         with self.assertRaises(ValueError): self.validate()
 
 

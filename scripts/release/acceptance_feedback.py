@@ -14,6 +14,22 @@ ID = 'feedback.core-worker-journey'
 CASES = ['FBC-01-native-submit', 'FBC-02-worker-transport', 'FBC-03-disconnect-reconnect', 'FBC-04-ownership-pages',
          'FBC-05-native-reply', 'FBC-06-worker-restart', 'FBC-07-core-restart', 'FBC-08-cleanup']
 
+# Proposed v2 scope from candidate.py at feedback73ae8a8 (review/CI pending). Final
+# coverage stays disabled until independent review/CI and merge are cleared.
+PREFIXES = ('mods/newhaven-core/','mods/gooddog/','server/discord-bot/','scripts/feedback-canary/',
+            'scripts/pr-agent/','scripts/release/','scripts/deploy/')
+CONTROL_FILES = {'.github/workflows/feedback-transport.yml','mise.toml','mods/manifest.toml','pack/version.toml'}
+REQUIRED_INPUTS = CONTROL_FILES | {'server/discord-bot/'+name for name in
+    ('package.json','package-lock.json','tsconfig.json','tsconfig.build.json','test/canary/harness.ts',
+     'test/canary/transport.mjs','test/canary/policy.ts')} | {'scripts/feedback-canary/run.py','scripts/feedback-canary/candidate.py'} | {
+    'mods/'+mod+'/'+name for mod in ('newhaven-core','gooddog') for name in
+    ('build.gradle','settings.gradle','gradle.properties','gradlew','gradle/wrapper/gradle-wrapper.jar','gradle/wrapper/gradle-wrapper.properties')}
+
+
+def execution_input(name):
+    return (name in CONTROL_FILES or name.startswith(PREFIXES)) and not (
+        set(name.split('/')) & {'build','.gradle','runs','node_modules','dist','__pycache__'} or name.endswith('.pyc'))
+
 
 def core_identity(source, manifest):
     """Actual archived jar resources and all reviewed fixture implementation inputs."""
@@ -27,16 +43,17 @@ def core_identity(source, manifest):
         raise ValueError('Core jar differs from exact archive')
     with zipfile.ZipFile(jar) as archive:
         names = [p for p in archive.namelist() if p.startswith('com/newhaven/core/') and p.endswith('.class')]
-        if not names or len(names) != len(set(names)):
+        required = {'com/newhaven/core/'+name+'.class' for name in ('FeedbackCommand','FeedbackInbox',
+            'FeedbackLocalJournal','PackEvents','PlayerEventPublisher','NewHavenCoreConfig','FeedbackJourneyGameTests')}
+        if not required <= set(names) or len(names) != len(set(names)):
             raise ValueError('Missing/duplicate Core class resources')
         classes = {p:hashlib.sha256(archive.read(p)).hexdigest() for p in sorted(names)}
-    inputs = {p:h for p,h in manifest['files'].items() if p.startswith(('mods/newhaven-core/src/',
-        'mods/newhaven-core/gradle/', 'mods/gooddog/src/', 'server/discord-bot/src/'))
-        or p in ('mise.toml','mods/manifest.toml','mods/newhaven-core/build.gradle','mods/newhaven-core/settings.gradle',
-                 'mods/newhaven-core/gradle.properties','mods/gooddog/build.gradle','server/discord-bot/package-lock.json',
-                 'server/discord-bot/tsconfig.json','server/discord-bot/tsconfig.build.json')}
-    return dict(jar_sha256=jar_sha,classHashes=classes,input_count=len(inputs),
-                inputs_sha256=hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest())
+    inputs = {p:h for p,h in manifest['files'].items() if execution_input(p)}
+    if not REQUIRED_INPUTS <= inputs.keys():
+        raise ValueError('Missing complete candidate app/harness/control/build inputs')
+    return dict(jar_sha256=jar_sha,classHashes=classes,input_scope='complete-app-mod-control-source-v2',inputs=inputs,
+                input_count=len(inputs),inputs_sha256=hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest())
+
 
 
 def validate_reports(result, runner, current, workflow):
@@ -56,7 +73,8 @@ def validate_reports(result, runner, current, workflow):
         raise ValueError('Missing actual exact-candidate GitHub/Core/worker execution or cleanup')
     expected = current.get('core_implementation')
     implementation = result.get('implementation_identity',{})
-    if (not expected or not isinstance(implementation,dict) or implementation.get('basis') != 'archived-release-jar-and-matching-source'
+    if (not expected or not isinstance(implementation,dict) or type(implementation.get('schema')) is not int or implementation['schema'] != 2
+            or implementation.get('basis') != 'archived-release-jar-and-matching-source'
             or implementation.get('source_sha') != current['source_sha'] or implementation.get('run_id') != current['main_run']
             or any(implementation.get(k) != v for k,v in expected.items())):
         raise ValueError('Actual Core class-resource/jar/source identity differs')
@@ -88,7 +106,8 @@ def validate_reports(result, runner, current, workflow):
             or type(runner.get('exit')) is not int or runner['exit'] != 0 or runner.get('container_cleanup') is not True
             or runner.get('candidate') != candidate or runner.get('production_enabled') is not False
             or runner.get('human_acceptance') is not False
-            or not re.fullmatch(r'sha256:[a-f0-9]{64}',runner.get('image',''))
+            or runner.get('image') != __import__('machine_acceptance').QUALIFIED_TEST_IMAGE
+            or current.get('test_image') != runner.get('image')
             or not isinstance(runner.get('history'),dict) or runner['history'].get('history_head_sha') != current['source_sha']):
         raise ValueError('Unsuccessful/unbound actual transport runner')
 

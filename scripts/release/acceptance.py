@@ -360,7 +360,7 @@ def candidate(source, manifest, archive_hash, proof, beta_record, generation, pr
             or str(proof.get('run_id')) != str(manifest['run_id'])
             or not re.fullmatch(r'[a-f0-9]{64}', proof.get('pack_sha256', ''))):
         raise ValueError('Candidate archive/client/beta proof mismatch')
-    value = dict(source_sha=manifest['source_sha'], tree_sha=manifest['tree_sha'], main_run=str(manifest['run_id']),
+    value = dict(test_image=machine.QUALIFIED_TEST_IMAGE, source_sha=manifest['source_sha'], tree_sha=manifest['tree_sha'], main_run=str(manifest['run_id']),
                  release_sha256=archive_hash, version=manifest['version'], pack_sha256=proof['pack_sha256'],
                  client_payload_sha256=client['payload_sha256'], compatibility_key=client['compatibility_key'],
                  beta_receipt_sha256=fingerprint(beta_record), beta_generation=generation,
@@ -378,9 +378,10 @@ def observer_source():
     from candidate input or target code. The complete payload hash is part of
     candidate identity and the readiness summary.
     """
+    from production_consumer_preflight import consumer_preflight
     from runtime import hashes, observed
     from plan import hash_bytes, fingerprint
-    primitives = '\n'.join(inspect.getsource(f) for f in (hash_bytes, fingerprint, hashes, observed))
+    primitives = '\n'.join(inspect.getsource(f) for f in (hash_bytes, fingerprint, hashes, observed, consumer_preflight))
     return ('import hashlib, json, re, subprocess, sys\nfrom pathlib import Path, PurePosixPath\n' + primitives + r'''
 root = Path(sys.argv[1])
 if not root.is_absolute() or root.resolve() != root or not root.is_dir():
@@ -415,6 +416,7 @@ else:
     observed(root, record)
     if path.is_symlink() or path.read_bytes() != before:
         raise ValueError('Runtime receipt changed during observation')
+    record['_consumer_preflight'] = consumer_preflight(root)
     print(json.dumps(record))
 ''')
 
@@ -477,7 +479,9 @@ def snapshot(run_id):
         actual = deliver.public_client(source, {**manifest, **proof['client_publication']}, dict(os.environ), directory/'pack.sha256')
         if actual != proof['pack_sha256']:
             raise ValueError('Public beta client differs')
-        value = candidate(source, manifest, sha256(archive), proof, record, generation, observed_production(os.environ))
+        production = observed_production(os.environ)
+        consumer_preflight = production.pop('_consumer_preflight', None) if production else None
+        value = candidate(source, manifest, sha256(archive), proof, record, generation, production)
         build = build_evidence(source)
         try:
             logs = run('gh', 'run', 'view', positive(run_id), '--repo', repo(), '--log')
@@ -488,7 +492,7 @@ def snapshot(run_id):
         except (subprocess.SubprocessError, OSError):
             builds = {name: dict(build=entry['build'], gametest=entry['gametest'], origin='execution/reuse detail unavailable; consult main logs')
                       for name, entry in build['mods'].items()}
-        value['evidence'] = dict(builds=builds, join_reused_from=proof.get('reused_join_from'), main_run_url=f'https://github.com/{repo()}/actions/runs/{run_id}',
+        value['evidence'] = dict(production_consumer_preflight=consumer_preflight, builds=builds, join_reused_from=proof.get('reused_join_from'), main_run_url=f'https://github.com/{repo()}/actions/runs/{run_id}',
                                  release_artifact=release_meta, beta_proof_artifact=proof_meta)
         yield value, beta
 

@@ -13,6 +13,9 @@ import time
 
 import acceptance_support as support
 
+# Reviewed qualified test container; distinct from production server images.
+QUALIFIED_TEST_IMAGE = 'sha256:abf5d01ccc6d38cec89c3bc13b08bb07ae1371b4e3a4191db26c46f576a08a21'
+
 WORKFLOW = '.github/workflows/automated-acceptance.yml'
 ARTIFACT = 'automated-acceptance'
 FILENAME = ARTIFACT + '.json'
@@ -74,14 +77,16 @@ def registry():
 def validate(document, candidate, session_run, run, repository, now=None):
     now = time.time() if now is None else now
     fields = {'schema', 'kind', 'repository', 'candidate_id', 'session_run', 'control_sha',
-              'run_id', 'attempt', 'recorded_at', 'expires_at', 'policy_sha256', 'executions', 'machine_binding'}
+              'run_id', 'attempt', 'recorded_at', 'expires_at', 'policy_sha256', 'executions', 'machine_binding', 'test_image'}
     if (not isinstance(document, dict) or set(document) != fields or type(document['schema']) is not int
             or document['schema'] != 1 or document['kind'] != 'exact-candidate-tests'
             or document['repository'] != repository or document['candidate_id'] != candidate['id']
             or document['session_run'] != str(session_run) or document['control_sha'] != candidate['source_sha']
             or document['control_sha'] != run['head_sha'] or document['run_id'] != str(run['id'])
             or type(document['attempt']) is not int or document['attempt'] != 1 or run['run_attempt'] != 1
-            or document['policy_sha256'] != candidate['policy_sha256']):
+            or document['policy_sha256'] != candidate['policy_sha256']
+            or document['test_image'] != QUALIFIED_TEST_IMAGE
+            or candidate.get('test_image') != document['test_image']):
         raise ValueError('Machine proof identity/schema/policy mismatch')
     binding = document['machine_binding']
     if (not isinstance(binding, dict) or set(binding) != {'run_id', 'generation', 'state'}

@@ -30,6 +30,8 @@ def offline_catalog(source, candidate, image, output):
     Import clean trusted object history only. Pack version receives the actual
     observed production base, never synthetic base=head qualification semantics.
     """
+    if image != m.QUALIFIED_TEST_IMAGE or candidate.get('test_image') != image:
+        raise ValueError('Unqualified or mismatched acceptance test image')
     sys.path.insert(0, str(a.ROOT/'scripts/pr-agent'))
     import bootstrap
     from executor import collect_metadata, docker_command, limit_output
@@ -153,7 +155,7 @@ def main():
                 extract(archive, source)
                 offline_catalog(source, current, os.environ.get('NH_PR_TEST_IMAGE', ''), args.output)
                 rows = execute_contracts(source, current, beta)
-                document = dict(schema=1, kind='exact-candidate-tests', repository=a.repo(), candidate_id=current['id'],
+                document = dict(test_image=os.environ.get('NH_PR_TEST_IMAGE', ''), schema=1, kind='exact-candidate-tests', repository=a.repo(), candidate_id=current['id'],
                     session_run=a.positive(args.session), control_sha=run['head_sha'], run_id=str(run['id']), attempt=1,
                     recorded_at=time.time(), expires_at=session['expires_at'], policy_sha256=current['policy_sha256'], executions=rows, machine_binding=dict(binding, state='passed'))
                 covered, gaps = m.validate(document, current, args.session, run, a.repo())

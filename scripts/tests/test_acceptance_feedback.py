@@ -12,12 +12,13 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'scripts/release'))
 import acceptance_feedback as f
 import acceptance as a
+import machine_acceptance as m
 
 
 class FeedbackProofTests(unittest.TestCase):
     def setUp(self):
-        self.current=dict(source_sha='a'*40,main_run='100',release_sha256='b'*64,compatibility_key='c'*64,
-            core_implementation=dict(jar_sha256='d'*64,classHashes={'fixture.class':'e'*64},input_count=1,inputs_sha256='f'*64))
+        self.current=dict(test_image=m.QUALIFIED_TEST_IMAGE,source_sha='a'*40,main_run='100',release_sha256='b'*64,compatibility_key='c'*64,
+            core_implementation=dict(jar_sha256='d'*64,classHashes={'fixture.class':'e'*64},input_scope='complete-app-mod-control-source-v2',inputs={'fixture/source':'e'*64},input_count=1,inputs_sha256='f'*64))
         event='12345678-1234-1234-1234-123456789abc'
         marker='<!-- newhaven-feedback:'+hashlib.sha256(('beta:'+event).encode()).hexdigest()+' -->'
         self.workflow=dict(id=123,workflow_id=88,head_sha='a'*40,run_attempt=1,
@@ -25,11 +26,11 @@ class FeedbackProofTests(unittest.TestCase):
         self.result=dict(schema=1,kind='synthetic-feedback-canary',mode='github',source_sha='a'*40,run_id='123',attempt='1',
             canary_id='fbc-123-1-aabbccdd',candidate_run='100',complete=True,human_acceptance=False,
             results=[dict(id=id,status='passed',assertions=['Fixture measured assertion']) for id in f.CASES],
-            implementation_identity=dict(self.current['core_implementation'],basis='archived-release-jar-and-matching-source',source_sha='a'*40,run_id='100'),
+            implementation_identity=dict(self.current['core_implementation'],schema=2,basis='archived-release-jar-and-matching-source',source_sha='a'*40,run_id='100'),
             core_runtime=dict(eventId=event,classCount=1,classSource='fixture:class-resources',phase='submitted'),
             synthetic_event_marker=marker,node_version='v22.23.3',issue_number=1,comment_id=2,cleanup_disposition='verified',cleanup_passed=True)
         self.runner=dict(schema=1,kind='synthetic-feedback-canary-runner',source_sha='a'*40,mode='github',exit=0,container_cleanup=True,
-            image='sha256:'+'e'*64,candidate={k:self.current[k] for k in ['source_sha','release_sha256','compatibility_key']},
+            image=m.QUALIFIED_TEST_IMAGE,candidate={k:self.current[k] for k in ['source_sha','release_sha256','compatibility_key']},
             history=dict(history_head_sha='a'*40),production_enabled=False,human_acceptance=False)
         self.runner['candidate']['run']='100'
 
@@ -52,6 +53,38 @@ class FeedbackProofTests(unittest.TestCase):
         self.result['implementation_identity']['classHashes']=self.current['core_implementation']['classHashes']
         self.result['results'].pop()
         with self.assertRaises(ValueError):self.validate()
+
+    def test_package_harness_preload_and_build_identity_cannot_be_omitted(self):
+        for path in ['server/discord-bot/package.json','server/discord-bot/test/canary/harness.ts',
+                     'server/discord-bot/test/canary/transport.mjs','scripts/feedback-canary/run.py',
+                     'mods/newhaven-core/gradlew','mods/gooddog/gradle/wrapper/gradle-wrapper.properties']:
+            self.assertIn(path,f.REQUIRED_INPUTS)
+            self.assertTrue(f.execution_input(path))
+        self.result['implementation_identity']['inputs']={}
+        with self.assertRaises(ValueError):self.validate()
+
+    def test_actual_archive_resource_and_full_input_identity_changes_with_harness(self):
+        import tempfile,zipfile
+        with tempfile.TemporaryDirectory() as temp:
+            source=Path(temp);files={}
+            for name in f.REQUIRED_INPUTS:
+                path=source/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'fixture')
+                files[name]=hashlib.sha256(path.read_bytes()).hexdigest()
+            name='mods/newhaven-core/build/libs/newhaven-core-0.1.0.jar'
+            jar=source/name;jar.parent.mkdir(parents=True)
+            with zipfile.ZipFile(jar,'w') as archive:
+                for cls in ('FeedbackCommand','FeedbackInbox','FeedbackLocalJournal','PackEvents','PlayerEventPublisher','NewHavenCoreConfig','FeedbackJourneyGameTests'):
+                    archive.writestr('com/newhaven/core/'+cls+'.class',b'unit fixture resource bytes')
+            files[name]=hashlib.sha256(jar.read_bytes()).hexdigest()
+            original=f.core_identity(source,dict(files=files))
+            harness='server/discord-bot/test/canary/transport.mjs'
+            (source/harness).write_bytes(b'changed actual preload source')
+            files[harness]=hashlib.sha256((source/harness).read_bytes()).hexdigest()
+            changed=f.core_identity(source,dict(files=files))
+            self.assertNotEqual(original['inputs_sha256'],changed['inputs_sha256'])
+            self.assertEqual(original['classHashes'],changed['classHashes'])
+            del files[harness]
+            with self.assertRaisesRegex(ValueError,'complete candidate'):f.core_identity(source,dict(files=files))
 
     def test_cleanup_runner_or_candidate_substitution_rejects(self):
         for key,value in [('exit',1),('container_cleanup',False),('candidate',{}),('production_enabled',True)]:
@@ -76,6 +109,13 @@ class FeedbackProofTests(unittest.TestCase):
                 return dict(id=88,path=f.WORKFLOW)
             with patch.object(a,'api',side_effect=newer),self.assertRaisesRegex(ValueError,'newer qualification'):
                 f.load('123',self.current)
+
+
+    def test_changed_test_container_rejected_even_with_matching_candidate(self):
+        self.runner['image']='sha256:'+'f'*64
+        with self.assertRaises(ValueError):self.validate()
+        self.current['test_image']=self.runner['image']
+        with self.assertRaises(ValueError):self.validate()
 
 
 if __name__=='__main__':unittest.main()

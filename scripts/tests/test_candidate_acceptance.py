@@ -166,7 +166,7 @@ class CandidateFixture(unittest.TestCase):
     def test_machine_artifact_actual_bytes_and_workflow_id_are_verified(self):
         now = time.time()
         producer = workflow('999', a.machine.WORKFLOW, event='workflow_dispatch', workflow_id=88)
-        document = dict(schema=1, kind='exact-candidate-tests', repository=REPO, candidate_id=self.current['id'],
+        document = dict(test_image=a.machine.QUALIFIED_TEST_IMAGE, schema=1, kind='exact-candidate-tests', repository=REPO, candidate_id=self.current['id'],
                         machine_binding=dict(run_id='999', generation=1, state='passed'), session_run='456', control_sha=SHA, run_id='999', attempt=1,
                         recorded_at=now-1, expires_at=now+100, policy_sha256=self.current['policy_sha256'], executions=[])
         def artifact(run_id, name, directory):
@@ -465,7 +465,10 @@ class StreamedObserverTests(unittest.TestCase):
         result=self.observe()
         before={str(p.relative_to(self.root)):p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
         self.assertEqual(result.returncode,0,result.stderr)
-        self.assertEqual(json.loads(result.stdout),self.record)
+        observed=json.loads(result.stdout)
+        flags=observed.pop('_consumer_preflight')
+        self.assertTrue(all(type(value) is bool for value in flags.values()))
+        self.assertEqual(observed,self.record)
         self.assertFalse((self.root/'scripts').exists())
         self.assertEqual(self.observe().returncode,0)
         after={str(p.relative_to(self.root)):p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
