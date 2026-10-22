@@ -77,6 +77,33 @@ class FeedbackProofTests(unittest.TestCase):
                     archive.writestr('com/newhaven/core/'+cls+'.class',b'unit fixture resource bytes')
             files[name]=hashlib.sha256(jar.read_bytes()).hexdigest()
             original=f.core_identity(source,dict(files=files))
+            # Cross-owner integration: execute the actual reviewed schema2 producer,
+            # then pass its identity through the real acceptance adapter.
+            import importlib.util,tarfile
+            spec=importlib.util.spec_from_file_location('feedback_candidate_producer',ROOT/'scripts/feedback-canary/candidate.py')
+            producer=importlib.util.module_from_spec(spec);spec.loader.exec_module(producer)
+            manifest=dict(files=files,source_sha=self.current['source_sha'],run_id=self.current['main_run'])
+            release=source/'fixture.tar'
+            with tarfile.open(release,'w') as archive:
+                archive.add(jar,arcname=name)
+            actual=producer.identity(release,manifest,source)
+            self.current['core_implementation']=original
+            self.result['implementation_identity']=actual
+            self.result['core_runtime']['classCount']=len(original['classHashes'])
+            self.validate()
+            for changed_path in ('server/discord-bot/package.json','server/discord-bot/test/canary/harness.ts',
+                                 'server/discord-bot/test/canary/transport.mjs','scripts/feedback-canary/run.py'):
+                path=source/changed_path;before=path.read_bytes();path.write_bytes(b'changed candidate harness')
+                with self.assertRaises(ValueError):producer.identity(release,manifest,source)
+                path.write_bytes(before)
+            extra=source/'server/discord-bot/test/canary/unreviewed.ts';extra.write_bytes(b'extra')
+            with self.assertRaises(ValueError):producer.identity(release,manifest,source)
+            extra.unlink()
+            missing=source/'server/discord-bot/test/canary/harness.ts'
+            previous=missing.read_bytes();missing.unlink()
+            with self.assertRaises(ValueError):producer.identity(release,manifest,source)
+            missing.write_bytes(previous)
+
             harness='server/discord-bot/test/canary/transport.mjs'
             (source/harness).write_bytes(b'changed actual preload source')
             files[harness]=hashlib.sha256((source/harness).read_bytes()).hexdigest()
