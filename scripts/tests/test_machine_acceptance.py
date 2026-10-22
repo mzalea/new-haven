@@ -97,5 +97,21 @@ class MachineEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.validate()
 
 
+    def test_checked_in_literal_registry_matches_actual_source_bytes(self):
+        # Exercise the real checked-in contract, independent of setUp's fixture.
+        import hashlib,json
+        contracts=json.loads(m.COVERAGE.read_text())
+        for case_id,contract in contracts.items():
+            for kind,paths in [('paths',contract['paths'])]+[(name,spec['inputs']) for name,spec in contract['executions'].items()]:
+                for path,expected in paths.items():
+                    with self.subTest(case=case_id,kind=kind,path=path):
+                        actual=m.ROOT/path
+                        if expected is None:
+                            self.assertFalse(actual.exists())
+                        else:
+                            self.assertFalse(actual.is_symlink())
+                            self.assertEqual(hashlib.sha256(actual.read_bytes()).hexdigest(),expected)
+
+
 if __name__ == '__main__':
     unittest.main()
