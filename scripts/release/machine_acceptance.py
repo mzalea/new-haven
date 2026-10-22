@@ -1,0 +1,105 @@
+"""Typed exact-candidate execution evidence. No prose or blanket suite waiver.
+
+Only trusted orchestration writes this artifact. Registry entries are reviewed
+code, never inputs to workflow_dispatch. Empty coverage deliberately proves no
+case; producer additions must land with their execution and coverage contracts.
+"""
+import hashlib
+import json
+import math
+from pathlib import Path, PurePosixPath
+import re
+import time
+
+WORKFLOW = '.github/workflows/automated-acceptance.yml'
+ARTIFACT = 'automated-acceptance'
+FILENAME = ARTIFACT + '.json'
+# The actual integration owners supply reviewed execution contracts. Do not add
+# entries on the strength of an aggregate passing unit suite.
+CONTRACTS = {}
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def policy_digest():
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+
+
+def path_map(value):
+    if not isinstance(value, dict):
+        raise ValueError('Expected reviewed exact path map')
+    for path, sha in value.items():
+        p = PurePosixPath(path)
+        if (not isinstance(path, str) or not p.parts or p.is_absolute() or '..' in p.parts
+                or str(p) != path or sha is not None and (not isinstance(sha, str) or not re.fullmatch('[a-f0-9]{64}', sha))):
+            raise ValueError('Invalid reviewed path/hash')
+    return value
+
+
+def registry():
+    """Fail closed even on an accidentally malformed reviewed registry."""
+    tests = {}
+    for case, contract in CONTRACTS.items():
+        if (not isinstance(case, str) or set(contract) != {'paths', 'executions'}
+                or not path_map(contract['paths']) or not contract['executions']):
+            raise ValueError('Invalid reviewed case contract')
+        for test_id, spec in contract['executions'].items():
+            if (not re.fullmatch('[a-z0-9][a-z0-9.-]{0,100}', test_id)
+                    or set(spec) != {'assertions', 'inputs', 'implementation_sha256'}
+                    or not spec['assertions'] or not isinstance(spec['assertions'], list)
+                    or any(not isinstance(a, str) or not a for a in spec['assertions'])
+                    or len(set(spec['assertions'])) != len(spec['assertions'])
+                    or not path_map(spec['inputs']) or None in spec['inputs'].values()
+                    or spec['implementation_sha256'] != digest(spec['inputs'])):
+                raise ValueError('Invalid reviewed execution contract')
+            if test_id in tests and tests[test_id] != spec:
+                raise ValueError('Conflicting execution contract')
+            tests[test_id] = spec
+    return tests
+
+
+def validate(document, candidate, session_run, run, repository, now=None):
+    now = time.time() if now is None else now
+    fields = {'schema', 'kind', 'repository', 'candidate_id', 'session_run', 'control_sha',
+              'run_id', 'attempt', 'recorded_at', 'expires_at', 'policy_sha256', 'executions'}
+    if (not isinstance(document, dict) or set(document) != fields or type(document['schema']) is not int
+            or document['schema'] != 1 or document['kind'] != 'exact-candidate-tests'
+            or document['repository'] != repository or document['candidate_id'] != candidate['id']
+            or document['session_run'] != str(session_run) or document['control_sha'] != candidate['source_sha']
+            or document['control_sha'] != run['head_sha'] or document['run_id'] != str(run['id'])
+            or type(document['attempt']) is not int or document['attempt'] != 1 or run['run_attempt'] != 1
+            or document['policy_sha256'] != candidate['policy_sha256']):
+        raise ValueError('Machine proof identity/schema/policy mismatch')
+    start, expiry = document['recorded_at'], document['expires_at']
+    if (any(type(t) not in (int, float) or not math.isfinite(t) for t in (start, expiry))
+            or not start <= now < expiry or expiry - start > 4 * 60 * 60):
+        raise ValueError('Machine proof expired or invalid timestamp')
+    tests = registry()
+    rows = document['executions']
+    if not isinstance(rows, list) or len(rows) > 1000:
+        raise ValueError('Invalid machine executions')
+    seen = set()
+    for row in rows:
+        if (not isinstance(row, dict) or set(row) != {'id', 'status', 'assertions', 'inputs', 'implementation_sha256', 'cleanup'}
+                or not isinstance(row.get('id'), str) or row['id'] in seen or row['id'] not in tests):
+            raise ValueError('Unknown/duplicate machine execution')
+        spec = tests[row['id']]
+        if (row['status'] != 'passed' or row['cleanup'] != 'passed'
+                or any(row[key] != spec[key] for key in ('assertions', 'inputs', 'implementation_sha256'))):
+            raise ValueError('Missing/failed execution assertions, reviewed inputs or cleanup')
+        seen.add(row['id'])
+    covered, gaps = [], {}
+    inventory = candidate['pending_files']
+    for case in candidate['cases']:
+        contract = CONTRACTS.get(case['id'])
+        if not contract:
+            gaps[case['id']] = 'No reviewed deterministic execution contract'
+        elif any(p not in contract['paths'] or contract['paths'][p] != inventory[p] for p in case['paths']):
+            gaps[case['id']] = 'Unreviewed pending path, deletion or implementation digest'
+        elif not set(contract['executions']) <= seen:
+            gaps[case['id']] = 'Required execution missing'
+        else:
+            covered.append(case['id'])
+    return sorted(covered), gaps

@@ -14,8 +14,11 @@ on:
       session_run_id:
         description: Successful prepare run ID (required for record/release)
         default: ''
+      automated_run_id:
+        description: Optional exact-candidate automated acceptance run; uncovered cases still require actual manual results
+        default: ''
       results:
-        description: Actual results JSON array of id/status/actual for EVERY case; status is passed or failed. Never enter results before testing.
+        description: Actual results JSON array of id/status/actual for EVERY uncovered case; status is passed or failed. Never enter results before testing.
         default: '[]'
 permissions:
   contents: read
@@ -35,6 +38,7 @@ jobs:
       ACCEPTANCE_ACTION: ${{ inputs.action }}
       RELEASE_RUN_ID: ${{ inputs.run_id }}
       SESSION_RUN_ID: ${{ inputs.session_run_id }}
+      AUTOMATED_RUN_ID: ${{ inputs.automated_run_id }}
       HUMAN_RESULTS: ${{ inputs.results }}
       NH_BETA_ROOT: /srv/new-haven/beta
       PROD_HOST: ${{ secrets.PROD_HOST }}

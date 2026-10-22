@@ -102,6 +102,53 @@ class CandidateFixture(unittest.TestCase):
         self.gate()
         self.assertGreater(len(self.current['cases']),1)
 
+    def test_machine_results_are_separate_and_reauthenticated_at_gate(self):
+        case_id = self.current['cases'][0]['id']
+        proof = dict(run_id='999', artifact={'id': 33}, sha256='f'*64, covered=[case_id], gaps={})
+        self.record['session_run'] = '456'
+        self.record['automated_results'] = proof
+        self.record['results'] = [r for r in self.record['results'] if r['id'] != case_id]
+        with patch.object(a, 'machine_proof', return_value=proof) as reload:
+            self.gate()
+            reload.assert_called_once_with('999', self.current, '456', self.record['expires_at'])
+        self.assertNotIn(case_id, {r['id'] for r in self.record['results']})
+        with patch.object(a, 'machine_proof', side_effect=ValueError('artifact expired')):
+            with self.assertRaisesRegex(ValueError, 'expired'): self.gate()
+        with patch.object(a, 'machine_proof', return_value={**proof, 'sha256': '0'*64}):
+            with self.assertRaisesRegex(ValueError, 'revoked or changed'): self.gate()
+
+    def test_machine_artifact_actual_bytes_and_workflow_id_are_verified(self):
+        now = time.time()
+        producer = workflow('999', a.machine.WORKFLOW, event='workflow_dispatch', workflow_id=88)
+        document = dict(schema=1, kind='exact-candidate-tests', repository=REPO, candidate_id=self.current['id'],
+                        session_run='456', control_sha=SHA, run_id='999', attempt=1,
+                        recorded_at=now-1, expires_at=now+100, policy_sha256=self.current['policy_sha256'], executions=[])
+        def artifact(run_id, name, directory):
+            self.assertEqual(name, 'automated-acceptance')
+            (directory/'automated-acceptance.json').write_text(json.dumps(document))
+            return dict(id=33, expires_at='2099-01-01T00:00:00Z')
+        with patch.object(a, 'trusted_run', return_value=producer), patch.object(a, 'download', side_effect=artifact), \
+             patch.object(a, 'api', return_value=dict(path=a.machine.WORKFLOW, id=88)) as identity:
+            result = a.machine_proof('999', self.current, '456', self.record['expires_at'])
+            self.assertEqual(result['covered'], [])
+            self.assertEqual(len(result['sha256']), 64)
+            identity.assert_called_once()
+            producer['workflow_id'] = 99
+            with self.assertRaisesRegex(ValueError, 'workflow identity'):
+                a.machine_proof('999', self.current, '456', self.record['expires_at'])
+            producer['workflow_id'] = 88
+            document['expires_at'] = self.record['expires_at']+1
+            with self.assertRaisesRegex(ValueError, 'session interval'):
+                a.machine_proof('999', self.current, '456', self.record['expires_at'])
+
+    def test_unknown_machine_gap_still_requires_actual_manual_result(self):
+        self.record['session_run'] = '456'
+        proof = dict(run_id='999', artifact={'id': 33}, sha256='f'*64, covered=[], gaps={})
+        self.record['automated_results'] = proof
+        self.record['results'] = []
+        with patch.object(a, 'machine_proof', return_value=proof):
+            with self.assertRaisesRegex(ValueError, 'Every required human case'): self.gate()
+
     def test_full_production_pending_java_is_not_hidden_by_latest_recipe(self):
         ids={c['id'] for c in self.current['cases']}
         self.assertIn('gameplay.mod-newhaven-core',ids)
