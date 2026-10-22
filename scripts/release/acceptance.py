@@ -320,7 +320,7 @@ def human_cases(pending):
     add('worldgen.transition', [p for p in shipping if p.startswith(('pack/worldgen/', 'mods/newhaven-trees/'))],
         'Inspect changed generation on a disposable beta scene and transitions to existing terrain; inspect preserved player work.',
         'Transitions, tree/world behavior and preservation match the reviewed plan; no live production-world experiment.')
-    runtime = [p for p in shipping if p.startswith(('mods-vendored/', 'server/config-overrides/', 'client/')) or p in ('server/compose.yml', 'server/beta/compose.yml')]
+    runtime = [p for p in shipping if p.startswith(('mods-vendored/', 'server/config-overrides/', 'client/')) or p in ('server/compose.yml', 'server/beta/compose.yml', 'server/beta/compose.feedback.yml')]
     add('gameplay.runtime', runtime,
         'Check the changed mod pins, client presentation and runtime/config behavior on the pinned beta.',
         'The reviewed changes work together with the exact published client, without new visible regressions.')

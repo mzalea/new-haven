@@ -13,11 +13,12 @@ import uuid
 
 import acceptance as a
 import machine_acceptance as m
+from acceptance_runtime import execute as execute_runtime
 from bundle import extract
 
 # Drivers are trusted code, not dispatch command strings. A coverage contract
 # without its reviewed execution driver fails closed before emitting evidence.
-DRIVERS = {}
+DRIVERS = {'beta-feedback-runtime': execute_runtime}
 
 
 def offline_catalog(source, candidate, image, output):
@@ -93,8 +94,11 @@ def verify_inputs(source, inputs):
 
 def execute_contracts(source, current, beta):
     tests = m.registry()
+    required = {test_id for case in current['cases']
+                for test_id in m.CONTRACTS.get(case['id'], {}).get('executions', {})}
     rows = []
-    for test_id, spec in tests.items():
+    for test_id in sorted(required):
+        spec = tests[test_id]
         if test_id not in DRIVERS:
             raise ValueError('Reviewed execution driver missing: '+test_id)
         verify_inputs(source, spec['inputs'])

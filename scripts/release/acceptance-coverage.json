@@ -1,0 +1,62 @@
+{
+  "gameplay.runtime": {
+    "paths": {
+      "server/compose.yml": "a7d2f4d7c37827c728e4a43859340053ba43f2a16bab6d241cd20dd71f71e6a9",
+      "server/beta/compose.yml": "7a035d85797b7bdcecfce9d465b8d024e8c3d2cc004094d1efb30aba22bc7ddb",
+      "server/beta/compose.feedback.yml": "ccc9c0095e0858c94f6c5df0bcab4a41202a5affed0077b225efc9aba31411aa"
+    },
+    "executions": {
+      "beta-feedback-runtime": {
+        "assertions": [
+          "exact-worker-context",
+          "matching-live-beta",
+          "shared-fifo-reader",
+          "matching-owner",
+          "private-state"
+        ],
+        "inputs": {
+          "server/discord-bot/src/config.ts": "a8031a8e1b2ec6eefbb4fe0861c66f3379aaaa188148809ad6543a7c0c7fa4f3",
+          "server/discord-bot/src/console-pipe.ts": "4ea3ce04f5259269c7680882160f7851315ba36c74efe9a64b028cfcf4e620c5",
+          "server/discord-bot/src/db.ts": "32b73086a2986e7ed56efde32ad078a47be57f3aaa60736d18f4174c71bf44cb",
+          "server/discord-bot/src/discord/commands.ts": "0547ec27461afeb69930a03cfaf48e3a36440b603764699a091b27fbed9f8dc8",
+          "server/discord-bot/src/discord/context.ts": "1be2141b544e1a680b87ffe832b9c8f048fa42caa858b237b8189749a9daa092",
+          "server/discord-bot/src/discord/interactions.ts": "67104be5fa76df9a463f8182303987392ce0c09292a97d5e7b7b7d9d8582ba8e",
+          "server/discord-bot/src/discord/referral-service.ts": "235bcd76153c4177ca8951c3340a8a506b3b0c21d3bab46d0977c939f77c7ace",
+          "server/discord-bot/src/discord/roles.ts": "21122250d4348a05422e52a2ffd514b47a9cf8b6ebdf28ea8ea762ec23770705",
+          "server/discord-bot/src/discord/ui.ts": "171dc564e52df6169a99a3aadf6b38e2d811e51303f65a56856d57e175d30ac3",
+          "server/discord-bot/src/dispatch.ts": "ce87407a7956922bfdb757dc2cbf93339b8520e1d35e8827c0406fc63b478af5",
+          "server/discord-bot/src/feedback-interactions.ts": "95884fcaf21c3676468bec949d46da6754c98936359fcaf9a53afea8bc496c6f",
+          "server/discord-bot/src/feedback-release-proof.ts": "fb5671bc45c068503607818907f6b1ea01ad172bc230e9224ff5a51ef5da2469",
+          "server/discord-bot/src/feedback-runtime.ts": "f68e25a1b3d6d8b4cf6844eadd5468047b96190d2306aac1ae81c529d297b930",
+          "server/discord-bot/src/feedback-store.ts": "ef4a220191c3cd8104663cfce1389ded40f51c4e5383de0c27305e00db78f5d4",
+          "server/discord-bot/src/feedback-update-cli.ts": "006125f23a5c441d3e63645a48e4355cb92340c8920271c6bcbcff8d5d715c6d",
+          "server/discord-bot/src/feedback-update.ts": "893ab00799ffc7e319b9179844c5c9753f64ce788006789d53010f787d4a7053",
+          "server/discord-bot/src/feedback-worker.ts": "4b976cc81aaf3b68b03f41fb59a9a1571220d121743762fc2161c627c0c56e36",
+          "server/discord-bot/src/feedback.ts": "389c0bd48c2ab47e51910bde1b5291061215339e5605c3288b2c1128608f9b70",
+          "server/discord-bot/src/github.ts": "75ea0c8af2522fa7056e2682149f0552a0cfa1e23ece97c248ba53ae645aa7ef",
+          "server/discord-bot/src/index.ts": "7d1adb66c3332a0f8b18095246c6b767cee29e530148f8a6f6dc30a19d309ae0",
+          "server/discord-bot/src/link-service.ts": "ce4d098974cd236ed86d89d15b15c202ce6e6d22c534bc43d74d82c1dda01602",
+          "server/discord-bot/src/messages.ts": "9b2bba3236cf6157867f91648e85ad369d42fe8faab623432980ca18d7fc865a",
+          "server/discord-bot/src/mojang.ts": "f2038faa1e23c241cea1536c9fbbb75235373818c6544996b835eaf73609c8fb",
+          "server/discord-bot/src/outbox-tail.ts": "bc50ca49a068fe2404328eb9df457505afa7699a2b71974730e87bc2404fa6f0",
+          "server/discord-bot/src/player-delivery.ts": "e4a8b594a3c0e6332eba4253343f93dc8630c5c315df881a0d42c58f67748fef",
+          "server/discord-bot/src/rate-limit.ts": "6e86a81b2c4b5098eb94ae19ce31297aabee261bed39591851d08376584b634d",
+          "server/discord-bot/src/reconcile.ts": "4187b4bea45016225ecfa9923e614e77433682e61186ef2d6de7d8e04f9180f7",
+          "server/discord-bot/src/referral.ts": "989e8d1fd2fe959bcf10a8dda52924cf080f83dfba746670dfa2c1cd7d697540",
+          "server/discord-bot/src/whitelist.ts": "8a4340401d60628d08fe1f81c1fb2b0825c8b0aea5a3308d0e1ee8d554f797c4",
+          "server/discord-bot/Dockerfile": "9069a9f6abd46eeec702be00447c596f34c118334df8dbdcbbe1d15acef7724f",
+          "server/discord-bot/package.json": "f66a7a8755d8d8b9e2621f1d9f6505f40fa571bb0e0182ead940b509bc1ccc3c",
+          "server/discord-bot/package-lock.json": "4c144865c28c5ab669f0d94c6da634f0aad168d27003e8f22ea18cbc09b0e242",
+          "server/discord-bot/tsconfig.json": "cc53d395725e5da51050fc815769f49bc6c23475b7488a2646f96118c699fb7b",
+          "server/discord-bot/tsconfig.build.json": "2e5483daf2ae17b5aebf6c866e880b08b56c74fac0e0c78002eac238e95e9644",
+          "server/beta/compose.feedback.yml": "ccc9c0095e0858c94f6c5df0bcab4a41202a5affed0077b225efc9aba31411aa",
+          "scripts/release/beta_feedback_probe.py": "80d287613d5b349451d142a10aa5bdb97074ecc4cd6f1ca91b0b9f47387f8ec3",
+          "scripts/tests/test_beta_feedback_probe.py": "c3faede83ab471ec7bdde9e46a68062554ecfee5d722d5adc2cc75aefc30375b",
+          "server/compose.yml": "a7d2f4d7c37827c728e4a43859340053ba43f2a16bab6d241cd20dd71f71e6a9",
+          "server/beta/compose.yml": "7a035d85797b7bdcecfce9d465b8d024e8c3d2cc004094d1efb30aba22bc7ddb"
+        },
+        "implementation_sha256": "90a4ea81dd4f6bf79024683384572d2ece869b82abe8114e09e7f6a4f630bdcd"
+      }
+    }
+  }
+}

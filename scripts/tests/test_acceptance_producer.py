@@ -57,9 +57,10 @@ class ProducerTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs): self.run_catalog(**kwargs)
 
     def test_registered_contract_without_real_driver_fails_closed(self):
-        with patch.object(p.m, 'registry', return_value={'missing-driver': {}}):
+        with patch.object(p.m, 'registry', return_value={'missing-driver': {}}), \
+             patch.object(p.m, 'CONTRACTS', {'fixture': {'executions': {'missing-driver': {}}}}):
             with self.assertRaisesRegex(ValueError, 'driver missing'):
-                p.execute_contracts(None, None, None)
+                p.execute_contracts(None, {'cases':[dict(id='fixture')]}, None)
 
     def test_mutated_unchanged_harness_cannot_produce_execution_row(self):
         import hashlib
@@ -70,11 +71,12 @@ class ProducerTests(unittest.TestCase):
             spec = dict(inputs={'scripts/unchanged-harness.py': hashlib.sha256(harness.read_bytes()).hexdigest()})
             calls = []
             with patch.object(p.m, 'registry', return_value={'journey': spec}), \
+                 patch.object(p.m, 'CONTRACTS', {'fixture': {'executions': {'journey': spec}}}), \
                  patch.dict(p.DRIVERS, {'journey': lambda *args: calls.append(args) or {'id': 'journey'}}):
-                self.assertEqual(len(p.execute_contracts(source, {}, None)), 1)
+                self.assertEqual(len(p.execute_contracts(source, {'cases':[dict(id='fixture')]}, None)), 1)
                 calls.clear(); harness.write_text('mutated implementation outside pending case paths')
                 with self.assertRaisesRegex(ValueError, 'input bytes differ'):
-                    p.execute_contracts(source, {}, None)
+                    p.execute_contracts(source, {'cases':[dict(id='fixture')]}, None)
                 self.assertEqual(calls, [])
 
     def test_missing_symlink_unsafe_and_private_inputs_rejected_before_driver(self):

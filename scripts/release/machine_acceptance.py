@@ -1,8 +1,8 @@
 """Typed exact-candidate execution evidence. No prose or blanket suite waiver.
 
 Only trusted orchestration writes this artifact. Registry entries are reviewed
-code, never inputs to workflow_dispatch. Empty coverage deliberately proves no
-case; producer additions must land with their execution and coverage contracts.
+control data, never workflow inputs. Each actual driver and its exact coverage
+contract must be reviewed; unregistered scope always remains a gap.
 """
 import hashlib
 import json
@@ -14,9 +14,11 @@ import time
 WORKFLOW = '.github/workflows/automated-acceptance.yml'
 ARTIFACT = 'automated-acceptance'
 FILENAME = ARTIFACT + '.json'
-# The actual integration owners supply reviewed execution contracts. Do not add
-# entries on the strength of an aggregate passing unit suite.
-CONTRACTS = {}
+# Exact reviewed runtime-only contract. Other integration owners supply their
+# actual complete behavior drivers; aggregate green suites grant no coverage.
+ROOT = Path(__file__).resolve().parents[2]
+COVERAGE = ROOT/'scripts/release/acceptance-coverage.json'
+CONTRACTS = json.loads(COVERAGE.read_text())
 
 
 def digest(value):
@@ -24,7 +26,8 @@ def digest(value):
 
 
 def policy_digest():
-    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    return digest({p: hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in
+        ('scripts/release/machine_acceptance.py', 'scripts/release/acceptance-coverage.json', 'scripts/release/acceptance_runtime.py')})
 
 
 def path_map(value):
@@ -89,13 +92,16 @@ def validate(document, candidate, session_run, run, repository, now=None):
         raise ValueError('Invalid machine executions')
     seen = set()
     for row in rows:
-        if (not isinstance(row, dict) or set(row) != {'id', 'status', 'assertions', 'inputs', 'implementation_sha256', 'cleanup'}
+        if (not isinstance(row, dict) or set(row) != ({'id', 'status', 'assertions', 'inputs', 'implementation_sha256', 'cleanup'} | ({'evidence'} if row.get('id') == 'beta-feedback-runtime' else set()))
                 or not isinstance(row.get('id'), str) or row['id'] in seen or row['id'] not in tests):
             raise ValueError('Unknown/duplicate machine execution')
         spec = tests[row['id']]
         if (row['status'] != 'passed' or row['cleanup'] != 'passed'
                 or any(row[key] != spec[key] for key in ('assertions', 'inputs', 'implementation_sha256'))):
             raise ValueError('Missing/failed execution assertions, reviewed inputs or cleanup')
+        if row['id'] == 'beta-feedback-runtime':
+            from acceptance_runtime import validate_observation
+            validate_observation(row['evidence'], candidate, spec['inputs'])
         seen.add(row['id'])
     covered, gaps = [], {}
     inventory = candidate['pending_files']
