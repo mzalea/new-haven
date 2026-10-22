@@ -94,7 +94,7 @@ def main():
 cd /work/server/discord-bot
 env -u GITHUB_TOKEN -u GH_TOKEN npm ci --offline
 env -u GITHUB_TOKEN -u GH_TOKEN npm run typecheck
-env -u GITHUB_TOKEN -u GH_TOKEN npm run test -- --run test/feedback-canary-policy.test.ts
+env -u GITHUB_TOKEN -u GH_TOKEN npm run test -- --run test/feedback-canary-policy.test.ts test/feedback-canary-transport.test.ts
 env -u GITHUB_TOKEN -u GH_TOKEN npm run build
 cd /work/mods/gooddog
 env -u GITHUB_TOKEN -u GH_TOKEN ./gradlew --offline build

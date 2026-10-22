@@ -1,5 +1,6 @@
 import {expect,it} from 'vitest';
-import {CASES,canaryTitle,verifiedCanary,requireTrustedJob,cleanupDisposition,prematureCoreExit} from './canary/policy.js';
+import {execFileSync} from 'node:child_process';
+import {CASES,canaryTitle,verifiedCanary,requireTrustedJob,cleanupDisposition,prematureCoreExit,withoutJobTokens} from './canary/policy.js';
 it('cleanup is restricted to the exact numbered synthetic issue and marker',()=>{
  const good={number:42,title:canaryTitle('run-1'),body:'SYNTHETIC automation canary run-1\nmarker'};
  expect(verifiedCanary(good,'run-1',42,'marker')).toBe(true);
@@ -34,4 +35,12 @@ it('every supervisor wait rejects premature Core exit including stale prior JVM 
  expect(prematureCoreExit(0,null,'verified','core-resumed')).toBe(true);
  expect(prematureCoreExit(0,null,'verified','verified')).toBe(false);
  expect(prematureCoreExit(0,null,'core-resumed','core-resumed')).toBe(false);
+});
+
+it('real nonworker child receives no job token even when launcher has sentinel credentials',()=>{
+ const parent={...process.env,GITHUB_TOKEN:'sentinel-github',GH_TOKEN:'sentinel-gh'};
+ const output=execFileSync(process.execPath,['-e',"console.log(JSON.stringify({github:'GITHUB_TOKEN' in process.env,gh:'GH_TOKEN' in process.env}))"],
+  {env:withoutJobTokens(parent),encoding:'utf8'});
+ expect(JSON.parse(output)).toEqual({github:false,gh:false});
+ expect(parent.GITHUB_TOKEN).toBe('sentinel-github');
 });

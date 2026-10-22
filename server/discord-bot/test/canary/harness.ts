@@ -1,7 +1,7 @@
 /** Opt-in cross-process Core/standalone-worker journey. Never uses beta/player data. */
 import {spawn,execFileSync,type ChildProcess} from 'node:child_process';
 import {createServer,type Server} from 'node:http';
-import {constants,openSync,closeSync,readSync} from 'node:fs';
+import {constants,openSync,closeSync,readSync,existsSync} from 'node:fs';
 import {mkdtemp,mkdir,readFile,writeFile,rename,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve,join,dirname} from 'node:path';
@@ -12,7 +12,7 @@ import {BotDb} from '../../src/db.js';
 import {FeedbackStore} from '../../src/feedback-store.js';
 import {applyFeedbackUpdate} from '../../src/feedback-update.js';
 import {eventMarker} from '../../src/feedback.js';
-import {CASES,verifiedCanary,requireTrustedJob,cleanupDisposition,prematureCoreExit} from './policy.js';
+import {CASES,verifiedCanary,requireTrustedJob,cleanupDisposition,prematureCoreExit,withoutJobTokens} from './policy.js';
 
 const app=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const root=resolve(app,'../..');
@@ -29,8 +29,8 @@ async function savePlaceholder(){await writeFile(output,JSON.stringify({schema:1
 const dir=await mkdtemp(join(tmpdir(),'nh-feedback-fixture-'));
 const game=join(dir,'game');await mkdir(game,{mode:0o700});
 const id=`fbc-${process.env.GITHUB_RUN_ID??'local'}-${process.env.GITHUB_RUN_ATTEMPT??'1'}-${randomBytes(4).toString('hex')}`;
-const fixture={schema:1,kind:'synthetic-feedback-canary',mode,canaryId:id,alice:randomUUID(),bob:randomUUID(),apiBase:'',classHashes:{} as Record<string,string>};
-const source=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+const fixture={schema:1,kind:'synthetic-feedback-canary',mode,canaryId:id,alice:randomUUID(),bob:randomUUID(),apiBase:'',eventId:'',classHashes:{} as Record<string,string>};
+const source=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',env:withoutJobTokens(process.env)}).trim();
 const results:{id:string;status:'passed'|'failed'|'pending';assertions:string[]}[]=CASES.map(id=>({id,status:'pending',assertions:[]}));
 const evidence:Record<string,unknown>={schema:1,kind:fixture.kind,mode,source_sha:source,run_id:process.env.GITHUB_RUN_ID??'local',
  attempt:process.env.GITHUB_RUN_ATTEMPT??'1',canary_id:id,candidate_run:process.env.FEEDBACK_CANDIDATE_RUN??null,
@@ -99,7 +99,7 @@ function startWorker(){
 }
 function startCore(stage:string){
  coreCompletionPhase=stage==='resume'?'core-resumed':'verified';
- const env:NodeJS.ProcessEnv={...process.env,NH_FEEDBACK_FIXTURE_DIR:game,NH_FEEDBACK_STAGE:stage};
+ const env:NodeJS.ProcessEnv={...withoutJobTokens(process.env),NH_FEEDBACK_FIXTURE_DIR:game,NH_FEEDBACK_STAGE:stage};
  delete env.GITHUB_TOKEN;delete env.GH_TOKEN;
  const log=openSync(join(dir,'core-'+stage+'.log'),'a');
  core=spawn('bash',['./gradlew','--offline','runFeedbackJourneyServer'],{cwd:join(root,'mods/newhaven-core'),env,stdio:['ignore',log,log]});closeSync(log);
@@ -112,22 +112,24 @@ try{
  else {
   const jar=join(root,'mods/newhaven-core/build/libs/newhaven-core-0.1.0.jar');
   const code="import sys,json,hashlib;sys.path.insert(0,'scripts/feedback-canary');from candidate import jar_classes;data=open(sys.argv[1],'rb').read();print(json.dumps(dict(basis='local-clean-build-NOT-released-artifact',jar_sha256=hashlib.sha256(data).hexdigest(),classHashes=jar_classes(data))))";
-  implementation=JSON.parse(execFileSync('python',['-c',code,jar],{cwd:root,encoding:'utf8'}));
+  implementation=JSON.parse(execFileSync('python',['-c',code,jar],{cwd:root,encoding:'utf8',env:withoutJobTokens(process.env)}));
  }
  fixture.classHashes=implementation.classHashes;assert(Object.keys(fixture.classHashes).length>0,'Exact class map required');
  evidence.implementation_identity=implementation;
  evidence.node_version=process.version;
  await atomic(join(game,'fixture.json'),fixture);
- execFileSync('mkfifo',['-m','660',join(game,'console.in')]);fifo=openSync(join(game,'console.in'),constants.O_RDWR|constants.O_NONBLOCK);
+ execFileSync('mkfifo',['-m','660',join(game,'console.in')],{env:withoutJobTokens(process.env)});fifo=openSync(join(game,'console.in'),constants.O_RDWR|constants.O_NONBLOCK);
  db=new BotDb(join(dir,'fixture.sqlite'));const store=new FeedbackStore(db);
- startWorker();startCore('initial');
+ startCore('initial');
  await wait(async()=>{const state=await json(join(game,'core-state.json'));if(state.eventId){eventId=state.eventId;return true;}if(core?.exitCode!==null&&core?.exitCode!==undefined)throw Error('Core exited before submission');return false;},'native submission');
  const lines=(await readFile(join(game,'events.jsonl'),'utf8')).trim().split('\n').map(line=>JSON.parse(line));
  const submitted=lines.find(x=>x.id===eventId);assert(submitted?.uuid===fixture.alice&&submitted.type==='feedback','Actual Core envelope and synthetic owner');
+ fixture.eventId=eventId;await atomic(join(game,'fixture.json'),fixture);startWorker();
  marker=eventMarker(eventId,'beta');evidence.synthetic_event_marker=marker;await pass(0,'Real native command wrote actual owned receipt/outbox envelope');
  await wait(async()=>Boolean(db!.getFeedbackIssueByEventId(eventId)),'standalone issue creation');
  issueNumber=db.getFeedbackIssueByEventId(eventId)!.issue_number;
  const issue=await api('/issues/'+issueNumber);assert(verifiedCanary(issue,id,issueNumber,marker),'GET must verify exact created synthetic issue');
+ await atomic(join(game,'verified-issue.json'),{canaryId:id,eventId,number:issue.number,title:issue.title,body:issue.body});
  evidence.core_runtime=await json(join(game,'core-state.json'));evidence.issue_number=issueNumber;await pass(1,'Unchanged standalone worker created one GET-verified marked issue');
  await stop(worker);worker=undefined;
  assert((await json(join(game,'transport-counts.json'))).issuePosts===1,'One issue POST before restart');
@@ -179,7 +181,7 @@ finally{
   }
  }catch(e){cleaned=false;evidence.cleanup_error=String(e).replaceAll(token,'[redacted]');}
  const transport=await json(join(game,'transport-counts.json'));
- const disposition=cleanupDisposition(transport.issuePosts??0,verifiedNumber);
+ const disposition=cleanupDisposition(Math.max(transport.issuePosts??0,Number(existsSync(join(game,'issue-post-attempt.json')))),verifiedNumber);
  evidence.cleanup_disposition=disposition;
  if(disposition==='unresolved'){cleaned=false;evidence.cleanup_error='Issue POST attempted but exact external identity/cleanup unverified; inspect canary_id and synthetic_event_marker; no broad search/close/delete performed';}
  if(fifo!==undefined)closeSync(fifo);db?.close();

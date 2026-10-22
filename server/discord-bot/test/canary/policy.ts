@@ -27,3 +27,8 @@ export function cleanupDisposition(issuePosts:number,verifiedNumber:number|undef
 export function prematureCoreExit(exitCode:number|null,signal:string|null,phase:unknown,expectedPhase:string):boolean {
  return signal!==null || (exitCode!==null && (exitCode!==0 || phase!==expectedPhase));
 }
+
+/** Launcher/worker transport alone need the ephemeral token. */
+export function withoutJobTokens(env:NodeJS.ProcessEnv):NodeJS.ProcessEnv {
+ const child={...env};delete child.GITHUB_TOKEN;delete child.GH_TOKEN;return child;
+}
