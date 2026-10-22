@@ -21,6 +21,11 @@ import time
 import tomllib
 import uuid
 
+import machine_acceptance as machine
+import acceptance_support as support
+from acceptance_client import auth_path
+import acceptance_feedback as feedback
+
 from bundle import extract
 from client import pair, tree_hash
 from evidence import proof_matches
@@ -61,7 +66,7 @@ def sha256(path):
 
 
 def policy():
-    return sha256(Path(__file__))
+    return fingerprint(support.inputs())
 
 
 def trusted_run(run_id, workflow, *, complete=True):
@@ -194,7 +199,7 @@ def check_pin(beta, *, now=None):
 
 
 def pin_identity(pin):
-    return {k: v for k, v in pin.items() if k != 'latest_result'}
+    return {k: v for k, v in pin.items() if k not in ('latest_result', 'latest_machine')}
 
 
 def verify_pin(beta, record, now=None):
@@ -213,6 +218,57 @@ def verify_pin(beta, record, now=None):
                 or binding.get('state') != record.get('state')
                 or type(binding.get('generation')) is not int or binding['generation'] < 1):
             raise ValueError('Acceptance result superseded or revoked by newer session state')
+        if pin.get('latest_machine') is not None:
+            verify_machine(beta, (record.get('automated_results') or {}).get('machine_binding'))
+
+
+def verify_machine(beta, binding):
+    live = json.loads((Path(beta)/LEASE_FILE).read_text())
+    if (not isinstance(binding, dict) or set(binding) != {'run_id', 'generation', 'state'}
+            or binding.get('state') != 'passed' or type(binding.get('generation')) is not int
+            or binding['generation'] < 1 or live.get('latest_machine') != binding):
+        raise ValueError('Machine evidence superseded, pending, failed or interrupted')
+
+
+def begin_machine(beta, session, run_id):
+    """Under lease lock, invalidate old qualification BEFORE executing any check."""
+    verify_pin(beta, session)
+    path = Path(beta)/LEASE_FILE
+    live = json.loads(path.read_text())
+    previous = live.get('latest_machine')
+    if previous and previous.get('state') != 'passed':
+        raise ValueError('Failed/interrupted machine qualification: release and prepare a NEW session')
+    binding = dict(run_id=positive(run_id), generation=previous['generation']+1 if previous else 1, state='pending')
+    live['latest_machine'] = binding
+    write_atomic(path, live)
+    return binding
+
+
+def finish_machine(beta, session, binding, state):
+    if state not in ('passed', 'failed'):
+        raise ValueError('Invalid machine completion state')
+    path = Path(beta)/LEASE_FILE
+    live = json.loads(path.read_text())
+    if pin_identity(live) != session['pin'] or live.get('latest_machine') != binding:
+        raise ValueError('Machine execution superseded while running')
+    completed = dict(binding, state=state)
+    live['latest_machine'] = completed
+    write_atomic(path, live)
+    return completed
+
+
+@contextmanager
+def machine_attempt(beta, session, run_id):
+    # Release lock before snapshot acquires it. Durable pending state already
+    # rejects old acceptance; workflow concurrency + lease protect the candidate.
+    with lease_lock(beta):
+        binding = begin_machine(beta, session, run_id)
+    try:
+        yield binding
+    except BaseException:
+        with lease_lock(beta):
+            finish_machine(beta, session, binding, 'failed')
+        raise
 
 
 def begin_result(beta, session, provenance):
@@ -250,9 +306,9 @@ def human_cases(pending):
         if paths:
             groups[case_id] = dict(id=case_id, paths=sorted(paths), scenario=scenario, expected=expected)
     gameplay = [p for p in shipping if p.startswith(('mods/', 'mods-vendored/', 'pack/datapacks/', 'pack/worldgen/', 'server/config-overrides/', 'client/')) or p in ('server/compose.yml', 'server/beta/compose.yml', 'pack/version.toml')]
-    add('client.authenticated-join', gameplay,
-        'Join the currently pinned beta using its matching published client in a separate authenticated instance.',
-        'Public beta login and changed interactions work; no production instance or account tokens are handed to automation.')
+    add('client.compatibility', gameplay,
+        'Verify the exact required beta client compatibility/join proof and live online-mode/auth configuration.',
+        'Exact client join remains mandatory; unchanged external authentication may use reviewed invariant evidence. Machine execution does not claim Microsoft authentication or human interaction.')
     feedback = [p for p in shipping if ('feedback' in p.lower() or 'Feedback' in p or p.endswith('/PlayerEventPublisher.java'))]
     add('feedback.roundtrip', feedback,
         'Submit feedback, disconnect, receive a trusted update, reconnect, read, reply; check two-player ownership, paging and restart recovery on beta.',
@@ -267,7 +323,7 @@ def human_cases(pending):
     add('worldgen.transition', [p for p in shipping if p.startswith(('pack/worldgen/', 'mods/newhaven-trees/'))],
         'Inspect changed generation on a disposable beta scene and transitions to existing terrain; inspect preserved player work.',
         'Transitions, tree/world behavior and preservation match the reviewed plan; no live production-world experiment.')
-    runtime = [p for p in shipping if p.startswith(('mods-vendored/', 'server/config-overrides/', 'client/')) or p in ('server/compose.yml', 'server/beta/compose.yml')]
+    runtime = [p for p in shipping if p.startswith(('mods-vendored/', 'server/config-overrides/', 'client/')) or p in ('server/compose.yml', 'server/beta/compose.yml', 'server/beta/compose.feedback.yml')]
     add('gameplay.runtime', runtime,
         'Check the changed mod pins, client presentation and runtime/config behavior on the pinned beta.',
         'The reviewed changes work together with the exact published client, without new visible regressions.')
@@ -275,9 +331,12 @@ def human_cases(pending):
         'Check the changed bot flows on isolated beta with its own state/approved consumer, including feedback when affected.',
         'Actual consumer behavior is verified; private config/state survive and no unsolicited production messages are sent.')
     controls = [p for p in shipping if p.startswith(('scripts/', '.github/', 'systemd/')) or p == 'mise.toml']
-    add('delivery.review', controls,
-        'Review the exact main build, executed/reused checks, beta proof, full pending delivery action and recovery/interruption plan.',
-        'Required automated checks succeeded; manual gaps are explicit; no repair/model prose substitutes for execution or gameplay proof.')
+    add(support.CASE, [p for p in controls if p in support.FILES],
+        'Execute every named policy/runtime-probe regression against exact trusted-control support bytes.',
+        'All required tests actually run and pass without skips; exact source/policy and generation remain bound. Final operator approval is separate.')
+    add('delivery.execution', [p for p in controls if p not in support.FILES],
+        'Execute required checks over the exact archive and full production-pending scope, including recovery/interruption refusal paths.',
+        'Exact build/client/beta identities, complete pending classification and delivery safety regressions pass; final operator approval remains separate.')
     covered = {p for case in groups.values() for p in case['paths']}
     add('runtime.other', [p for p in shipping if p not in covered],
         'Review and exercise the remaining listed shipping changes on the pinned beta.',
@@ -301,12 +360,12 @@ def candidate(source, manifest, archive_hash, proof, beta_record, generation, pr
             or str(proof.get('run_id')) != str(manifest['run_id'])
             or not re.fullmatch(r'[a-f0-9]{64}', proof.get('pack_sha256', ''))):
         raise ValueError('Candidate archive/client/beta proof mismatch')
-    value = dict(source_sha=manifest['source_sha'], tree_sha=manifest['tree_sha'], main_run=str(manifest['run_id']),
+    value = dict(test_image=machine.QUALIFIED_TEST_IMAGE, source_sha=manifest['source_sha'], tree_sha=manifest['tree_sha'], main_run=str(manifest['run_id']),
                  release_sha256=archive_hash, version=manifest['version'], pack_sha256=proof['pack_sha256'],
                  client_payload_sha256=client['payload_sha256'], compatibility_key=client['compatibility_key'],
                  beta_receipt_sha256=fingerprint(beta_record), beta_generation=generation,
-                 production_baseline_sha256=fingerprint(production), pending=pending,
-                 cases=human_cases(pending), policy_sha256=policy(),
+                 production_baseline_sha256=fingerprint(production), production_source_sha=production['source_sha'], pending=pending,
+                 core_implementation=feedback.core_identity(source, manifest), auth_config_files={p:h for p,h in production['files'].items() if auth_path(p)}, support_files={p: manifest['files'].get(p) for p in support.FILES}, cases=human_cases(pending), pending_files={p: manifest['files'].get(p) for p in pending['shipping']}, policy_sha256=policy(),
                  observer_sha256=hashlib.sha256(observer_source().encode()).hexdigest())
     value['id'] = fingerprint(value)
     return value
@@ -319,9 +378,10 @@ def observer_source():
     from candidate input or target code. The complete payload hash is part of
     candidate identity and the readiness summary.
     """
+    from production_consumer_preflight import consumer_preflight
     from runtime import hashes, observed
     from plan import hash_bytes, fingerprint
-    primitives = '\n'.join(inspect.getsource(f) for f in (hash_bytes, fingerprint, hashes, observed))
+    primitives = '\n'.join(inspect.getsource(f) for f in (hash_bytes, fingerprint, hashes, observed, consumer_preflight))
     return ('import hashlib, json, re, subprocess, sys\nfrom pathlib import Path, PurePosixPath\n' + primitives + r'''
 root = Path(sys.argv[1])
 if not root.is_absolute() or root.resolve() != root or not root.is_dir():
@@ -356,6 +416,7 @@ else:
     observed(root, record)
     if path.is_symlink() or path.read_bytes() != before:
         raise ValueError('Runtime receipt changed during observation')
+    record['_consumer_preflight'] = consumer_preflight(root)
     print(json.dumps(record))
 ''')
 
@@ -418,7 +479,9 @@ def snapshot(run_id):
         actual = deliver.public_client(source, {**manifest, **proof['client_publication']}, dict(os.environ), directory/'pack.sha256')
         if actual != proof['pack_sha256']:
             raise ValueError('Public beta client differs')
-        value = candidate(source, manifest, sha256(archive), proof, record, generation, observed_production(os.environ))
+        production = observed_production(os.environ)
+        consumer_preflight = production.pop('_consumer_preflight', None) if production else None
+        value = candidate(source, manifest, sha256(archive), proof, record, generation, production)
         build = build_evidence(source)
         try:
             logs = run('gh', 'run', 'view', positive(run_id), '--repo', repo(), '--log')
@@ -429,7 +492,7 @@ def snapshot(run_id):
         except (subprocess.SubprocessError, OSError):
             builds = {name: dict(build=entry['build'], gametest=entry['gametest'], origin='execution/reuse detail unavailable; consult main logs')
                       for name, entry in build['mods'].items()}
-        value['evidence'] = dict(builds=builds, join_reused_from=proof.get('reused_join_from'), main_run_url=f'https://github.com/{repo()}/actions/runs/{run_id}',
+        value['evidence'] = dict(production_consumer_preflight=consumer_preflight, builds=builds, join_reused_from=proof.get('reused_join_from'), main_run_url=f'https://github.com/{repo()}/actions/runs/{run_id}',
                                  release_artifact=release_meta, beta_proof_artifact=proof_meta)
         yield value, beta
 
@@ -457,13 +520,50 @@ def match_candidate(record, current):
         raise ValueError('Candidate superseded: source/archive/client/runtime/production pending diff/policy changed')
 
 
+def machine_proof(run_id, current, session_run, expires_at):
+    """Reauthenticate immutable proof at recording AND at promotion, never trust cached passes."""
+    workflow = trusted_run(run_id, machine.WORKFLOW)
+    identity = api(f'repos/{repo()}/actions/workflows/automated-acceptance.yml')
+    if (type(identity.get('id')) is not int or identity['id'] <= 0 or identity.get('path') != machine.WORKFLOW or workflow.get('workflow_id') != identity.get('id')
+            or workflow.get('run_attempt') != 1):
+        raise ValueError('Wrong machine workflow identity/attempt')
+    with tempfile.TemporaryDirectory(prefix='nh-machine-evidence-') as directory:
+        metadata = download(run_id, machine.ARTIFACT, Path(directory))
+        path = Path(directory)/machine.FILENAME
+        if not path.is_file() or path.is_symlink() or path.stat().st_size > 2 * 1024 * 1024:
+            raise ValueError('Missing or oversized machine evidence')
+        document = json.loads(path.read_text())
+        covered, gaps = machine.validate(document, current, session_run, workflow, repo())
+        for row in document['executions']:
+            if row['id'] == feedback.ID:
+                refreshed = feedback.load(row['evidence']['run_id'], current)
+                if refreshed != row['evidence']:
+                    raise ValueError('Feedback dependency expired, revoked or changed')
+        stamp = datetime.fromisoformat(workflow['created_at'].replace('Z', '+00:00')).timestamp()
+        if document['recorded_at'] < stamp - 5 or document['expires_at'] > expires_at:
+            raise ValueError('Machine proof outside workflow/session interval')
+        reference = dict(run_id=positive(run_id), artifact=metadata, sha256=sha256(path), covered=covered, gaps=gaps, machine_binding=document['machine_binding'])
+    return reference
+
+
+def remaining_cases(current, proof):
+    covered = set(proof['covered']) if proof else set()
+    return [case for case in current['cases'] if case['id'] not in covered]
+
+
 def gate(record, current, beta, now=None):
     validate_time(record, now)
     match_candidate(record, current)
     verify_pin(beta, record, now)
-    results = validate_results(current['cases'], record.get('results'))
+    proof = None
+    if record.get('automated_results') is not None:
+        saved = record['automated_results']
+        proof = machine_proof(saved['run_id'], current, record['session_run'], record['expires_at'])
+        if proof != saved:
+            raise ValueError('Machine evidence superseded, revoked or changed')
+    results = validate_results(remaining_cases(current, proof), record.get('results'))
     if record.get('state') != 'ready' or any(r['status'] != 'passed' for r in results):
-        raise ValueError('Human acceptance missing, pending or failed')
+        raise ValueError('Acceptance missing, pending or failed')
 
 
 def summary(record):
@@ -478,10 +578,13 @@ def summary(record):
         f"Production baseline `{c['production_baseline_sha256']}` · full pending action **{c['pending']['action']}**",
         f"Authenticated dispatch: {escape(record['provenance']['actor']['login'])} · {datetime.fromtimestamp(record['recorded_at'],timezone.utc).isoformat()}",
         f"Session expires {datetime.fromtimestamp(record['expires_at'],timezone.utc).isoformat()}", '',
-        '## Required human cases', '', '| Case | Scenario / expected | Actual result |', '| --- | --- | --- |']
+        '## Required acceptance cases (machine proof and manual gaps)', '', '| Case | Scenario / expected | Actual result |', '| --- | --- | --- |']
     results = {r['id']: r for r in record.get('results', [])}
     for case in c['cases']:
         r = results.get(case['id'])
+        proof = record.get('automated_results') or {}
+        if case['id'] in proof.get('covered', []):
+            r = dict(status='MACHINE VERIFIED', actual='Exact execution evidence in run '+proof['run_id']+'; not a human observation')
         lines.append(f"| {escape(case['id'])} | {escape(case['scenario'])} Expected: {escape(case['expected'])} | {escape(r['status']+': '+r['actual']) if r else 'PENDING — no human result'} |")
     lines += ['', '## Complete production-pending changes', ''] + ['- `'+escape(p)+'`' for p in c['pending']['shipping']]
     lines += ['', '## Automated evidence and operator decision', '',
@@ -489,11 +592,19 @@ def summary(record):
         'Client join proof may be reused only under the existing exact compatibility rules; human results are never inferred from it.',
         'Restart delivery retains the existing occupied-player warning and save/drain/flush/health/recovery gates; require_empty remains a separate promotion choice.',
         'Recovery availability and current player counts are not attested by this human record; existing promotion checks must establish them.',
-        f"Actions → Record candidate acceptance → Run workflow on main: action=record, run_id={c['main_run']}, session_run_id={record.get('session_run',record['provenance']['run_id'])}. Supply only id/status/actual for every listed case after testing; no tester identity or waiver fields.",
+        f"Actions → Record candidate acceptance → Run workflow on main: action=record, run_id={c['main_run']}, session_run_id={record.get('session_run',record['provenance']['run_id'])}. Supply only id/status/actual for uncovered cases after actual testing; no tester identity or waiver fields.",
         'Each recording supersedes previous results. Failed or interrupted recording requires release, a NEW prepare session, and a complete fresh retest; earlier passes cannot be reused. Release or expiry invalidates acceptance.']
     lines += ['', '### Selected automated checks', '', '| Mod | Build / GameTests | Evidence origin |', '| --- | --- | --- |']
     for name, entry in c['evidence'].get('builds', {}).items():
         lines.append(f"| {escape(name)} | {escape(entry['build'])} / {escape(entry['gametest'])} | {escape(entry['origin'])} |")
+    operational = c['evidence'].get('production_consumer_preflight')
+    lines += ['', '### Production consumer read-only observation', '',
+        'Diagnostic booleans only; metadata read does not prove Issues-write permission or production transport. Unknown observation does not imply missing credentials.']
+    if operational is None:
+        lines.append('Observation unavailable; no token-presence conclusion.')
+    else:
+        lines += ['| Observation | Value |', '| --- | --- |']
+        lines += ['| '+escape(key)+' | '+str(value).lower()+' |' for key,value in sorted(operational.items())]
     reused_join = c['evidence'].get('join_reused_from')
     lines += ['', f"Client join: {'reused exact compatibility proof from main run '+str(reused_join) if reused_join else 'executed for this candidate'}." ]
     if record['state'] == 'ready':
@@ -534,12 +645,18 @@ def main():
             binding = begin_result(beta, session, provenance)
             raw = os.environ.get('HUMAN_RESULTS', '')
             if len(raw) > MAX_JSON: raise ValueError('Human result input too large')
-            results = validate_results(current['cases'], json.loads(raw))
+            machine_run = os.environ.get('AUTOMATED_RUN_ID', '')
+            proof = machine_proof(machine_run, current, args.session, session['expires_at']) if machine_run else None
+            if json.loads((beta/LEASE_FILE).read_text()).get('latest_machine') is not None:
+                verify_machine(beta, proof['machine_binding'] if proof else None)
+            results = validate_results(remaining_cases(current, proof), json.loads(raw))
             state = 'ready' if all(r['status']=='passed' for r in results) else 'human-failed'
             binding = finish_result(beta, session, binding, state)
             record = dict(schema=1, kind='acceptance', repository=repo(), provenance=provenance, candidate=current,
                           session_run=positive(args.session), pin=session['pin'], recorded_at=now,
                           expires_at=session['expires_at'], state=state, result_binding=binding, results=results)
+            if proof is not None:
+                record['automated_results'] = proof
         args.output.mkdir(parents=True, exist_ok=True)
         (args.output/('session.json' if args.action=='prepare' else 'acceptance.json')).write_text(json.dumps(record, indent=2)+'\n')
         text = summary(record)

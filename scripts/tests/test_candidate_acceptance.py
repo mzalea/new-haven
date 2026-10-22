@@ -102,6 +102,99 @@ class CandidateFixture(unittest.TestCase):
         self.gate()
         self.assertGreater(len(self.current['cases']),1)
 
+    def test_machine_results_are_separate_and_reauthenticated_at_gate(self):
+        case_id = self.current['cases'][0]['id']
+        proof = dict(run_id='999', artifact={'id': 33}, sha256='f'*64, covered=[case_id], gaps={})
+        self.record['session_run'] = '456'
+        self.record['automated_results'] = proof
+        self.record['results'] = [r for r in self.record['results'] if r['id'] != case_id]
+        with patch.object(a, 'machine_proof', return_value=proof) as reload:
+            self.gate()
+            reload.assert_called_once_with('999', self.current, '456', self.record['expires_at'])
+        self.assertNotIn(case_id, {r['id'] for r in self.record['results']})
+        with patch.object(a, 'machine_proof', side_effect=ValueError('artifact expired')):
+            with self.assertRaisesRegex(ValueError, 'expired'): self.gate()
+        with patch.object(a, 'machine_proof', return_value={**proof, 'sha256': '0'*64}):
+            with self.assertRaisesRegex(ValueError, 'revoked or changed'): self.gate()
+
+    def test_new_failed_or_interrupted_machine_attempt_revokes_old_ready_record(self):
+        session = dict(self.record, kind='session')
+        with a.machine_attempt(self.beta, session, '999') as first:
+            completed = a.finish_machine(self.beta, session, first, 'passed')
+        proof = dict(run_id='999', artifact={'id':33}, sha256='f'*64, covered=[], gaps={}, machine_binding=completed)
+        self.record['session_run'] = '456'
+        self.record['automated_results'] = proof
+        with patch.object(a, 'machine_proof', return_value=proof): self.gate()
+        with self.assertRaisesRegex(ValueError, 'new qualification failed'):
+            with a.machine_attempt(self.beta, session, '1000'):
+                # A process killed at this point leaves durable PENDING. It
+                # already invalidates the previously ready acceptance record.
+                with self.assertRaisesRegex(ValueError, 'Machine evidence superseded'):
+                    self.gate()
+                raise ValueError('new qualification failed')
+        live = json.loads((self.beta/a.LEASE_FILE).read_text())
+        self.assertEqual(live['latest_machine']['state'], 'failed')
+        self.assertEqual(live['latest_machine']['generation'], 2)
+        with self.assertRaisesRegex(ValueError, 'Machine evidence superseded'): self.gate()
+        with self.assertRaisesRegex(ValueError, 'NEW session'):
+            a.begin_machine(self.beta, session, '1001')
+
+    def test_process_exit_leaves_pending_machine_generation_and_rejects_old_ready(self):
+        session = dict(self.record, kind='session')
+        with a.machine_attempt(self.beta, session, '999') as binding:
+            completed = a.finish_machine(self.beta, session, binding, 'passed')
+        self.record['automated_results'] = dict(run_id='999', machine_binding=completed)
+        script = ("import json,os,sys; sys.path.insert(0,sys.argv[1]); import acceptance as a; "
+                  "from pathlib import Path; session=json.load(sys.stdin); "
+                  "attempt=a.machine_attempt(Path(sys.argv[2]),session,'1000'); attempt.__enter__(); os._exit(23)")
+        result = subprocess.run([sys.executable, '-c', script, str(ROOT/'scripts/release'), str(self.beta)],
+                                input=json.dumps(session), text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 23, result.stderr)
+        live = json.loads((self.beta/a.LEASE_FILE).read_text())
+        self.assertEqual(live['latest_machine'], dict(run_id='1000', generation=2, state='pending'))
+        with self.assertRaisesRegex(ValueError, 'Machine evidence superseded'): self.gate()
+
+    def test_machine_pending_revokes_prior_all_manual_ready_too(self):
+        session = dict(self.record, kind='session')
+        self.gate()
+        a.begin_machine(self.beta, session, '999')
+        with self.assertRaisesRegex(ValueError, 'Machine evidence superseded'): self.gate()
+        # Manual observations cannot implicitly waive a pending machine attempt.
+        with self.assertRaisesRegex(ValueError, 'Machine evidence superseded'):
+            a.verify_machine(self.beta, None)
+
+    def test_machine_artifact_actual_bytes_and_workflow_id_are_verified(self):
+        now = time.time()
+        producer = workflow('999', a.machine.WORKFLOW, event='workflow_dispatch', workflow_id=88)
+        document = dict(test_image=a.machine.QUALIFIED_TEST_IMAGE, schema=1, kind='exact-candidate-tests', repository=REPO, candidate_id=self.current['id'],
+                        machine_binding=dict(run_id='999', generation=1, state='passed'), session_run='456', control_sha=SHA, run_id='999', attempt=1,
+                        recorded_at=now-1, expires_at=now+100, policy_sha256=self.current['policy_sha256'], executions=[])
+        def artifact(run_id, name, directory):
+            self.assertEqual(name, 'automated-acceptance')
+            (directory/'automated-acceptance.json').write_text(json.dumps(document))
+            return dict(id=33, expires_at='2099-01-01T00:00:00Z')
+        with patch.object(a, 'trusted_run', return_value=producer), patch.object(a, 'download', side_effect=artifact), \
+             patch.object(a, 'api', return_value=dict(path=a.machine.WORKFLOW, id=88)) as identity:
+            result = a.machine_proof('999', self.current, '456', self.record['expires_at'])
+            self.assertEqual(result['covered'], [])
+            self.assertEqual(len(result['sha256']), 64)
+            identity.assert_called_once()
+            producer['workflow_id'] = 99
+            with self.assertRaisesRegex(ValueError, 'workflow identity'):
+                a.machine_proof('999', self.current, '456', self.record['expires_at'])
+            producer['workflow_id'] = 88
+            document['expires_at'] = self.record['expires_at']+1
+            with self.assertRaisesRegex(ValueError, 'session interval'):
+                a.machine_proof('999', self.current, '456', self.record['expires_at'])
+
+    def test_unknown_machine_gap_still_requires_actual_manual_result(self):
+        self.record['session_run'] = '456'
+        proof = dict(run_id='999', artifact={'id': 33}, sha256='f'*64, covered=[], gaps={})
+        self.record['automated_results'] = proof
+        self.record['results'] = []
+        with patch.object(a, 'machine_proof', return_value=proof):
+            with self.assertRaisesRegex(ValueError, 'Every required human case'): self.gate()
+
     def test_full_production_pending_java_is_not_hidden_by_latest_recipe(self):
         ids={c['id'] for c in self.current['cases']}
         self.assertIn('gameplay.mod-newhaven-core',ids)
@@ -372,7 +465,10 @@ class StreamedObserverTests(unittest.TestCase):
         result=self.observe()
         before={str(p.relative_to(self.root)):p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
         self.assertEqual(result.returncode,0,result.stderr)
-        self.assertEqual(json.loads(result.stdout),self.record)
+        observed=json.loads(result.stdout)
+        flags=observed.pop('_consumer_preflight')
+        self.assertTrue(all(type(value) is bool for value in flags.values()))
+        self.assertEqual(observed,self.record)
         self.assertFalse((self.root/'scripts').exists())
         self.assertEqual(self.observe().returncode,0)
         after={str(p.relative_to(self.root)):p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
