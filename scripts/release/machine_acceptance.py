@@ -31,8 +31,10 @@ def path_map(value):
     if not isinstance(value, dict):
         raise ValueError('Expected reviewed exact path map')
     for path, sha in value.items():
+        if not isinstance(path, str):
+            raise ValueError('Invalid reviewed path type')
         p = PurePosixPath(path)
-        if (not isinstance(path, str) or not p.parts or p.is_absolute() or '..' in p.parts
+        if (not p.parts or p.is_absolute() or '..' in p.parts
                 or str(p) != path or sha is not None and (not isinstance(sha, str) or not re.fullmatch('[a-f0-9]{64}', sha))):
             raise ValueError('Invalid reviewed path/hash')
     return value
@@ -63,7 +65,7 @@ def registry():
 def validate(document, candidate, session_run, run, repository, now=None):
     now = time.time() if now is None else now
     fields = {'schema', 'kind', 'repository', 'candidate_id', 'session_run', 'control_sha',
-              'run_id', 'attempt', 'recorded_at', 'expires_at', 'policy_sha256', 'executions'}
+              'run_id', 'attempt', 'recorded_at', 'expires_at', 'policy_sha256', 'executions', 'machine_binding'}
     if (not isinstance(document, dict) or set(document) != fields or type(document['schema']) is not int
             or document['schema'] != 1 or document['kind'] != 'exact-candidate-tests'
             or document['repository'] != repository or document['candidate_id'] != candidate['id']
@@ -72,6 +74,11 @@ def validate(document, candidate, session_run, run, repository, now=None):
             or type(document['attempt']) is not int or document['attempt'] != 1 or run['run_attempt'] != 1
             or document['policy_sha256'] != candidate['policy_sha256']):
         raise ValueError('Machine proof identity/schema/policy mismatch')
+    binding = document['machine_binding']
+    if (not isinstance(binding, dict) or set(binding) != {'run_id', 'generation', 'state'}
+            or binding.get('run_id') != str(run['id']) or binding.get('state') != 'passed'
+            or type(binding.get('generation')) is not int or binding['generation'] < 1):
+        raise ValueError('Invalid machine evidence generation')
     start, expiry = document['recorded_at'], document['expires_at']
     if (any(type(t) not in (int, float) or not math.isfinite(t) for t in (start, expiry))
             or not start <= now < expiry or expiry - start > 4 * 60 * 60):

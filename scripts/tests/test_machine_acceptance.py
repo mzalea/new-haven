@@ -21,7 +21,7 @@ class MachineEvidenceTests(unittest.TestCase):
                               cases=[dict(id='feedback.roundtrip', paths=['server/discord-bot/src/feedback.ts'])])
         self.run = dict(id=123, head_sha='c'*40, run_attempt=1)
         self.document = dict(schema=1, kind='exact-candidate-tests', repository='test/repo', candidate_id='candidate',
-                             session_run='456', control_sha='c'*40, run_id='123', attempt=1,
+                             machine_binding=dict(run_id='123', generation=1, state='passed'), session_run='456', control_sha='c'*40, run_id='123', attempt=1,
                              recorded_at=self.now-10, expires_at=self.now+100, policy_sha256='d'*64,
                              executions=[dict(id='feedback.journey', status='passed', cleanup='passed', **self.spec)])
         self.patcher = patch.object(m, 'CONTRACTS', self.contract); self.patcher.start(); self.addCleanup(self.patcher.stop)
@@ -69,6 +69,13 @@ class MachineEvidenceTests(unittest.TestCase):
         for start, expiry in [(self.now-20, self.now-1), (self.now+1, self.now+10), (float('nan'), self.now+1), (self.now-10, self.now+15000)]:
             self.document.update(recorded_at=start, expires_at=expiry)
             with self.assertRaises(ValueError): self.validate()
+
+    def test_wrong_pending_or_untyped_machine_generation_rejects(self):
+        for binding in [None, {}, dict(run_id='999', generation=1, state='passed'),
+                        dict(run_id='123', generation=1, state='pending'),
+                        dict(run_id='123', generation=True, state='passed')]:
+            self.document['machine_binding'] = binding
+            with self.subTest(binding=binding), self.assertRaises(ValueError): self.validate()
 
     def test_unknown_registry_discharge_nothing(self):
         with patch.object(m, 'CONTRACTS', {}):

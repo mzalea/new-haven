@@ -196,7 +196,7 @@ def check_pin(beta, *, now=None):
 
 
 def pin_identity(pin):
-    return {k: v for k, v in pin.items() if k != 'latest_result'}
+    return {k: v for k, v in pin.items() if k not in ('latest_result', 'latest_machine')}
 
 
 def verify_pin(beta, record, now=None):
@@ -215,6 +215,57 @@ def verify_pin(beta, record, now=None):
                 or binding.get('state') != record.get('state')
                 or type(binding.get('generation')) is not int or binding['generation'] < 1):
             raise ValueError('Acceptance result superseded or revoked by newer session state')
+        if pin.get('latest_machine') is not None:
+            verify_machine(beta, (record.get('automated_results') or {}).get('machine_binding'))
+
+
+def verify_machine(beta, binding):
+    live = json.loads((Path(beta)/LEASE_FILE).read_text())
+    if (not isinstance(binding, dict) or set(binding) != {'run_id', 'generation', 'state'}
+            or binding.get('state') != 'passed' or type(binding.get('generation')) is not int
+            or binding['generation'] < 1 or live.get('latest_machine') != binding):
+        raise ValueError('Machine evidence superseded, pending, failed or interrupted')
+
+
+def begin_machine(beta, session, run_id):
+    """Under lease lock, invalidate old qualification BEFORE executing any check."""
+    verify_pin(beta, session)
+    path = Path(beta)/LEASE_FILE
+    live = json.loads(path.read_text())
+    previous = live.get('latest_machine')
+    if previous and previous.get('state') != 'passed':
+        raise ValueError('Failed/interrupted machine qualification: release and prepare a NEW session')
+    binding = dict(run_id=positive(run_id), generation=previous['generation']+1 if previous else 1, state='pending')
+    live['latest_machine'] = binding
+    write_atomic(path, live)
+    return binding
+
+
+def finish_machine(beta, session, binding, state):
+    if state not in ('passed', 'failed'):
+        raise ValueError('Invalid machine completion state')
+    path = Path(beta)/LEASE_FILE
+    live = json.loads(path.read_text())
+    if pin_identity(live) != session['pin'] or live.get('latest_machine') != binding:
+        raise ValueError('Machine execution superseded while running')
+    completed = dict(binding, state=state)
+    live['latest_machine'] = completed
+    write_atomic(path, live)
+    return completed
+
+
+@contextmanager
+def machine_attempt(beta, session, run_id):
+    # Release lock before snapshot acquires it. Durable pending state already
+    # rejects old acceptance; workflow concurrency + lease protect the candidate.
+    with lease_lock(beta):
+        binding = begin_machine(beta, session, run_id)
+    try:
+        yield binding
+    except BaseException:
+        with lease_lock(beta):
+            finish_machine(beta, session, binding, 'failed')
+        raise
 
 
 def begin_result(beta, session, provenance):
@@ -476,7 +527,7 @@ def machine_proof(run_id, current, session_run, expires_at):
         stamp = datetime.fromisoformat(workflow['created_at'].replace('Z', '+00:00')).timestamp()
         if document['recorded_at'] < stamp - 5 or document['expires_at'] > expires_at:
             raise ValueError('Machine proof outside workflow/session interval')
-        reference = dict(run_id=positive(run_id), artifact=metadata, sha256=sha256(path), covered=covered, gaps=gaps)
+        reference = dict(run_id=positive(run_id), artifact=metadata, sha256=sha256(path), covered=covered, gaps=gaps, machine_binding=document['machine_binding'])
     return reference
 
 
@@ -573,6 +624,8 @@ def main():
             if len(raw) > MAX_JSON: raise ValueError('Human result input too large')
             machine_run = os.environ.get('AUTOMATED_RUN_ID', '')
             proof = machine_proof(machine_run, current, args.session, session['expires_at']) if machine_run else None
+            if json.loads((beta/LEASE_FILE).read_text()).get('latest_machine') is not None:
+                verify_machine(beta, proof['machine_binding'] if proof else None)
             results = validate_results(remaining_cases(current, proof), json.loads(raw))
             state = 'ready' if all(r['status']=='passed' for r in results) else 'human-failed'
             binding = finish_result(beta, session, binding, state)

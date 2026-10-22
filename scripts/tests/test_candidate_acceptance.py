@@ -117,11 +117,57 @@ class CandidateFixture(unittest.TestCase):
         with patch.object(a, 'machine_proof', return_value={**proof, 'sha256': '0'*64}):
             with self.assertRaisesRegex(ValueError, 'revoked or changed'): self.gate()
 
+    def test_new_failed_or_interrupted_machine_attempt_revokes_old_ready_record(self):
+        session = dict(self.record, kind='session')
+        with a.machine_attempt(self.beta, session, '999') as first:
+            completed = a.finish_machine(self.beta, session, first, 'passed')
+        proof = dict(run_id='999', artifact={'id':33}, sha256='f'*64, covered=[], gaps={}, machine_binding=completed)
+        self.record['session_run'] = '456'
+        self.record['automated_results'] = proof
+        with patch.object(a, 'machine_proof', return_value=proof): self.gate()
+        with self.assertRaisesRegex(ValueError, 'new qualification failed'):
+            with a.machine_attempt(self.beta, session, '1000'):
+                # A process killed at this point leaves durable PENDING. It
+                # already invalidates the previously ready acceptance record.
+                with self.assertRaisesRegex(ValueError, 'Machine evidence superseded'):
+                    self.gate()
+                raise ValueError('new qualification failed')
+        live = json.loads((self.beta/a.LEASE_FILE).read_text())
+        self.assertEqual(live['latest_machine']['state'], 'failed')
+        self.assertEqual(live['latest_machine']['generation'], 2)
+        with self.assertRaisesRegex(ValueError, 'Machine evidence superseded'): self.gate()
+        with self.assertRaisesRegex(ValueError, 'NEW session'):
+            a.begin_machine(self.beta, session, '1001')
+
+    def test_process_exit_leaves_pending_machine_generation_and_rejects_old_ready(self):
+        session = dict(self.record, kind='session')
+        with a.machine_attempt(self.beta, session, '999') as binding:
+            completed = a.finish_machine(self.beta, session, binding, 'passed')
+        self.record['automated_results'] = dict(run_id='999', machine_binding=completed)
+        script = ("import json,os,sys; sys.path.insert(0,sys.argv[1]); import acceptance as a; "
+                  "from pathlib import Path; session=json.load(sys.stdin); "
+                  "attempt=a.machine_attempt(Path(sys.argv[2]),session,'1000'); attempt.__enter__(); os._exit(23)")
+        result = subprocess.run([sys.executable, '-c', script, str(ROOT/'scripts/release'), str(self.beta)],
+                                input=json.dumps(session), text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 23, result.stderr)
+        live = json.loads((self.beta/a.LEASE_FILE).read_text())
+        self.assertEqual(live['latest_machine'], dict(run_id='1000', generation=2, state='pending'))
+        with self.assertRaisesRegex(ValueError, 'Machine evidence superseded'): self.gate()
+
+    def test_machine_pending_revokes_prior_all_manual_ready_too(self):
+        session = dict(self.record, kind='session')
+        self.gate()
+        a.begin_machine(self.beta, session, '999')
+        with self.assertRaisesRegex(ValueError, 'Machine evidence superseded'): self.gate()
+        # Manual observations cannot implicitly waive a pending machine attempt.
+        with self.assertRaisesRegex(ValueError, 'Machine evidence superseded'):
+            a.verify_machine(self.beta, None)
+
     def test_machine_artifact_actual_bytes_and_workflow_id_are_verified(self):
         now = time.time()
         producer = workflow('999', a.machine.WORKFLOW, event='workflow_dispatch', workflow_id=88)
         document = dict(schema=1, kind='exact-candidate-tests', repository=REPO, candidate_id=self.current['id'],
-                        session_run='456', control_sha=SHA, run_id='999', attempt=1,
+                        machine_binding=dict(run_id='999', generation=1, state='passed'), session_run='456', control_sha=SHA, run_id='999', attempt=1,
                         recorded_at=now-1, expires_at=now+100, policy_sha256=self.current['policy_sha256'], executions=[])
         def artifact(run_id, name, directory):
             self.assertEqual(name, 'automated-acceptance')

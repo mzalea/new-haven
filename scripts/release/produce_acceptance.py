@@ -71,15 +71,38 @@ def offline_catalog(source, candidate, image, output):
     return results
 
 
+def verify_inputs(source, inputs):
+    """Measure archive bytes centrally; drivers cannot self-attest input maps."""
+    source = Path(source)
+    if not source.is_dir() or source.resolve(strict=True) != source:
+        raise ValueError('Unsafe verified source directory')
+    m.path_map(inputs)
+    for relative, expected in inputs.items():
+        parts = Path(relative).parts
+        if any(part in ('.git', '.dev', 'node_modules', '__pycache__', 'state')
+               or part.startswith('.env') or part.endswith('.env') for part in parts):
+            raise ValueError('Private/unsupported execution input')
+        path = source/relative
+        try:
+            if (expected is None or path.resolve(strict=True) != path
+                    or not path.is_file() or a.sha256(path) != expected):
+                raise ValueError('Reviewed execution input bytes differ: '+relative)
+        except OSError as error:
+            raise ValueError('Missing/unsafe reviewed execution input: '+relative) from error
+
+
 def execute_contracts(source, current, beta):
     tests = m.registry()
     rows = []
     for test_id, spec in tests.items():
         if test_id not in DRIVERS:
             raise ValueError('Reviewed execution driver missing: '+test_id)
+        verify_inputs(source, spec['inputs'])
         # Driver must return measured structured execution, not an inferred
         # status synthesized merely because an aggregate suite returned zero.
-        rows.append(DRIVERS[test_id](source, current, beta, spec))
+        row = DRIVERS[test_id](source, current, beta, spec)
+        verify_inputs(source, spec['inputs'])
+        rows.append(row)
     return rows
 
 
@@ -100,27 +123,31 @@ def main():
             or str(actor['id']) != os.environ.get('GITHUB_ACTOR_ID') or actor['login'] != os.environ.get('GITHUB_ACTOR')):
         raise ValueError('Producer dispatch identity mismatch')
     session = a.load_record(args.session, 'session')
-    with a.snapshot(session['candidate']['main_run']) as (current, beta):
-        a.match_candidate(session, current); a.verify_pin(beta, session)
-        if current['source_sha'] != run['head_sha']:
-            raise ValueError('Producer control must equal exact candidate source')
-        with tempfile.TemporaryDirectory(prefix='nh-exact-acceptance-', dir=os.environ.get('RUNNER_TEMP')) as directory:
-            directory = Path(directory)
-            a.download(current['main_run'], 'release', directory/'release')
-            archive = directory/'release/release.tar.gz'
-            if a.sha256(archive) != current['release_sha256']:
-                raise ValueError('Candidate archive changed')
-            source = directory/'source'
-            extract(archive, source)
-            offline_catalog(source, current, os.environ.get('NH_PR_TEST_IMAGE', ''), args.output)
-            rows = execute_contracts(source, current, beta)
-            document = dict(schema=1, kind='exact-candidate-tests', repository=a.repo(), candidate_id=current['id'],
-                session_run=a.positive(args.session), control_sha=run['head_sha'], run_id=str(run['id']), attempt=1,
-                recorded_at=time.time(), expires_at=session['expires_at'], policy_sha256=current['policy_sha256'], executions=rows)
-            covered, gaps = m.validate(document, current, args.session, run, a.repo())
-            a.verify_pin(beta, session)
-            proof_path.write_text(json.dumps(document, indent=2)+'\n')
-            (args.output/'coverage.json').write_text(json.dumps(dict(machine_covered=covered, manual_gaps=gaps), indent=2)+'\n')
+    if session['candidate']['source_sha'] != run['head_sha']:
+        raise ValueError('Producer control must equal exact session source')
+    with a.machine_attempt(a.beta_root(), session, str(run['id'])) as binding:
+        with a.snapshot(session['candidate']['main_run']) as (current, beta):
+            a.match_candidate(session, current); a.verify_pin(beta, session)
+            if current['source_sha'] != run['head_sha']:
+                raise ValueError('Producer control must equal exact candidate source')
+            with tempfile.TemporaryDirectory(prefix='nh-exact-acceptance-', dir=os.environ.get('RUNNER_TEMP')) as directory:
+                directory = Path(directory)
+                a.download(current['main_run'], 'release', directory/'release')
+                archive = directory/'release/release.tar.gz'
+                if a.sha256(archive) != current['release_sha256']:
+                    raise ValueError('Candidate archive changed')
+                source = directory/'source'
+                extract(archive, source)
+                offline_catalog(source, current, os.environ.get('NH_PR_TEST_IMAGE', ''), args.output)
+                rows = execute_contracts(source, current, beta)
+                document = dict(schema=1, kind='exact-candidate-tests', repository=a.repo(), candidate_id=current['id'],
+                    session_run=a.positive(args.session), control_sha=run['head_sha'], run_id=str(run['id']), attempt=1,
+                    recorded_at=time.time(), expires_at=session['expires_at'], policy_sha256=current['policy_sha256'], executions=rows, machine_binding=dict(binding, state='passed'))
+                covered, gaps = m.validate(document, current, args.session, run, a.repo())
+                a.verify_pin(beta, session)
+                proof_path.write_text(json.dumps(document, indent=2)+'\n')
+                (args.output/'coverage.json').write_text(json.dumps(dict(machine_covered=covered, manual_gaps=gaps), indent=2)+'\n')
+                a.finish_machine(beta, session, binding, 'passed')
 
 
 if __name__ == '__main__':

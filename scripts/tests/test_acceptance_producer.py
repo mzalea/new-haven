@@ -61,6 +61,61 @@ class ProducerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'driver missing'):
                 p.execute_contracts(None, None, None)
 
+    def test_mutated_unchanged_harness_cannot_produce_execution_row(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp); (source/'scripts').mkdir()
+            harness = source/'scripts/unchanged-harness.py'
+            harness.write_text('reviewed implementation')
+            spec = dict(inputs={'scripts/unchanged-harness.py': hashlib.sha256(harness.read_bytes()).hexdigest()})
+            calls = []
+            with patch.object(p.m, 'registry', return_value={'journey': spec}), \
+                 patch.dict(p.DRIVERS, {'journey': lambda *args: calls.append(args) or {'id': 'journey'}}):
+                self.assertEqual(len(p.execute_contracts(source, {}, None)), 1)
+                calls.clear(); harness.write_text('mutated implementation outside pending case paths')
+                with self.assertRaisesRegex(ValueError, 'input bytes differ'):
+                    p.execute_contracts(source, {}, None)
+                self.assertEqual(calls, [])
+
+    def test_missing_symlink_unsafe_and_private_inputs_rejected_before_driver(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp); payload = source/'payload'; payload.write_text('input')
+            sha = hashlib.sha256(payload.read_bytes()).hexdigest()
+            (source/'link').symlink_to(payload)
+            (source/'.env').write_text('input')
+            for inputs in [{'missing': sha}, {'link': sha}, {'../payload': sha}, {'.env': sha}, {'payload': None}]:
+                with self.subTest(inputs=inputs), self.assertRaises(ValueError):
+                    p.verify_inputs(source, inputs)
+
+    def test_producer_revokes_old_qualification_before_snapshot_failure(self):
+        from contextlib import contextmanager
+        import os
+        import time
+        with tempfile.TemporaryDirectory() as temp:
+            beta = Path(temp)
+            pin = dict(candidate_id='candidate', session_run='456', nonce='fixture', expires_at=time.time()+1000)
+            session = dict(kind='session', pin=pin, candidate=dict(id='candidate', source_sha='a'*40))
+            (beta/p.a.LEASE_FILE).write_text(json.dumps(dict(pin, latest_machine=dict(run_id='111', generation=1, state='passed'))))
+            @contextmanager
+            def failed_snapshot(*args):
+                live = json.loads((beta/p.a.LEASE_FILE).read_text())
+                self.assertEqual(live['latest_machine']['state'], 'pending')
+                raise ValueError('snapshot health failure')
+                yield
+            session['candidate']['main_run'] = '100'
+            env = dict(GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_REF='refs/heads/main', GITHUB_RUN_ID='123',
+                       GITHUB_RUN_ATTEMPT='1', GITHUB_SHA='a'*40, GITHUB_ACTOR_ID='1', GITHUB_ACTOR='FixtureOperator')
+            with patch.dict(os.environ, env), patch.object(sys, 'argv', ['produce', '--session', '456', '--output', str(beta/'out')]), \
+                 patch.object(p.a, 'trusted_run', return_value=dict(id=123, head_sha='a'*40, run_attempt=1)), \
+                 patch.object(p.a, 'actor_for', return_value=dict(id=1, login='FixtureOperator')), \
+                 patch.object(p.a, 'load_record', return_value=session), patch.object(p.a, 'beta_root', return_value=beta), \
+                 patch.object(p.a, 'snapshot', side_effect=failed_snapshot):
+                with self.assertRaisesRegex(ValueError, 'snapshot health failure'): p.main()
+            live = json.loads((beta/p.a.LEASE_FILE).read_text())
+            self.assertEqual(live['latest_machine'], dict(run_id='123', generation=2, state='failed'))
+            self.assertFalse((beta/'out'/p.m.FILENAME).exists())
+
     def test_workflow_no_arbitrary_commands_or_issues_permission(self):
         import yaml
         workflow = yaml.safe_load((ROOT/p.m.WORKFLOW).read_text())
