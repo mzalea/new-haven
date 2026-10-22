@@ -146,6 +146,10 @@ def probe(source, beta, archive_sha256):
     return dict(contract=CONTRACT, assertions=list(ASSERTIONS),
                 source_sha=manifest['source_sha'], main_run=str(manifest['run_id']),
                 archive_sha256=archive_sha256, beta_generation=generation,
-                beta_receipt_sha256=hashlib.sha256(before).hexdigest(),
+                # Match acceptance.candidate's canonical receipt fingerprint;
+                # keep the physical-byte digest separately for observation races.
+                beta_receipt_sha256=hashlib.sha256(json.dumps(record, sort_keys=True,
+                    separators=(',', ':')).encode()).hexdigest(),
+                beta_receipt_bytes_sha256=hashlib.sha256(before).hexdigest(),
                 inputs=inputs['files'], fifo=fifo, private_state_mode='0700',
                 consumer_started=False, credentials_read=False)

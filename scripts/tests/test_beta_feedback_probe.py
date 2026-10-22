@@ -81,6 +81,9 @@ class BetaFeedbackProbeTests(unittest.TestCase):
         self.assertEqual(result['fifo']['bytes_written'], 0)
         self.assertFalse(result['credentials_read']); self.assertFalse(result['consumer_started'])
         self.assertEqual(result['inputs'], self.manifest['files'])
+        self.assertEqual(result['beta_receipt_sha256'], hashlib.sha256(json.dumps(
+            self.record, sort_keys=True, separators=(',', ':')).encode()).hexdigest())
+        self.assertEqual(result['beta_receipt_bytes_sha256'], hashlib.sha256(before[self.receipt]).hexdigest())
         self.assertNotIn('DO_NOT_READ_SECRET', json.dumps(result))
         for path, value in before.items(): self.assertEqual(path.read_bytes(), value)
         # Opening and closing a writer may signal EOF, but there are no command bytes.
