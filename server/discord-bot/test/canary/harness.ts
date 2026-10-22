@@ -12,7 +12,7 @@ import {BotDb} from '../../src/db.js';
 import {FeedbackStore} from '../../src/feedback-store.js';
 import {applyFeedbackUpdate} from '../../src/feedback-update.js';
 import {eventMarker} from '../../src/feedback.js';
-import {CASES,verifiedCanary,requireTrustedJob,cleanupDisposition} from './policy.js';
+import {CASES,verifiedCanary,requireTrustedJob,cleanupDisposition,prematureCoreExit} from './policy.js';
 
 const app=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const root=resolve(app,'../..');
@@ -41,11 +41,12 @@ const atomic=async(path:string,value:unknown)=>{await writeFile(path+'.next',JSO
 const json=async(path:string):Promise<any>=>{try{return JSON.parse(await readFile(path,'utf8'));}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return {};throw e;}};
 const deadline=Date.now()+480000;
 let cancelled=false;process.once('SIGTERM',()=>{cancelled=true;});process.once('SIGINT',()=>{cancelled=true;});
-const wait=async(fn:()=>Promise<boolean>,what:string)=>{while(!await fn()){if(core&&(core.exitCode!==null||core.signalCode!==null)){const phase=(await json(join(game,'core-state.json'))).phase;if(core.exitCode!==0||!['verified','core-resumed'].includes(phase))throw Error('Actual Core engine exited before successful native milestone; see bounded native log');}if(worker&&(worker.exitCode!==null||worker.signalCode!==null))throw Error('Standalone worker exited unexpectedly');if(cancelled)throw Error('Fixture cancelled; verified cleanup required');if(Date.now()>deadline)throw Error('Timed out: '+what);await new Promise(r=>setTimeout(r,100));}};
+const wait=async(fn:()=>Promise<boolean>,what:string)=>{while(!await fn()){if(core&&(core.exitCode!==null||core.signalCode!==null)){const phase=(await json(join(game,'core-state.json'))).phase;if(prematureCoreExit(core.exitCode,core.signalCode,phase,coreCompletionPhase))throw Error('Actual Core engine exited before successful native milestone; see bounded native log');}if(worker&&(worker.exitCode!==null||worker.signalCode!==null))throw Error('Standalone worker exited unexpectedly');if(cancelled)throw Error('Fixture cancelled; verified cleanup required');if(Date.now()>deadline)throw Error('Timed out: '+what);await new Promise(r=>setTimeout(r,100));}};
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message);};
 let http:Server|undefined;
 let worker:ChildProcess|undefined;
 let core:ChildProcess|undefined;
+let coreCompletionPhase='verified';
 let db:BotDb|undefined;
 let fifo:number|undefined;
 let issueNumber:number|undefined;
@@ -97,6 +98,7 @@ function startWorker(){
  CONSOLE_PIPE:join(game,'console.in'),NH_FEEDBACK_FIXTURE_DIR:game},stdio:['ignore',log,log]});closeSync(log);
 }
 function startCore(stage:string){
+ coreCompletionPhase=stage==='resume'?'core-resumed':'verified';
  const env:NodeJS.ProcessEnv={...process.env,NH_FEEDBACK_FIXTURE_DIR:game,NH_FEEDBACK_STAGE:stage};
  delete env.GITHUB_TOKEN;delete env.GH_TOKEN;
  const log=openSync(join(dir,'core-'+stage+'.log'),'a');

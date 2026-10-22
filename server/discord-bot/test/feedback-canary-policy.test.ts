@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {CASES,canaryTitle,verifiedCanary,requireTrustedJob,cleanupDisposition} from './canary/policy.js';
+import {CASES,canaryTitle,verifiedCanary,requireTrustedJob,cleanupDisposition,prematureCoreExit} from './canary/policy.js';
 it('cleanup is restricted to the exact numbered synthetic issue and marker',()=>{
  const good={number:42,title:canaryTitle('run-1'),body:'SYNTHETIC automation canary run-1\nmarker'};
  expect(verifiedCanary(good,'run-1',42,'marker')).toBe(true);
@@ -24,4 +24,14 @@ it('unmapped or unverified attempted creation cannot claim successful cleanup',(
  expect(cleanupDisposition(-1,undefined)).toBe('unresolved');
  const wrong={number:42,title:canaryTitle('run-1'),body:'SYNTHETIC automation canary run-1 wrong-marker'};
  expect(verifiedCanary(wrong,'run-1',42,'exact-marker')).toBe(false);
+});
+
+it('every supervisor wait rejects premature Core exit including stale prior JVM completion',()=>{
+ expect(prematureCoreExit(null,null,'submitted','verified')).toBe(false);
+ expect(prematureCoreExit(0,null,'submitted','verified')).toBe(true);
+ expect(prematureCoreExit(1,null,'verified','verified')).toBe(true);
+ expect(prematureCoreExit(null,'SIGTERM','verified','verified')).toBe(true);
+ expect(prematureCoreExit(0,null,'verified','core-resumed')).toBe(true);
+ expect(prematureCoreExit(0,null,'verified','verified')).toBe(false);
+ expect(prematureCoreExit(0,null,'core-resumed','core-resumed')).toBe(false);
 });

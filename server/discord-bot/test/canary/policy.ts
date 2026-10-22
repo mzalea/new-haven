@@ -22,3 +22,8 @@ export function cleanupDisposition(issuePosts:number,verifiedNumber:number|undef
  if(verifiedNumber!==undefined&&Number.isSafeInteger(verifiedNumber)&&verifiedNumber>0)return 'verified';
  return issuePosts===0?'not-created':'unresolved';
 }
+
+/** A zero exit is expected only after this JVM's own verified completion. */
+export function prematureCoreExit(exitCode:number|null,signal:string|null,phase:unknown,expectedPhase:string):boolean {
+ return signal!==null || (exitCode!==null && (exitCode!==0 || phase!==expectedPhase));
+}
