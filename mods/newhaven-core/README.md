@@ -21,6 +21,34 @@ MIT. Built for NeoForge 21.1.235 / Minecraft 1.21.1 / Java 21.
 ./gradlew jar
 ```
 
+## Create generator prediction
+
+When CobbleGen is installed, Core corrects Create's optimized drill predictions from
+cobblestone to cobbled deepslate and stone to deepslate, matching the pack's generator
+rules. An existing cobblestone/stone block breaks normally before regenerating; matching
+deepslate outputs retain cached harvesting. Basalt and other predictions are unchanged.
+The optional Create target is skipped when absent; a changed target signature fails
+injection validation when present. There is no configuration toggle.
+
+`mise run mod:check newhaven-core` runs both the normal no-Create GameTests and the
+generator gate. To run only the latter after building Good Dog:
+
+```sh
+./gradlew runGeneratorTestServer -PgeneratorTests
+```
+
+This isolated rig loads vendored Create 6.0.10-nh1 and CobbleGen `K4IinUMI`, copies
+`server/config-overrides/cobblegen.json5`, and exercises drill/millstone harvesting,
+regeneration, cached deepslate harvesting, ordinary mining, and basalt. CobbleGen's
+unconditionally registered tests require its own test-only config and are excluded
+from this production-config rig. NeoForge's pinned horizontal-interaction registry
+does not naturally return stone; a temporary interaction tests that return correction
+and is restored immediately. Falling-lava stone regeneration is checked separately.
+
+Delivery requires the normal PR/main build and beta proof before any production
+release. Installing this mixin requires a restart; production promotion is a separate
+decision. Existing iron and inventories are preserved.
+
 ## Chat presentation
 
 - `/help` shows the curated, permission-aware server command list. Vanilla `/help <command>` lookup remains available.
@@ -84,3 +112,32 @@ an externally supplied current pack jar, without changing a running world:
 `BirdAmbientGameTests` checks actual perch expiry, flight, park/stop, and outgoing detection/clear packets.
 GoodDog's unit tests round-trip those codecs and drive the production marker state with pinned Xaero
 objects. These headless checks do not establish minimap rendering or the visual feel of flight.
+
+## Nether travel and optional polygon borders
+
+Ordinary portals reverse vanilla scaling: Overworld → Nether multiplies displacement
+from `portal_origin` by eight; return travel divides it by eight. Creative-only
+`/give @s newhaven_core:elder_portal` retains vanilla absolute coordinate scaling.
+An Elder trip returns to its recorded Overworld Elder portal through either kind
+of Nether exit. A missing/destroyed Elder anchor, or entering a Nether Elder exit
+without an anchor, falls back to a safe position near world spawn. Ordinary round
+trips supersede older Elder anchors. Trip state is serialized with the player.
+
+The shipped configuration preserves saved spawn and the existing vanilla world
+border (currently 25,000 blocks wide on production, observed 2026-11-02). It does
+not change the border size or center. `polygon_borders` lists are empty by default;
+setting an ordered `x,z` polygon adds a restriction inside the vanilla border.
+`portal_origin.use_as_world_spawn` stays false. The example 15,000-coordinate spawn
+and restrictive example polygons from the initial proposal are not shipped.
+
+Landings require dry, collision-free space, safe solid support, and the complete
+entity footprint inside both borders. The local search stays within eight blocks
+horizontally and sixteen vertically; it cancels travel if no safe position exists
+and never builds a landing platform. Portal frame creation also requires its full
+footprint to fit. Existing exits are filtered before choosing the nearest one.
+
+`mise run mod:check newhaven-core` includes native destination-method tests for
+normal/Elder routing, actual frame creation, landing hazards, and player NBT
+save/load. These are not a real client connection or a process-restart test.
+The normal exact beta client-join gate remains required before release; visual
+polygon-wall inspection remains relevant when an operator enables polygons.

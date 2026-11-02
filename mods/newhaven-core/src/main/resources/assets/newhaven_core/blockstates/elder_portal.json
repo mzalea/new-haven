@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "axis=x": { "model": "newhaven_core:block/elder_portal_ns" },
+    "axis=z": { "model": "newhaven_core:block/elder_portal_ew" }
+  }
+}

@@ -117,3 +117,16 @@
 [feedback]
 	enabled = true
 	max_length = 500
+
+# Ordered block-coordinate x,z points. The final point connects back to the first.
+# Empty means this mod imposes no custom boundary in that dimension.
+[polygon_borders]
+	overworld_points = []
+	nether_points = []
+	end_points = []
+
+# Coordinate origin for reversed normal-portal scaling; does not move existing spawn.
+[portal_origin]
+	x = 0
+	z = 0
+	use_as_world_spawn = false
