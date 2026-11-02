@@ -121,13 +121,12 @@
 # Ordered block-coordinate x,z points. The final point connects back to the first.
 # Empty means this mod imposes no custom boundary in that dimension.
 [polygon_borders]
-	# 1000x1000 blocks centered at 15000,15000, with the northeast corner removed.
-	overworld_points = ["14500,14500", "15500,14500", "15500,15400", "15400,15500", "14500,15500"]
-	# Same shape, 8x wider around Nether 1875,1875 (corresponding to Overworld 15000,15000).
-	nether_points = ["-2125,-2125", "5875,-2125", "5875,5075", "5075,5875", "-2125,5875"]
+	overworld_points = []
+	nether_points = []
 	end_points = []
 
+# Coordinate origin for reversed normal-portal scaling; does not move existing spawn.
 [portal_origin]
-	x = 15000
-	z = 15000
-	use_as_world_spawn = true
+	x = 0
+	z = 0
+	use_as_world_spawn = false

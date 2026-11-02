@@ -60,6 +60,9 @@ class NewHavenCoreConfigOverrideTest(unittest.TestCase):
             self.assertEqual(set(config[section]), keys, section)
         self.assertEqual(config["repopulation"]["target_creatures_per_chunk"], 4)
         self.assertEqual(config["repopulation"]["rewild_after_days"], 6)
+        self.assertFalse(config["portal_origin"]["use_as_world_spawn"])
+        for points in config["polygon_borders"].values():
+            self.assertEqual(points, [], "shipping must preserve the existing vanilla border")
 
 
 if __name__ == "__main__":

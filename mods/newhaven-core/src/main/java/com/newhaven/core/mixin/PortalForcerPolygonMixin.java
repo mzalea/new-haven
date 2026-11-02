@@ -2,7 +2,16 @@ package com.newhaven.core.mixin;
 
 import com.newhaven.core.PolygonBorders;
 import java.util.Optional;
+import java.util.Comparator;
+import net.minecraft.core.Vec3i;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiRecord;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.BlockUtil;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.portal.PortalForcer;
@@ -26,10 +35,38 @@ public abstract class PortalForcerPolygonMixin {
         return 64;
     }
 
-    @Inject(method = "findClosestPortalPosition", at = @At("RETURN"), cancellable = true)
-    private void newhaven$rejectPortalOutsidePolygon(BlockPos target, boolean isNether, WorldBorder worldBorder,
+    @ModifyVariable(method = "createPortal", at = @At("HEAD"), argsOnly = true)
+    private BlockPos newhaven$fitPortalTarget(BlockPos target, BlockPos original, Direction.Axis axis) {
+        if (!PolygonBorders.active(level)) return target;
+        return PolygonBorders.portalTarget(level, target, axis).orElse(target);
+    }
+
+    @Inject(method = "createPortal", at = @At("HEAD"), cancellable = true)
+    private void newhaven$rejectImpossibleFrame(BlockPos target, Direction.Axis axis,
+                                                CallbackInfoReturnable<Optional<BlockUtil.FoundRectangle>> callback) {
+        if (PolygonBorders.active(level) && PolygonBorders.portalTarget(level, target, axis).isEmpty())
+            callback.setReturnValue(Optional.empty());
+    }
+
+    @Inject(method = "canHostFrame", at = @At("HEAD"), cancellable = true)
+    private void newhaven$keepEntireFrameInside(BlockPos base, BlockPos.MutableBlockPos offset, Direction direction,
+                                                int offsetScale, CallbackInfoReturnable<Boolean> callback) {
+        if (PolygonBorders.active(level) && !PolygonBorders.frameFits(level, base, direction.getAxis()))
+            callback.setReturnValue(false);
+    }
+
+    @Inject(method = "findClosestPortalPosition", at = @At("HEAD"), cancellable = true)
+    private void newhaven$selectPortalInsidePolygon(BlockPos target, boolean isNether, WorldBorder worldBorder,
                                                      CallbackInfoReturnable<Optional<BlockPos>> callback) {
-        callback.getReturnValue().filter(pos -> !PolygonBorders.contains(level, pos.getX() + 0.5, pos.getZ() + 0.5))
-                .ifPresent(pos -> callback.setReturnValue(Optional.empty()));
+        if (!PolygonBorders.active(level)) return;
+        PoiManager pois = level.getPoiManager();
+        int radius = isNether ? 16 : 64;
+        pois.ensureLoadedAndValid(level, target, radius);
+        callback.setReturnValue(pois.getInSquare(type -> type.is(PoiTypes.NETHER_PORTAL), target, radius,
+                        PoiManager.Occupancy.ANY).map(PoiRecord::getPos)
+                .filter(worldBorder::isWithinBounds)
+                .filter(pos -> level.getBlockState(pos).hasProperty(BlockStateProperties.HORIZONTAL_AXIS))
+                .filter(pos -> PolygonBorders.portalInteriorFits(level, pos))
+                .min(Comparator.<BlockPos>comparingDouble(pos -> pos.distSqr(target)).thenComparingInt(Vec3i::getY)));
     }
 }

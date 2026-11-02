@@ -856,7 +856,7 @@ public final class NewHavenCoreConfig {
                 NewHavenCoreConfig::isBorderPoint);
         b.pop();
 
-        b.comment("Coordinate pivot used by both normal and Elder Portal scaling. With a nonzero pivot,",
+        b.comment("Coordinate pivot used by normal Nether portal scaling. Elder Portals keep absolute vanilla scaling. With a nonzero pivot,",
                 "scaling happens around this point instead of Minecraft's global 0,0. The optional spawn",
                 "override moves the Overworld shared/world spawn to safe terrain at this x,z on startup.");
         b.push("portal_origin");

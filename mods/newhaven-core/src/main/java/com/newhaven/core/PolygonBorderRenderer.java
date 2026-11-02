@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 
 /** Client rendering for the server-synchronized polygon, styled like the vanilla world border. */
 public final class PolygonBorderRenderer {
@@ -31,6 +32,12 @@ public final class PolygonBorderRenderer {
     static void receive(PolygonBorderPayload payload) {
         dimension = payload.dimension();
         vertices = payload.vertices();
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        dimension = null;
+        vertices = List.of();
     }
 
     @SubscribeEvent

@@ -18,6 +18,7 @@ public final class PolygonBorder {
 
     public static PolygonBorder parse(List<? extends String> encoded) {
         if (encoded.isEmpty()) return null;
+        if (encoded.size() > 256) throw new IllegalArgumentException("at most 256 polygon points are supported");
         if (encoded.size() < 3) {
             throw new IllegalArgumentException("a polygon border needs at least three points");
         }
@@ -60,6 +61,31 @@ public final class PolygonBorder {
         return inside;
     }
 
+    public boolean containsRectangle(double minX, double minZ, double maxX, double maxZ) {
+        if (!contains(minX, minZ) || !contains(minX, maxZ)
+                || !contains(maxX, minZ) || !contains(maxX, maxZ)) return false;
+        // A concave notch can enter a rectangle even when all four corners are inside.
+        for (int i = 0; i < vertices.size(); i++) {
+            Point a = vertices.get(i), b = vertices.get((i + 1) % vertices.size());
+            double low = 0, high = 1;
+            double[] starts = {a.x, a.z}, steps = {b.x - a.x, b.z - a.z};
+            double[] mins = {minX, minZ}, maxs = {maxX, maxZ};
+            boolean intersects = true;
+            for (int dim = 0; dim < 2; dim++) {
+                if (steps[dim] == 0) {
+                    if (starts[dim] <= mins[dim] || starts[dim] >= maxs[dim]) intersects = false;
+                } else {
+                    double t0 = (mins[dim] - starts[dim]) / steps[dim];
+                    double t1 = (maxs[dim] - starts[dim]) / steps[dim];
+                    low = Math.max(low, Math.min(t0, t1));
+                    high = Math.min(high, Math.max(t0, t1));
+                }
+            }
+            if (intersects && low < high) return false;
+        }
+        return true;
+    }
+
     /** Returns the same point when inside, otherwise the closest point nudged just inside an edge. */
     public Point clamp(double blockX, double blockZ) {
         return clamp(blockX, blockZ, EPSILON_BLOCKS);
@@ -83,7 +109,7 @@ public final class PolygonBorder {
         }
 
         // Either normal can face inward depending on vertex winding. Test both rather than imposing winding.
-        for (double amount : new double[]{minimumInset, Math.max(minimumInset, 1.0), Math.max(minimumInset, 4.0)}) {
+        for (double amount : new double[]{minimumInset, Math.max(minimumInset, 1.0), Math.max(minimumInset, 4.0), 0.01, 0.00001}) {
             for (int i = 0; i < vertices.size(); i++) {
                 Point a = vertices.get(i);
                 Point b = vertices.get((i + 1) % vertices.size());

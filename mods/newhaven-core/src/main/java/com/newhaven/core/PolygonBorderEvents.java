@@ -68,8 +68,9 @@ public final class PolygonBorderEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!PolygonBorders.active(player.serverLevel())) return;
 
-        if (PolygonBorders.contains(player.serverLevel(), player.getX(), player.getZ())) {
-            LAST_SAFE.put(player.getUUID(), new SafePosition(player.level().dimension(), player.position()));
+        if (PolygonBorders.containsBox(player.serverLevel(), player.getBoundingBox())) {
+            if (SafePortalLanding.safe(player.serverLevel(), player, player.position()))
+                LAST_SAFE.put(player.getUUID(), new SafePosition(player.level().dimension(), player.position()));
             return;
         }
 
@@ -79,11 +80,18 @@ public final class PolygonBorderEvents {
                 && PolygonBorders.contains(player.serverLevel(), safe.position().x, safe.position().z)) {
             destination = safe.position();
         } else {
-            destination = PolygonBorders.clamp(player.serverLevel(), player.position());
+            destination = player.position(); // The landing search clamps and checks the entire body.
         }
+        var landing = SafePortalLanding.find(player.serverLevel(), player, destination);
+        if (landing.isEmpty()) {
+            player.setDeltaMovement(Vec3.ZERO);
+            return; // Never force a player into solid blocks, lava, or an unsupported drop.
+        }
+        destination = landing.get();
         player.stopRiding();
         player.teleportTo(destination.x, destination.y, destination.z);
         player.setDeltaMovement(Vec3.ZERO);
+        player.fallDistance = 0;
         LAST_SAFE.put(player.getUUID(), new SafePosition(player.level().dimension(), destination));
     }
 }

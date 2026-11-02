@@ -65,11 +65,7 @@ public final class ElderPortalBlock extends NetherPortalBlock {
     @Nullable
     @Override
     public DimensionTransition getPortalDestination(ServerLevel source, Entity entity, BlockPos entryPos) {
-        if (source.dimension() == Level.OVERWORLD && entity instanceof ServerPlayer player) {
-            player.setData(NewHavenCoreAttachments.PLAYER_ELDER_PORTAL_ANCHOR,
-                    Optional.of(entryPos.asLong()));
-            player.setData(NewHavenCoreAttachments.PLAYER_NORMAL_NETHER_TRIP, false);
-        } else if (source.dimension() == Level.NETHER && entity instanceof ServerPlayer player) {
+        if (source.dimension() == Level.NETHER && entity instanceof ServerPlayer player) {
             return PortalReturnRouting.returnToAnchorOrSpawn(source, player, entryPos);
         }
 
@@ -82,7 +78,12 @@ public final class ElderPortalBlock extends NetherPortalBlock {
         // Elder Portals deliberately retain vanilla's absolute coordinate scaling.
         BlockPos target = border.clampToBounds(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
         target = PolygonBorders.clampPortal(destination, target);
-        return getExitPortal(destination, entity, entryPos, target, destinationIsNether, border);
+        DimensionTransition transition = getExitPortal(destination, entity, entryPos, target, destinationIsNether, border);
+        if (transition != null && source.dimension() == Level.OVERWORLD && entity instanceof ServerPlayer player) {
+            player.setData(NewHavenCoreAttachments.PLAYER_ELDER_PORTAL_ANCHOR, Optional.of(entryPos.asLong()));
+            player.setData(NewHavenCoreAttachments.PLAYER_NORMAL_NETHER_TRIP, false);
+        }
+        return transition;
     }
 
     @Nullable
@@ -124,7 +125,7 @@ public final class ElderPortalBlock extends NetherPortalBlock {
                 .map(PoiRecord::getPos)
                 .filter(border::isWithinBounds)
                 .filter(pos -> level.getBlockState(pos).is(ElderPortalBlocks.ELDER_PORTAL.get()))
-                .filter(pos -> PolygonBorders.contains(level, pos.getX() + 0.5, pos.getZ() + 0.5))
+                .filter(pos -> PolygonBorders.portalInteriorFits(level, pos))
                 .min(Comparator.<BlockPos>comparingDouble(pos -> pos.distSqr(target)).thenComparingInt(Vec3i::getY));
     }
 
@@ -175,7 +176,10 @@ public final class ElderPortalBlock extends NetherPortalBlock {
         boolean xAxis = exitAxis == Direction.Axis.X;
         Vec3 exit = new Vec3(corner.getX() + (xAxis ? across : depth), corner.getY() + vertical,
                 corner.getZ() + (xAxis ? depth : across));
-        Vec3 safeExit = PortalShape.findCollisionFreePosition(exit, destination, entity, dimensions);
+        Vec3 collisionFree = PortalShape.findCollisionFreePosition(exit, destination, entity, dimensions);
+        Optional<Vec3> landing = SafePortalLanding.find(destination, entity, collisionFree);
+        if (landing.isEmpty()) return null;
+        Vec3 safeExit = landing.get();
         return new DimensionTransition(destination, safeExit, speed, entity.getYRot() + rotation,
                 entity.getXRot(), postTransition);
     }

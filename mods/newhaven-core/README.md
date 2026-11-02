@@ -84,3 +84,32 @@ an externally supplied current pack jar, without changing a running world:
 `BirdAmbientGameTests` checks actual perch expiry, flight, park/stop, and outgoing detection/clear packets.
 GoodDog's unit tests round-trip those codecs and drive the production marker state with pinned Xaero
 objects. These headless checks do not establish minimap rendering or the visual feel of flight.
+
+## Nether travel and optional polygon borders
+
+Ordinary portals reverse vanilla scaling: Overworld → Nether multiplies displacement
+from `portal_origin` by eight; return travel divides it by eight. Creative-only
+`/give @s newhaven_core:elder_portal` retains vanilla absolute coordinate scaling.
+An Elder trip returns to its recorded Overworld Elder portal through either kind
+of Nether exit. A missing/destroyed Elder anchor, or entering a Nether Elder exit
+without an anchor, falls back to a safe position near world spawn. Ordinary round
+trips supersede older Elder anchors. Trip state is serialized with the player.
+
+The shipped configuration preserves saved spawn and the existing vanilla world
+border (currently 25,000 blocks wide on production, observed 2026-11-02). It does
+not change the border size or center. `polygon_borders` lists are empty by default;
+setting an ordered `x,z` polygon adds a restriction inside the vanilla border.
+`portal_origin.use_as_world_spawn` stays false. The example 15,000-coordinate spawn
+and restrictive example polygons from the initial proposal are not shipped.
+
+Landings require dry, collision-free space, safe solid support, and the complete
+entity footprint inside both borders. The local search stays within eight blocks
+horizontally and sixteen vertically; it cancels travel if no safe position exists
+and never builds a landing platform. Portal frame creation also requires its full
+footprint to fit. Existing exits are filtered before choosing the nearest one.
+
+`mise run mod:check newhaven-core` includes native destination-method tests for
+normal/Elder routing, actual frame creation, landing hazards, and player NBT
+save/load. These are not a real client connection or a process-restart test.
+The normal exact beta client-join gate remains required before release; visual
+polygon-wall inspection remains relevant when an operator enables polygons.

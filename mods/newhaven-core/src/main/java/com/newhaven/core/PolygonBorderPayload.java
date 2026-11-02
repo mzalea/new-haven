@@ -20,6 +20,8 @@ public record PolygonBorderPayload(ResourceLocation dimension, List<PolygonBorde
         public PolygonBorderPayload decode(RegistryFriendlyByteBuf buffer) {
             ResourceLocation dimension = buffer.readResourceLocation();
             int count = buffer.readVarInt();
+            if (count < 0 || count > 256 || count == 1 || count == 2)
+                throw new io.netty.handler.codec.DecoderException("Invalid polygon point count: " + count);
             List<PolygonBorder.Point> vertices = new ArrayList<>(count);
             for (int i = 0; i < count; i++) vertices.add(new PolygonBorder.Point(buffer.readDouble(), buffer.readDouble()));
             return new PolygonBorderPayload(dimension, List.copyOf(vertices));
@@ -38,6 +40,8 @@ public record PolygonBorderPayload(ResourceLocation dimension, List<PolygonBorde
 
     public PolygonBorderPayload {
         vertices = List.copyOf(vertices);
+        // Bound packet allocations and reject nonfinite/self-intersecting geometry before rendering.
+        PolygonBorder.parse(vertices.stream().map(point -> point.x() + "," + point.z()).toList());
     }
 
     public static PolygonBorderPayload forLevel(ServerLevel level) {

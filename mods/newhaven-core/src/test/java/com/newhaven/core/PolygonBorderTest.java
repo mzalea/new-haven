@@ -44,6 +44,25 @@ class PolygonBorderTest {
     }
 
     @Test
+    void footprintRejectsEdgesAndConcaveNotches() {
+        PolygonBorder square = PolygonBorder.parse(List.of("0,0", "10,0", "10,10", "0,10"));
+        assertTrue(square.containsRectangle(1, 1, 9, 9));
+        assertTrue(square.containsRectangle(0, 0, 10, 10));
+        assertFalse(square.containsRectangle(9.8, 1, 10.2, 2));
+        PolygonBorder notched = PolygonBorder.parse(List.of(
+                "0,0", "10,0", "10,10", "6,10", "6,4", "4,4", "4,10", "0,10"));
+        assertFalse(notched.containsRectangle(2, 2, 8, 8));
+        assertTrue(notched.containsRectangle(1, 1, 3, 9));
+    }
+
+    @Test
+    void narrowPolygonClampsWithoutRequiringRoomForAPortal() {
+        PolygonBorder tiny = PolygonBorder.parse(List.of("0,0", "0.1,0", "0.1,0.1", "0,0.1"));
+        PolygonBorder.Point p = tiny.clamp(50, 0.05, 4);
+        assertTrue(tiny.contains(p.x(), p.z()));
+    }
+
+    @Test
     void rejectsBrokenLoops() {
         assertThrows(IllegalArgumentException.class,
                 () -> PolygonBorder.parse(List.of("0,0", "1,1")));

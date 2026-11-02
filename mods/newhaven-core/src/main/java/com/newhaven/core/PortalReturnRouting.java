@@ -26,7 +26,7 @@ public final class PortalReturnRouting {
             BlockPos anchor = BlockPos.of(stored.get());
             BlockState state = overworld.getBlockState(anchor);
             if (state.is(ElderPortalBlocks.ELDER_PORTAL.get())
-                    && PolygonBorders.contains(overworld, anchor.getX() + 0.5, anchor.getZ() + 0.5)
+                    && PolygonBorders.portalInteriorFits(overworld, anchor)
                     && overworld.getWorldBorder().isWithinBounds(anchor)) {
                 Direction.Axis axis = state.getValue(BlockStateProperties.HORIZONTAL_AXIS);
                 BlockUtil.FoundRectangle rectangle = BlockUtil.getLargestRectangleAround(
@@ -41,7 +41,9 @@ public final class PortalReturnRouting {
         }
 
         BlockPos spawn = overworld.getSharedSpawnPos();
-        Vec3 destination = PolygonBorders.clamp(overworld, Vec3.atBottomCenterOf(spawn));
+        Optional<Vec3> landing = SafePortalLanding.find(overworld, player, Vec3.atBottomCenterOf(spawn));
+        if (landing.isEmpty()) return null;
+        Vec3 destination = landing.get();
         return new DimensionTransition(overworld, destination, Vec3.ZERO, player.getYRot(), player.getXRot(),
                 DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
     }

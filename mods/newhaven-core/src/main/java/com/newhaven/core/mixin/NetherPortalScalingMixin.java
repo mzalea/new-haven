@@ -1,6 +1,8 @@
 package com.newhaven.core.mixin;
 
 import com.newhaven.core.PortalReturnRouting;
+import com.newhaven.core.SafePortalLanding;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,14 +30,31 @@ public abstract class NetherPortalScalingMixin {
     private void newhaven$returnPlayersToElderAnchor(ServerLevel level, Entity entity, BlockPos entryPos,
                                                      CallbackInfoReturnable<DimensionTransition> callback) {
         if (!(entity instanceof ServerPlayer player)) return;
-        if (level.dimension() == Level.OVERWORLD) {
-            // A normal portal begins a normal round trip and supersedes any older Elder trip.
-            player.setData(NewHavenCoreAttachments.PLAYER_NORMAL_NETHER_TRIP, true);
-            player.setData(NewHavenCoreAttachments.PLAYER_ELDER_PORTAL_ANCHOR, Optional.empty());
-        } else if (level.dimension() == Level.NETHER
+        if (level.dimension() == Level.NETHER
                 && !player.getData(NewHavenCoreAttachments.PLAYER_NORMAL_NETHER_TRIP)) {
             // Elder trip, or a player who was already in the Nether when this feature appeared.
             callback.setReturnValue(PortalReturnRouting.returnToAnchorOrSpawn(level, player, entryPos));
+        }
+    }
+
+    @Inject(method = "getPortalDestination", at = @At("RETURN"), cancellable = true)
+    private void newhaven$validateExit(ServerLevel source, Entity entity, BlockPos entryPos,
+                                       CallbackInfoReturnable<DimensionTransition> callback) {
+        DimensionTransition transition = callback.getReturnValue();
+        if (transition == null) return;
+        // Apply to ordinary exits too: vanilla collision adjustment can cross a polygon edge.
+        var landing = SafePortalLanding.find(transition.newLevel(), entity, transition.pos());
+        if (landing.isEmpty()) {
+            callback.setReturnValue(null);
+            return;
+        }
+        if (!landing.get().equals(transition.pos())) {
+            callback.setReturnValue(new DimensionTransition(transition.newLevel(), landing.get(), Vec3.ZERO,
+                    transition.yRot(), transition.xRot(), transition.postDimensionTransition()));
+        }
+        if (source.dimension() == Level.OVERWORLD && entity instanceof ServerPlayer player) {
+            player.setData(NewHavenCoreAttachments.PLAYER_NORMAL_NETHER_TRIP, true);
+            player.setData(NewHavenCoreAttachments.PLAYER_ELDER_PORTAL_ANCHOR, Optional.empty());
         }
     }
 
