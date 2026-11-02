@@ -95,7 +95,7 @@
       "scripts/tests/test_feedback_canary_candidate.py": "a0d28c5efbc6f8b0e3c6b7cf1049d64f9fa67aa0c4176bcdac6e9393cac9b558",
       "scripts/tests/test_gen_modlists.py": "1e458351cda4772a86e1fa694444e89d2b5e7f116502cc9a080640eca9decc6d",
       "scripts/tests/test_java_runtime_identity.py": "6e21c5425aef99e72d79ac2011bd2af8b4afca9678c6989744e2c80a8270bf72",
-      "scripts/tests/test_pr_agent.py": "78e05722547262e1760b201cb9300b209e66123694407f80f89c65bd1a76a5f2",
+      "scripts/tests/test_pr_agent.py": "ad49cba4effb662a36957f3d263129118f666136f7bcb345c02ad5cf6e1c1c49",
       "scripts/tests/test_pr_agent_bootstrap.py": "99e923ba9b2a4d01df144c2415dcbd99156533e0f8dbe6e1f9d4fd9cd8aedf92",
       "scripts/tests/test_pr_agent_completion.py": "bc092db71a3211eca9139009835ad454e080b18428cca1eafc3cd532506bef1a",
       "scripts/tests/test_pr_agent_history.py": "08fc26f31afdb8e9ac1bcb910450d0a404d6563a5d540ef8fabc00bca6f72ce0",
@@ -780,7 +780,7 @@
           "scripts/tests/test_manifest.py": "d54c62cf76285d3d97c728c546549891346a9a41acb5d33c9bddf5e81b5d5515",
           "scripts/tests/test_map_compat.py": "d5b8a7354741630f6f98e0640a1758ae28b7bc5c65818d39d7c50350937e90ec",
           "scripts/tests/test_park_reference_content.py": "56fed6de613a0afe161d1053a66d9436804f4d6d2d838ffec0cf40cdc8c01707",
-          "scripts/tests/test_pr_agent.py": "78e05722547262e1760b201cb9300b209e66123694407f80f89c65bd1a76a5f2",
+          "scripts/tests/test_pr_agent.py": "ad49cba4effb662a36957f3d263129118f666136f7bcb345c02ad5cf6e1c1c49",
           "scripts/tests/test_pr_agent_bootstrap.py": "99e923ba9b2a4d01df144c2415dcbd99156533e0f8dbe6e1f9d4fd9cd8aedf92",
           "scripts/tests/test_pr_agent_completion.py": "bc092db71a3211eca9139009835ad454e080b18428cca1eafc3cd532506bef1a",
           "scripts/tests/test_pr_agent_history.py": "08fc26f31afdb8e9ac1bcb910450d0a404d6563a5d540ef8fabc00bca6f72ce0",
@@ -860,7 +860,7 @@
           "scripts/worldscan/zones.py": "a4f1d373438040ca6cec1ff32e885d8762f3de9a4163bf207e3551a969c1d486",
           "systemd/new-haven-runner.service": "37521e41cd144ea32b9f630c1bd124abdc6e81895797fd29f03a07ad4d0f0270"
         },
-        "implementation_sha256": "851ae7b164c4a9a8ac6d3e5dfd8b0f1bf6076083d379f62b0d7ef4e8b0189713"
+        "implementation_sha256": "635d9ed4cc60904722c48a0ca011c54b23758f030edd293bbf0f7e0bb3df48d4"
       }
     }
   },
