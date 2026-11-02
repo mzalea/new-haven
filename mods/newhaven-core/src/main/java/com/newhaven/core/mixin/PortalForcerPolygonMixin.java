@@ -37,28 +37,26 @@ public abstract class PortalForcerPolygonMixin {
 
     @ModifyVariable(method = "createPortal", at = @At("HEAD"), argsOnly = true)
     private BlockPos newhaven$fitPortalTarget(BlockPos target, BlockPos original, Direction.Axis axis) {
-        if (!PolygonBorders.active(level)) return target;
         return PolygonBorders.portalTarget(level, target, axis).orElse(target);
     }
 
     @Inject(method = "createPortal", at = @At("HEAD"), cancellable = true)
     private void newhaven$rejectImpossibleFrame(BlockPos target, Direction.Axis axis,
                                                 CallbackInfoReturnable<Optional<BlockUtil.FoundRectangle>> callback) {
-        if (PolygonBorders.active(level) && PolygonBorders.portalTarget(level, target, axis).isEmpty())
+        if (PolygonBorders.portalTarget(level, target, axis).isEmpty())
             callback.setReturnValue(Optional.empty());
     }
 
     @Inject(method = "canHostFrame", at = @At("HEAD"), cancellable = true)
     private void newhaven$keepEntireFrameInside(BlockPos base, BlockPos.MutableBlockPos offset, Direction direction,
                                                 int offsetScale, CallbackInfoReturnable<Boolean> callback) {
-        if (PolygonBorders.active(level) && !PolygonBorders.frameFits(level, base, direction.getAxis()))
+        if (!PolygonBorders.frameFits(level, base, direction.getAxis()))
             callback.setReturnValue(false);
     }
 
     @Inject(method = "findClosestPortalPosition", at = @At("HEAD"), cancellable = true)
     private void newhaven$selectPortalInsidePolygon(BlockPos target, boolean isNether, WorldBorder worldBorder,
                                                      CallbackInfoReturnable<Optional<BlockPos>> callback) {
-        if (!PolygonBorders.active(level)) return;
         PoiManager pois = level.getPoiManager();
         int radius = isNether ? 16 : 64;
         pois.ensureLoadedAndValid(level, target, radius);

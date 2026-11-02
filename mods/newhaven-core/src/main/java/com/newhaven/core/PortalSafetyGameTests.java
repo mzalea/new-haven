@@ -68,6 +68,16 @@ public class PortalSafetyGameTests {
             level.getWorldBorder().setCenter(oldBorderX, oldBorderZ);
             level.getWorldBorder().setSize(oldBorderSize);
             helper.assertTrue(level.getSharedSpawnPos().equals(oldSpawn), "feature startup preserves saved spawn");
+            // Protect vanilla edges even when optional polygons are disabled.
+            level.getWorldBorder().setCenter(x, z);
+            level.getWorldBorder().setSize(20);
+            var vanillaEdge = level.getPortalForcer().createPortal(base.offset(9, 0, 0), Direction.Axis.X);
+            helper.assertTrue(vanillaEdge.isPresent()
+                    && PolygonBorders.frameFits(level, vanillaEdge.get().minCorner, Direction.Axis.X),
+                    "actual frame stays inside vanilla border with polygons off");
+            level.getWorldBorder().setCenter(oldBorderX, oldBorderZ);
+            level.getWorldBorder().setSize(oldBorderSize);
+            prepareFloor(level, base, 5);
             NewHavenCoreConfig.BORDER_OVERWORLD_POINTS.set(square(x - 4, z - 4, x + 5, z + 5));
             PolygonBorders.reload();
             var packet = PolygonBorderPayload.forLevel(level);
