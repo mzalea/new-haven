@@ -1,0 +1,67 @@
+name: Execute exact candidate acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      session_run_id:
+        description: Successful exact-candidate prepare session; never a PR or arbitrary command
+        required: true
+      feedback_run_id:
+        description: Successful same-source actual GitHub Core/worker canary (required when feedback scope needs proof)
+        default: ''
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: build-refs/heads/main
+  cancel-in-progress: false
+jobs:
+  evidence:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, nh-runner]
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FEEDBACK_RUN_ID: ${{ inputs.feedback_run_id }}
+      SESSION_RUN_ID: ${{ inputs.session_run_id }}
+      NH_PR_TEST_IMAGE: ${{ vars.NH_PR_TEST_IMAGE }}
+      NH_BETA_ROOT: /srv/new-haven/beta
+      PROD_HOST: ${{ secrets.PROD_HOST }}
+      PROD_USER: ${{ secrets.PROD_USER }}
+      PROD_ROOT: ${{ vars.PROD_ROOT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Configure existing operator SSH inputs for read-only production observation
+        env:
+          DEPLOY_KEY: ${{ secrets.PROD_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$RUNNER_TEMP/nh-acceptance-ssh"
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/nh-acceptance-ssh/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/nh-acceptance-ssh/known_hosts"
+      - name: Execute exact archive with trusted isolated orchestration
+        env:
+          NH_SSH_KEY: ${{ runner.temp }}/nh-acceptance-ssh/key
+          NH_KNOWN_HOSTS: ${{ runner.temp }}/nh-acceptance-ssh/known_hosts
+        run: mise exec -- python scripts/release/produce_acceptance.py --session "$SESSION_RUN_ID" --output .dev/automated-acceptance-proof
+      - uses: actions/upload-artifact@v4
+        with:
+          name: automated-acceptance
+          path: .dev/automated-acceptance-proof/automated-acceptance.json
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: automated-acceptance-diagnostics
+          path: |
+            .dev/automated-acceptance-proof/catalog.json
+            .dev/automated-acceptance-proof/coverage.json
+          if-no-files-found: ignore
+          retention-days: 1
+      - name: Remove temporary operator SSH material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/nh-acceptance-ssh"

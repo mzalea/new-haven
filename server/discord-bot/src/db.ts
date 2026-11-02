@@ -45,6 +45,15 @@ export interface DeliveryQueueRow {
   created_at: number;
 }
 
+export interface FeedbackHistoryRow {
+  id: number; operation_id: string; event_id: string; at: number; actor: string;
+  status: string; summary: string; next_action: string; related_issue: number | null;
+}
+export interface FeedbackPendingRow {
+  event_id: string; player_uuid: string; player_name: string; text: string;
+  report_event_id: string | null; created_at: number; state: string;
+}
+
 export class BotDb {
   private readonly db: Database.Database;
 
@@ -107,6 +116,71 @@ export class BotDb {
       );
       CREATE INDEX IF NOT EXISTS idx_dq_player ON delivery_queue (player_uuid, delivered);
     `);
+    this.migrateFeedback();
+  }
+
+  private migrateFeedback(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS feedback_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, operation_id TEXT NOT NULL UNIQUE,
+        event_id TEXT NOT NULL, at INTEGER NOT NULL, actor TEXT NOT NULL,
+        status TEXT NOT NULL, summary TEXT NOT NULL, next_action TEXT NOT NULL,
+        related_issue INTEGER
+      );
+      CREATE INDEX IF NOT EXISTS idx_feedback_history_report ON feedback_history(event_id, id);
+      CREATE TABLE IF NOT EXISTS feedback_pending (
+        event_id TEXT PRIMARY KEY, player_uuid TEXT NOT NULL, player_name TEXT NOT NULL,
+        text TEXT NOT NULL, report_event_id TEXT, created_at INTEGER NOT NULL, state TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS feedback_read (
+        player_uuid TEXT NOT NULL, event_id TEXT NOT NULL, sequence INTEGER NOT NULL,
+        PRIMARY KEY(player_uuid, event_id)
+      );
+      CREATE TABLE IF NOT EXISTS feedback_seen (
+        player_uuid TEXT NOT NULL, event_id TEXT NOT NULL, sequence INTEGER NOT NULL,
+        PRIMARY KEY(player_uuid,event_id,sequence)
+      );
+      INSERT OR IGNORE INTO feedback_history
+        (operation_id,event_id,at,actor,status,summary,next_action)
+        SELECT 'import:' || event_id,event_id,updated_at,'legacy',status,
+          'Existing report imported; earlier history is unavailable.' || CASE WHEN status_reason IS NOT NULL THEN ' Last recorded reason: ' || status_reason ELSE '' END,'' FROM feedback_issue
+        WHERE NOT EXISTS (SELECT 1 FROM feedback_history h WHERE h.event_id=feedback_issue.event_id);
+    `);
+  }
+
+  history(eventId: string): FeedbackHistoryRow[] {
+    return this.db.prepare('SELECT * FROM feedback_history WHERE event_id=? ORDER BY id').all(eventId) as FeedbackHistoryRow[];
+  }
+  appendHistory(row: Omit<FeedbackHistoryRow, 'id'>): void {
+    this.db.prepare(`INSERT OR IGNORE INTO feedback_history
+      (operation_id,event_id,at,actor,status,summary,next_action,related_issue)
+      VALUES (@operation_id,@event_id,@at,@actor,@status,@summary,@next_action,@related_issue)`).run(row);
+  }
+  pending(): FeedbackPendingRow[] {
+    return this.db.prepare('SELECT * FROM feedback_pending ORDER BY created_at,event_id').all() as FeedbackPendingRow[];
+  }
+  savePending(row: FeedbackPendingRow): void {
+    this.db.prepare(`INSERT OR IGNORE INTO feedback_pending
+      (event_id,player_uuid,player_name,text,report_event_id,created_at,state)
+      VALUES (@event_id,@player_uuid,@player_name,@text,@report_event_id,@created_at,@state)`).run(row);
+  }
+  finishPending(eventId: string, state = 'posted'): void {
+    this.db.prepare('UPDATE feedback_pending SET state=? WHERE event_id=?').run(state,eventId);
+  }
+  readSequence(uuid: string, eventId: string): number {
+    return (this.db.prepare('SELECT sequence FROM feedback_read WHERE player_uuid=? AND event_id=?')
+      .get(uuid.toLowerCase(),eventId) as {sequence:number} | undefined)?.sequence ?? 0;
+  }
+  readSequences(uuid: string, eventId: string): number[] {
+    return (this.db.prepare('SELECT sequence FROM feedback_seen WHERE player_uuid=? AND event_id=? ORDER BY sequence')
+      .all(uuid.toLowerCase(),eventId) as {sequence:number}[]).map(r=>r.sequence);
+  }
+  markFeedbackRead(uuid: string, eventId: string, sequence: number): void {
+    const row = this.getFeedbackIssueByEventId(eventId);
+    if (!row || row.player_uuid !== uuid.toLowerCase()) throw new Error('Report unavailable');
+    if (!Number.isSafeInteger(sequence) || !this.history(eventId).some(h=>h.id===sequence)) throw new Error('Invalid read sequence');
+    this.db.prepare('INSERT OR IGNORE INTO feedback_seen(player_uuid,event_id,sequence) VALUES (?,?,?)')
+      .run(uuid.toLowerCase(),eventId,sequence);
   }
 
   /** Small durable key/value store (e.g. the feedback outbox read cursor). */

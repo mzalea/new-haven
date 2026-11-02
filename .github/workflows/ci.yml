@@ -13,6 +13,8 @@ concurrency:
 jobs:
   check:
     name: ci complete
+    # Opt-in agent PR checks run from trusted orchestration in an offline container.
+    if: github.event_name == 'push' || vars.NH_PR_AGENT != 'enabled'
     runs-on: [self-hosted, nh-runner]
     timeout-minutes: 90
     env:

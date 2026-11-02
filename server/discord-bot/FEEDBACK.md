@@ -1,61 +1,52 @@
-# Feedback lifecycle operations (PR220 repair)
+# Feedback lifecycle operations
 
-## Operator update interface
+## Player inbox v2 and lifecycle updates
 
-Run from the built bot directory, under the trusted bot/operator OS account:
+The current feature contract is [Feedback workflow](../../docs/feedback-workflow.md).
+Existing intake,
+ambiguous-POST reconciliation, cursor preservation and ownership constraints remain.
 
-```sh
-node dist/feedback-update-cli.js /state/bot.sqlite /private/request.json
-```
-
-Request schema (unknown keys are rejected):
+The trusted operator CLI accepts:
 
 ```json
 {
-  "updateId": "triage-42-20260911",
+  "updateId": "investigation-42-1",
   "issueNumber": 42,
   "status": "being_investigated",
-  "operator": "maintainer"
+  "operator": "maintainer",
+  "summary": "We reproduced the conflicting recipe on the crafting table.",
+  "nextAction": "Prepare a focused recipe change and regression check."
 }
 ```
 
-`updateId`: 1–80 ASCII letters/digits/underscore/hyphen, immutable per operation.
-`issueNumber`: positive safe integer, must already exist in this environment's ledger.
-`operator`: 1–64 ASCII letters/digits/underscore/hyphen, audit attribution; OS access
-is the authorization boundary. It is not an authentication token.
-Statuses: `recorded`, `needs_information`, `being_investigated`, `in_beta_testing`,
-`available_on_live`, `not_planned`. No free-form reason/command/session/path fields.
+`summary` and `nextAction` are single-line player-facing text, each at most 1,000
+characters. They must exclude private infrastructure details. Optional
+`relatedIssue` is a positive issue number for a relationship, not a duplicate
+closure instruction. Original feedback remains unchanged. Every unique update
+appends dated history; conflicting update IDs are rejected. Negative disposition
+recommendations and human deferral/closure require a summary explaining why.
+The default programmatic update authority is worker-limited; only the trusted
+operator CLI explicitly supplies operator authority. No player event invokes it.
+There is no new GitHub state mutation, label poller or unattended agent here.
 
-The transaction stores operator evidence, updates status and queues a UUID-owned
-notification together. Identical operation replay adds nothing; conflicting reuse
-of an ID fails. Repeating the current status with another ID also adds no message.
-The running consumer publishes status and flushes online queues every five seconds.
-No dashboard HTTP route is added: its owner must invoke this validated interface
-only after explicit operator approval, using fixed trusted paths and argv (no shell).
-Issue text, issue closure, labels, dashboard stage and worker completion are not
-deployment or execution authority. There is no GitHub label poller.
-
-### Beta/live proof
-
-For `in_beta_testing` or `available_on_live`, add the exact 40-character `revision`
-and 64-character `artifactSha256` to the request, then supply trusted paths:
+For beta/live status, supply the final two arguments; omit them for investigation/review updates:
 
 ```sh
-node dist/feedback-update-cli.js /state/bot.sqlite /private/request.json \
-  /trusted/current-server-data/.newhaven-deploy.json /trusted/actual-mounted-artifact.jar
+node dist/feedback-update-cli.js DB REQUEST.json CURRENT_RUNTIME_RECEIPT TARGET_ROOT
 ```
 
-The current pipeline marker must be schema 1, `server_deploy`, clean GitHub source,
-matching revision and channel (`beta` for beta testing, `prod` for live), with its
-completed health verification. A sibling `.newhaven-handoff-failure.json` rejects
-the update. The actual mounted artifact is hashed and must match the approved
-digest. The operator is responsible for selecting the affected artifact and
-attesting that the fix is included in that exact deployed revision. Do not pass a
-build output or copied old marker as current runtime proof. A beta marker cannot
-authorize live status. Evidence remains in private SQLite `kv` audit records.
-
-This is deploy-time artifact proof, not an ongoing uptime monitor or automated
-issue-to-commit inference. Repeating a deployment update revalidates the proof.
+`CURRENT_RUNTIME_RECEIPT` is the target's `.newhaven-runtime.json`, not the legacy
+`.newhaven-deploy.json`. `artifactSha256` now names the **release archive** digest
+in the receipt's embedded compatibility proof, rather than a single Core jar.
+`revision` and the release digest explicitly associate this issue with that release;
+the maintainer must establish inclusion from the reviewed PR/source. The adapter
+requires the correct beta/prod container identity, source/run/client proof,
+observed managed bytes without missing/extra/symlinked files, healthy matching
+Docker image, and no quarantine/reload-block flag. Paths are trusted CLI arguments,
+never player/request-controlled. This is a read-only, point-in-time verification;
+it does not deploy, acquire production authority or act as an uptime monitor.
+If the pipeline worker changes that contract, update this consumer and its fixture
+tests together. Do not synthesize a receipt or downgrade to a legacy marker.
 
 ## Intake and recovery
 
@@ -85,8 +76,8 @@ configuration/rate limits recover. This is not exactly-once delivery.
 The mod writes `feedback-online.json` every 100 ticks with timestamp and current
 UUID/name pairs; the consumer requires a snapshot no older than 15 seconds.
 Historical `player_join` lines are consumed but cannot establish online identity.
-Offline updates stay in SQLite. Each poll sends at most five messages per player,
-each at most 320 characters. Failed console writes leave pending rows and are
+Offline updates stay in SQLite. Pending notices coalesce into one message per player,
+at most once per thirty seconds, each at most 320 characters. Failed console writes leave pending rows and are
 logged/retried. Names are validated before console writes, and renamed players
 are resolved using current server UUID/name pairs rather than stored names.
 
@@ -96,19 +87,21 @@ can miss chat, and a crash after write/before DB marking can repeat it. Durable
 is needed to test the queue. Projection publication is awaited and serialized;
 background maintenance retries it independently of stalled GitHub intake.
 
-Projection schema remains `{ "v": 1, "by_issue": { ... } }`. It contains private
+The legacy projection remains `{ "v": 1, "by_issue": { ... } }`; the private
+`feedback-status-v2.json` projection carries report text, pending operations and
+append-only history for the new Core inbox. It contains private
 UUIDs for ownership filtering and must not be served publicly. Player commands
-show only owned issue/status entries (ops can see all), at most the latest ten in
-the list; explicit issue lookup remains available. File reading/parsing runs off
+show only owned issue/status entries (ops can see all), five reports per
+page; explicit owned issue/receipt lookup and history remain available. File reading/parsing runs off
 the server tick, capped at 4 MiB, with a five-second cache refresh. The mod reads
 `$GAMEDIR/feedback-status.json`, not an environment-variable override. Configure
 the consumer's projection path to match that location. Never expose UUIDs,
 worktree paths, sessions or the raw projection in player/dashboard public output.
 
-## Beta runtime and configuration owner
+## Beta runtime and configuration owner (historical activation notes)
 
-Inspection found only `new-haven-beta` running (healthy); no bot container or
-feedback user service. The base beta compose has no consumer. Production already
+The original PR220 inspection found only `new-haven-beta` running (healthy), with no bot container or
+feedback user service; this is historical, not a current runtime observation. The base beta compose has no consumer. Production already
 has the Discord bot; it uses the integrated maintenance/intake path.
 
 `server/beta/compose.feedback.yml` provides an opt-in beta-only worker using the
@@ -119,7 +112,10 @@ is deployed through the approved pipeline:
 1. Provision a repo-scoped **GitHub Issues read/write** credential as `GITHUB_TOKEN`
    through existing private configuration (no `.env` edits were made here).
 2. Ensure beta `data` and a separate `feedback-state` directory are readable/writable
-   by container UID 1000, and `/mcdata/console.in` is the existing itzg FIFO.
+   by the configured server UID/GID (`NH_SERVER_UID` / `NH_SERVER_GID`, defaults 1000).
+   The beta base sets `CONSOLE_IN_NAMED_PIPE=/data/.console.in`; the consumer
+   accesses the same FIFO at `/mcdata/.console.in`. The optional consumer runs
+   with that same UID/GID; do not chown the server tree or reuse production state.
 3. Start only the optional `feedback-beta` service with beta base + feedback compose
    and profile `feedback-beta`. Do not start the production Discord bot on beta.
 4. Confirm real consumer health, mounted corrected core jar, fresh online snapshot,
@@ -127,7 +123,51 @@ is deployed through the approved pipeline:
 
 Worker configuration is explicit: `FEEDBACK_ENVIRONMENT=beta`, `GITHUB_REPO=mzalea/new-haven`,
 `SQLITE_PATH=/state/bot.sqlite`, `EVENTS_OUTBOX_PATH=/mcdata/events.jsonl`,
-`CONSOLE_PIPE=/mcdata/console.in`, plus `GITHUB_TOKEN`. No Discord credentials needed.
+`CONSOLE_PIPE=/mcdata/.console.in`, plus `GITHUB_TOKEN`. No Discord credentials needed.
 The production bot defaults provenance to `prod`; `FEEDBACK_ENVIRONMENT` may explicitly
 set it. Runtime activation, credential availability and player acceptance were not
 verified by this code repair. No secrets were read and no services were started.
+
+## Exact beta readiness sequence
+
+The base FIFO setting takes effect on the next **normal exact-artifact beta
+handoff/container recreate**, coordinated by the release owner. Starting only
+`feedback-beta` cannot change an already-running Minecraft container's FIFO.
+Do not create an unconsumed FIFO or symlink to the other container's private
+`/tmp`: a file existing does not prove that the server reads it.
+
+Keep the Issues read/write credential in operator-owned beta-only
+`server/beta/.env.feedback` (mode 0600), separate from production and from the
+server's existing `.env`. Never paste it into shell arguments, logs, PRs or chat.
+Only the standalone worker receives it; no Discord credential is required.
+The private `feedback-state/` directory must belong to the same configured UID/GID
+and be mode 0700. Preserve any existing database/cursor; never reset it to retry.
+
+Once the release owner has delivered the reviewed candidate and verified a
+healthy beta with the shared FIFO, run as that beta owner from `server/beta`:
+
+```sh
+docker compose --env-file .env --env-file .env.feedback \
+  -f compose.yml -f compose.feedback.yml --profile feedback-beta \
+  up -d --build --no-deps feedback-beta
+```
+
+This targets only the worker. Do not run an unrestricted `up` or recreate
+Minecraft outside the release handoff. Avoid printing rendered Compose config:
+it contains the resolved token. Verify the worker stays running, uses its own
+SQLite, writes fresh v1/v2 projections, and can open the real FIFO without writing
+a command. Starting it may consume real pending beta events, so inspect pending
+counts privately first; do not manufacture player lines for a smoke test.
+
+To stop the worker without deleting receipts/state or affecting Minecraft:
+
+```sh
+docker compose --env-file .env --env-file .env.feedback \
+  -f compose.yml -f compose.feedback.yml --profile feedback-beta \
+  stop feedback-beta
+```
+
+The real-player checklist in [Feedback workflow](../../docs/feedback-workflow.md)
+remains mandatory. Human acceptance additionally covers **every** case emitted
+by the full production-pending candidate classifier; feedback alone is insufficient.
+No acceptance pass follows merely from consumer startup or automated tests.

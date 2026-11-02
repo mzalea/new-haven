@@ -1,0 +1,57 @@
+name: PR agent tests
+run-name: "PR agent tests #${{ inputs.pr }} ${{ inputs.head }} ${{ inputs.base }} ${{ inputs.ticket }}"
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number
+        required: true
+        type: string
+      head:
+        description: Exact source head SHA
+        required: true
+        type: string
+      base:
+        description: Exact base SHA
+        required: true
+        type: string
+      ticket:
+        description: Ticket from bot-owned PR state
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: write
+  issues: read
+  pull-requests: read
+concurrency:
+  group: pr-agent-tests-${{ inputs.pr }}
+  cancel-in-progress: false
+jobs:
+  tests:
+    if: vars.NH_PR_AGENT == 'enabled'
+    runs-on: [self-hosted, nh-runner]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          path: control
+      - name: Execute mandatory and reviewed test IDs without credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NH_PR_TEST_IMAGE: ${{ vars.NH_PR_TEST_IMAGE }}
+        run: python3 control/scripts/pr-agent/executor.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr-agent-evidence
+          path: ${{ runner.temp }}/pr-agent-evidence/evidence.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Explicit trusted evidence handoff after upload
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 control/scripts/pr-agent/handoff.py

@@ -1,0 +1,47 @@
+name: Synthetic feedback transport canary
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run_id:
+        description: Successful shipping main Build and Beta run for this exact main source
+        required: true
+      confirm:
+        description: Permit one marked synthetic issue/comment and verified-close cleanup
+        type: choice
+        options: [synthetic-feedback-canary]
+        required: true
+permissions:
+  contents: read
+  actions: read
+  issues: write
+concurrency:
+  group: synthetic-feedback-canary
+  cancel-in-progress: false
+jobs:
+  canary:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, nh-runner]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run isolated actual Core and standalone worker with ephemeral transport
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          NH_PR_TEST_IMAGE: ${{ vars.NH_PR_TEST_IMAGE }}
+          FEEDBACK_CANARY_CONFIRM: ${{ inputs.confirm }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run_id }}
+        run: mise exec -- python scripts/feedback-canary/run.py --mode github --candidate-run "$CANDIDATE_RUN" --output "$RUNNER_TEMP/feedback-canary-evidence"
+      - name: Retain only sanitized fixture evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-feedback-canary
+          path: |
+            ${{ runner.temp }}/feedback-canary-evidence/result.json
+            ${{ runner.temp }}/feedback-canary-evidence/runner-evidence.json
+          if-no-files-found: warn
+          retention-days: 7
