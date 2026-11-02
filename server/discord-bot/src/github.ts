@@ -102,3 +102,35 @@ export async function findIssue(gh: GithubConfig, marker: string, fetchImpl: typ
   }
   throw new Error('GitHub reconciliation listing exceeded 100 pages; operator review required');
 }
+
+/** Replies reconcile against a stable marker after an ambiguous POST, just like intake. */
+export async function findFeedbackComment(gh: GithubConfig, issue: number, marker: string,
+  fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  for (let page = 1; page <= 100; page++) {
+    const res = await fetchImpl(`https://api.github.com/repos/${gh.repo}/issues/${issue}/comments?per_page=100&page=${page}`, {
+      signal: AbortSignal.timeout(15000), headers: { Authorization: `Bearer ${gh.token}`,
+        Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': API_VERSION },
+    });
+    if (!res.ok) throw new Error(`Reply reconciliation failed: HTTP ${res.status}`);
+    const rows: unknown = await res.json();
+    if (!Array.isArray(rows)) throw new Error('Invalid comment listing');
+    if (rows.some(r => typeof r?.body === 'string' && r.body.endsWith(marker))) return true;
+    if (rows.length < 100) return false;
+  }
+  throw new Error('Reply reconciliation page limit reached');
+}
+export async function postFeedbackComment(gh: GithubConfig, issue: number, body: string,
+  fetchImpl: typeof fetch = fetch): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetchImpl(`https://api.github.com/repos/${gh.repo}/issues/${issue}/comments`, {
+      method: 'POST', signal: AbortSignal.timeout(15000), headers: { Authorization: `Bearer ${gh.token}`,
+        Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': API_VERSION, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body }),
+    });
+  } catch { throw new GithubError('Reply delivery interrupted; reconciling before retry',true,true); }
+  if (!res.ok) throw new GithubError(`Reply failed: HTTP ${res.status}`, res.status >= 500 || res.status === 429, res.status >= 500);
+  const result: unknown = await res.json().catch(() => null);
+  if (!result || typeof result !== 'object' || !Number.isSafeInteger((result as {id?:number}).id))
+    throw new GithubError('Reply response ambiguous',true,true);
+}

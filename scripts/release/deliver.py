@@ -16,6 +16,7 @@ from client import pair, tree_hash
 from evidence import proof_matches
 from plan import preview, fingerprint
 from runtime import receipt as runtime_receipt, observed, write_atomic
+import acceptance
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -79,13 +80,17 @@ def wait_beta_health(timeout=90):
         time.sleep(2)
 
 
-def beta_health(manifest, environment):
+def beta_health(manifest, environment, candidate_source=None):
     beta = Path(environment['NH_BETA_ROOT'])
     data = beta/'server/beta/data'
     if (data/'.newhaven-handoff-failure.json').exists():
         raise ValueError('Beta is quarantined')
     runtime = beta/'.newhaven-runtime.json'
-    if runtime.exists():
+    if candidate_source is not None:
+        # The previous receipt intentionally remains unchanged until the new join
+        # succeeds. After a handoff, compare live files with the candidate instead.
+        runtime_receipt(candidate_source, beta, manifest, 'beta')
+    elif runtime.exists():
         record = json.loads(runtime.read_text())
         observed(beta, record)
     else:
@@ -93,6 +98,20 @@ def beta_health(manifest, environment):
         if marker['source']['sha'] != manifest['source_sha']:
             raise ValueError('Beta is not running this release; deploy it to beta first')
     wait_beta_health()
+
+
+def observe_beta_baseline(source, beta, manifest, previous):
+    if not previous:
+        return
+    try:
+        observed(beta, previous)
+    except ValueError:
+        # A prior attempt may have installed the complete candidate and failed
+        # before recording its proof. Permit retry only when every managed and
+        # live datapack byte already matches this verified incoming artifact.
+        # Partial installs, missing/extra files and arbitrary drift still fail.
+        runtime_receipt(source, beta, manifest, 'beta')
+        print('Beta already contains the exact incoming candidate; repeating the handoff and proof without advancing its receipt')
 
 
 from contextlib import contextmanager
@@ -135,14 +154,14 @@ def retain_release(archive, proof):
         temporary=destination/('next.'+suffix);shutil.copyfile(source,temporary);temporary.replace(current)
 
 
-def deploy(channel, archive, receipt_path, rollback=False):
+def deploy(channel, archive, receipt_path, rollback=False, acceptance_run=None):
     automatic = channel == 'auto'
     if automatic and os.environ.get('NH_AUTO_RELOAD') != 'enabled':
         print('Automatic production reload disabled; no target writes')
         return
     archive = archive.resolve()
     receipt_path = receipt_path.resolve()
-    with tempfile.TemporaryDirectory(prefix='nh-release-') as directory:
+    with acceptance.lease_lock(acceptance.beta_root()), tempfile.TemporaryDirectory(prefix='nh-release-') as directory:
         source = Path(directory)/'source'
         manifest = extract(archive, source)
         environment = dict(os.environ, NH_SOURCE_SHA=manifest['source_sha'], NH_SOURCE_TREE_SHA=manifest['tree_sha'],
@@ -171,6 +190,8 @@ def deploy(channel, archive, receipt_path, rollback=False):
         beta = Path(environment['NH_BETA_ROOT']).resolve()
         if beta == ROOT or not beta.is_relative_to('/srv/new-haven'):
             raise ValueError('Beta must be an isolated permanent directory under /srv/new-haven')
+        if channel == 'beta':
+            acceptance.check_pin(beta)
         runtime_path = beta/'.newhaven-runtime.json'
         previous = json.loads(runtime_path.read_text()) if runtime_path.exists() else None
         oldproof = previous.get('compatibility') if previous else None
@@ -204,6 +225,8 @@ def deploy(channel, archive, receipt_path, rollback=False):
                 raise ValueError('Beta runtime differs from complete candidate')
             actual = public_client(source, {**manifest, **proof['client_publication']}, environment, Path(directory)/'pack.sha256')
             if actual != proof['pack_sha256']: raise ValueError('Public beta client differs from tested bytes')
+            # Authentication/artifact provenance is established before remote staging.
+            human = acceptance.load_record(acceptance_run or os.environ.get('NH_ACCEPTANCE_RUN_ID', ''), 'acceptance')
             run('bash',str(source/'scripts/release/require-empty.sh'),cwd=source,env=environment)
             # The production baseline is observed on the production host, not
             # inferred from main or from beta's more recent deployments.
@@ -226,6 +249,13 @@ def deploy(channel, archive, receipt_path, rollback=False):
                     if not automatic and not rollback:
                         raise ValueError('Production baseline missing; inspect it and explicitly acknowledge --rollback before first promotion')
                     action = 'restart-manual'
+                # Recompute from the freshly observed FULL production baseline and
+                # exact currently installed beta, not latest PR/model suggestions.
+                beta_health(manifest, environment, candidate_source=source)
+                beta_record = json.loads(runtime_path.read_text())
+                current_acceptance = acceptance.candidate(source, manifest, file_hash(archive), proof,
+                    beta_record, runtime_path.stat().st_mtime_ns, target_record)
+                acceptance.gate(human, current_acceptance, beta)
                 if automatic and action != 'reload':
                     print(f'Production pending diff is {action}; manual delivery required; no writes')
                     return
@@ -250,8 +280,11 @@ def deploy(channel, archive, receipt_path, rollback=False):
                     publication = target_record['client_publication'] if environment.get('NH_CLIENT_UNCHANGED') == '1' else dict(source_sha=manifest['source_sha'],version=manifest['version'])
                     remote('record', {**proof,'client_input_sha256':client_record['input_sha256'],'client_publication':publication})
             retain_release(archive, receipt_path)
+            # Successful delivery ends the beta lease. Failed/quarantined paths
+            # never get here and retain their session for explicit inspection.
+            acceptance.clear_pin(beta, human)
         else:
-            if previous: observed(beta, previous)
+            observe_beta_baseline(source, beta, manifest, previous)
             if action == 'reload':
                 run('python3',str(source/'scripts/release/reload.py'),'--target','beta','--root',str(beta),cwd=source,env=environment)
             elif action == 'client-manual':
@@ -261,7 +294,7 @@ def deploy(channel, archive, receipt_path, rollback=False):
                 print('Bot-only candidate: beta Minecraft stays running; manual bot promotion required')
             elif action != 'checks-only':
                 run('bash', str(source/'scripts/client-server-handoff.sh'), 'beta', 'bash', str(source/'scripts/release/beta.sh'), cwd=source, env=environment)
-            beta_health(manifest, environment)
+            beta_health(manifest, environment, candidate_source=source)
             actual = public_client(source, {**manifest, **current_client}, environment, Path(directory)/'pack.sha256')
             if not proof_matches(oldproof, client_record['compatibility_key']):
                 environment['NH_EXPECTED_PACK_SHA256'] = actual
@@ -287,9 +320,10 @@ if __name__ == '__main__':
     parser.add_argument('--confirm', default='')
     parser.add_argument('--receipt', type=Path)
     parser.add_argument('--rollback', action='store_true')
+    parser.add_argument('--acceptance-run', help='Successful authenticated candidate acceptance workflow run')
     args = parser.parse_args()
     if args.action == 'authorize':
         print(authorize(args.input, args.confirm))
     else:
         if args.receipt is None: parser.error('--receipt is required')
-        deploy(args.action, Path(args.input), args.receipt, args.rollback)
+        deploy(args.action, Path(args.input), args.receipt, args.rollback, args.acceptance_run)

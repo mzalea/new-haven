@@ -68,10 +68,16 @@ neoForge {
             jvmArgument '-XX:HotswapAgent=core'
         }
         // Headless GameTest server — the integration gate. Loads the mod, runs
-        // every @GameTest in the newhaven_core namespace, exits non-zero on failure.
+        // Core and exact-pin thrasher integration GameTests; exits non-zero on failure.
         gameTestServer {
             type = "gameTestServer"
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_core'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_core,newhaven_thrasher'
+        }
+        // Explicit opt-in fixture journey; normal GameTests remain Node-independent.
+        feedbackJourneyServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_feedback_fixture'
+            gameDirectory = project.file(System.getenv('NH_FEEDBACK_FIXTURE_DIR') ?: 'runs/feedback-fixture')
         }
         // Native-bird integration rig: cap enforcement + ambient flight both run here.
         birdTestServer {
@@ -114,6 +120,11 @@ dependencies {
     if (providers.gradleProperty('naturalistTestJar').isPresent()) {
         runtimeOnly files(providers.gradleProperty('naturalistTestJar').get())
     }
+
+    // Exact production pins in the development/GameTest runtime. The four local-deterrence
+    // tests run through the normal manifest GameTest gate; the shipped Core jar has no UA API link.
+    runtimeOnly 'maven.modrinth:upgrade-aquatic:3ZycbXog'
+    runtimeOnly 'maven.modrinth:blueprint:LMGtMapI'
 
     // Dynamic Trees API — compile-time only; DT (a required pack mod) provides it at runtime.
     // Matched to the pack's pinned version (server/compose.yml MODRINTH_PROJECTS dynamictrees:G4uJ0UA0).
@@ -183,6 +194,9 @@ jar {
 tasks.named('processResources') {
     from('src/main/resources/data/newhaven_core/structure/newhavencoregametests.arena.nbt') {
         into 'data/newhaven_generator/structure'
+    }
+    from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
+        into 'data/newhaven_feedback_fixture/structure'
     }
     // Native-bird cap GameTest arena (shared gooddog structure).
     from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {

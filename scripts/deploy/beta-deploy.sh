@@ -116,7 +116,8 @@ if [ "$REPO_ROOT_DEFAULT" != "$NH_BETA_ROOT" ]; then
     dst="$NH_BETA_ROOT/$tree"
     [ -d "$src" ] || die "expected runtime source tree at $src"
     mkdir -p "$dst"
-    rsync -a --delete "$src/" "$dst/"
+    # Immutable archives use normalized mtimes; size/time equality is insufficient.
+    rsync -ac --delete "$src/" "$dst/"
     log "synced $tree -> $dst"
   done
 

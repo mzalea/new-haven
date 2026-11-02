@@ -60,7 +60,9 @@ if [[ "$CHANNEL" == "prod" && "${NH_REQUIRE_EMPTY:-0}" == "1" ]]; then
   bash "$SCRIPT_ROOT/scripts/release/require-empty.sh"
 fi
 
-rsync -a --delete \
+# Release archives normalize mtimes. Equal size/time cannot prove equal bytes
+# (index.toml commonly changes only one fixed-length jar digest).
+rsync -ac --delete \
   --exclude='.git/' --exclude='CNAME' --exclude='.gitignore' \
   --exclude='beta/' --exclude='handoff/' --exclude='New-Haven.zip' \
   --exclude='migrate-map.*' --exclude='news/' \

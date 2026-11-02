@@ -34,7 +34,17 @@ public final class PlayerEventPublisher {
     private static final AtomicBoolean IO_BUSY = new AtomicBoolean();
     private static volatile JsonObject statusCache;
 
+    private static volatile JsonObject inboxProjection;
+    private static volatile String inboxProblem = "";
+    private static final FeedbackLocalJournal LOCAL = new FeedbackLocalJournal();
     static JsonObject statusProjection() { return statusCache; }
+    static FeedbackInbox.Snapshot inbox() {
+        var p = inboxProjection;
+        boolean stale = p != null && (System.currentTimeMillis() - FeedbackInbox.number(p,"generatedAt") > 30000 || !inboxProblem.isEmpty());
+        return FeedbackInbox.build(p,LOCAL.snapshot(),!LOCAL.caughtUp(),stale,inboxProblem);
+    }
+    static void recordFeedbackEvent(JsonObject event) { LOCAL.accept(event); }
+
 
     @SubscribeEvent
     public static void onTick(ServerTickEvent.Post event) {
@@ -58,10 +68,29 @@ public final class PlayerEventPublisher {
                 Files.writeString(tmp, snapshot.toString());
                 Files.move(tmp, directory.resolve("feedback-online.json"),
                         StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-                statusCache = FeedbackStatusParser.readProjection(directory.resolve(FeedbackStatusParser.STATUS_FILE),
+                LOCAL.refresh(directory.resolve(PackEvents.OUTBOX_FILE));
+                var legacy = FeedbackStatusParser.readProjection(directory.resolve(FeedbackStatusParser.STATUS_FILE),
                         msg -> LOGGER.debug("Feedback projection: {}", msg));
+                if (legacy != null) statusCache = legacy;
+                var fresh = FeedbackInbox.readV2(directory);
+                if (fresh != null) { inboxProjection = fresh; inboxProblem = ""; }
+                else if ((inboxProjection == null || FeedbackInbox.number(inboxProjection,"generatedAt") == 0) && legacy != null) {
+                    JsonObject converted = new JsonObject();
+                    converted.addProperty("v",2);
+                    converted.addProperty("generatedAt",0);
+                    JsonObject reports = new JsonObject();
+                    for (var pair : FeedbackInbox.object(legacy,"by_issue").entrySet()) {
+                        if (!pair.getValue().isJsonObject()) continue;
+                        var row = pair.getValue().getAsJsonObject().deepCopy();
+                        row.addProperty("issueNumber",Integer.parseInt(pair.getKey()));
+                        row.addProperty("text","Report #" + pair.getKey() + " (earlier status format)");
+                        reports.add(FeedbackInbox.text(row,"eventId"),row);
+                    }
+                    converted.add("reports",reports); inboxProjection = converted;
+                    inboxProblem = "Detailed tracking is not enabled yet. Showing earlier status.";
+                } else if (fresh == null) inboxProblem = "Feedback tracking is not configured or temporarily unavailable.";
             } catch (Exception e) {
-                statusCache = null;
+                inboxProblem = "Feedback updates are temporarily unavailable; showing saved information.";
                 LOGGER.warn("Feedback background I/O failed; will retry", e);
             } finally { IO_BUSY.set(false); }
         });

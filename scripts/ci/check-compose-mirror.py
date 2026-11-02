@@ -42,9 +42,7 @@ _SPEC.loader.exec_module(mod_manifest)
 ENV_LOCAL_KEYS = ("MEMORY", "SIMULATION_DISTANCE", "VIEW_DISTANCE")
 
 # Lines that exist ONLY in prod, by design.
-PROD_ONLY = (
-    re.compile(r"^\s*CONSOLE_IN_NAMED_PIPE: "),  # prod console FIFO for the discord bot
-)
+PROD_ONLY: tuple[re.Pattern[str], ...] = ()
 PROD_ONLY_SERVICES = ("discord-bot",)  # sidecar runs on prod only
 
 # Lines that exist ONLY in beta, by design.

@@ -34,7 +34,10 @@ public final class ThrasherBoatEvents {
         }
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         if (THRASHER.equals(id) || GREAT_THRASHER.equals(id)) {
-            mob.goalSelector.addGoal(2, new ThrasherBoatHuntGoal(mob));
+            if (mob.goalSelector.getAvailableGoals().stream()
+                    .noneMatch(g -> g.getGoal() instanceof ThrasherBoatHuntGoal)) {
+                mob.goalSelector.addGoal(2, new ThrasherBoatHuntGoal(mob));
+            }
         }
     }
 }

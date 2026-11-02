@@ -6,6 +6,8 @@ Ocean's Delight,1.0.4,Both,Ocean,Farmer's Delight ocean addon
 Small Ships,2.0.0,Both,Ocean,"ARR — use OK, no redistribution"
 Horse Combat Controls,1.0.5,Both,Riding,"Mount & Blade-style horse steering. Server-enforced combat mode (`lock_combat_mode = true`); vanilla toggle disabled. Modrinth slug `horse-combat-controls`, pin `nRj8AIPK`."
 Farmer's Delight,1.3.2,Both,Cooking,Core cooking framework
+Corn Delight,1.2.10,Both,Cooking,Two-block corn and cooking; summer/autumn crop. Seeds/corn in village-house and shipwreck-supply Lootr loot; wild corn and village farms disabled. Modrinth slug `corn-delight`
+Mysterious Mountain Lib,1.2.15,Both,Cooking,Corn Delight dependency. Modrinth slug `mmlib`
 Cooking for Blockheads,21.1.24,Both,Cooking,Kitchen UI for FD recipes
 Let's Do: Beach Party,2.1.4,Both,Cooking,"Coastal foods and drinks; Modrinth slug `lets-do-beachparty` (GyKzAh3l). req. Architectury API (already in pack) + **Curios API** (new dep — vvuO3ImH, has NeoForge 1.21.1 build 9.5.1+1.21.1)"
 Let's Do: Meadow,1.4.8,Both,Cooking,Seasonal foraging foods; Modrinth slug `lets-do-meadow` (ra7o6Sl7). req. Architectury API (already in pack)
@@ -61,7 +63,7 @@ Macaw's Roofs,2.3.2,Both,Building & Decoration,"Roof blocks, awnings, and rain g
 Storage Labels,2.1.1,Both,Building & Decoration,Block face shows an item icon; pairs with Storage Drawers; Modrinth slug `labels` (x6r7yhfi — not `storage-labels`)
 Spud's Shops,1.10.3,Both,Building & Decoration,"Shopfront furniture — shop windows, awnings, cushions, display fittings; dresses market stalls and village shops. Modrinth slug `spuds-shops` (sHFbDnFN). Upstream ships two broken texture paths (light-grey cushion, calcite shop window) — corrected in `client/resourcepacks/newhaven-client-fixes`, spelling guarded by `scripts/ci/validate-client-resources.py`"
 Trash Cans,1.1.0,Both,Building & Decoration,Block for voiding items; req. SuperMartijn642's Config Lib + Core Lib
-Just Enough Items (JEI),19.39.0.372,Client,Interface,Recipe viewer; essential with FD addon recipes. Modrinth slug `jei`
+Just Enough Items (JEI),19.39.0.372,Both,Interface,Recipe viewer and survival recipe autofill from inventory; matching server packet handlers. Modrinth slug `jei`
 AppleSkin,3.0.9,Client,Interface,Food saturation and hunger on HUD
 Jade,15.10.6,Client,Interface,Block and mob info tooltips
 Xaero's Minimap,26.4.2,Both,Interface,"Minimap with death waypoints; compose pin JXvcT1hp, paired with OPAC 0.29.3"
@@ -100,6 +102,7 @@ Create,6.0.10,Both,Engineering,Automation and engineering; NeoForge 1.21.1 confi
 Create: Slice & Dice,4.3.3,Both,Engineering,Mechanical Farmer's Delight processing
 Create: Steam 'n' Rails,0.3.0-beta.2,Both,Engineering,Trains; Modrinth slug `create-steam-n-rails-1.21.1`; unofficial 1.21.1 port — verify dedicated-server stability before committing quest content to it
 Create Deco,2.1.3,Both,Engineering,Industrial decoration palettes for dockside/harbor builds
+Create: Design n' Decor,2.2b,Both,Engineering,"Workshop and harbor decoration: containers, boilers, lamps, catwalks, and crushing-wheel variants. Modrinth slug `create-design-n-decor`; NeoForge 1.21.1 release requires Create ≥6.0.4 and NeoForge ≥21.1.200."
 Create: Interiors,0.6.1,Both,Engineering,Furniture matching Create's aesthetic
 Create: Central Kitchen,2.6.0,Both,Engineering,"Automates cooking-pot / Farmer's Delight recipes — Create serving the cooking pillar. Complements Slice & Dice, but is a reasonable defer if launch trim wins. Requires Create: Dragons Plus."
 Create Railways Navigator,0.9.1,Both,Engineering,"Optional train timetables/navigation. Beta jar; upstream docs say `0.9+` also needs DragonLib, so treat as a live-smoke gate, not a launch assumption."

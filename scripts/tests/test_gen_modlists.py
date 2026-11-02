@@ -351,5 +351,33 @@ class RepoStateTests(unittest.TestCase):
                       f"modlist rows with no compose source:\n{unmatched_rows}")
 
 
+class OfflineMetadataTests(unittest.TestCase):
+    def test_complete_snapshot_resolves_without_network(self):
+        import json
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'metadata.json'
+            path.write_text(json.dumps({'schema':1,'versions':{'abcdefgh':'1.2.3'}}))
+            with patch.dict('os.environ', {'NH_MODRINTH_VERSIONS_CACHE':str(path)}), \
+                 patch.object(gm.urllib.request, 'urlopen') as fetch:
+                self.assertEqual(gm.fetch_version_numbers(['abcdefgh']), {'abcdefgh':'1.2.3'})
+                fetch.assert_not_called()
+
+    def test_missing_incomplete_or_malformed_snapshot_fails_without_network(self):
+        import json
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'metadata.json'
+            for content in ('{}','not json',json.dumps({'schema':1,'versions':{}}),
+                            json.dumps({'schema':1,'versions':{'abcdefgh':None}})):
+                path.write_text(content)
+                with self.subTest(content=content), \
+                     patch.dict('os.environ', {'NH_MODRINTH_VERSIONS_CACHE':str(path)}), \
+                     patch.object(gm.urllib.request, 'urlopen') as fetch:
+                    with self.assertRaises(RuntimeError):
+                        gm.fetch_version_numbers(['abcdefgh'])
+                    fetch.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,48 @@
+name: PR agent owner bootstrap
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Diagnose owner prerequisites or build reviewed credential-free offline image
+        type: choice
+        options: [diagnose, install-codex, build-image, verify-image]
+        default: diagnose
+      candidate_image:
+        description: Explicit local sha256 image ID for verify-image; does not publish image selection
+        type: string
+        default: ''
+      image_build_source:
+        description: Optional original image build SHA (declared provenance, not inferred verification source)
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: [self-hosted, nh-runner]
+    timeout-minutes: 220
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: control
+      - name: Diagnose or provision as existing runner owner without sudo
+        env:
+          CANDIDATE_IMAGE: ${{ inputs.candidate_image }}
+          IMAGE_BUILD_SOURCE: ${{ inputs.image_build_source }}
+          OPERATION: ${{ inputs.operation }}
+          NH_CODEX_BIN: ${{ vars.NH_CODEX_BIN }}
+          NH_PR_TEST_IMAGE: ${{ vars.NH_PR_TEST_IMAGE }}
+        run: |
+          cd control
+          python3 scripts/pr-agent/bootstrap.py --operation "$OPERATION" --candidate-image "$CANDIDATE_IMAGE" --image-build-source "$IMAGE_BUILD_SOURCE" --source "$GITHUB_SHA" --output "$RUNNER_TEMP/pr-agent-bootstrap-$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr-agent-bootstrap-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr-agent-bootstrap-${{ github.run_id }}/*.json
+          if-no-files-found: warn
+          retention-days: 14

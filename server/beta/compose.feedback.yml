@@ -5,6 +5,8 @@ services:
     profiles: [feedback-beta]
     build: ../discord-bot
     command: [node, dist/feedback-worker.js]
+    # Match the server owner for the shared FIFO/projections and private beta DB.
+    user: "${NH_SERVER_UID:-1000}:${NH_SERVER_GID:-1000}"
     restart: unless-stopped
     environment:
       FEEDBACK_ENVIRONMENT: beta
@@ -12,7 +14,7 @@ services:
       GITHUB_REPO: mzalea/new-haven
       SQLITE_PATH: /state/bot.sqlite
       EVENTS_OUTBOX_PATH: /mcdata/events.jsonl
-      CONSOLE_PIPE: /mcdata/console.in
+      CONSOLE_PIPE: /mcdata/.console.in
     volumes:
       - ./data:/mcdata
       - ./feedback-state:/state
