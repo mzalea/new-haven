@@ -4,6 +4,7 @@
   "package": "com.newhaven.core.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "CreateCobbleGenOptimisationMixin",
     "ServerChatWhisperColorMixin",
     "AxeAttackDurabilityMixin",
     "CropBonemealMixin",
