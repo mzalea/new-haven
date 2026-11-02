@@ -60,10 +60,15 @@ class PolygonBorderTest {
         PolygonBorder tiny = PolygonBorder.parse(List.of("0,0", "0.1,0", "0.1,0.1", "0,0.1"));
         PolygonBorder.Point p = tiny.clamp(50, 0.05, 4);
         assertTrue(tiny.contains(p.x(), p.z()));
+        PolygonBorder translated = PolygonBorder.parse(List.of("20000000,20000000", "20000000.1,20000000",
+                "20000000.1,20000000.1", "20000000,20000000.1"));
+        assertTrue(translated.contains(20000000.05, 20000000.05));
     }
 
     @Test
     void rejectsBrokenLoops() {
+        assertThrows(IllegalArgumentException.class,
+                () -> PolygonBorder.parse(java.util.Collections.nCopies(257, "0,0")));
         assertThrows(IllegalArgumentException.class,
                 () -> PolygonBorder.parse(List.of("0,0", "1,1")));
         assertThrows(IllegalArgumentException.class,

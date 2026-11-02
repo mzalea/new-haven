@@ -135,7 +135,10 @@ public final class PolygonBorder {
             Point a = points.get(i);
             Point b = points.get((i + 1) % count);
             if (a.equals(b)) throw new IllegalArgumentException("polygon border contains a zero-length edge");
-            twiceArea += a.x * b.z - b.x * a.z;
+            // Translate before multiplying: tiny polygons far from 0,0 otherwise lose their area
+            // through cancellation (the products can be ~10^14 near Minecraft's world limits).
+            Point origin = points.getFirst();
+            twiceArea += (a.x - origin.x) * (b.z - origin.z) - (b.x - origin.x) * (a.z - origin.z);
             for (int j = i + 1; j < count; j++) {
                 if (j == i || j == (i + 1) % count || (j + 1) % count == i) continue;
                 Point c = points.get(j);
