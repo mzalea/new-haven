@@ -84,6 +84,12 @@ neoForge {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_bird_cap,newhaven_bird_ambient'
         }
+        // Opt-in pinned Create/CobbleGen integration gate, isolated from the no-Create gate.
+        generatorTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('runs/generator-test')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'newhaven_generator'
+        }
         // Headless measurement rig — NOT a CI gate. Enables only the newhaven_measure
         // namespace so DynamicTreesSeasonMeasurementGameTests runs and prints its DT
         // seed-drop / growth / seasonal tables, while the CI gameTestServer (which
@@ -102,6 +108,10 @@ neoForge {
 }
 
 dependencies {
+    if (providers.gradleProperty('generatorTests').isPresent()) {
+        runtimeOnly files('../../mods-vendored/create-1.21.1-6.0.10-nh1.jar')
+        runtimeOnly 'maven.modrinth:cobblegen:K4IinUMI'
+    }
     // gooddog — cap/roster, PetControlEvents integration, and detection-packet integration;
     // also loaded in the GameTest runtime. CI pre-builds gooddog before newhaven-core (ci.yml).
     compileOnly files('../gooddog/build/libs/gooddog-0.1.0.jar')
@@ -182,6 +192,9 @@ jar {
 }
 
 tasks.named('processResources') {
+    from('src/main/resources/data/newhaven_core/structure/newhavencoregametests.arena.nbt') {
+        into 'data/newhaven_generator/structure'
+    }
     from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
         into 'data/newhaven_feedback_fixture/structure'
     }
@@ -192,5 +205,18 @@ tasks.named('processResources') {
     // Native-bird ambient-flight GameTest arena (shared gooddog structure).
     from('../gooddog/src/main/resources/data/gooddog/structure/arena.nbt') {
         into 'data/newhaven_bird_ambient/structure'
+    }
+}
+
+tasks.register('prepareGeneratorTestConfig', Copy) {
+    from('../../server/config-overrides/cobblegen.json5')
+    into('runs/generator-test/config')
+}
+tasks.named('runGeneratorTestServer') {
+    dependsOn 'prepareGeneratorTestConfig'
+    doFirst {
+        if (!providers.gradleProperty('generatorTests').isPresent()) {
+            throw new GradleException('Use -PgeneratorTests to load the pinned Create and CobbleGen jars')
+        }
     }
 }

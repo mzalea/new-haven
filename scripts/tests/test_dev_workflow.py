@@ -41,8 +41,10 @@ class DevWorkflowTests(unittest.TestCase):
         with patch.object(dev, 'require'), patch.object(dev, 'run') as run:
             dev.build('newhaven-core', test=True)
         self.assertEqual([call.kwargs['cwd'].name for call in run.call_args_list],
-                         ['gooddog', 'newhaven-core', 'newhaven-core'])
-        self.assertIn('runGameTestServer', run.call_args_list[-1].args)
+                         ['gooddog', 'newhaven-core', 'newhaven-core', 'newhaven-core'])
+        self.assertIn('runGameTestServer', run.call_args_list[-2].args)
+        self.assertIn('runGeneratorTestServer', run.call_args_list[-1].args)
+        self.assertIn('-PgeneratorTests', run.call_args_list[-1].args)
 
     def test_shell_password_cannot_override_development_password(self):
         with patch.dict(dev.os.environ, {"RCON_PASSWORD": "shared-password"}), patch.object(dev, 'run') as run:

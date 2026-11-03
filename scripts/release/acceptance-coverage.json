@@ -700,7 +700,7 @@
           "scripts/dev/prepare-host.sh": "1861e83f3bb020b3646c8ceb83bb85a980be87da9395e72cc9947b42af505777",
           "scripts/dev/requirements.txt": "0969da99a0bc2a1b71ed50584560f4588a37567ac63af3ddbaf3c4617ca5621a",
           "scripts/dev/verify-compose.py": "13db86c033cc496d318980df3811075b7110af139ff61b4663232e175c1de8ce",
-          "scripts/dev/workflow.py": "6c4ece6a1db7c64c989658f8ff218f56c3615960abcb2fe1a6e67c50f63a243a",
+          "scripts/dev/workflow.py": "099740744afaf6de512e45ae8dbcedd165fb3e727e08776426edb1282806bfe3",
           "scripts/dev/workspace.py": "c1bbe129a69c79b5f5ad639badd03b6d452784af43297412ffaa89ca4d33febd",
           "scripts/drift-allowlist.toml": "e6f1d412bc965c243239e6894541526364a425e7c64922a4cd516669df8796a0",
           "scripts/feedback-canary/candidate.py": "3092060fa542d28d405a39978b138335698b7a79087028a9555b28ff91f4275b",
@@ -768,7 +768,7 @@
           "scripts/tests/test_compose_mirror.py": "c30e10822bd63e04d486807beefb67b1a4d57f3592bc7c9408c73667b88c9c2d",
           "scripts/tests/test_config_overrides.py": "d02131e714512d55fa988f55be76bdcd4ea0bed781d35acd8252a04a8531ef3f",
           "scripts/tests/test_cooking_baseline.py": "f370fc982f48cd73f57088902dc2ec6ccf8eb225b03d444487376ed302564734",
-          "scripts/tests/test_dev_workflow.py": "5f758939a8d9cae44387710ad427bf064e8e72a23c1de9e27b56a3113cf14c80",
+          "scripts/tests/test_dev_workflow.py": "5ef5b4fbbbd081b5ef01d92feb70547a1578061aa80e29637c8d2e28cbd489ff",
           "scripts/tests/test_dh_client_update.py": "bde844f9a10d012137b6092db410ceb79473d72a974680814974d4e7b754675c",
           "scripts/tests/test_empty_promotion.py": "bf32a7207ff86fc875e26552959eb596c18c476da4ec989aa39a9a71f12ac199",
           "scripts/tests/test_feedback_canary_candidate.py": "a0d28c5efbc6f8b0e3c6b7cf1049d64f9fa67aa0c4176bcdac6e9393cac9b558",
@@ -860,13 +860,13 @@
           "scripts/worldscan/zones.py": "a4f1d373438040ca6cec1ff32e885d8762f3de9a4163bf207e3551a969c1d486",
           "systemd/new-haven-runner.service": "37521e41cd144ea32b9f630c1bd124abdc6e81895797fd29f03a07ad4d0f0270"
         },
-        "implementation_sha256": "635d9ed4cc60904722c48a0ca011c54b23758f030edd293bbf0f7e0bb3df48d4"
+        "implementation_sha256": "168dc611c0332c426c88eacf7ebc472152c45c8d168e8497888eb46934d69133"
       }
     }
   },
   "client.compatibility": {
     "paths": {
-      "mods/newhaven-core/build.gradle": "d27d6c4fa256c7652e189f19f6caf856a6c45f0325da16149735848ece3ff5bf",
+      "mods/newhaven-core/build.gradle": "5850beb9aa4cbfb8d883464840c56469a10504ebc615334678f97ee78ca72d0b",
       "mods/newhaven-core/src/main/java/com/newhaven/core/FeedbackCommand.java": "e81c08d03b2c55980b6bd1e0121b5634e1416e11f4749659aece8248b87aa9b5",
       "mods/newhaven-core/src/main/java/com/newhaven/core/FeedbackInbox.java": "0a5a9993565a768a4ff96d05c3a00b3eb73faa03336e29985eee35e527d0fbfa",
       "mods/newhaven-core/src/main/java/com/newhaven/core/FeedbackJourneyGameTests.java": "bc72616c567d49ff54bdb9cdb7a94f724e538576985a30add80e519659ff3032",
@@ -875,7 +875,7 @@
       "mods/newhaven-core/src/main/java/com/newhaven/core/PlayerEventPublisher.java": "d51ebcdeb3afbc42829196ba55e6d67107aafeae8e69af3061aa5f84de13f4e5",
       "mods/newhaven-core/src/main/java/com/newhaven/core/gametest/FeedbackWorkflowGameTests.java": "b66a8cb4a9da5d49ba96a4927ec8b8435e0c3a6cd7addcb5be1a173e3ecb1d17",
       "mods/newhaven-core/src/test/java/com/newhaven/core/FeedbackInboxTest.java": "0ca9170694ec1978abb951284529c9e59633a0c4e86e482871fb886d369e6a7d",
-      "pack/version.toml": "f9890c4b1b68772b0e23f43d940962afd4a6aa432d6db77d2e1f50c690ae5817",
+      "pack/version.toml": "ba3f5302cd604df7ea4225cbd25ea14b8eff6de98f192212958e422f7a54160a",
       "server/beta/compose.yml": "7a035d85797b7bdcecfce9d465b8d024e8c3d2cc004094d1efb30aba22bc7ddb"
     },
     "executions": {
@@ -1073,8 +1073,8 @@
           "mods/gooddog/src/test/java/com/newhaven/gooddog/ReviveRulesTest.java": "4567099faba61f09f3183e2668f324aa4faabba97ab70bc96319426f15f05656",
           "mods/manifest.toml": "cb9f19504da25c3600a50c2c9f17588ecf4a935dbadca0d9707b938cadf01bae",
           "mods/newhaven-core/.gitignore": "c92c07d98f1c5fa2243ba7dd0f3f3790e8e7b755af9a6bf17ee9500e8a8a177a",
-          "mods/newhaven-core/README.md": "ad48eeb5cf21b91abf257de634c38862def661296611266dc18c7da7be10b259",
-          "mods/newhaven-core/build.gradle": "d27d6c4fa256c7652e189f19f6caf856a6c45f0325da16149735848ece3ff5bf",
+          "mods/newhaven-core/README.md": "a18444b65b4d9479b8d73d76d66876748a351569de4e4f5e7e1cb713d9339416",
+          "mods/newhaven-core/build.gradle": "5850beb9aa4cbfb8d883464840c56469a10504ebc615334678f97ee78ca72d0b",
           "mods/newhaven-core/gradle.properties": "c00f8ff47699978d74b05f2ce8235f6d59add20d9965f5ef324232197f54f51e",
           "mods/newhaven-core/gradle/wrapper/gradle-wrapper.jar": "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7",
           "mods/newhaven-core/gradle/wrapper/gradle-wrapper.properties": "1d126b2f29d1a87825e57ae7a7a1b1cc06f8dcbc89dd614dc6a5b493244ba2cc",
@@ -1443,7 +1443,7 @@
           "mods/newhaven-core/src/main/resources/data/newhaven_core/wildlife/still_life/xeric_shrubland.json": "dde63cb2b0ed20c8cae7303a547933a21e399a5ac145b2be73e98d4bf5a0fc8c",
           "mods/newhaven-core/src/main/resources/data/newhaven_measure/structure/dynamictreesseasonmeasurementgametests.arena.nbt": "3eaf7d2b03a9785a86c9fdd5e8d623b004f2426a2962e99a434d670a8819a873",
           "mods/newhaven-core/src/main/resources/data/newhaven_thrasher/structure/basin.nbt": "af874bbd31681ad79131438ce99848d389ad694acf965908a21bfcb4d98a9700",
-          "mods/newhaven-core/src/main/resources/newhaven_core.mixins.json": "df87817a2a88f02d89e3841ad76580d83f7beea455bb4013dea6b1ecb84a62ab",
+          "mods/newhaven-core/src/main/resources/newhaven_core.mixins.json": "04e37f40eee92508c0a561ad7818511c29840e16f61c8453b0c4288432e3cdc8",
           "mods/newhaven-core/src/main/resources/newhaven_core.suppress.mixins.json": "857061cff30ad81207bd00461caadf95f91fc313ece646e581972f6c68f9221a",
           "mods/newhaven-core/src/test/java/com/newhaven/core/CalendarTest.java": "ff6edd998920b574e3e1c359846a5f7dd600bb6fdba27fcf96fb27a46fe85243",
           "mods/newhaven-core/src/test/java/com/newhaven/core/CatchupTest.java": "36b95f9f1e1e296f70f624d124a4f9fc2e3db19a50b34035f92cf6af9f44f984",
@@ -1461,7 +1461,7 @@
           "mods/newhaven-core/src/test/java/com/newhaven/core/wildlife/ShippedWildlifeRulesetTest.java": "4b051ae26562e0bdca287e3b34060a8540bc9f1d9b7128ac0b3f384aae0bb6d8",
           "mods/newhaven-core/src/test/java/com/newhaven/core/wildlife/WildlifeRulesetCodecTest.java": "cb7119e860f21278e9b802c1224b068f3c50a54f8643d2e1d0d626925df53f9f",
           "mods/newhaven-core/src/test/java/com/newhaven/core/wildlife/WildlifeRulesetTest.java": "26bc5278e2943b2653632fbf6748ec6c9bb5e9ffb69dbccd954470a1da8ac0be",
-          "pack/version.toml": "f9890c4b1b68772b0e23f43d940962afd4a6aa432d6db77d2e1f50c690ae5817",
+          "pack/version.toml": "ba3f5302cd604df7ea4225cbd25ea14b8eff6de98f192212958e422f7a54160a",
           "scripts/deploy/backup-prod.py": "850766ed5ec701c066916790f7cc04b35f0a99bcaefefa2929ac90bd540e053d",
           "scripts/deploy/backup-prod.sh": "77df8ca289db2205c29bb1bf65fe7c481f9b98bc7b13723a3a38a5a00ce66a47",
           "scripts/deploy/beta-deploy.sh": "dee303abe96a31745d154ea5bb5e6c577e3e2bca84b49ae243913f543d5f280a",
@@ -1566,7 +1566,7 @@
           "server/discord-bot/tsconfig.build.json": "2e5483daf2ae17b5aebf6c866e880b08b56c74fac0e0c78002eac238e95e9644",
           "server/discord-bot/tsconfig.json": "cc53d395725e5da51050fc815769f49bc6c23475b7488a2646f96118c699fb7b"
         },
-        "implementation_sha256": "ab81b55124e657c6bc50b8bdffff841937838e2c399262a4907af97cb30028e0"
+        "implementation_sha256": "9432703a494b9e43c5e3837feccb1a832946958577c7a353892eac0054086091"
       },
       "beta-feedback-runtime": {
         "assertions": [
@@ -1621,7 +1621,7 @@
   },
   "gameplay.mod-newhaven-core": {
     "paths": {
-      "mods/newhaven-core/build.gradle": "d27d6c4fa256c7652e189f19f6caf856a6c45f0325da16149735848ece3ff5bf",
+      "mods/newhaven-core/build.gradle": "5850beb9aa4cbfb8d883464840c56469a10504ebc615334678f97ee78ca72d0b",
       "mods/newhaven-core/src/main/java/com/newhaven/core/FeedbackCommand.java": "e81c08d03b2c55980b6bd1e0121b5634e1416e11f4749659aece8248b87aa9b5",
       "mods/newhaven-core/src/main/java/com/newhaven/core/FeedbackInbox.java": "0a5a9993565a768a4ff96d05c3a00b3eb73faa03336e29985eee35e527d0fbfa",
       "mods/newhaven-core/src/main/java/com/newhaven/core/FeedbackJourneyGameTests.java": "bc72616c567d49ff54bdb9cdb7a94f724e538576985a30add80e519659ff3032",
@@ -1681,8 +1681,8 @@
           "mods/gooddog/src/test/java/com/newhaven/gooddog/ReviveRulesTest.java": "4567099faba61f09f3183e2668f324aa4faabba97ab70bc96319426f15f05656",
           "mods/manifest.toml": "cb9f19504da25c3600a50c2c9f17588ecf4a935dbadca0d9707b938cadf01bae",
           "mods/newhaven-core/.gitignore": "c92c07d98f1c5fa2243ba7dd0f3f3790e8e7b755af9a6bf17ee9500e8a8a177a",
-          "mods/newhaven-core/README.md": "ad48eeb5cf21b91abf257de634c38862def661296611266dc18c7da7be10b259",
-          "mods/newhaven-core/build.gradle": "d27d6c4fa256c7652e189f19f6caf856a6c45f0325da16149735848ece3ff5bf",
+          "mods/newhaven-core/README.md": "a18444b65b4d9479b8d73d76d66876748a351569de4e4f5e7e1cb713d9339416",
+          "mods/newhaven-core/build.gradle": "5850beb9aa4cbfb8d883464840c56469a10504ebc615334678f97ee78ca72d0b",
           "mods/newhaven-core/gradle.properties": "c00f8ff47699978d74b05f2ce8235f6d59add20d9965f5ef324232197f54f51e",
           "mods/newhaven-core/gradle/wrapper/gradle-wrapper.jar": "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7",
           "mods/newhaven-core/gradle/wrapper/gradle-wrapper.properties": "1d126b2f29d1a87825e57ae7a7a1b1cc06f8dcbc89dd614dc6a5b493244ba2cc",
@@ -2051,7 +2051,7 @@
           "mods/newhaven-core/src/main/resources/data/newhaven_core/wildlife/still_life/xeric_shrubland.json": "dde63cb2b0ed20c8cae7303a547933a21e399a5ac145b2be73e98d4bf5a0fc8c",
           "mods/newhaven-core/src/main/resources/data/newhaven_measure/structure/dynamictreesseasonmeasurementgametests.arena.nbt": "3eaf7d2b03a9785a86c9fdd5e8d623b004f2426a2962e99a434d670a8819a873",
           "mods/newhaven-core/src/main/resources/data/newhaven_thrasher/structure/basin.nbt": "af874bbd31681ad79131438ce99848d389ad694acf965908a21bfcb4d98a9700",
-          "mods/newhaven-core/src/main/resources/newhaven_core.mixins.json": "df87817a2a88f02d89e3841ad76580d83f7beea455bb4013dea6b1ecb84a62ab",
+          "mods/newhaven-core/src/main/resources/newhaven_core.mixins.json": "04e37f40eee92508c0a561ad7818511c29840e16f61c8453b0c4288432e3cdc8",
           "mods/newhaven-core/src/main/resources/newhaven_core.suppress.mixins.json": "857061cff30ad81207bd00461caadf95f91fc313ece646e581972f6c68f9221a",
           "mods/newhaven-core/src/test/java/com/newhaven/core/CalendarTest.java": "ff6edd998920b574e3e1c359846a5f7dd600bb6fdba27fcf96fb27a46fe85243",
           "mods/newhaven-core/src/test/java/com/newhaven/core/CatchupTest.java": "36b95f9f1e1e296f70f624d124a4f9fc2e3db19a50b34035f92cf6af9f44f984",
@@ -2069,7 +2069,7 @@
           "mods/newhaven-core/src/test/java/com/newhaven/core/wildlife/ShippedWildlifeRulesetTest.java": "4b051ae26562e0bdca287e3b34060a8540bc9f1d9b7128ac0b3f384aae0bb6d8",
           "mods/newhaven-core/src/test/java/com/newhaven/core/wildlife/WildlifeRulesetCodecTest.java": "cb7119e860f21278e9b802c1224b068f3c50a54f8643d2e1d0d626925df53f9f",
           "mods/newhaven-core/src/test/java/com/newhaven/core/wildlife/WildlifeRulesetTest.java": "26bc5278e2943b2653632fbf6748ec6c9bb5e9ffb69dbccd954470a1da8ac0be",
-          "pack/version.toml": "f9890c4b1b68772b0e23f43d940962afd4a6aa432d6db77d2e1f50c690ae5817",
+          "pack/version.toml": "ba3f5302cd604df7ea4225cbd25ea14b8eff6de98f192212958e422f7a54160a",
           "scripts/deploy/backup-prod.py": "850766ed5ec701c066916790f7cc04b35f0a99bcaefefa2929ac90bd540e053d",
           "scripts/deploy/backup-prod.sh": "77df8ca289db2205c29bb1bf65fe7c481f9b98bc7b13723a3a38a5a00ce66a47",
           "scripts/deploy/beta-deploy.sh": "dee303abe96a31745d154ea5bb5e6c577e3e2bca84b49ae243913f543d5f280a",
@@ -2174,7 +2174,7 @@
           "server/discord-bot/tsconfig.build.json": "2e5483daf2ae17b5aebf6c866e880b08b56c74fac0e0c78002eac238e95e9644",
           "server/discord-bot/tsconfig.json": "cc53d395725e5da51050fc815769f49bc6c23475b7488a2646f96118c699fb7b"
         },
-        "implementation_sha256": "ab81b55124e657c6bc50b8bdffff841937838e2c399262a4907af97cb30028e0"
+        "implementation_sha256": "9432703a494b9e43c5e3837feccb1a832946958577c7a353892eac0054086091"
       },
       "beta-feedback-runtime": {
         "assertions": [
@@ -2302,8 +2302,8 @@
           "mods/gooddog/src/test/java/com/newhaven/gooddog/ReviveRulesTest.java": "4567099faba61f09f3183e2668f324aa4faabba97ab70bc96319426f15f05656",
           "mods/manifest.toml": "cb9f19504da25c3600a50c2c9f17588ecf4a935dbadca0d9707b938cadf01bae",
           "mods/newhaven-core/.gitignore": "c92c07d98f1c5fa2243ba7dd0f3f3790e8e7b755af9a6bf17ee9500e8a8a177a",
-          "mods/newhaven-core/README.md": "ad48eeb5cf21b91abf257de634c38862def661296611266dc18c7da7be10b259",
-          "mods/newhaven-core/build.gradle": "d27d6c4fa256c7652e189f19f6caf856a6c45f0325da16149735848ece3ff5bf",
+          "mods/newhaven-core/README.md": "a18444b65b4d9479b8d73d76d66876748a351569de4e4f5e7e1cb713d9339416",
+          "mods/newhaven-core/build.gradle": "5850beb9aa4cbfb8d883464840c56469a10504ebc615334678f97ee78ca72d0b",
           "mods/newhaven-core/gradle.properties": "c00f8ff47699978d74b05f2ce8235f6d59add20d9965f5ef324232197f54f51e",
           "mods/newhaven-core/gradle/wrapper/gradle-wrapper.jar": "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7",
           "mods/newhaven-core/gradle/wrapper/gradle-wrapper.properties": "1d126b2f29d1a87825e57ae7a7a1b1cc06f8dcbc89dd614dc6a5b493244ba2cc",
@@ -2672,7 +2672,7 @@
           "mods/newhaven-core/src/main/resources/data/newhaven_core/wildlife/still_life/xeric_shrubland.json": "dde63cb2b0ed20c8cae7303a547933a21e399a5ac145b2be73e98d4bf5a0fc8c",
           "mods/newhaven-core/src/main/resources/data/newhaven_measure/structure/dynamictreesseasonmeasurementgametests.arena.nbt": "3eaf7d2b03a9785a86c9fdd5e8d623b004f2426a2962e99a434d670a8819a873",
           "mods/newhaven-core/src/main/resources/data/newhaven_thrasher/structure/basin.nbt": "af874bbd31681ad79131438ce99848d389ad694acf965908a21bfcb4d98a9700",
-          "mods/newhaven-core/src/main/resources/newhaven_core.mixins.json": "df87817a2a88f02d89e3841ad76580d83f7beea455bb4013dea6b1ecb84a62ab",
+          "mods/newhaven-core/src/main/resources/newhaven_core.mixins.json": "04e37f40eee92508c0a561ad7818511c29840e16f61c8453b0c4288432e3cdc8",
           "mods/newhaven-core/src/main/resources/newhaven_core.suppress.mixins.json": "857061cff30ad81207bd00461caadf95f91fc313ece646e581972f6c68f9221a",
           "mods/newhaven-core/src/test/java/com/newhaven/core/CalendarTest.java": "ff6edd998920b574e3e1c359846a5f7dd600bb6fdba27fcf96fb27a46fe85243",
           "mods/newhaven-core/src/test/java/com/newhaven/core/CatchupTest.java": "36b95f9f1e1e296f70f624d124a4f9fc2e3db19a50b34035f92cf6af9f44f984",
@@ -2690,7 +2690,7 @@
           "mods/newhaven-core/src/test/java/com/newhaven/core/wildlife/ShippedWildlifeRulesetTest.java": "4b051ae26562e0bdca287e3b34060a8540bc9f1d9b7128ac0b3f384aae0bb6d8",
           "mods/newhaven-core/src/test/java/com/newhaven/core/wildlife/WildlifeRulesetCodecTest.java": "cb7119e860f21278e9b802c1224b068f3c50a54f8643d2e1d0d626925df53f9f",
           "mods/newhaven-core/src/test/java/com/newhaven/core/wildlife/WildlifeRulesetTest.java": "26bc5278e2943b2653632fbf6748ec6c9bb5e9ffb69dbccd954470a1da8ac0be",
-          "pack/version.toml": "f9890c4b1b68772b0e23f43d940962afd4a6aa432d6db77d2e1f50c690ae5817",
+          "pack/version.toml": "ba3f5302cd604df7ea4225cbd25ea14b8eff6de98f192212958e422f7a54160a",
           "scripts/deploy/backup-prod.py": "850766ed5ec701c066916790f7cc04b35f0a99bcaefefa2929ac90bd540e053d",
           "scripts/deploy/backup-prod.sh": "77df8ca289db2205c29bb1bf65fe7c481f9b98bc7b13723a3a38a5a00ce66a47",
           "scripts/deploy/beta-deploy.sh": "dee303abe96a31745d154ea5bb5e6c577e3e2bca84b49ae243913f543d5f280a",
@@ -2795,7 +2795,7 @@
           "server/discord-bot/tsconfig.build.json": "2e5483daf2ae17b5aebf6c866e880b08b56c74fac0e0c78002eac238e95e9644",
           "server/discord-bot/tsconfig.json": "cc53d395725e5da51050fc815769f49bc6c23475b7488a2646f96118c699fb7b"
         },
-        "implementation_sha256": "ab81b55124e657c6bc50b8bdffff841937838e2c399262a4907af97cb30028e0"
+        "implementation_sha256": "9432703a494b9e43c5e3837feccb1a832946958577c7a353892eac0054086091"
       },
       "beta-feedback-runtime": {
         "assertions": [

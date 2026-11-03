@@ -21,6 +21,34 @@ MIT. Built for NeoForge 21.1.235 / Minecraft 1.21.1 / Java 21.
 ./gradlew jar
 ```
 
+## Create generator prediction
+
+When CobbleGen is installed, Core corrects Create's optimized drill predictions from
+cobblestone to cobbled deepslate and stone to deepslate, matching the pack's generator
+rules. An existing cobblestone/stone block breaks normally before regenerating; matching
+deepslate outputs retain cached harvesting. Basalt and other predictions are unchanged.
+The optional Create target is skipped when absent; a changed target signature fails
+injection validation when present. There is no configuration toggle.
+
+`mise run mod:check newhaven-core` runs both the normal no-Create GameTests and the
+generator gate. To run only the latter after building Good Dog:
+
+```sh
+./gradlew runGeneratorTestServer -PgeneratorTests
+```
+
+This isolated rig loads vendored Create 6.0.10-nh1 and CobbleGen `K4IinUMI`, copies
+`server/config-overrides/cobblegen.json5`, and exercises drill/millstone harvesting,
+regeneration, cached deepslate harvesting, ordinary mining, and basalt. CobbleGen's
+unconditionally registered tests require its own test-only config and are excluded
+from this production-config rig. NeoForge's pinned horizontal-interaction registry
+does not naturally return stone; a temporary interaction tests that return correction
+and is restored immediately. Falling-lava stone regeneration is checked separately.
+
+Delivery requires the normal PR/main build and beta proof before any production
+release. Installing this mixin requires a restart; production promotion is a separate
+decision. Existing iron and inventories are preserved.
+
 ## Chat presentation
 
 - `/help` shows the curated, permission-aware server command list. Vanilla `/help <command>` lookup remains available.
