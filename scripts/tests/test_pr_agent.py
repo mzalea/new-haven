@@ -37,6 +37,13 @@ def state(**changes):
 
 
 class AgentPolicyTests(unittest.TestCase):
+    def test_exact_identity_rejects_symbolic_refs_and_wrong_length(self):
+        for ref in ('main', 'HEAD', 'refs/heads/main', 'a'*39, 'a'*41, 'A'*40):
+            with self.subTest(ref=ref), self.assertRaises(ValueError):
+                policy.sha(ref)
+        self.assertEqual(policy.sha('0123456789abcdef'*2+'01234567'),
+                         '0123456789abcdef'*2+'01234567')
+
     def test_all_runtime_fallback_paths_require_humans(self):
         for path in ['mods-vendored/dependency.jar', 'mods/newhaven-trees/build/libs/trees.jar', 'pack/worldgen/noise.json']:
             with self.subTest(path=path):
